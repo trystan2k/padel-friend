@@ -134,6 +134,31 @@ describe('match list surfaces', () => {
     expect(maps.getAttribute('rel')).toBe('noopener noreferrer');
   });
   it.each([
+    ['en', 'Former player'],
+    ['pt-BR', 'Ex-jogador'],
+    ['es', 'Antiguo jugador']
+  ] as const)(
+    'shows the former-player placeholder for a departed organizer in %s',
+    (locale, placeholder) => {
+      const departed = {
+        ...event(3, 1),
+        creator_id: 'former-0123456789abcdef',
+        creator_name: null,
+        creator_level: null
+      };
+      mount({ initialItems: [departed] }, locale);
+      const text = screen.getByRole('article').textContent ?? '';
+      expect(text).toContain(placeholder);
+      expect(text).not.toMatch(/^\s*\(|[|•·]\s*\(/);
+      expect(text).not.toContain('undefined');
+      cleanup();
+      mount({ initialItems: [event(4, 1)] }, locale);
+      const live = screen.getByRole('article').textContent ?? '';
+      expect(live).toContain('Ana Silva');
+      expect(live).not.toContain(placeholder);
+    }
+  );
+  it.each([
     ['en', 0, '0 playing', '4 more needed'],
     ['pt-BR', 3, '3 reservas', '1 falta'],
     ['pt-BR', 4, '4 jogando', '4 faltam'],
