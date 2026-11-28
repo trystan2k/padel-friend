@@ -5567,6 +5567,7 @@ export type Database = {
       is_actor_live: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_community_admin: { Args: { p_community_id: string }; Returns: boolean }
       is_community_member: { Args: { p_community_id: string }; Returns: boolean }
+      is_match_event_creator: { Args: { p_event_id: string }; Returns: boolean }
       is_match_event_participant: {
         Args: { p_event_id: string; p_user_id: string }
         Returns: boolean
@@ -5575,6 +5576,7 @@ export type Database = {
       is_private_match_event: { Args: { p_event_id: string }; Returns: boolean }
       is_provisional_actor: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_provisional_player: { Args: { p_user_id: string }; Returns: boolean }
+      is_withdrawn_participant: { Args: { p_id: string }; Returns: boolean }
       issue_community_invitation: {
         Args: { p_community_id: string; p_invitee_user_id: string }
         Returns: {
@@ -5826,6 +5828,18 @@ export type Database = {
         }[]
       }
       level_review_valid_level: { Args: { p_level: number }; Returns: boolean }
+      list_community_audit: {
+        Args: { p_community_id: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          action: string
+          actor_user_id: string
+          details: Json
+          entity: string
+          entity_id: string
+          id: string
+          occurred_at: string
+        }[]
+      }
       list_league_standings_versions: {
         Args: { p_before_version?: number; p_league_id: string }
         Returns: Json

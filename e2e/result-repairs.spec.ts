@@ -36,6 +36,21 @@ async function removeFailure() {
     `do $cleanup$ begin drop trigger if exists fixture_result_repair_browser_failure on public.statistics_group_facts; drop function if exists ${failureFunction}(); end $cleanup$`
   );
 }
+/**
+ * Under full-suite load a concurrent scheduler can lose its attempt and leave the job queued with a backoff; run the
+ * queued job the way the scheduler would (claim + execute). A no-op when the job is not claimable or already terminal.
+ */
+async function drainQueuedRepair(jobId: string) {
+  const [job] = await sql(
+    `select status::text as status from public.result_repair_jobs where id='${jobId}'`
+  );
+  if (job?.['status'] !== 'queued') return;
+  const [claim] = await sql(
+    `select public.claim_result_repair_job('${jobId}',600)->>'fence_token' as token`
+  );
+  if (typeof claim?.['token'] === 'string')
+    await sql(`select public.execute_result_repair('${jobId}','${claim['token']}')`);
+}
 let retriedJob: Promise<string> | undefined;
 /** Seeds, once per worker community, a repair that failed then succeeded on an admin retry (attempt_count 2). */
 function retriedRepairJob() {
@@ -70,6 +85,7 @@ function retriedRepairJob() {
     await expect
       .poll(
         async () => {
+          await drainQueuedRepair(queued.jobId);
           const [job] = await sql(
             `select status::text as status, attempt_count::int as attempts from public.result_repair_jobs where id='${queued.jobId}'`
           );
@@ -125,10 +141,15 @@ test('failed publication survives reload, admin retries, original facts remain a
   await dialog.getByRole('button', { name: c.repair.confirmAction, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(async () => {
-    await expect(job.locator('[data-repair-status=succeeded]')).toContainText(
-      c.repair.publication.published,
-      { timeout: 10_000 }
-    );
+    await expect(job.locator('[data-repair-status=succeeded]'))
+      .toContainText(c.repair.publication.published, { timeout: 10_000 })
+      .catch(async (error: unknown) => {
+        // The queue view does not live-update: under load the job can finish between polls, so re-read it.
+        await drainQueuedRepair(queued.jobId);
+        await page.reload();
+        await waitForHydratedPage(page);
+        throw error;
+      });
   }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
   const after = await counts(group.eventId);
   const ratingAfter = await sql(

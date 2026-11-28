@@ -29,7 +29,38 @@ const correctionCommand = {
   request_id: resultCommand.request_id
 };
 
+const formerRef = 'former-0123456789abcdef';
+const withFormer = (teams: typeof resultCommand.teams) => ({
+  team_a: [formerRef, teams.team_a[1]],
+  team_b: teams.team_b
+});
+
 describe('result request validation', () => {
+  it('accepts a scope-local former ref only for a correction, never for a new submission', () => {
+    const teams = withFormer(resultCommand.teams);
+    expect(validateCorrectMatchEventResult({ ...correctionCommand, teams }).teams).toEqual(teams);
+    expect(() => validateSubmitMatchEventResult({ ...resultCommand, teams })).toThrow(
+      'INVALID_TEAMS'
+    );
+    for (const bad of ['former-', 'former-XYZ', 'former-0123456789abcde', 'someone', 42, null]) {
+      expect(() =>
+        validateCorrectMatchEventResult({
+          ...correctionCommand,
+          teams: {
+            team_a: [bad, resultCommand.teams.team_a[1]],
+            team_b: resultCommand.teams.team_b
+          }
+        })
+      ).toThrow('INVALID_TEAMS');
+    }
+    expect(() =>
+      validateCorrectMatchEventResult({
+        ...correctionCommand,
+        teams: { team_a: [formerRef, formerRef], team_b: resultCommand.teams.team_b }
+      })
+    ).toThrow('DUPLICATE_PLAYER');
+  });
+
   it('normalizes valid teams court and IDs without trusting extra properties', () => {
     expect(
       validateSubmitMatchEventResult({ ...resultCommand, court_label: ' Court 1 ' }).court_label

@@ -186,13 +186,12 @@ export const listCommunityAudit = createServerFn({ method: 'GET' })
   .validator(validatePage)
   .handler(async ({ data }) => {
     const client = await requireAdmin(data.community_id);
-    const { data: rows, error } = await client
-      .from('community_audit_log')
-      .select('id,actor_user_id,entity,entity_id,action,details,occurred_at')
-      .eq('community_id', data.community_id)
-      .order('occurred_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(data.offset, data.offset + data.limit - 1);
+    // Identity columns are closed to the Data API: the RPC returns scope-local references instead.
+    const { data: rows, error } = await client.rpc('list_community_audit', {
+      p_community_id: data.community_id,
+      p_limit: data.limit,
+      p_offset: data.offset
+    });
     if (error) throw toClientError(error);
     return rows ?? [];
   });

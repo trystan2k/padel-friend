@@ -137,7 +137,7 @@ describe('match result proposal schema integration', () => {
         select policyname into v_def from pg_policies
          where schemaname = 'public' and tablename = 'match_event_result_proposals'
            and qual ilike '%is_community_admin%'
-           and qual ilike '%created_by%'
+           and qual ilike '%is_match_event_creator%'
            and qual ilike '%match_event_registrations%'
            and qual ilike '%lifecycle = ''accepted''%';
         if v_def is null then raise exception 'proposal policy misses creator/admin/accepted-participant branches'; end if;

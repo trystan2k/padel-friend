@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Database } from '../src/lib/supabase/database.types';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
+import { sqlRows } from './helpers/match-registration-sql';
 import { executeTrustedSql } from './helpers/sql-transport';
 
 const environment = localSupabaseEnv();
@@ -256,9 +257,26 @@ describe('match registration visibility integration', () => {
       // --- Role matrix over match_event_registrations reads: own rows, plus
       // creator/community-admin rosters; nobody else's rows ever leak.
       const visibleRows = async (who: Actor) => {
-        const result = await who.client.from('match_event_registrations').select('*');
+        // resolved_by/removed_by are closed to the Data API: merge them in with the trusted client.
+        const result = await who.client
+          .from('match_event_registrations')
+          .select(
+            'id,match_event_id,user_id,accepted_at,lifecycle,participation_status,registration_source,requested_at,approved_at,accepted_order,resolved_at,current_attempt_id,left_at,removal_reason,cancelled_at,required_generation,confirmed_generation,reconfirmed_at'
+          );
         expect(result.error, `${who.name} roster read`).toBeNull();
-        return result.data ?? [];
+        const rows = result.data ?? [];
+        const resolvers = new Map(
+          (
+            await sqlRows(
+              'select id::text as id, resolved_by, removed_by from public.match_event_registrations'
+            )
+          ).map((row) => [String(row['id']), row])
+        );
+        return rows.map((row) => ({
+          ...row,
+          resolved_by: resolvers.get(row.id)?.['resolved_by'] ?? null,
+          removed_by: resolvers.get(row.id)?.['removed_by'] ?? null
+        }));
       };
       const totalRows = 15;
       const creatorRows = await visibleRows(creator);

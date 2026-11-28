@@ -222,7 +222,9 @@ export function validateCorrectMatchEventResult(value: unknown) {
     event_id: validateMatchUuid(value.event_id),
     proposal_id: validateMatchUuid(value.proposal_id),
     expected_version: value.expected_version,
-    teams: validateMatchResultTeams(value.teams),
+    // A correction keeps the result's own participants: the scope-local ref the reader returned for an erased
+    // player is accepted here and resolved (same proposal only) by the database command.
+    teams: validateMatchResultTeams(value.teams, true),
     sets: validateMatchResultSets(value.sets),
     played_local: validateResultPlayedLocal(value.played_local),
     court_label: typeof value.court_label === 'string' ? value.court_label.trim() : null,

@@ -78,7 +78,8 @@ export function validateSubmitResultAmendmentCandidate(value: unknown) {
       value.expected_candidate_version === null
         ? null
         : expectedVersion(value.expected_candidate_version),
-    teams: validateMatchResultTeams(value.teams),
+    // Same-proposal scope-local refs of erased players are resolved by the database command.
+    teams: validateMatchResultTeams(value.teams, true),
     sets: validateMatchResultSets(value.sets),
     played_local: validateResultPlayedLocal(value.played_local),
     court_label: typeof value.court_label === 'string' ? value.court_label.trim() : null,
