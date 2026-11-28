@@ -134,12 +134,12 @@ describe('match list surfaces', () => {
     expect(maps.getAttribute('rel')).toBe('noopener noreferrer');
   });
   it.each([
-    ['en', 'Former player'],
-    ['pt-BR', 'Ex-jogador'],
-    ['es', 'Antiguo jugador']
+    ['en', 'Former player', 'Approximate level'],
+    ['pt-BR', 'Ex-jogador', 'Nível aproximado'],
+    ['es', 'Antiguo jugador', 'Nivel aproximado']
   ] as const)(
     'shows the former-player placeholder for a departed organizer in %s',
-    (locale, placeholder) => {
+    (locale, placeholder, levelLabel) => {
       const departed = {
         ...event(3, 1),
         creator_id: 'former-0123456789abcdef',
@@ -147,14 +147,20 @@ describe('match list surfaces', () => {
         creator_level: null
       };
       mount({ initialItems: [departed] }, locale);
-      const text = screen.getByRole('article').textContent ?? '';
+      const article = screen.getByRole('article');
+      const text = article.textContent ?? '';
+      // The organizer is the last meta item: placeholder only, no level suffix or stray parentheses.
+      const meta = article.querySelector('p')?.textContent ?? '';
+      expect(meta.endsWith(` · ${placeholder}`)).toBe(true);
+      expect(meta).not.toMatch(/[()]/);
+      expect(meta).not.toContain(levelLabel);
       expect(text).toContain(placeholder);
       expect(text).not.toMatch(/^\s*\(|[|•·]\s*\(/);
       expect(text).not.toContain('undefined');
       cleanup();
       mount({ initialItems: [event(4, 1)] }, locale);
-      const live = screen.getByRole('article').textContent ?? '';
-      expect(live).toContain('Ana Silva');
+      const live = screen.getByRole('article').querySelector('p')?.textContent ?? '';
+      expect(live.endsWith(` · Ana Silva (${levelLabel}: 3.5)`)).toBe(true);
       expect(live).not.toContain(placeholder);
     }
   );

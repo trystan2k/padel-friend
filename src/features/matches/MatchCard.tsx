@@ -66,7 +66,9 @@ export function MatchCard({
     event.maximum_registrations == null
       ? t('matches.card.unlimited')
       : `${t('matches.card.maximum')}: ${event.maximum_registrations}`,
-    `${event.creator_name || t('player.formerPlayer')} (${t('matches.card.approximateLevel')}: ${String(event.creator_level ?? '')})`
+    event.creator_level === null
+      ? event.creator_name || t('player.formerPlayer')
+      : `${event.creator_name || t('player.formerPlayer')} (${t('matches.card.approximateLevel')}: ${event.creator_level})`
   ];
   return (
     <article {...stylex.props(s.card)}>
