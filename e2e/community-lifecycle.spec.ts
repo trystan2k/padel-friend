@@ -139,7 +139,9 @@ async function insertInvitation(owner: Actor, communityId: string, invitee: Acto
 async function ownMembership(owner: Actor, communityId: string, userId: string) {
   const result = await owner.client
     .from('community_members')
-    .select('*')
+    .select(
+      'id,community_id,user_id,role,status,valid_from,valid_until,activated_at,created_at,source_match_event_id'
+    )
     .eq('community_id', communityId)
     .eq('user_id', userId)
     .order('valid_from', { ascending: true })
@@ -346,7 +348,9 @@ test('real lifecycle journey: UI membership controls, RPC-only leave/redemption,
     });
     const afterReactivation = await owner.client
       .from('community_members')
-      .select('*')
+      .select(
+        'id,community_id,user_id,role,status,valid_from,valid_until,activated_at,created_at,source_match_event_id'
+      )
       .eq('id', removedMember.id)
       .single();
     expect(afterReactivation.error).toBeNull();

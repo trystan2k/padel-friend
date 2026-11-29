@@ -36,10 +36,11 @@ export type CommunityAdminVenue = Pick<
   | 'updated_at'
   | 'archived_at'
 > & { photo_signed_url: string | null };
-export type CommunityAdminAudit = Pick<
-  Database['public']['Tables']['community_audit_log']['Row'],
-  'id' | 'actor_user_id' | 'entity' | 'entity_id' | 'action' | 'details' | 'occurred_at'
->;
+// actor_user_id is a scope-local participant reference (null for system events), never the stored account id.
+export type CommunityAdminAudit = Omit<
+  Database['public']['Functions']['list_community_audit']['Returns'][number],
+  'actor_user_id'
+> & { actor_user_id: string | null };
 
 type CommunityProps = { community: CommunityAdminCommunity };
 type MemberCollectionProps = CommunityProps & { members: CommunityAdminMember[] };

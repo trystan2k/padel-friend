@@ -112,13 +112,14 @@ async function membership(
   return result.data.id;
 }
 async function audit(admin: Actor, id: string) {
-  const result = await admin.client
-    .from('community_audit_log')
-    .select('id,actor_user_id,entity,entity_id,action,details')
-    .eq('community_id', id)
-    .order('id');
+  // actor_user_id / details are closed to the Data API: community admins read the log through the RPC.
+  const result = await admin.client.rpc('list_community_audit', {
+    p_community_id: id,
+    p_limit: 500,
+    p_offset: 0
+  });
   expect(result.error).toBeNull();
-  return result.data!;
+  return [...result.data!].sort((a, b) => a.id.localeCompare(b.id));
 }
 let admin: Actor, member: Actor, outsider: Actor, target: Actor, alternate: Actor;
 

@@ -157,6 +157,23 @@ describe('result amendment validators', () => {
     expect(validateReviewResultAmendment(reviewCommand)).toMatchObject({ decision: 'approve' });
   });
 
+  it('accepts the scope-local former ref of an erased player in a candidate, nothing invented', () => {
+    const former = 'former-0123456789abcdef';
+    const candidateTeams = {
+      team_a: [former, submitCommand.teams.team_a[1]],
+      team_b: submitCommand.teams.team_b
+    };
+    expect(
+      validateSubmitResultAmendmentCandidate({ ...submitCommand, teams: candidateTeams }).teams
+    ).toEqual(candidateTeams);
+    expect(() =>
+      validateSubmitResultAmendmentCandidate({
+        ...submitCommand,
+        teams: { ...teams, team_a: ['former-nope', submitCommand.teams.team_a[1]] }
+      })
+    ).toThrow('INVALID_TEAMS');
+  });
+
   it('rejects extra keys, bad ids, blank or control-character reasons and bad versions', () => {
     const base = {
       proposal_id: PROPOSAL,

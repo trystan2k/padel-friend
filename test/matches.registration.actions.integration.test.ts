@@ -125,12 +125,22 @@ describe('match registration actions integration', () => {
   const creatorRow = async (eventKey: string, userId: string) => {
     const result = await actors
       .creator!.client.from('match_event_registrations')
-      .select('*')
+      // The actor columns (resolved_by/removed_by) are closed to the Data API: read them with the trusted client.
+      .select(
+        'id,match_event_id,user_id,accepted_at,lifecycle,participation_status,registration_source,requested_at,approved_at,accepted_order,resolved_at,current_attempt_id,left_at,removal_reason,cancelled_at,required_generation,confirmed_generation,reconfirmed_at'
+      )
       .eq('match_event_id', events[eventKey]!)
       .eq('user_id', userId);
     expect(result.error, `creator row read ${eventKey}/${userId}`).toBeNull();
     expect(result.data, `row for ${userId} on ${eventKey}`).toHaveLength(1);
-    return result.data![0]!;
+    const [resolvers] = await sqlRows(
+      `select resolved_by, removed_by from public.match_event_registrations where id = '${result.data![0]!.id}'`
+    );
+    return {
+      ...result.data![0]!,
+      resolved_by: resolvers?.['resolved_by'] ?? null,
+      removed_by: resolvers?.['removed_by'] ?? null
+    };
   };
   const registrationState = async (
     eventKey: string

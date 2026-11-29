@@ -1736,6 +1736,33 @@ describe('community admin UI', () => {
     expect(screen.queryByText('Community admin')).toBeNull();
   });
 
+  it('never renders a scope-local ref of a departed actor or member inside audit details', () => {
+    const ref = 'former-0123456789abcdef';
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <CommunityAdminScreen
+          screen="audit"
+          community={community}
+          audit={[
+            {
+              id: '66666666-6666-4666-8666-666666666667',
+              actor_user_id: ref,
+              entity: 'community_members',
+              entity_id: member.membership_id,
+              action: 'UPDATE',
+              details: { user_id: ref, role: 'member', status: 'active' },
+              occurred_at: '2026-10-01T10:30:00Z'
+            }
+          ]}
+        />
+      </I18nextProvider>
+    );
+    const card = screen.getByTestId('community-audit-event');
+    expect(card.textContent).not.toContain('former-');
+    expect(card.textContent).toContain('Actor identity unavailable');
+    expect(card.textContent).toContain('Member · Active');
+  });
+
   it('characterizes a pending member load-more response crossing a loader refresh', async () => {
     let resolvePage!: (rows: Member[]) => void;
     const page = new Promise<Member[]>((resolve) => (resolvePage = resolve));

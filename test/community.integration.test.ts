@@ -58,6 +58,9 @@ import { seedHistoricalCommunity } from './helpers/community-fixtures';
 vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 });
 type LocalEnv = NonNullable<ReturnType<typeof localSupabaseEnv>['env']>;
 const environment = localSupabaseEnv();
+// Rows of the community tables as the Data API returns them (explicit, identity-free column lists).
+// oxlint-disable-next-line typescript/no-explicit-any
+type CommunityRow = any;
 if (!environment.env)
   process.stderr.write(`[community.integration] suite NOT RUN: ${environment.reason}\n`);
 describe('community domain — CI backend guard', () => {
@@ -152,7 +155,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     client: SupabaseClient,
     table: 'communities' | 'community_members' | 'community_venues' | 'community_audit_log',
     communityId: string
-  ) {
+  ): Promise<CommunityRow[]> {
     if (table === 'communities') {
       const result = await client
         .from('communities')
@@ -163,9 +166,25 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       expectNoError(result);
       return result.data ?? [];
     }
-    let query = client.from(table).select('*').eq('community_id', communityId);
-    if (table === 'community_audit_log') query = query.order('occurred_at', { ascending: true });
-    const result = await query;
+    if (table === 'community_audit_log') {
+      // actor_user_id / details are closed to the Data API: community admins read the log through the sanitizing RPC.
+      const audit = await client.rpc('list_community_audit', {
+        p_community_id: communityId,
+        p_limit: 500,
+        p_offset: 0
+      });
+      if (audit.error?.code === 'PG001') return [];
+      expectNoError(audit);
+      return [...(audit.data ?? [])].reverse();
+    }
+    // added_by / created_by are closed to the Data API (re-keyed identity columns), so they are not selected.
+    const columns: string =
+      table === 'community_members'
+        ? 'id,community_id,user_id,role,status,valid_from,valid_until,activated_at,created_at,source_match_event_id'
+        : table === 'community_venues'
+          ? 'id,community_id,name,address,maps_url,photo_path,created_at,updated_at,archived_at'
+          : '*';
+    const result = await client.from(table).select(columns).eq('community_id', communityId);
     expectNoError(result);
     return result.data ?? [];
   }
@@ -233,7 +252,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     return { rows: result.rows };
   }
   const invitationColumns =
-    'id,community_id,invitee_user_id,issued_by,expires_at,redeemed_at,revoked_at,created_at';
+    'id,community_id,invitee_user_id,expires_at,redeemed_at,revoked_at,created_at';
   let admin: Actor,
     member: Actor,
     invited: Actor,
@@ -1404,9 +1423,25 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       expect(serializedDetails).not.toContain(secret);
     const forbiddenRead = await outsider.client
       .from('community_audit_log')
-      .select('*')
+      .select('id,entity')
       .eq('community_id', privateId);
     expect(forbiddenRead.data).toEqual([]);
+    // Non-admins are denied by the RPC; the identity columns are denied on the table even for the admin.
+    const deniedRpc = await outsider.client.rpc('list_community_audit', {
+      p_community_id: privateId,
+      p_limit: 10,
+      p_offset: 0
+    });
+    expect(deniedRpc.error?.code).toBe('PG001');
+    for (const columns of ['actor_user_id', 'details', '*'])
+      expect(
+        (
+          await admin.client
+            .from('community_audit_log')
+            .select(columns)
+            .eq('community_id', privateId)
+        ).error?.code
+      ).toBe('42501');
     expect(
       (await anon().from('community_audit_log').select('*').eq('community_id', privateId)).error
         ?.code
@@ -1659,10 +1694,12 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
         expiresAt: seeded.data!.expires_at
       };
     }
-    async function membership(communityId: string, user: Actor) {
+    async function membership(communityId: string, user: Actor): Promise<CommunityRow[]> {
       const found = await owner.client
         .from('community_members')
-        .select('*')
+        .select(
+          'id,community_id,user_id,role,status,valid_from,valid_until,activated_at,created_at,source_match_event_id'
+        )
         .eq('community_id', communityId)
         .eq('user_id', user.id);
       expect(found.error).toBeNull();

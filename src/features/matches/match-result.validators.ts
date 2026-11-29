@@ -1,4 +1,4 @@
-import { validateMatchUuid } from './matches.validators';
+import { validateMatchParticipantRef, validateMatchUuid } from './matches.validators';
 import { validateLocalDate, validateLocalTime } from './match-time';
 import type {
   ResultClassification,
@@ -106,7 +106,8 @@ export function classifyMatchResultSets(value: unknown): ResultClassification {
   return a > b ? 'team_a' : 'team_b';
 }
 
-export function validateMatchResultTeams(value: unknown): ResultTeams {
+/** `historic` accepts the scope-local key of a departed player (retained-history payloads only). */
+export function validateMatchResultTeams(value: unknown, historic = false): ResultTeams {
   if (!exact(value, ['team_a', 'team_b'])) throw new MatchResultValidationError('INVALID_TEAMS');
   const teams: ResultTeams = { team_a: ['', ''], team_b: ['', ''] };
   const seen = new Set<string>();
@@ -117,7 +118,9 @@ export function validateMatchResultTeams(value: unknown): ResultTeams {
     for (let index = 0; index < 2; index++) {
       let player: string;
       try {
-        player = validateMatchUuid(players[index]).toLowerCase();
+        player = (
+          historic ? validateMatchParticipantRef(players[index]) : validateMatchUuid(players[index])
+        ).toLowerCase();
       } catch {
         throw new MatchResultValidationError('INVALID_TEAMS', null, side);
       }
@@ -219,7 +222,9 @@ export function validateCorrectMatchEventResult(value: unknown) {
     event_id: validateMatchUuid(value.event_id),
     proposal_id: validateMatchUuid(value.proposal_id),
     expected_version: value.expected_version,
-    teams: validateMatchResultTeams(value.teams),
+    // A correction keeps the result's own participants: the scope-local ref the reader returned for an erased
+    // player is accepted here and resolved (same proposal only) by the database command.
+    teams: validateMatchResultTeams(value.teams, true),
     sets: validateMatchResultSets(value.sets),
     played_local: validateResultPlayedLocal(value.played_local),
     court_label: typeof value.court_label === 'string' ? value.court_label.trim() : null,

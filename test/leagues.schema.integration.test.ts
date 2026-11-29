@@ -256,7 +256,7 @@ describe('League schema', { timeout: 120_000 }, () => {
         `select c.relname, c.relrowsecurity,
           has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE') as anon_any,
           has_table_privilege('authenticated', c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE') as auth_write,
-          has_table_privilege('authenticated', c.oid, 'SELECT') as auth_select,
+          has_any_column_privilege('authenticated', c.oid, 'SELECT') as auth_select,
           has_table_privilege('service_role', c.oid, 'SELECT,INSERT,UPDATE,DELETE') as service_any
          from pg_class c join pg_namespace n on n.oid = c.relnamespace
         where n.nspname = 'public' and c.relname in ('leagues', 'league_events') order by 1`
