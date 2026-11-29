@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/trystan2k/padel-friend/compare/v0.8.0...v0.9.0) (2026-11-29)
+
+
+### Features
+
+* account deletion and privacy request workflow ([#80](https://github.com/trystan2k/padel-friend/issues/80)) ([de31734](https://github.com/trystan2k/padel-friend/commit/de3173426d92f434f3ece914856ab683428a6e39))
+
 ## [0.8.0](https://github.com/trystan2k/padel-friend/compare/v0.7.0...v0.8.0) (2026-11-24)
 
 
