@@ -247,3 +247,104 @@ describe.skipIf(!environment.env)(
     });
   }
 );
+
+/**
+ * F64: a player erased BEFORE the first confirmation of their league result keeps earned counters. The rebuild writes the
+ * counter row of the withdrawn identity, so standings (materialized counters) and get_league_counters (canonical) agree and
+ * the published snapshot includes them.
+ */
+describe.skipIf(!environment.env)(
+  'Erasure: counters of a player erased before the first confirmation',
+  { timeout: 300_000 },
+  () => {
+    let kit: RankedResultKit;
+    beforeAll(async () => {
+      kit = await createRankedResultFixtures(environment.env!);
+    });
+
+    it('F64: earned counters exist for the tombstone, standings match the canonical counters and the snapshot', async () => {
+      const leagueId = await kit.league({ status: 'active', endMode: 'manual', endAt: null });
+      const eventId = await kit.event(leagueId);
+      const submitted = await kit.submit(eventId, playedAt(120).played, { groupNumber: 2 });
+      if (submitted.error) throw new Error('submit failed: ' + JSON.stringify(submitted.error));
+      const proposalId = String(asRecord(submitted.data)['proposal_id']);
+      const subject = kit.players[5]!.id;
+      await eraseAccount(subject);
+      const tombstone = String(
+        await scalar(
+          "select i.id::text from public.participant_identities i where i.state = 'withdrawn' and strpos((select teams::text from public.match_event_result_proposal_versions where proposal_id = " +
+            L(proposalId) +
+            ' and version = 1), i.id::text) > 0'
+        )
+      );
+      // No counter row can exist yet: the player was erased before the first confirmation.
+      expect(
+        await count(
+          'select count(*)::int from public.league_player_counters where league_id = ' + L(leagueId)
+        )
+      ).toBe(0);
+      for (const reviewer of [kit.players[4]!, kit.players[6]!]) {
+        const approved = await kit.approve(proposalId, 1, reviewer);
+        if (approved.error) throw new Error('approve failed: ' + JSON.stringify(approved.error));
+      }
+      const counterRow = await sqlRows(
+        'select matches, wins, losses, draws, sets_won, sets_lost from public.league_player_counters where league_id = ' +
+          L(leagueId) +
+          ' and user_id = ' +
+          L(tombstone)
+      );
+      expect(counterRow).toHaveLength(1);
+      expect(Number(counterRow[0]?.['matches'])).toBe(1);
+
+      // Standings entries (materialized) and the canonical counters list the same participants.
+      const standings = await sqlRows(
+        'select user_id::text as u, matches from public.league_standings_entries(' +
+          L(leagueId) +
+          ')'
+      );
+      expect(standings.map((row) => row['u'])).toContain(tombstone);
+      expect(Number(standings.find((row) => row['u'] === tombstone)?.['matches'])).toBe(1);
+      const canonical = await kit.rpc(kit.players[0]!, 'get_league_counters', {
+        p_league_id: leagueId
+      });
+      expect(canonical.error).toBeNull();
+      const canonicalBody = JSON.stringify(canonical.data);
+      expect(canonicalBody).not.toContain(tombstone);
+      expect(canonicalBody.match(/former-[0-9a-f]{16}/g)).toHaveLength(1);
+
+      // The published snapshot of the closed league includes the participant, without a copied name.
+      const closed = await kit.rpc(kit.players[0]!, 'close_league', {
+        p_league_id: leagueId,
+        p_expected_version: 1
+      });
+      expect(closed.error).toBeNull();
+      const [snapshot] = await sqlRows(
+        'select entries from public.league_standings_snapshots where league_id = ' +
+          L(leagueId) +
+          ' order by standings_version desc limit 1'
+      );
+      const entries = Array.isArray(snapshot?.['entries'])
+        ? snapshot['entries'].map((e) => asRecord(e))
+        : [];
+      expect(entries).toHaveLength(standings.filter((row) => Number(row['matches']) > 0).length);
+      const former = entries.filter((entry) => entry['user_id'] === tombstone);
+      expect(former).toHaveLength(1);
+      expect(former[0]?.['display_name'] ?? null).toBeNull();
+      const read = await kit.rpc(kit.players[0]!, 'get_league_standings', {
+        p_league_id: leagueId,
+        p_standings_version: null
+      });
+      expect(read.error).toBeNull();
+      expect(JSON.stringify(read.data)).not.toContain(tombstone);
+      // Survivors keep their counters.
+      const survivors = await sqlRows(
+        'select matches from public.league_player_counters where league_id = ' +
+          L(leagueId) +
+          ' and user_id in (' +
+          [4, 6, 7].map((index) => L(kit.players[index]!.id)).join(',') +
+          ')'
+      );
+      expect(survivors.map((row) => Number(row['matches']))).toEqual([1, 1, 1]);
+    });
+  }
+);

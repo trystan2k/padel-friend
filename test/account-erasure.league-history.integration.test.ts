@@ -129,7 +129,7 @@ describe.skipIf(!environment.env)('Erasure: retained league history', { timeout:
     );
     expect(await counters(openLeague, id(4))).toBe(1);
 
-    // A row that does not exist is never resurrected for a withdrawn identity, and the rebuild still succeeds.
+    // A missing row of a withdrawn identity is rebuilt from the confirmed history (F64): same earned values, no drift.
     await fixtureSql(
       'delete from public.league_player_counters where league_id = ' +
         L(openLeague) +
@@ -138,14 +138,24 @@ describe.skipIf(!environment.env)('Erasure: retained league history', { timeout:
     );
     const others = (await snapshot(openLeague)).filter((row) => row['u'] !== tombstone);
     await rebuild(openLeague);
-    expect(await counters(openLeague, tombstone)).toBe(0);
+    expect(await counters(openLeague, tombstone)).toBe(1);
     expect((await snapshot(openLeague)).filter((row) => row['u'] !== tombstone)).toEqual(others);
+    expect((await snapshot(openLeague)).filter((row) => row['u'] === tombstone)).toEqual(
+      before.filter((row) => row['u'] === tombstone)
+    );
 
-    // New live participation of a withdrawn identity stays rejected.
+    // New participation of a withdrawn identity (registration / invitation) stays rejected.
     await expect(
       fixtureSql(
-        'insert into public.league_player_counters(league_id, community_id, user_id) values (' +
-          [L(openLeague), L(kit.communityId), L(tombstone)].join(', ') +
+        'insert into public.match_event_registrations(match_event_id, user_id) values (' +
+          [L(openEvent), L(tombstone)].join(', ') +
+          ')'
+      )
+    ).rejects.toThrow(/PARTICIPANT_WITHDRAWN/);
+    await expect(
+      fixtureSql(
+        'insert into public.match_event_invites(match_event_id, invitee_user_id, invited_by) values (' +
+          [L(openEvent), L(tombstone), L(id(1))].join(', ') +
           ')'
       )
     ).rejects.toThrow(/PARTICIPANT_WITHDRAWN/);
