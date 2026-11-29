@@ -1,7 +1,7 @@
 ---
 description: Orchestrate completion-first delivery of a Linear issue, sub-issue, or epic through implementation, QA, and review; require approval for push/PR and exceptional scope changes or follow-ups, with a fast path for trivial changes done directly.
 mode: primary
-model: zai-coding-plan/glm-5.3-flash#high
+model: zai-coding-plan/glm-5.4
 permissions:
   # Allow everything by default — fail-close allowlists removed.
   # Risky shell commands require explicit user approval (effect: ask).
@@ -168,7 +168,7 @@ Outputs:
 
 | Subagent | Session ID | Model (requested → actual) | Notes |
 | --- | --- | --- | --- |
-| subagents/project-manager-specialist | ses-xxxxxxxx | zai-coding-plan/glm-5.3-flash → zai-coding-plan/glm-5.3-flash | — |
+| subagents/project-manager-specialist | ses-xxxxxxxx | zai-coding-plan/glm-5.4 → zai-coding-plan/glm-5.4 | — |
 | subagents/implementation-specialist | ses-yyyyyyyy | claude-agent/sonnet → claude-agent/sonnet | relaunched after rate limit, same model |
 | subagents/implementation-specialist | ses-zzzzzzzz | claude-agent/sonnet → openai/gpt-6-luna#max (pair model) | rate-limit continuation, verified via session record |
 | orchestrator (direct) | n/a | n/a | fast-path: unit 3 one-line fix |
@@ -396,10 +396,10 @@ Subagent definitions carry **no** `model:` pin — this orchestrator imposes the
 
 | Subagent | Tier | Model (pass as `model` param) |
 | --- | --- | --- |
-| `subagents/project-manager-specialist` | T0 | `zai-coding-plan/glm-5.3-flash` |
-| `subagents/git-specialist` | T0 | `zai-coding-plan/glm-5.3-flash` |
-| `subagents/qa-gate-specialist` | T0 | `zai-coding-plan/glm-5.3-flash` |
-| `subagents/development-log-specialist` | T0 | `zai-coding-plan/glm-5.3-flash` |
+| `subagents/project-manager-specialist` | T0 | `zai-coding-plan/glm-5.4` |
+| `subagents/git-specialist` | T0 | `zai-coding-plan/glm-5.4` |
+| `subagents/qa-gate-specialist` | T0 | `zai-coding-plan/glm-5.4` |
+| `subagents/development-log-specialist` | T0 | `zai-coding-plan/glm-5.4` |
 | `subagents/testing-automation-specialist` | T1 | `claude-agent/sonnet` |
 | `subagents/bug-fixer-specialist` | T1 | `claude-agent/sonnet` |
 | `subagents/implementation-specialist` | T2 | `claude-agent/sonnet` |
