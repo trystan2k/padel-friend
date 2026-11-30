@@ -25,6 +25,7 @@ const IDENTIFIER = /^[a-z_][a-z\d_]{0,62}$/i;
 // One cleanup batch is a single statement for PostgreSQL. Large fixtures (thousands of
 // registrations) plus table-lock waits outgrow the default 30s transport bound on CI runners.
 const FIXTURE_CLEANUP_TIMEOUT_MS = 120_000;
+const RESIDUE_BATCH_SIZE = 64;
 
 /** Child tables precede parents. Domain fixtures with cyclic FKs supply an executor. */
 export const FIXTURE_CLEANUP_TABLE_ORDER = [
@@ -102,20 +103,16 @@ function identityKey(identity: FixtureIdentity): string {
   return JSON.stringify(fields);
 }
 
-function identityPredicate(identity: FixtureIdentity): {
-  sql: string;
-  values: FixtureIdentityValue[];
-} {
+function identityPredicate(identity: FixtureIdentity, values: FixtureIdentityValue[] = []): string {
   const entries = Object.entries(identity).sort(([left], [right]) => left.localeCompare(right));
   if (entries.length === 0) throw new Error('Fixture cleanup identity cannot be empty');
-  const values: FixtureIdentityValue[] = [];
   const conditions = entries.map(([column, value]) => {
     const quotedColumn = quoteColumn(column);
     if (value === null) return `${quotedColumn} IS NULL`;
     values.push(value);
     return `${quotedColumn} = $${values.length}`;
   });
-  return { sql: conditions.join(' AND '), values };
+  return conditions.join(' AND ');
 }
 
 function sqlLiteral(value: FixtureIdentityValue): string {
@@ -126,6 +123,16 @@ function sqlLiteral(value: FixtureIdentityValue): string {
     return String(value);
   }
   return `'${value.replaceAll("'", "''")}'`;
+}
+
+function literalIdentityPredicate(identity: FixtureIdentity): string {
+  return Object.entries(identity)
+    .map(([column, value]) =>
+      value === null
+        ? `${quoteColumn(column)} IS NULL`
+        : `${quoteColumn(column)} = ${sqlLiteral(value)}`
+    )
+    .join(' AND ');
 }
 
 /**
@@ -187,35 +194,32 @@ export class FixtureCleanupRegistry {
 
   async assertNoResidue(): Promise<void> {
     const residue: string[] = [];
-    for (const entry of this.sortedEntries()) {
-      const predicate = identityPredicate(entry.identity);
-      const result = await queryTrustedSql(
-        `SELECT count(*)::int AS count FROM ${quoteTable(entry.table)} WHERE ${predicate.sql}`,
-        { values: predicate.values }
-      );
-      const count = Number(result.rows[0]?.['count'] ?? 0);
-      if (!Number.isSafeInteger(count) || count < 0)
-        throw new Error(`Invalid residue count for ${entry.table} in ${this.namespace}`);
-      if (count > 0) residue.push(`${entry.table}: ${count} row(s)`);
+    const entries = this.sortedEntries();
+    for (let start = 0; start < entries.length; start += RESIDUE_BATCH_SIZE) {
+      const batch = entries.slice(start, start + RESIDUE_BATCH_SIZE);
+      const values: FixtureIdentityValue[] = [];
+      const counts = batch.map(({ table, identity }, index) => {
+        const predicate = identityPredicate(identity, values);
+        return `(SELECT count(*)::int FROM ${quoteTable(table)} WHERE ${predicate}) AS count_${index}`;
+      });
+      const { rows } = await queryTrustedSql(`SELECT ${counts.join(', ')}`, { values });
+      batch.forEach(({ table }, index) => {
+        const count = Number(rows[0]?.[`count_${index}`]);
+        if (!Number.isSafeInteger(count) || count < 0)
+          throw new Error(`Invalid residue count for ${table} in ${this.namespace}`);
+        if (count > 0) residue.push(`${table}: ${count} row(s)`);
+      });
     }
     if (residue.length > 0)
       throw new Error(`Fixture residue remains in ${this.namespace}: ${residue.join(', ')}`);
   }
 
   async deleteRegisteredRowsInOrder(options: FixtureCleanupOptions = {}): Promise<void> {
-    const ratingEvidence = this.ratingEvidenceStatements();
-    const leagueEvidence = this.leagueEvidenceStatements();
-    const deleteEntry = (entry: FixtureCleanupEntry) => {
-      const predicate = Object.entries(entry.identity)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([column, value]) =>
-          value === null
-            ? `${quoteColumn(column)} IS NULL`
-            : `${quoteColumn(column)} = ${sqlLiteral(value)}`
-        )
-        .join(' AND ');
-      return `DELETE FROM ${quoteTable(entry.table)} WHERE ${predicate}`;
-    };
+    const scopes = this.evidenceScopes();
+    const ratingEvidence = this.ratingEvidenceStatements(scopes);
+    const leagueEvidence = this.leagueEvidenceStatements(scopes);
+    const deleteEntry = ({ table, identity }: FixtureCleanupEntry) =>
+      `DELETE FROM ${quoteTable(table)} WHERE ${literalIdentityPredicate(identity)}`;
     // Leagues go after every row that may reference them (events) and before their owners.
     const entries = this.sortedEntries();
     const leagueRank = cleanupOrder.get('public.league_events') ?? Number.MAX_SAFE_INTEGER;
@@ -226,7 +230,7 @@ export class FixtureCleanupRegistry {
     const tail = split < 0 ? [] : entries.slice(split);
     const statements = [
       ...(options.beforeStatements ?? []),
-      ...this.leagueProjectionEvidenceStatements(),
+      ...this.leagueProjectionEvidenceStatements(scopes),
       ...ratingEvidence.before,
       ...head.map(deleteEntry),
       ...leagueEvidence,
@@ -261,28 +265,23 @@ export class FixtureCleanupRegistry {
    * identities gone. The immutability triggers are disabled only inside the cleanup
    * transaction (rollback restores them) and re-enabled before it commits.
    */
-  private ratingEvidenceStatements(): { before: string[]; after: string[] } {
+  private ratingEvidenceStatements(evidenceScopes: ReadonlyMap<string, string>): {
+    before: string[];
+    after: string[];
+  } {
     const scopeSelects = {
       users: [] as string[],
       groups: [] as string[],
       events: [] as string[]
     };
-    for (const entry of this.sortedEntries()) {
-      const predicate = Object.entries(entry.identity)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([column, value]) =>
-          value === null
-            ? `${quoteColumn(column)} IS NULL`
-            : `${quoteColumn(column)} = ${sqlLiteral(value)}`
-        )
-        .join(' AND ');
+    for (const [table, predicate] of evidenceScopes) {
       const select = (column: string) =>
-        `SELECT ${column} FROM ${quoteTable(entry.table)} WHERE ${predicate}`;
-      if (entry.table === 'auth.users') scopeSelects.users.push(select('id'));
-      else if (entry.table === 'public.player_profiles') scopeSelects.users.push(select('user_id'));
-      else if (entry.table === 'public.match_event_result_proposals') {
+        `SELECT ${column} FROM ${quoteTable(table)} WHERE ${predicate}`;
+      if (table === 'auth.users') scopeSelects.users.push(select('id'));
+      else if (table === 'public.player_profiles') scopeSelects.users.push(select('user_id'));
+      else if (table === 'public.match_event_result_proposals') {
         scopeSelects.groups.push(select('id'));
-      } else if (entry.table === 'public.match_events') scopeSelects.events.push(select('id'));
+      } else if (table === 'public.match_events') scopeSelects.events.push(select('id'));
     }
     if (scopeSelects.users.length + scopeSelects.groups.length + scopeSelects.events.length === 0)
       return { before: [], after: [] };
@@ -342,32 +341,26 @@ export class FixtureCleanupRegistry {
    * cleanup transaction (rollback restores it) and re-enabled before it commits. Earned counter
    * rows cascade with their League and user.
    */
-  private leagueProjectionEvidenceStatements(): string[] {
+  private leagueProjectionEvidenceStatements(
+    evidenceScopes: ReadonlyMap<string, string>
+  ): string[] {
     const scopes: string[] = [];
     // Snapshots have no match_event_id; their late revisions point at a confirmation instead.
     const snapshotScopes: string[] = [];
-    for (const entry of this.sortedEntries()) {
-      const predicate = Object.entries(entry.identity)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([column, value]) =>
-          value === null
-            ? `${quoteColumn(column)} IS NULL`
-            : `${quoteColumn(column)} = ${sqlLiteral(value)}`
-        )
-        .join(' AND ');
+    for (const [table, predicate] of evidenceScopes) {
       const select = (column: string) =>
-        `SELECT ${column} FROM ${quoteTable(entry.table)} WHERE ${predicate}`;
-      if (entry.table === 'public.communities') {
+        `SELECT ${column} FROM ${quoteTable(table)} WHERE ${predicate}`;
+      if (table === 'public.communities') {
         scopes.push(`community_id IN (${select('id')})`);
         snapshotScopes.push(`community_id IN (${select('id')})`);
-      } else if (entry.table === 'auth.users') {
+      } else if (table === 'auth.users') {
         const owned = `league_id IN (SELECT id FROM public.leagues WHERE owner_id IN (${select('id')}))`;
         scopes.push(owned);
         snapshotScopes.push(owned);
-      } else if (entry.table === 'public.leagues') {
+      } else if (table === 'public.leagues') {
         scopes.push(`league_id IN (${select('id')})`);
         snapshotScopes.push(`league_id IN (${select('id')})`);
-      } else if (entry.table === 'public.match_events') {
+      } else if (table === 'public.match_events') {
         scopes.push(`match_event_id IN (${select('id')})`);
         snapshotScopes.push(
           `triggering_confirmation_id IN (SELECT id FROM public.match_event_result_confirmations WHERE match_event_id IN (${select('id')}))`
@@ -391,22 +384,14 @@ export class FixtureCleanupRegistry {
    * The immutability trigger is disabled only inside the cleanup transaction (rollback restores
    * it) and re-enabled before it commits.
    */
-  private leagueEvidenceStatements(): string[] {
+  private leagueEvidenceStatements(evidenceScopes: ReadonlyMap<string, string>): string[] {
     const scopes: string[] = [];
-    for (const entry of this.sortedEntries()) {
-      const predicate = Object.entries(entry.identity)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([column, value]) =>
-          value === null
-            ? `${quoteColumn(column)} IS NULL`
-            : `${quoteColumn(column)} = ${sqlLiteral(value)}`
-        )
-        .join(' AND ');
+    for (const [table, predicate] of evidenceScopes) {
       const select = (column: string) =>
-        `SELECT ${column} FROM ${quoteTable(entry.table)} WHERE ${predicate}`;
-      if (entry.table === 'public.communities') scopes.push(`community_id IN (${select('id')})`);
-      else if (entry.table === 'auth.users') scopes.push(`owner_id IN (${select('id')})`);
-      else if (entry.table === 'public.leagues') scopes.push(`id IN (${select('id')})`);
+        `SELECT ${column} FROM ${quoteTable(table)} WHERE ${predicate}`;
+      if (table === 'public.communities') scopes.push(`community_id IN (${select('id')})`);
+      else if (table === 'auth.users') scopes.push(`owner_id IN (${select('id')})`);
+      else if (table === 'public.leagues') scopes.push(`id IN (${select('id')})`);
     }
     if (scopes.length === 0) return [];
     const leagues = `SELECT id FROM public.leagues WHERE ${scopes.join(' OR ')}`;
@@ -419,6 +404,17 @@ export class FixtureCleanupRegistry {
       'ALTER TABLE public.league_event_references ENABLE TRIGGER league_event_references_immutable',
       'ALTER TABLE public.league_events ENABLE TRIGGER league_events_immutable'
     ];
+  }
+
+  // Each evidence subquery scans one source table for the union of its registered identities.
+  private evidenceScopes(): Map<string, string> {
+    const predicates = new Map<string, string[]>();
+    for (const { table, identity } of this.entries.values()) {
+      const group = predicates.get(table) ?? [];
+      group.push(`(${literalIdentityPredicate(identity)})`);
+      predicates.set(table, group);
+    }
+    return new Map([...predicates].map(([table, group]) => [table, group.join(' OR ')]));
   }
 
   private sortedEntries(): FixtureCleanupEntry[] {

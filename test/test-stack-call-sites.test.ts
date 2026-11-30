@@ -21,7 +21,7 @@ const CALL_SITES: Array<{ file: string; routedThrough: RegExp }> = [
   { file: 'scripts/complete-check.mjs', routedThrough: /resolveTestBuildEnv/ },
   {
     file: 'test/helpers/sql-transport.ts',
-    routedThrough: /discoverTestDatabaseUrl[\s\S]*testQueryArgs/
+    routedThrough: /discoverTestDatabaseUrl[\s\S]*testQueryCommand/
   },
   { file: 'test/helpers/match-add-player-fixtures.ts', routedThrough: /requireTestEnv/ },
   {

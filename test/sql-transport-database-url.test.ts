@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTEGRATION_DB_URL_ENV } from '../scripts/integration-db-url.mjs';
 import { TEST_CLI_OPTIONS } from '../scripts/test-stack-env.mjs';
@@ -83,10 +84,9 @@ describe('sql-transport local database URL discovery', () => {
     spawn.mockReturnValue(child);
     startCliSql('select 1');
     expect(spawn).toHaveBeenCalledWith(
-      'pnpm',
+      process.execPath,
       [
-        'exec',
-        'supabase',
+        createRequire(import.meta.url).resolve('supabase/dist/supabase.js'),
         '--workdir',
         TEST_WORKDIR,
         'db',

@@ -233,14 +233,24 @@ jobs:
             artifacts/unit-job-timing.json
           if-no-files-found: ignore
 
-  # One disposable local TEST Supabase stack (pnpm test:stack:up); no dev stack exists on CI and no
-  # other job can mutate this runner's DB.
+  # Two independent shards, each with its own disposable local TEST Supabase stack (pnpm test:stack:up);
+  # no dev stack exists on CI and no other job can mutate a shard's DB, so sharding adds no same-stack
+  # concurrency. Every shard runs the launcher's normal phases (audited parallel files, then serial) on
+  # Vitest's deterministic path-hash half of each phase (--shard); new files join automatically.
+  # The populated upgrade and the generated-types check run once, on shard 2 (the lighter hash half:
+  # 353s vs 404s of file time in run 46263978049). integration-coverage proves the shards ran every
+  # discovered file exactly once (scripts/ci-integration-shards.mjs). Rollback: matrix `shard: [1]`
+  # with INTEGRATION_SHARDS = 1 and the once-only steps moved to that shard; local CLI never shards.
   # Integration tests exercise DB-backed feature modules, not build-generated route/token artifacts.
   integration:
-    name: integration
+    name: integration (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     needs: [changes, static]
     if: needs.changes.outputs.mode == 'code'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Start job timing
         run: printf '%s\n' "$(date +%s%3N)" > "$RUNNER_TEMP/ci-job-start-ms"
@@ -255,21 +265,22 @@ jobs:
           node-version: '26'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # One image-cache writer per workflow: shard 1 (it has no once-only steps).
       - name: Start local Supabase
         uses: ./.github/actions/supabase-start
         with:
-          save: 'true'
-      # Skipped (not failed) unless a populated-upgrade input changed; see the static job.
+          save: ${{ matrix.shard == 1 }}
+      # Shard 2 only; skipped (not failed) unless a populated-upgrade input changed; see the static job.
       - name: Test populated predecessor migration upgrade
         id: populated-upgrade
-        if: needs.static.outputs.populated-upgrade == 'true'
+        if: matrix.shard == 2 && needs.static.outputs.populated-upgrade == 'true'
         env:
           POPULATED_UPGRADE_OPT_IN: '1'
         run: node scripts/test-populated-migration-up.mjs
         continue-on-error: true
       - name: Restore latest local Supabase schema
         id: final-reset
-        if: always() && needs.static.outputs.populated-upgrade == 'true'
+        if: always() && matrix.shard == 2 && needs.static.outputs.populated-upgrade == 'true'
         run: pnpm db:reset
         continue-on-error: true
       - name: Enforce populated upgrade and final reset results
@@ -281,42 +292,78 @@ jobs:
           fi
       # `db:types:check` generates types from the test stack's schema, so it needs this live stack.
       - name: Check generated database types
+        if: matrix.shard == 2
         run: pnpm db:types:check
+      # Full unsharded file list per phase, for integration-coverage to compare with the shard reports.
+      - name: Discover integration test files
+        run: |
+          mkdir -p artifacts
+          node scripts/ci-integration-shards.mjs discover artifacts/integration-discovery.json
       # The integration launcher (pnpm test:integration) resolves the test stack tuple itself and
       # aborts when the stack is missing; nothing is written to a root .env.
       # Audited parallel-safe files run on 2 workers first, then the remaining files serially
-      # (scripts/run-integration.mjs); one JSON report per phase. INTEGRATION_SERIAL=1 is the rollback.
+      # (scripts/run-integration.mjs), each phase restricted to this shard's half by --shard; one JSON
+      # report per phase. INTEGRATION_SERIAL=1 is the rollback. No --passWithNoTests: a phase with
+      # fewer files than shards fails loudly instead of passing vacuously.
       - name: Run integration tests with JSON report
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
           start_ms="$(date +%s%3N)"
-          if pnpm test:integration --reporter=default --reporter=json --outputFile.json=artifacts/integration-report.json; then
+          if pnpm test:integration "--shard=$SHARD/2" --reporter=default --reporter=json --outputFile.json=artifacts/integration-report.json; then
             test_exit_code=0
           else
             test_exit_code=$?
           fi
           elapsed_ms=$(( $(date +%s%3N) - start_ms ))
-          printf '{"phase":"integration","elapsedMs":%s,"exitCode":%s}\n' "$elapsed_ms" "$test_exit_code" > artifacts/integration-timing.json
+          printf '{"phase":"integration","shard":%s,"elapsedMs":%s,"exitCode":%s}\n' "$SHARD" "$elapsed_ms" "$test_exit_code" > artifacts/integration-timing.json
           exit "$test_exit_code"
       - name: Record integration job timing
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p artifacts
           start_ms="$(cat "$RUNNER_TEMP/ci-job-start-ms")"
           elapsed_ms=$(( $(date +%s%3N) - start_ms ))
-          printf '{"job":"integration","status":"%s","elapsedMs":%s}\n' "$JOB_STATUS" "$elapsed_ms" > artifacts/integration-job-timing.json
+          printf '{"job":"integration","shard":%s,"status":"%s","elapsedMs":%s}\n' "$SHARD" "$JOB_STATUS" "$elapsed_ms" > artifacts/integration-job-timing.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: integration-evidence
+          name: integration-evidence-${{ matrix.shard }}
           path: |
+            artifacts/integration-discovery.json
             artifacts/integration-report*.json
             artifacts/integration-timing.json
             artifacts/integration-job-timing.json
           if-no-files-found: ignore
+
+  # Service-free proof that the integration shards together ran every discovered file exactly once:
+  # both shards discovered the same files, and their per-phase reports neither miss nor repeat one.
+  # Required by checks, so a lost or duplicated file fails the gate even when every shard passed.
+  integration-coverage:
+    name: integration-coverage
+    runs-on: ubuntu-latest
+    needs: integration
+    if: ${{ always() && needs.integration.result != 'skipped' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The verifier imports only Node built-ins; no dependency install.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - name: Download integration shard evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: integration-evidence-*
+          path: integration-evidence
+      - name: Verify shards cover every integration file exactly once
+        run: node scripts/ci-integration-shards.mjs verify integration-evidence
 
   # Each E2E lane gets its own TEST Supabase stack (pnpm test:stack:up) and a fresh preview of the shared same-run build.
   # Three functional lanes are balanced by measured runtime (scripts/e2e-shards.mjs); the serial lane
@@ -479,7 +526,7 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-latest
-    needs: [changes, static, static-docs, unit, integration, e2e]
+    needs: [changes, static, static-docs, unit, integration, integration-coverage, e2e]
     if: ${{ always() }}
     steps:
       - name: Start job timing
@@ -492,16 +539,17 @@ jobs:
           STATIC_DOCS_RESULT: ${{ needs.static-docs.result }}
           UNIT_RESULT: ${{ needs.unit.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          INTEGRATION_COVERAGE_RESULT: ${{ needs.integration-coverage.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
         run: |
-          printf 'CI results: mode=%s static=%s static-docs=%s unit=%s integration=%s e2e=%s\n' \
-            "$MODE" "$STATIC_RESULT" "$STATIC_DOCS_RESULT" "$UNIT_RESULT" "$INTEGRATION_RESULT" "$E2E_RESULT"
+          printf 'CI results: mode=%s static=%s static-docs=%s unit=%s integration=%s integration-coverage=%s e2e=%s\n' \
+            "$MODE" "$STATIC_RESULT" "$STATIC_DOCS_RESULT" "$UNIT_RESULT" "$INTEGRATION_RESULT" "$INTEGRATION_COVERAGE_RESULT" "$E2E_RESULT"
           if [[ "$CHANGES_RESULT" != success || ( "$MODE" != code && "$MODE" != release && "$MODE" != docs ) ]]; then
             printf '%s\n' 'Change classification failed or reported no verdict' >&2
             exit 1
           fi
           if [[ "$MODE" == code ]]; then
-            if [[ "$STATIC_RESULT" != success || "$UNIT_RESULT" != success || "$INTEGRATION_RESULT" != success || "$E2E_RESULT" != success ]]; then
+            if [[ "$STATIC_RESULT" != success || "$UNIT_RESULT" != success || "$INTEGRATION_RESULT" != success || "$INTEGRATION_COVERAGE_RESULT" != success || "$E2E_RESULT" != success ]]; then
               printf '%s\n' 'Required CI phase failed, was cancelled, or was unexpectedly skipped' >&2
               exit 1
             fi
@@ -515,14 +563,14 @@ jobs:
               printf '%s\n' 'Release PR static lane failed or was cancelled' >&2
               exit 1
             fi
-            if [[ "$UNIT_RESULT" != skipped || "$INTEGRATION_RESULT" != skipped || "$E2E_RESULT" != skipped || "$STATIC_DOCS_RESULT" != skipped ]]; then
+            if [[ "$UNIT_RESULT" != skipped || "$INTEGRATION_RESULT" != skipped || "$INTEGRATION_COVERAGE_RESULT" != skipped || "$E2E_RESULT" != skipped || "$STATIC_DOCS_RESULT" != skipped ]]; then
               printf '%s\n' 'A build or test phase ran for a release pull request' >&2
               exit 1
             fi
           else
             # Documentation-only change set: every build and test phase must be skipped, and the
             # format lane must pass. Anything else means the classifier and the workflow disagree.
-            if [[ "$STATIC_RESULT" != skipped || "$UNIT_RESULT" != skipped || "$INTEGRATION_RESULT" != skipped || "$E2E_RESULT" != skipped ]]; then
+            if [[ "$STATIC_RESULT" != skipped || "$UNIT_RESULT" != skipped || "$INTEGRATION_RESULT" != skipped || "$INTEGRATION_COVERAGE_RESULT" != skipped || "$E2E_RESULT" != skipped ]]; then
               printf '%s\n' 'A build or test phase ran for a documentation-only change set' >&2
               exit 1
             fi

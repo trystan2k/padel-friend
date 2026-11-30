@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -11,13 +12,15 @@ import {
   resolveTestStackEnv,
   testCliArgs,
   testEnvFromStatus,
-  testQueryArgs,
+  testQueryCommand,
   validateTestEnv
 } from '../scripts/test-stack-env.mjs';
 import { TEST_WORKDIR } from '../scripts/test-stack.mjs';
 import { FAKE_DB_URL, TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
 
 const SECRETS = ['fake-service-role-key', 'sb_publishable_fake', 'fake-db-pw'];
+// The installed CLI's own JS launcher: one-shot queries skip the per-call pnpm wrapper.
+const SUPABASE_LAUNCHER = createRequire(import.meta.url).resolve('supabase/dist/supabase.js');
 
 function failure(run: () => unknown): string {
   try {
@@ -46,7 +49,7 @@ describe('test stack environment resolution', () => {
     expect(TEST_CLI_OPTIONS.cwd).toBe(path.resolve(TEST_WORKDIR, '..', '..'));
   });
 
-  it('builds CLI and query args from the same pinned workdir', () => {
+  it('builds CLI args and the query command from the same pinned workdir', () => {
     expect(testCliArgs('gen', 'types')).toEqual([
       'exec',
       'supabase',
@@ -55,18 +58,21 @@ describe('test stack environment resolution', () => {
       'gen',
       'types'
     ]);
-    expect(testQueryArgs('select 1')).toEqual([
-      'exec',
-      'supabase',
-      '--workdir',
-      TEST_WORKDIR,
-      'db',
-      'query',
-      '--local',
-      '--output-format',
-      'json',
-      'select 1'
-    ]);
+    expect(testQueryCommand("select 'a b'; select 2")).toEqual({
+      command: process.execPath,
+      args: [
+        SUPABASE_LAUNCHER,
+        '--workdir',
+        TEST_WORKDIR,
+        'db',
+        'query',
+        '--local',
+        '--output-format',
+        'json',
+        "select 'a b'; select 2"
+      ]
+    });
+    expect(path.isAbsolute(SUPABASE_LAUNCHER)).toBe(true);
     expect(TEST_DB_CONTAINER).toBe('supabase_db_padel-friend-test');
   });
 

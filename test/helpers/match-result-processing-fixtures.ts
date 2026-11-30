@@ -14,9 +14,37 @@ export async function setResultReviewDeadlineOffset(
   version: number,
   offsetSeconds: number
 ): Promise<string> {
-  assertFixtureIdentity(proposalId, version);
-  if (!Number.isSafeInteger(offsetSeconds) || Math.abs(offsetSeconds) > 2_592_000)
-    throw new Error('Result deadline fixture offset must be within 30 days');
+  const [deadline] = await setResultReviewDeadlineOffsets([{ proposalId, version, offsetSeconds }]);
+  return deadline!;
+}
+
+export type ResultReviewDeadlineFixture = {
+  proposalId: string;
+  version: number;
+  offsetSeconds: number;
+};
+
+/**
+ * Batch form of setResultReviewDeadlineOffset: one trigger-bypass window and one
+ * verification query for many owned versions. Rows are updated in input order and
+ * each deadline reads the trusted DB clock when its own row is written, exactly as
+ * sequential single calls would. Returns deadlines in input order.
+ */
+export async function setResultReviewDeadlineOffsets(
+  fixtures: readonly ResultReviewDeadlineFixture[]
+): Promise<string[]> {
+  if (fixtures.length === 0) throw new Error('Result deadline fixture batch must not be empty');
+  for (const { proposalId, version, offsetSeconds } of fixtures) {
+    assertFixtureIdentity(proposalId, version);
+    if (!Number.isSafeInteger(offsetSeconds) || Math.abs(offsetSeconds) > 2_592_000)
+      throw new Error('Result deadline fixture offset must be within 30 days');
+  }
+  const fixtureValues = fixtures
+    .map(
+      ({ proposalId, version, offsetSeconds }, ordinal) =>
+        `(${ordinal}, '${proposalId}'::uuid, ${version}, ${offsetSeconds})`
+    )
+    .join(',\n        ');
 
   await fixtureSql(`
     alter table public.match_event_result_proposal_versions
@@ -28,19 +56,29 @@ export async function setResultReviewDeadlineOffset(
     await fixtureSql(`
     do $result_deadline_fixture$
     declare
-      v_deadline timestamptz := pg_catalog.clock_timestamp()
-        + pg_catalog.make_interval(secs => ${offsetSeconds});
+      v_fixture record;
+      v_deadline timestamptz;
     begin
-      update public.match_event_result_proposal_versions
-         set submitted_at = v_deadline - interval '48 hours',
-             review_deadline_at = v_deadline
-       where proposal_id = '${proposalId}' and version = ${version};
-      if not found then raise exception 'RESULT_FIXTURE_VERSION_NOT_FOUND'; end if;
-      update public.match_event_result_proposals
-         set submitted_at = v_deadline - interval '48 hours',
-             review_deadline_at = v_deadline
-       where id = '${proposalId}' and active_version = ${version};
-      if not found then raise exception 'RESULT_FIXTURE_POINTER_NOT_FOUND'; end if;
+      for v_fixture in
+        select fixture.proposal_id, fixture.version, fixture.offset_seconds
+          from (values
+        ${fixtureValues}
+          ) fixture(ordinal, proposal_id, version, offset_seconds)
+         order by fixture.ordinal
+      loop
+        v_deadline := pg_catalog.clock_timestamp()
+          + pg_catalog.make_interval(secs => v_fixture.offset_seconds);
+        update public.match_event_result_proposal_versions
+           set submitted_at = v_deadline - interval '48 hours',
+               review_deadline_at = v_deadline
+         where proposal_id = v_fixture.proposal_id and version = v_fixture.version;
+        if not found then raise exception 'RESULT_FIXTURE_VERSION_NOT_FOUND'; end if;
+        update public.match_event_result_proposals
+           set submitted_at = v_deadline - interval '48 hours',
+               review_deadline_at = v_deadline
+         where id = v_fixture.proposal_id and active_version = v_fixture.version;
+        if not found then raise exception 'RESULT_FIXTURE_POINTER_NOT_FOUND'; end if;
+      end loop;
     end
     $result_deadline_fixture$;
     `);
@@ -53,15 +91,19 @@ export async function setResultReviewDeadlineOffset(
     `);
   }
 
-  const [row] = await sqlRows(`
+  const rows = await sqlRows(`
     select p.review_deadline_at::text as deadline,
            p.submitted_at + interval '48 hours' = p.review_deadline_at as exact_48_hours
-      from public.match_event_result_proposals p
-     where p.id = '${proposalId}' and p.active_version = ${version}
+      from (values
+        ${fixtureValues}
+      ) fixture(ordinal, proposal_id, version, offset_seconds)
+      left join public.match_event_result_proposals p
+        on p.id = fixture.proposal_id and p.active_version = fixture.version
+     order by fixture.ordinal
   `);
-  if (!row || row['exact_48_hours'] !== true)
+  if (rows.length !== fixtures.length || rows.some((row) => row['exact_48_hours'] !== true))
     throw new Error('Result deadline fixture did not preserve the 48-hour contract');
-  return String(row['deadline']);
+  return rows.map((row) => String(row['deadline']));
 }
 
 export async function processDueMatchEventResults(limit = 25): Promise<Record<string, unknown>> {

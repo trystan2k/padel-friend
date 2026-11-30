@@ -15,6 +15,7 @@ export const TEST_PROJECT_ID: string;
 export const TEST_API_URL: string;
 export const TEST_CONFIG: Record<string, string | number | boolean>;
 export const VERBS: string[];
+export const START_PROFILES: Record<string, string[]>;
 
 export function parseSimpleToml(text: string): Record<string, string | number | boolean | string[]>;
 export function readTestConfig(
@@ -24,6 +25,7 @@ export function assertTestConfig(config: Record<string, unknown>): void;
 export function sanitize(text: string): string;
 export function cliArgs(...command: string[]): string[];
 export function parseArgs(argv: string[], env?: Record<string, string | undefined>): string;
+export function startArgs(env?: Record<string, string | undefined>): string[];
 export function assertHealthyStatus(stdout: string): void;
 export function runTestStack(
   argv: string[],

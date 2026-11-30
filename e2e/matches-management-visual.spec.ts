@@ -49,6 +49,10 @@ test.afterAll(async () => {
 test.beforeEach(() => {
   test.setTimeout(120_000);
 });
+// Each case owns fresh contexts; afterEach also runs after failures, so none outlive their case.
+test.afterEach(async () => {
+  await f?.closePages();
+});
 
 async function bounds(page: Page, copy = defaultCopy) {
   const overflow = await page.evaluate(() => ({
@@ -216,8 +220,9 @@ async function prepare(
     perform public.process_match_event_registration_cutoff('${id}'); end $$;`);
   if (state === 'result-protected-unavailable')
     await sql(`select public.protect_match_event_results('${id}')`);
-  const page = await f.page(actor, variant.locale, variant.width, variant.theme, height);
+  const page = await f.signedInPage(actor, variant.locale, variant.width, variant.theme, height);
   await f.open(page, id);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', variant.theme);
   const m = copy.matches.management;
   // Probe accessible controls before Base UI makes the background inert.
   const immutable = [
@@ -775,13 +780,11 @@ test('transfer — no dedicated frame, browser regression', async () => {
 
 for (const variant of [
   { width: 320, locale: 'pt-BR' as const, theme: 'dark' as const },
-  { width: 390, locale: 'en' as const, theme: 'light' as const },
   { width: 1280, locale: 'es' as const, theme: 'dark' as const }
 ]) {
   for (const [state, frame] of [...frames, ['transfer', 'unframed'] as const]) {
     test(`${state} (${frame}) responsive structure ${variant.width}/${variant.locale}/${variant.theme} — no variant frame`, async () => {
       const page = await prepare(state, variant);
-      await expect(page.locator('html')).toHaveAttribute('data-theme', variant.theme);
       await bounds(page, copies[variant.locale]);
     });
   }

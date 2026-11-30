@@ -11,7 +11,7 @@ import {
   type QueryResultRow
 } from 'pg';
 import { discoverTestDatabaseUrl } from '../../scripts/integration-db-url.mjs';
-import { TEST_CLI_OPTIONS, testQueryArgs } from '../../scripts/test-stack-env.mjs';
+import { TEST_CLI_OPTIONS, testQueryCommand } from '../../scripts/test-stack-env.mjs';
 
 export type SqlRow = Record<string, unknown>;
 export type SqlError = { code: string | null; message: string; detail: string | null };
@@ -552,7 +552,8 @@ export function startSql(sql: string, options: SqlQueryOptions = {}): SqlHandle 
 /** Retained per-call Supabase CLI path for CLI/migration contract tests only. */
 export function startCliSql(sql: string): CliSqlHandle {
   // Pinned to the test workdir and the repo root cwd: never the root (dev) CLI project.
-  const child = spawn('pnpm', testQueryArgs(sql), {
+  const { command, args } = testQueryCommand(sql);
+  const child = spawn(command, args, {
     cwd: TEST_CLI_OPTIONS.cwd,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32'

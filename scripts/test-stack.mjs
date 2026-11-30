@@ -27,6 +27,15 @@ export const TEST_CONFIG = {
   'edge_runtime.inspector_port': 55483
 };
 export const VERBS = ['up', 'down', 'reset'];
+// Opt-in start profiles, selected only through TEST_STACK_PROFILE (unset = full local stack). ci-lean
+// skips the containers no test path uses: Studio and its postgres-meta backend (gen types queries
+// Postgres in-process) and the Logflare/Vector analytics pair. --exclude values are the installed
+// CLI's container keys; the CLI only warns on an unknown key, so the list is pinned by the tests.
+// db reset restarts only existing storage/auth/realtime/pooler containers, so excluded services
+// stay down across resets.
+export const START_PROFILES = {
+  'ci-lean': ['studio', 'postgres-meta', 'logflare', 'vector']
+};
 
 const FORBIDDEN_ENV = ['SUPABASE_WORKDIR'];
 const CLI_DIAGNOSTIC_LINES = 20;
@@ -129,6 +138,21 @@ export function parseArgs(argv, env = process.env) {
   return verb;
 }
 
+// `start` args for the requested profile. An unknown profile fails closed instead of silently
+// starting the full stack.
+export function startArgs(env = process.env) {
+  const profile = env.TEST_STACK_PROFILE;
+  if (!profile) return ['start'];
+  if (!Object.hasOwn(START_PROFILES, profile))
+    throw new TestStackError(
+      'Unknown TEST_STACK_PROFILE (expected one of: ' +
+        Object.keys(START_PROFILES).join(', ') +
+        ').',
+      2
+    );
+  return ['start', '--exclude', START_PROFILES[profile].join(',')];
+}
+
 function run(command, args, { cwd }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -224,14 +248,15 @@ export async function runTestStack(
   const verb = parseArgs(argv, env);
   assertTestConfig(await readConfig());
   if (verb === 'up') {
-    const started = await cli(runProcess, ['start']);
+    const start = startArgs(env);
+    const started = await cli(runProcess, start);
     if (!started.signal && started.code !== 0) {
       // A killed reset can leave a partial project (missing DB, live gateway/realtime).
       // CLI start cannot always reconcile those containers. Stop THIS project only,
       // retaining its volumes, then give the normal start path one recovery attempt.
       log('Test stack start incomplete; recovering test project only (volumes kept).');
       assertSucceeded(await cli(runProcess, ['stop']), 'recovery stop');
-      assertSucceeded(await cli(runProcess, ['start']), 'recovery start');
+      assertSucceeded(await cli(runProcess, start), 'recovery start');
     } else assertSucceeded(started, 'start');
     await validateHealthy(runProcess, sleep);
     log('Test stack up (' + TEST_PROJECT_ID + ', API ' + TEST_API_URL + ').');
