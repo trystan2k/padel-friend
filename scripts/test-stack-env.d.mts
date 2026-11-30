@@ -33,7 +33,7 @@ export class TestStackEnvError extends Error {}
 export function validateTestEnv(env: Record<string, string | undefined>): TestStackEnv;
 export function testEnvFromStatus(stdout: string): TestStackEnv;
 export function testCliArgs(...command: string[]): string[];
-export function testQueryArgs(sql: string): string[];
+export function testQueryCommand(sql: string): { command: string; args: string[] };
 export function resolveTestStackEnv(exec?: StatusExec): TestStackEnv;
 export function ensureTestStackEnv(
   env?: Record<string, string | undefined>,

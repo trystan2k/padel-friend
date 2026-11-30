@@ -22,7 +22,8 @@ import {
   advanceTrustedResultSchedulerClock,
   makeMatchResultAlertRetriesDue,
   processDueMatchEventResults,
-  setResultReviewDeadlineOffset
+  setResultReviewDeadlineOffset,
+  setResultReviewDeadlineOffsets
 } from './helpers/match-result-processing-fixtures';
 
 const environment = localSupabaseEnv();
@@ -212,14 +213,35 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     offsetSeconds: number,
     ageHours = 0
   ) {
-    if (!Number.isSafeInteger(offsetSeconds) || !Number.isSafeInteger(ageHours))
+    await setEntryReadyQueueTimes(dueBase, [{ eventId, offsetSeconds, ageHours }]);
+  }
+
+  /** One UPDATE for many owned queue rows; each row keeps its own offset and age. */
+  async function setEntryReadyQueueTimes(
+    dueBase: string,
+    entries: ReadonlyArray<{ eventId: string; offsetSeconds: number; ageHours?: number }>
+  ) {
+    if (
+      entries.length === 0 ||
+      entries.some(
+        ({ offsetSeconds, ageHours = 0 }) =>
+          !Number.isSafeInteger(offsetSeconds) || !Number.isSafeInteger(ageHours)
+      )
+    )
       throw new Error('Invalid entry-ready queue timing fixture');
-    await fixtureSql(`update public.match_result_alert_entry_ready_queue
+    const fixtureValues = entries
+      .map(
+        ({ eventId, offsetSeconds, ageHours = 0 }) =>
+          `('${eventId}'::uuid, ${offsetSeconds}, ${ageHours})`
+      )
+      .join(', ');
+    await fixtureSql(`update public.match_result_alert_entry_ready_queue queue
       set due_at = '${dueBase}'::timestamptz
-            + pg_catalog.make_interval(secs => ${offsetSeconds}),
+            + pg_catalog.make_interval(secs => fixture.offset_seconds),
           enqueued_at = pg_catalog.clock_timestamp()
-            - pg_catalog.make_interval(hours => ${ageHours})
-      where match_event_id = '${eventId}'`);
+            - pg_catalog.make_interval(hours => fixture.age_hours)
+      from (values ${fixtureValues}) fixture(match_event_id, offset_seconds, age_hours)
+      where queue.match_event_id = fixture.match_event_id`);
   }
 
   async function installAlertFailure(eventId: string, eventKeyPrefix: string) {
@@ -316,33 +338,47 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const healthyEvents: string[] = [];
 
     if (kind === 'deadline') {
+      const healthyProposalIds: string[] = [];
       for (let index = 0; index < poisonCount; index += 1) {
         const eventId = await f.protectedEvent();
         const submitted = await f.submit(eventId, { submitter: f.admin });
         if (submitted.error) throw new Error('Poison reminder fixture submission failed');
-        const proposalId = String(asRecord(submitted.data).proposal_id);
-        await setResultReviewDeadlineOffset(proposalId, 1, 5 * 60 * 60 + index);
         poisonEvents.push(eventId);
-        poisonProposalIds.push(proposalId);
+        poisonProposalIds.push(String(asRecord(submitted.data).proposal_id));
       }
       for (let index = 0; index < healthyCount; index += 1) {
         const eventId = await f.protectedEvent();
         const submitted = await f.submit(eventId, { submitter: f.admin });
         if (submitted.error) throw new Error('Healthy reminder fixture submission failed');
-        const proposalId = String(asRecord(submitted.data).proposal_id);
-        await setResultReviewDeadlineOffset(proposalId, 1, 5 * 60 * 60 + 120 + index);
         healthyEvents.push(eventId);
+        healthyProposalIds.push(String(asRecord(submitted.data).proposal_id));
       }
+      await setResultReviewDeadlineOffsets([
+        ...poisonProposalIds.map((proposalId, index) => ({
+          proposalId,
+          version: 1,
+          offsetSeconds: 5 * 60 * 60 + index
+        })),
+        ...healthyProposalIds.map((proposalId, index) => ({
+          proposalId,
+          version: 1,
+          offsetSeconds: 5 * 60 * 60 + 120 + index
+        }))
+      ]);
     } else {
       for (let index = 0; index < poisonCount; index += 1)
         poisonEvents.push(await finishedEntryEvent(40_020_000 - index, index === 0));
       for (let index = 0; index < healthyCount; index += 1)
         healthyEvents.push(await finishedEntryEvent(40_019_900 - index));
       const dueBase = await entryReadyDueBase([...poisonEvents, ...healthyEvents]);
-      for (const [index, eventId] of poisonEvents.entries())
-        await setEntryReadyQueueTime(eventId, dueBase, index, 23);
-      for (const [index, eventId] of healthyEvents.entries())
-        await setEntryReadyQueueTime(eventId, dueBase, 120 + index, 23);
+      await setEntryReadyQueueTimes(dueBase, [
+        ...poisonEvents.map((eventId, index) => ({ eventId, offsetSeconds: index, ageHours: 23 })),
+        ...healthyEvents.map((eventId, index) => ({
+          eventId,
+          offsetSeconds: 120 + index,
+          ageHours: 23
+        }))
+      ]);
     }
 
     const poisonIds = kind === 'deadline' ? poisonProposalIds : poisonEvents;
@@ -2167,10 +2203,16 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
       const eventId = await f.protectedEvent();
       const submitted = await f.submit(eventId, { submitter: f.admin });
       expect(submitted.error).toBeNull();
-      const proposalId = String(asRecord(submitted.data).proposal_id);
-      await setResultReviewDeadlineOffset(proposalId, 1, 6 * 60 * 60 - 300 + index * 4);
-      deadlinePredecessors.push(proposalId);
+      deadlinePredecessors.push(String(asRecord(submitted.data).proposal_id));
     }
+    // One trigger-bypass window for all predecessors; offsets and order are unchanged.
+    await setResultReviewDeadlineOffsets(
+      deadlinePredecessors.map((proposalId, index) => ({
+        proposalId,
+        version: 1,
+        offsetSeconds: 6 * 60 * 60 - 300 + index * 4
+      }))
+    );
     const deadlineTailEvent = await f.protectedEvent();
     const deadlineTailSubmission = await f.submit(deadlineTailEvent, { submitter: f.admin });
     expect(deadlineTailSubmission.error).toBeNull();
@@ -2199,8 +2241,14 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     for (let index = 0; index < predecessorCount; index += 1)
       entryPredecessors.push(await finishedEntryEvent(40_500_000 - index));
     const entryTail = await finishedEntryEvent(40_499_990);
-    for (const [index, eventId] of entryPredecessors.entries())
-      await setEntryReadyQueueTime(eventId, entryDueBase, index * 4, 23);
+    await setEntryReadyQueueTimes(
+      entryDueBase,
+      entryPredecessors.map((eventId, index) => ({
+        eventId,
+        offsetSeconds: index * 4,
+        ageHours: 23
+      }))
+    );
     await setEntryReadyQueueTime(entryTail, entryDueBase, 280, 23);
     const [entryTarget] = await sqlRows(`select due_at::text as due_at
       from public.match_result_alert_entry_ready_queue where match_event_id = '${entryTail}'`);
@@ -2682,9 +2730,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const youngEvent = await finishedEntryEvent(40_002_980);
     const initialEvents = [...lockedEvents, youngEvent];
     const dueBase = await entryReadyDueBase(initialEvents);
-    for (const [index, eventId] of lockedEvents.entries())
-      await setEntryReadyQueueTime(eventId, dueBase, index, 23);
-    await setEntryReadyQueueTime(youngEvent, dueBase, 1_000);
+    await setEntryReadyQueueTimes(dueBase, [
+      ...lockedEvents.map((eventId, index) => ({ eventId, offsetSeconds: index, ageHours: 23 })),
+      { eventId: youngEvent, offsetSeconds: 1_000 }
+    ]);
 
     const lockedIds = lockedEvents.map((eventId) => `'${eventId}'`).join(', ');
     const holder = await acquireVerifiedRowLock(
@@ -2751,10 +2800,15 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
       const eventId = await f.protectedEvent();
       const submitted = await f.submit(eventId, { submitter: f.admin });
       expect(submitted.error).toBeNull();
-      const proposalId = String(asRecord(submitted.data).proposal_id);
-      await setResultReviewDeadlineOffset(proposalId, 1, 5 * 60 * 60 + index * 60);
-      deadlineHeads.push({ eventId, proposalId });
+      deadlineHeads.push({ eventId, proposalId: String(asRecord(submitted.data).proposal_id) });
     }
+    await setResultReviewDeadlineOffsets(
+      deadlineHeads.map(({ proposalId }, index) => ({
+        proposalId,
+        version: 1,
+        offsetSeconds: 5 * 60 * 60 + index * 60
+      }))
+    );
     const deadlineTailEvent = await f.protectedEvent();
     const deadlineTailSubmission = await f.submit(deadlineTailEvent, { submitter: f.admin });
     expect(deadlineTailSubmission.error).toBeNull();
@@ -2767,9 +2821,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const entryTail = await finishedEntryEvent(40_007_980);
     const entryCandidates = [...entryHeads, entryTail];
     const entryDueBase = await entryReadyDueBase(entryCandidates);
-    for (const [index, eventId] of entryHeads.entries())
-      await setEntryReadyQueueTime(eventId, entryDueBase, index, 23);
-    await setEntryReadyQueueTime(entryTail, entryDueBase, 120, 23);
+    await setEntryReadyQueueTimes(entryDueBase, [
+      ...entryHeads.map((eventId, index) => ({ eventId, offsetSeconds: index, ageHours: 23 })),
+      { eventId: entryTail, offsetSeconds: 120, ageHours: 23 }
+    ]);
 
     const deadlineCandidateAt = async (proposalId: string) => {
       const [row] = await sqlRows(`select effective_key::text as effective_key
@@ -2988,8 +3043,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const entryTail = await finishedEntryEvent(40_008_000);
     const entryCandidates = [...entryHeads, ...entryClaimable, entryTail];
     const entryDueBase = await entryReadyDueBase(entryCandidates);
-    for (const [index, eventId] of entryCandidates.entries())
-      await setEntryReadyQueueTime(eventId, entryDueBase, index, 23);
+    await setEntryReadyQueueTimes(
+      entryDueBase,
+      entryCandidates.map((eventId, index) => ({ eventId, offsetSeconds: index, ageHours: 23 }))
+    );
     const entrySortRows = entryCandidates
       .map((eventId, index) => `('${eventId}'::uuid, ${index})`)
       .join(', ');
@@ -3121,10 +3178,15 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
       const eventId = await f.protectedEvent();
       const submitted = await f.submit(eventId, { submitter: f.admin });
       expect(submitted.error).toBeNull();
-      const proposalId = String(asRecord(submitted.data).proposal_id);
-      await setResultReviewDeadlineOffset(proposalId, 1, 5 * 60 * 60 + index);
-      heads.push({ eventId, proposalId });
+      heads.push({ eventId, proposalId: String(asRecord(submitted.data).proposal_id) });
     }
+    await setResultReviewDeadlineOffsets(
+      heads.map(({ proposalId }, index) => ({
+        proposalId,
+        version: 1,
+        offsetSeconds: 5 * 60 * 60 + index
+      }))
+    );
     const tailEvent = await f.protectedEvent();
     const tailSubmission = await f.submit(tailEvent, { submitter: f.admin });
     expect(tailSubmission.error).toBeNull();
@@ -3190,9 +3252,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const tailEvent = await finishedEntryEvent(40_009_980);
     const candidates = [...heads, tailEvent];
     const dueBase = await entryReadyDueBase(candidates);
-    for (const [index, eventId] of heads.entries())
-      await setEntryReadyQueueTime(eventId, dueBase, index, 23);
-    await setEntryReadyQueueTime(tailEvent, dueBase, 120, 23);
+    await setEntryReadyQueueTimes(dueBase, [
+      ...heads.map((eventId, index) => ({ eventId, offsetSeconds: index, ageHours: 23 })),
+      { eventId: tailEvent, offsetSeconds: 120, ageHours: 23 }
+    ]);
 
     const holders = await acquireVerifiedEventLocks(heads, 'paf8-k2b-entry-ready-head');
     try {
@@ -3302,8 +3365,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     for (let index = 0; index < 3; index += 1)
       candidates.push(await finishedEntryEvent(40_004_000 - index));
     const dueBase = await entryReadyDueBase(candidates);
-    for (const [index, eventId] of candidates.entries())
-      await setEntryReadyQueueTime(eventId, dueBase, index);
+    await setEntryReadyQueueTimes(
+      dueBase,
+      candidates.map((eventId, index) => ({ eventId, offsetSeconds: index }))
+    );
     await fixtureSql(`
       insert into public.match_result_alert_processing_state(
         alert_kind, candidate_id, candidate_version, attempt_count, failure_count

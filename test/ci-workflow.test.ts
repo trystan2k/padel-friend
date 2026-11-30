@@ -13,21 +13,30 @@ import {
   provisionE2e,
   readPublicBuild
 } from '../scripts/ci-test-env.mjs';
+import { INTEGRATION_SHARDS } from '../scripts/ci-integration-shards.mjs';
 import { devVarsContent } from '../scripts/e2e-build-env.mjs';
 import { FAKE_SERVICE_KEY, TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 const action = readFileSync('.github/actions/supabase-start/action.yml', 'utf8');
 
+// A job body ends at the next job key or at the next job's leading top-level comment block.
 function job(name: string): string {
   const match = new RegExp(
-    `^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z0-9-]+:\\n|(?![\\s\\S]))`,
+    `^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z0-9-]+:\\n|^  #|(?![\\s\\S]))`,
     'm'
   ).exec(workflow);
   const body = match?.[1];
   if (body === undefined) throw new Error(`job ${name} not found`);
   return body;
 }
+
+// Executable YAML only: full-line comments may name tools or flags a job deliberately avoids.
+const withoutComments = (body: string) =>
+  body
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
 
 const BUILD = { supabaseUrl: 'http://127.0.0.1:55421', publishableKey: 'sb_publishable_fake' };
 const liveExec = (overrides = {}) => vi.fn<() => string>(() => testStatusOutput(overrides));
@@ -181,6 +190,7 @@ describe('ci.yml test-stack contract', () => {
       'static-docs',
       'unit',
       'integration',
+      'integration-coverage',
       'e2e',
       'e2e-report',
       'checks'
@@ -191,7 +201,9 @@ describe('ci.yml test-stack contract', () => {
     expect(workflow).toContain(
       'lane: [functional-1, functional-2, functional-3, serial, visual-1, visual-2]'
     );
-    expect(workflow).toContain('needs: [changes, static, static-docs, unit, integration, e2e]');
+    expect(workflow).toContain(
+      'needs: [changes, static, static-docs, unit, integration, integration-coverage, e2e]'
+    );
   });
 
   it('never addresses the dev stack or a root .env', () => {
@@ -233,6 +245,49 @@ describe('ci.yml test-stack contract', () => {
     expect(body).toMatch(/id: final-reset\n\s+if: always\(\) && [^\n]+\n\s+run: pnpm db:reset\n/);
     expect(body).toContain('run: pnpm db:types:check');
     expect(body).toContain('pnpm test:integration');
+  });
+
+  it('shards integration across independent stacks and runs once-only checks on one shard', () => {
+    const body = job('integration');
+    expect(body).toContain('name: integration (${{ matrix.shard }}/2)');
+    const shards = (/shard: \[([^\]]+)\]/.exec(body)?.[1] ?? '')
+      .split(',')
+      .map((s) => Number(s.trim()));
+    expect(shards).toEqual(Array.from({ length: INTEGRATION_SHARDS }, (_, index) => index + 1));
+    expect(body).toContain(
+      'pnpm test:integration "--shard=$SHARD/' + String(INTEGRATION_SHARDS) + '"'
+    );
+    expect(withoutComments(body)).not.toContain('--passWithNoTests');
+    expect(body).toContain('save: ${{ matrix.shard == 1 }}');
+    expect(body).toContain(
+      "if: matrix.shard == 2 && needs.static.outputs.populated-upgrade == 'true'"
+    );
+    expect(body).toContain(
+      "if: always() && matrix.shard == 2 && needs.static.outputs.populated-upgrade == 'true'"
+    );
+    expect(body).toMatch(/if: matrix\.shard == 2\n\s+run: pnpm db:types:check\n/);
+    expect(body).toContain(
+      'node scripts/ci-integration-shards.mjs discover artifacts/integration-discovery.json'
+    );
+    expect(body).toContain('name: integration-evidence-${{ matrix.shard }}');
+    expect(body).toContain('artifacts/integration-discovery.json');
+    expect(body).toContain('fail-fast: false');
+  });
+
+  it('verifies shard coverage service-free and requires it in checks', () => {
+    const body = job('integration-coverage');
+    expect(body).toContain("if: ${{ always() && needs.integration.result != 'skipped' }}");
+    expect(body).toContain('pattern: integration-evidence-*');
+    expect(body).toContain(
+      'run: node scripts/ci-integration-shards.mjs verify integration-evidence'
+    );
+    expect(withoutComments(body)).not.toMatch(/supabase|pnpm install|test:stack/i);
+    const checks = job('checks');
+    expect(checks).toContain(
+      'INTEGRATION_COVERAGE_RESULT: ${{ needs.integration-coverage.result }}'
+    );
+    expect(checks.match(/"\$INTEGRATION_COVERAGE_RESULT" != success/g)).toHaveLength(1);
+    expect(checks.match(/"\$INTEGRATION_COVERAGE_RESULT" != skipped/g)).toHaveLength(2);
     const pattern = /pattern='([^']+)'/.exec(workflow)?.[1] ?? '';
     const watched = new RegExp(pattern);
     for (const file of [
@@ -277,6 +332,7 @@ describe('ci.yml change-set gate', () => {
     expect(job('static')).toContain("if: needs.changes.outputs.mode != 'docs'");
     for (const name of ['unit', 'integration', 'e2e'])
       expect(job(name)).toContain("if: needs.changes.outputs.mode == 'code'");
+    expect(job('integration-coverage')).toContain('needs: integration');
     expect(job('static-docs')).toContain("if: needs.changes.outputs.mode == 'docs'");
     expect(job('changes')).toContain('run: |');
     expect(job('changes')).toContain('node scripts/ci-changes.mjs');
@@ -305,7 +361,9 @@ describe('ci.yml change-set gate', () => {
 
   it('fails closed when the classifier and the jobs disagree', () => {
     const body = job('checks');
-    expect(body).toContain('needs: [changes, static, static-docs, unit, integration, e2e]');
+    expect(body).toContain(
+      'needs: [changes, static, static-docs, unit, integration, integration-coverage, e2e]'
+    );
     expect(body).toContain('Change classification failed or reported no verdict');
     expect(body).toContain('Required CI phase failed, was cancelled, or was unexpectedly skipped');
     expect(body).toContain('Documentation-only lane must not run for a code change set');

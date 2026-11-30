@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TEST_WORKDIR } from '../scripts/test-stack.mjs';
+import { testQueryCommand } from '../scripts/test-stack-env.mjs';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 import { trustedClient } from './helpers/trusted-client';
 
@@ -222,24 +221,13 @@ function startLocalProcess(command: string, args: string[]): LocalSqlCommand {
 }
 
 function startLocalSql(sql: string): LocalSqlCommand {
-  // Spawn Supabase's own JS entry with node, never `pnpm exec`: the pnpm wrapper
-  // translates a signal-killed child into its own status (pnpm 11 died by the
-  // signal -> null; pnpm 12 exits 130 for a SIGTERM-killed child). The Supabase
-  // launcher forwards SIGTERM/SIGINT/SIGHUP and re-signals itself when the native
-  // CLI dies by signal, so the exit observed here is the CLI's, not pnpm's. The pinned test workdir
-  // keeps the query on the isolated test database the suite's data lives in (never the dev stack).
-  const supabaseCliEntry = createRequire(import.meta.url).resolve('supabase/dist/supabase.js');
-  return startLocalProcess(process.execPath, [
-    supabaseCliEntry,
-    '--workdir',
-    TEST_WORKDIR,
-    'db',
-    'query',
-    '--local',
-    '--output-format',
-    'json',
-    sql
-  ]);
+  // The shared test query command runs Supabase's own JS entry with node, never `pnpm exec`:
+  // the pnpm wrapper translates a signal-killed child into its own status (pnpm 12 exits 130 for
+  // a SIGTERM-killed child). The Supabase launcher forwards SIGTERM/SIGINT/SIGHUP and re-signals
+  // itself when the native CLI dies by signal, so the exit observed here is the CLI's. The pinned
+  // test workdir keeps the query on the isolated test database (never the dev stack).
+  const { command, args } = testQueryCommand(sql);
+  return startLocalProcess(command, args);
 }
 
 /**

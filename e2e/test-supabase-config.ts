@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable } from 'node:stream';
-import { TEST_CLI_OPTIONS, requireTestEnv, testQueryArgs } from '../scripts/test-stack-env.mjs';
+import { TEST_CLI_OPTIONS, requireTestEnv, testQueryCommand } from '../scripts/test-stack-env.mjs';
 
 // The one E2E source of backend coordinates: the validated TEST tuple that playwright.config.ts
 // installs in the main process before workers start (workers inherit it). It never reads a root
@@ -27,7 +27,8 @@ export function testDatabaseUrl(): string {
  */
 export function spawnTestSql(sql: string): ChildProcessByStdio<null, Readable, Readable> {
   requireTestEnv();
-  return spawn('pnpm', testQueryArgs(sql), {
+  const { command, args } = testQueryCommand(sql);
+  return spawn(command, args, {
     cwd: TEST_CLI_OPTIONS.cwd,
     stdio: ['ignore', 'pipe', 'pipe']
   });

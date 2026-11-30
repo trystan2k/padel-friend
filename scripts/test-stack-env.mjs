@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { TEST_CONFIG, cliArgs, sanitize } from './test-stack.mjs';
+import { TEST_CONFIG, TEST_WORKDIR, cliArgs, sanitize } from './test-stack.mjs';
 
 // Single resolver for the authoritative TEST backend tuple. Resolves the test stack's own
 // `supabase status -o env` through the pinned test workdir (captured stdout, no shell eval),
@@ -99,9 +100,28 @@ export function testCliArgs(...command) {
   return cliArgs(...command);
 }
 
-/** Args (after `pnpm`) of a one-shot local SQL query on the test stack's database. */
-export function testQueryArgs(sql) {
-  return cliArgs('db', 'query', '--local', '--output-format', 'json', sql);
+/**
+ * Command of a one-shot local SQL query on the test stack's database, pinned to the absolute test
+ * workdir. Runs the installed Supabase launcher with the current node instead of `pnpm exec`: the
+ * per-call pnpm wrapper adds startup cost and rewrites a signal-killed child's exit status, while
+ * the launcher selects the platform binary, inherits stdio and forwards SIGINT/SIGTERM/SIGHUP.
+ */
+export function testQueryCommand(sql) {
+  const launcher = createRequire(import.meta.url).resolve('supabase/dist/supabase.js');
+  return {
+    command: process.execPath,
+    args: [
+      launcher,
+      '--workdir',
+      TEST_WORKDIR,
+      'db',
+      'query',
+      '--local',
+      '--output-format',
+      'json',
+      sql
+    ]
+  };
 }
 
 /** Options every test CLI call shares: cwd is the repo root whatever the caller's cwd is. */

@@ -15,6 +15,10 @@ export const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), text);
 export type Actor = { id: string; email: string; name: string; client: SupabaseClient };
 export const visualEventId = '550e8400-e29b-41d4-a716-446655440000';
+type SignedInState = Awaited<ReturnType<BrowserContext['storageState']>>;
+// Half the local Auth access-token lifetime (3600s): a replayed state never needs a refresh, so no
+// context rotates the shared refresh token and trips Auth reuse detection for later contexts.
+const SIGNED_IN_STATE_MAX_AGE_MS = 30 * 60_000;
 type EventOptions = {
   id?: string;
   price_minor?: number;
@@ -157,6 +161,30 @@ export async function fixtures(
     members.push(member);
   }
   const guest = await actor('Management Guest');
+  const signedInStates = new Map<string, { state: SignedInState; capturedAt: number }>();
+  async function context(
+    locale: keyof typeof copies,
+    width: number,
+    theme: 'light' | 'dark',
+    height: number,
+    storageState?: SignedInState
+  ) {
+    const opened = await browser.newContext({
+      viewport: { width, height },
+      deviceScaleFactor: 1,
+      colorScheme: theme,
+      // Chromium requires explicit permission for signed local Storage images.
+      permissions: ['local-network-access'],
+      serviceWorkers: 'block',
+      storageState
+    });
+    contexts.push(opened);
+    await opened.addCookies([
+      { name: 'locale', value: locale, url: 'http://127.0.0.1:4173' },
+      { name: 'theme', value: theme, url: 'http://127.0.0.1:4173' }
+    ]);
+    return opened;
+  }
   async function page(
     who: Actor,
     locale: keyof typeof copies = 'en',
@@ -164,20 +192,7 @@ export async function fixtures(
     theme: 'light' | 'dark' = 'light',
     height = 844
   ) {
-    const context = await browser.newContext({
-      viewport: { width, height },
-      deviceScaleFactor: 1,
-      colorScheme: theme,
-      // Chromium requires explicit permission for signed local Storage images.
-      permissions: ['local-network-access'],
-      serviceWorkers: 'block'
-    });
-    contexts.push(context);
-    await context.addCookies([
-      { name: 'locale', value: locale, url: 'http://127.0.0.1:4173' },
-      { name: 'theme', value: theme, url: 'http://127.0.0.1:4173' }
-    ]);
-    const p = await context.newPage();
+    const p = await (await context(locale, width, theme, height)).newPage();
     await p.goto('/login');
     await waitForHydratedPage(p);
     const copy = copies[locale];
@@ -188,6 +203,40 @@ export async function fixtures(
     await expect(p).toHaveURL(/\/dashboard$/, { timeout: 15_000 });
     await waitForHydratedPage(p);
     return p;
+  }
+  /** One real UI login per actor; locale and theme stay per-context cookies, never shared state. */
+  async function signedInState(who: Actor) {
+    const cached = signedInStates.get(who.id);
+    if (cached && Date.now() - cached.capturedAt < SIGNED_IN_STATE_MAX_AGE_MS) return cached.state;
+    const source = (await page(who)).context();
+    const { cookies, origins } = await source.storageState();
+    await closePages([source]);
+    const state = {
+      cookies: cookies.filter(({ name }) => name !== 'locale' && name !== 'theme'),
+      origins
+    };
+    signedInStates.set(who.id, { state, capturedAt: Date.now() });
+    return state;
+  }
+  /**
+   * Blank page in a fresh context carrying the actor's scoped signed-in state. The first capture
+   * already proved the login on /dashboard; callers navigate with open() and assert authed state.
+   */
+  async function signedInPage(
+    who: Actor,
+    locale: keyof typeof copies = 'en',
+    width = 390,
+    theme: 'light' | 'dark' = 'light',
+    height = 844
+  ) {
+    const state = await signedInState(who);
+    return (await context(locale, width, theme, height, state)).newPage();
+  }
+  /** Closes the given (default: every open) fixture context and stops tracking it. */
+  async function closePages(targets: readonly BrowserContext[] = [...contexts]) {
+    const kept = contexts.filter((tracked) => !targets.includes(tracked));
+    contexts.splice(0, contexts.length, ...kept);
+    await Promise.all(targets.map((target) => target.close()));
   }
   async function event(
     count = 9,
@@ -401,7 +450,7 @@ export async function fixtures(
     }
   }
   async function cleanup() {
-    await Promise.all(contexts.map((c) => c.close()));
+    await closePages();
     await clearEvents();
     await sql(`do $$ begin
       lock table public.player_profiles, public.communities in share row exclusive mode;
@@ -444,6 +493,8 @@ export async function fixtures(
     community,
     event,
     page,
+    signedInPage,
+    closePages,
     open,
     rpc,
     attempt,
