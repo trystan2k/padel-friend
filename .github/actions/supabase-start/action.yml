@@ -1,6 +1,8 @@
 name: Start local test Supabase
 description: >-
-  Starts ONLY the isolated test Supabase stack (pnpm test:stack:up; dev stack never runs on CI), loading the Docker images from a versioned cache first.
+  Starts ONLY the isolated test Supabase stack (pnpm test:stack:up; dev stack never runs on CI) with the
+  ci-lean profile (no Studio, postgres-meta, Logflare or Vector; see START_PROFILES in
+  scripts/test-stack.mjs), loading the Docker images from a versioned cache first.
   Only image archives are cached (never volumes, data or credentials); a missing or corrupt
   archive falls back to a normal pull inside `supabase start`.
 inputs:
@@ -15,7 +17,9 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/supabase-images.tar
-        key: supabase-images-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'supabase/config.toml', 'test/stack/supabase/config.toml') }}
+        # Exact key only (no restore-keys): the archive must hold exactly the lean image set. The
+        # profile list lives in scripts/test-stack.mjs, so editing it rotates the key.
+        key: supabase-images-v3-ci-lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'supabase/config.toml', 'test/stack/supabase/config.toml', 'scripts/test-stack.mjs') }}
     - name: Load cached Supabase images
       if: steps.cache.outputs.cache-hit == 'true'
       shell: bash
@@ -25,6 +29,8 @@ runs:
         printf 'supabase image load: %sms\n' "$(( $(date +%s%3N) - start_ms ))"
     - name: Start local test Supabase
       shell: bash
+      env:
+        TEST_STACK_PROFILE: ci-lean
       run: |
         start_ms="$(date +%s%3N)"
         pnpm test:stack:up
@@ -33,7 +39,9 @@ runs:
       if: inputs.save == 'true' && steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        # Running containers name exactly the images this CLI version needs; nothing else is saved.
+        # Running containers name exactly the lean image set this CLI version starts; nothing else is saved.
+        # Concurrent writers: only one job per workflow saves, and a key another run already reserved
+        # makes actions/cache/save warn and skip instead of failing the job.
         docker save --output "$RUNNER_TEMP/supabase-images.tar" $(docker ps --format '{{.Image}}' | sort -u)
     - name: Save Supabase image archive
       if: inputs.save == 'true' && steps.cache.outputs.cache-hit != 'true'

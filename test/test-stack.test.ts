@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  START_PROFILES,
   TEST_CONFIG,
   TEST_PROJECT_ID,
   TEST_WORKDIR,
@@ -15,7 +16,8 @@ import {
   parseSimpleToml,
   readTestConfig,
   runTestStack,
-  sanitize
+  sanitize,
+  startArgs
 } from '../scripts/test-stack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -121,6 +123,45 @@ describe('test stack lifecycle', () => {
     ]);
     expect(runner.calls.flatMap((call) => call.args)).not.toContain('--no-backup');
     expect(runner.calls.flatMap((call) => call.args)).not.toContain('--all');
+  });
+
+  it('ci-lean excludes only unused services on start and recovery start', async () => {
+    // Container keys of the pinned CLI (supabase start --help, v2.121.0). The CLI only warns on an
+    // unknown key, so a rename would silently start the full stack.
+    expect(START_PROFILES).toEqual({
+      'ci-lean': ['studio', 'postgres-meta', 'logflare', 'vector']
+    });
+    const lean = ['start', '--exclude', 'studio,postgres-meta,logflare,vector'];
+    expect(startArgs({ TEST_STACK_PROFILE: 'ci-lean' })).toEqual(lean);
+    let starts = 0;
+    const runner = fakeRunner((call) => ({
+      code: call.args.includes('start') && ++starts === 1 ? 1 : 0
+    }));
+    await runTestStack(['up'], { ...options(runner), env: { TEST_STACK_PROFILE: 'ci-lean' } });
+    expect(runner.calls.map((call) => call.args.slice(4))).toEqual([
+      lean,
+      ['stop'],
+      lean,
+      ['status', '-o', 'env']
+    ]);
+  });
+
+  it('keeps the full stack without a profile and refuses an unknown one before any CLI call', async () => {
+    expect(startArgs({})).toEqual(['start']);
+    expect(startArgs({ TEST_STACK_PROFILE: '' })).toEqual(['start']);
+    const runner = fakeRunner();
+    await expect(
+      runTestStack(['up'], { ...options(runner), env: { TEST_STACK_PROFILE: 'lean' } })
+    ).rejects.toMatchObject({ exitCode: 2, message: expect.stringContaining('ci-lean') });
+    expect(runner.calls).toEqual([]);
+  });
+
+  it('never applies the start profile to reset or down', async () => {
+    const runner = fakeRunner();
+    const env = { TEST_STACK_PROFILE: 'ci-lean' };
+    await runTestStack(['reset'], { ...options(runner), env });
+    await runTestStack(['down'], { ...options(runner), env });
+    expect(runner.calls.flatMap((call) => call.args)).not.toContain('--exclude');
   });
 
   it('down only stops the test project without global or volume flags', async () => {

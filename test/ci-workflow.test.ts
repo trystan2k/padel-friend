@@ -232,6 +232,13 @@ describe('ci.yml test-stack contract', () => {
     expect(action).toContain("'test/stack/supabase/config.toml'");
     expect(action).toContain("'pnpm-lock.yaml'");
     expect(action).toContain('docker save');
+    // Lean profile on start, and an image-cache key scoped to it (profile list lives in test-stack.mjs).
+    expect(action).toMatch(
+      /env:\n\s+TEST_STACK_PROFILE: ci-lean\n\s+run: \|\n[^\n]*\n\s+pnpm test:stack:up/
+    );
+    expect(action).toContain('key: supabase-images-v3-ci-lean-');
+    expect(action).toContain("'scripts/test-stack.mjs'");
+    expect(action).not.toMatch(/^\s+restore-keys:/m);
     expect(action).not.toMatch(/docker volume|\.env|SERVICE_ROLE|KEY=/i);
     expect(job('unit')).not.toContain('supabase-start');
     expect(job('integration').match(/uses: \.\/\.github\/actions\/supabase-start/g)).toHaveLength(
