@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url';
 //     and hashed by three E2E visual specs.
 //   - docs/rating/**: approved rating oracle read by unit tests.
 //   - INITIAL_SETUP.md: pinned by test/isolation-proof-product-fixtures.test.ts.
+//   - docs/release-preview-runbook.md: pinned by test/preview-runbook.test.ts.
 export const DOC_ONLY_PATTERNS = [
   '.agents/**',
   '.opencode/**',
@@ -35,7 +36,12 @@ export const DOC_ONLY_PATTERNS = [
   '.dev.vars.example'
 ];
 
-export const ALWAYS_CODE_PATTERNS = ['docs/design/**', 'docs/rating/**', 'INITIAL_SETUP.md'];
+export const ALWAYS_CODE_PATTERNS = [
+  'docs/design/**',
+  'docs/rating/**',
+  'docs/release-preview-runbook.md',
+  'INITIAL_SETUP.md'
+];
 
 // Release-please opens its release PR from this branch (see release-please-config.json). That PR only
 // bumps the version and writes the changelog: the push to main that produced it already ran full CI

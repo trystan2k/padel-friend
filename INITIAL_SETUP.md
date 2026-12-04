@@ -10,7 +10,7 @@ Follow this checklist for **each project created from this template**. Replace e
 - Create a GitHub repository from this template. Rename `package.json` (`name`), `wrangler.jsonc` (production Worker `name` and `env.preview.name`), `supabase/config.toml` (`project_id`), the app's title, PWA manifest/icon, and release package/version as appropriate. Worker names must be unique in the Cloudflare account. Push to `main`.
 - **Update the release pipeline's production policy constants**: `scripts/production-migrations.mjs` hardcodes the production Supabase project reference (`PROJECT`) and requires the exact `https://<project-ref>.supabase.co` URL. Replace `nojecmdknaebczpfnfwa` with your project's reference, or release preflight fails closed.
 - Copy `.linear.toml.example` to `.linear.toml`, fill in your Linear workspace/team, create the Linear project, and replace the example team/issue prefix in `AGENTS.md`. Track work as Linear issues and use the issue ID in feature branches/PRs.
-- In GitHub, enable Actions and protect `main` with the **CI / checks** required status check. The workflows use `main` and the `release-please--branches--main` release PR branch. Configure the GitHub `production` and `preview` environments as described in section 4.5 (the `production` environment gates every release).
+- In GitHub, enable Actions and protect `main` with the **CI / checks** required status check. The workflows use `main` and the `release-please--branches--main` release PR branch. Configure the GitHub `production` environment as described in section 4.5 (it gates every release) and the `preview` environment as described in the [release preview runbook](docs/release-preview-runbook.md).
 
 ## 2. Supabase project and database
 
@@ -21,21 +21,20 @@ Follow this checklist for **each project created from this template**. Replace e
    ```text
    https://app.example.com/auth/callback
    https://<production-worker>.<your-subdomain>.workers.dev/auth/callback   # if using workers.dev
-   https://<preview-worker>.<your-subdomain>.workers.dev/auth/callback      # if preview uses this Supabase project
    http://127.0.0.1:3000/auth/callback                                     # if using hosted Supabase from local dev
    http://127.0.0.1:4173/auth/callback                                     # if testing the production build locally
    ```
 
    Use only actual origins you intend to allow. Hosted entries are exactly `/auth/callback` on each explicitly configured HTTPS origin above: never `/**`, `/*`, wildcard subdomains, or wildcard preview deployments. Examples are not deployed hostnames; replace them with the approved deployment origins before configuring Auth. Keep local HTTP entries only in the local project, not hosted production.
 
-   **Invitation `next` query:** set each environment's Supabase **Site URL** to the same exact origin as that environment's `APP_ORIGIN`. GoTrue accepts return URLs on its Site URL origin, including `/auth/callback?next=%2Fmatches%2F<event-uuid>`; the callback normalizes `next` to an app-local path. An exact callback allowlist entry alone does not cover arbitrary query strings on a _different_ origin. Use a separate preview Supabase project with its own matching Site URL rather than loosening production allowlists to make preview invitations work. APP_ORIGIN must be HTTPS, origin-only (optional trailing slash), without credentials, path, query or fragment. Only explicit loopback origins may use HTTP locally.
+   **Invitation `next` query:** set each environment's Supabase **Site URL** to the same exact origin as that environment's `APP_ORIGIN`. GoTrue accepts return URLs on its Site URL origin, including `/auth/callback?next=%2Fmatches%2F<event-uuid>`; the callback normalizes `next` to an app-local path. An exact callback allowlist entry alone does not cover arbitrary query strings on a _different_ origin. The release preview uses a separate Supabase project with its own matching Site URL (see the [release preview runbook](docs/release-preview-runbook.md)); never add preview origins to production allowlists. APP_ORIGIN must be HTTPS, origin-only (optional trailing slash), without credentials, path, query or fragment. Only explicit loopback origins may use HTTP locally.
 
 4. Review **Authentication → Providers → Email** and confirmation behavior for production. Local `supabase/config.toml` disables email confirmation for quick testing; that local setting does **not** configure hosted Supabase.
 
 ## 3. Google OAuth (hosted Supabase)
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), select/create a Google Cloud project. Set up **Branding** (app name, support email, authorized domain, and, if required, privacy policy/terms), **Audience** (Internal or External; while External is in Testing, add test users), and **Data Access** scopes `openid`, `.../auth/userinfo.email`, and `.../auth/userinfo.profile`. Publish the app/complete verification when required for the intended audience.
-2. Under **Clients → Create client**, create an OAuth client of type **Web application**. In **Authorized JavaScript origins**, add only the relevant app origins, e.g. `https://app.example.com`, the Worker preview origin if applicable, and `http://127.0.0.1:3000` for local use. Origins contain no path or trailing slash.
+2. Under **Clients → Create client**, create an OAuth client of type **Web application**. In **Authorized JavaScript origins**, add only the relevant app origins, e.g. `https://app.example.com` and `http://127.0.0.1:3000` for local use. The release preview uses its own OAuth client (see the [release preview runbook](docs/release-preview-runbook.md)). Origins contain no path or trailing slash.
 3. In that same Google client, add **Authorized redirect URIs** for **Supabase Auth**, **not** `/auth/callback` on the app:
 
    ```text
@@ -43,27 +42,27 @@ Follow this checklist for **each project created from this template**. Replace e
    http://127.0.0.1:55321/auth/v1/callback  # only if using the local Supabase Google provider
    ```
 
-   Copy the exact hosted callback URL shown under **Supabase → Authentication → Providers → Google**. If preview has a separate Supabase project, add its Supabase Auth callback URI too. Google redirects to Supabase; Supabase then redirects to the application's `/auth/callback` allowlisted in step 2.
+   Copy the exact hosted callback URL shown under **Supabase → Authentication → Providers → Google**. Do not add the preview project's callback here. Google redirects to Supabase; Supabase then redirects to the application's `/auth/callback` allowlisted in step 2.
 
 4. Copy the Google **Client ID** and **Client Secret** into **Supabase → Authentication → Providers → Google**, enable the provider, and save. Keep the Client Secret only in Google/Supabase secret stores. Google Client ID/Secret are **not** GitHub Actions secrets for this app and are **not** Worker variables. No Google API access/refresh token is required for basic sign-in. Do not enable `skip_nonce_check` for this web flow.
 5. To test Google login against **local Supabase**, set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET` in the shell that starts Supabase; then uncomment `[auth.external.google]` in `supabase/config.toml` and run `pnpm db:start`. Ensure the Google OAuth client includes the local Supabase callback URI above. The commented block keeps default local setup working without Google credentials. Do not commit the secret or paste it into `supabase/config.toml`.
 
 ## 4. Cloudflare Workers and GitHub Actions
 
-1. Set up a Cloudflare account and a `workers.dev` subdomain or custom domain. Note the **Account ID** in Cloudflare. Make a scoped **API token** with permission to deploy Workers (Workers Scripts: Edit, and other account permissions your configuration requires). Ensure both Worker names in `wrangler.jsonc` are valid in that account. Configure production and preview domains/DNS as needed before entering URLs in Supabase and Google.
-2. In the GitHub repository, set the following **Actions secrets** (repository or the indicated environment; see step 5 for the production environment values the release workflow reads):
+1. Set up a Cloudflare account and a `workers.dev` subdomain or custom domain. Note the **Account ID** in Cloudflare. Make a scoped **API token** for the production deploy with permission to deploy Workers (Workers Scripts: Edit, and other account permissions your configuration requires). Ensure both Worker names in `wrangler.jsonc` are valid in that account. Configure production domains/DNS as needed before entering URLs in Supabase and Google. The preview Worker has no custom domain and uses its own narrower token (see the [release preview runbook](docs/release-preview-runbook.md)).
+2. In GitHub, set the following **production** secrets (see step 5 for how the release workflow reads them). Preview credentials are separate `PREVIEW_*` values and are never shared with production; see the [release preview runbook](docs/release-preview-runbook.md).
 
    | Secret                  | Used by                       | Source                                                                                                  |
    | ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-   | `CLOUDFLARE_API_TOKEN`  | Preview and production deploy | Scoped Cloudflare API token                                                                             |
-   | `CLOUDFLARE_ACCOUNT_ID` | Preview and production deploy | Cloudflare dashboard Account ID                                                                         |
+   | `CLOUDFLARE_API_TOKEN`  | Production deploy             | Scoped Cloudflare API token (`production` environment)                                                  |
+   | `CLOUDFLARE_ACCOUNT_ID` | Production deploy             | Cloudflare dashboard Account ID (`production` environment)                                              |
    | `RELEASE_PLEASE_TOKEN`  | Release Please PR and release | GitHub PAT with repository Contents and Pull requests read/write access; classic PAT needs `repo` scope |
 
-3. Set these **Actions variables** (repository defaults or distinct `preview`/`production` environment values). The workflows pass them to `pnpm build`; `VITE_` variables are compiled into the browser bundle and must contain only public values:
+3. Set these **Actions variables** in the `production` environment. The release workflow passes them to `pnpm build`; `VITE_` variables are compiled into the browser bundle and must contain only public values:
 
    | Variable                        | Value                                         |
    | ------------------------------- | --------------------------------------------- |
-   | `VITE_SUPABASE_URL`             | Supabase Project URL for that environment     |
+   | `VITE_SUPABASE_URL`             | Production Supabase Project URL               |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key for the same Supabase project |
 
 4. Verify the `preview` workflow deploys only successful **Release Please PRs**. A successful push to `main` runs CI, then Release Please creates/updates its release PR. After the release PR is merged, successful main CI publishes a release and tag, and `.github/workflows/release.yml` then waits for **one manual approval** in the `production` environment. After approval it checks out that exact tag, validates identity and freshness, builds, applies the pending Supabase migrations (or a checked no-op) and only then deploys the Worker. Publication can precede approval; production changes cannot. CI checks alone do not deploy ordinary PRs. Operations, reviewer checklist, failure handling and rotation: [production release runbook](docs/production-release-runbook.md).
@@ -79,13 +78,13 @@ Follow this checklist for **each project created from this template**. Replace e
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | variable | build and migration steps              | Public `sb_publishable_…` key of the same project; never a secret/service key                                                                                                                  |
    | `RELEASE_PLEASE_TOKEN`          | secret   | `release` job only (repository secret) | Not available to the deploy job. Not yet exercised by a successful run                                                                                                                         |
 
-   Preview deployments need their own Cloudflare secrets (repository or `preview` environment); do not rely on the production environment for them. A presence check in the workflow only proves a secret is non-empty, not that it is valid or correctly scoped: the owner must verify values and scopes (never paste them anywhere).
+   Preview deployments read only `PREVIEW_*` values from the `preview` environment (see the [release preview runbook](docs/release-preview-runbook.md)). A presence check in the workflow only proves a secret is non-empty, not that it is valid or correctly scoped: the owner must verify values and scopes (never paste them anywhere).
 
 6. **Required GitHub settings (outside the repository, owner-verified).**
    - Environment `production`: required reviewer `trystan2k`; deployment branch rule that allows the workflow ref `main` (the job runs from `main` and checks out a tag, so do not restrict deployments to tags only); no unintended bypass. **Prevent self-review is intentionally left disabled** so the sole maintainer can approve their own deployments. This is weaker separation of duties; the reviewer checklist in the runbook is the compensating control.
    - Branch protection or ruleset on `main`: require **CI / checks**, forbid force pushes and deletion. Release tags (`v*`) must be immutable: forbid tag update and deletion. The freshness guard assumes `main` is never rewritten and tags are never moved.
    - Do not run manual Dashboard, Wrangler or SQL changes against production while a release is pending or running; the workflow lock cannot coordinate them.
-   - Environment protection checklist (owner, manual): [ ] `production` has required reviewers and a deployment branch rule; [ ] `preview` exists and holds only preview credentials (no production secrets); [ ] production secrets are environment-scoped, not repository-wide, except `RELEASE_PLEASE_TOKEN`.
+   - Environment protection checklist (owner, manual): [ ] `production` has required reviewers and a deployment branch rule; [ ] `preview` exists, allows deployment from `main` only and holds only preview `PREVIEW_*` values ([runbook](docs/release-preview-runbook.md)); [ ] production secrets are environment-scoped, not repository-wide, except `RELEASE_PLEASE_TOKEN`.
    - `RELEASE_PLEASE_TOKEN` must be a **fine-grained** PAT limited to this single repository with only Contents and Pull requests read/write, with an expiry; do not use a classic `repo`-scope token. Rotate it on expiry and re-verify its scope after any rotation.
    - Workflow actions are pinned to full commit SHAs (version kept in a trailing comment); `.github/dependabot.yml` proposes weekly bumps. Review the diff of the SHA bump, not just the comment.
    - The first real approved release is the live proof of these settings; until observed, environment protection is unverified. Alpha has no automated production backups (see the backup note at the top).
@@ -210,9 +209,10 @@ Organizers and admins can add a not-yet-registered player by name and email. The
 1. **Service-role secret (server only).** The server reads `SUPABASE_SERVICE_ROLE_KEY` (`src/lib/supabase/admin.server.ts`). Copy the **secret/service-role key** from **Supabase → Project Settings → API Keys** and store it as a Workers **secret**, never as a `VITE_` variable, GitHub variable, `wrangler.jsonc` value or committed file:
 
    ```sh
-   pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY                  # production
-   pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY --env preview    # preview (use the preview project's key)
+   pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # production
    ```
+
+   The release preview receives its own key from the Preview workflow; do not set it by hand (see the [release preview runbook](docs/release-preview-runbook.md)).
 
    For local `wrangler dev`/preview put it in the git-ignored `.dev.vars`. `scripts/check-client-secrets.mjs` (run by `pnpm build`) fails the build if the key reaches a client asset. Adding a player fails before any write while the secret is missing.
 
@@ -231,8 +231,8 @@ Organizers and admins can add a not-yet-registered player by name and email. The
    - **Local-only caveat.** With `enable_confirmations = false`, Auth hands a session to a plain signup against an invited address and stamps `email_confirmed_at` without any mailbox proof, which is exactly why the claim does not trust that column. Production must keep **Confirm email** required (step 5); do not enable add-player in an environment where it is off.
    - **What claiming does.** One transaction: validates the profile fields, locks and, only when the player has no rated history, applies the edited starting level to the initial rating (a level change is rejected once rated games or rating movement exist), keeps the same memberships and registrations, clears the marker, drops unverified identities, other sessions, the stored password and any pending email change, and writes one `player_claimed` audit row on the originating event. The creator-estimated provenance stays on the profile.
 
-7. **Scheduled invitation retries (Worker cron).** An invitation that Auth could not send is kept in the service-only ledger (`match_player_add_operations`) and re-driven with exponential backoff and a bounded attempt count; a spent budget retires it as `exhausted` (recipient slot released, never shown in any audit). The deadline-driven trigger is a Cloudflare **Cron Trigger** (`triggers.crons` in `wrangler.jsonc`, every 5 minutes, production and `preview`), handled by the Worker's `scheduled` export in the custom entry `src/server.ts` (`wrangler.jsonc` `main`). It runs the same sweep as the traffic-driven path (`claim_match_player_add_redrives` → dispatch → Auth → settle), so an idle installation still recovers. Deploy requirements:
-   - **`APP_ORIGIN`** (plain Worker variable or secret, per environment): the public origin of the app, for example `https://padel.example`. All invitation links (requests and cron) take their origin from this trusted configuration, never Host/X-Forwarded-Host. Set Auth Site URL to this exact origin and configure the exact `/auth/callback` redirect entry (section 2). APP_ORIGIN is required before add-player writes; invalid/missing values fail closed. TEST preview pins `http://127.0.0.1:4173` via `scripts/e2e-build-env.mjs`; local development must configure `http://127.0.0.1:3000` explicitly. Without a valid value every scheduled run fails with `APP_ORIGIN_UNAVAILABLE` (visible under the Worker's **Cron Triggers → Past events** and in observability logs) instead of mailing bad links. Set it with `pnpm exec wrangler secret put APP_ORIGIN` (and `--env preview`) or as a dashboard variable; for local `wrangler dev` put it in `.dev.vars`.
+7. **Scheduled invitation retries (Worker cron).** An invitation that Auth could not send is kept in the service-only ledger (`match_player_add_operations`) and re-driven with exponential backoff and a bounded attempt count; a spent budget retires it as `exhausted` (recipient slot released, never shown in any audit). The deadline-driven trigger is a Cloudflare **Cron Trigger** (`triggers.crons` in `wrangler.jsonc`, every 5 minutes, production only; the release preview has none), handled by the Worker's `scheduled` export in the custom entry `src/server.ts` (`wrangler.jsonc` `main`). It runs the same sweep as the traffic-driven path (`claim_match_player_add_redrives` → dispatch → Auth → settle), so an idle installation still recovers. Deploy requirements:
+   - **`APP_ORIGIN`** (plain Worker variable or secret, per environment): the public origin of the app, for example `https://padel.example`. All invitation links (requests and cron) take their origin from this trusted configuration, never Host/X-Forwarded-Host. Set Auth Site URL to this exact origin and configure the exact `/auth/callback` redirect entry (section 2). APP_ORIGIN is required before add-player writes; invalid/missing values fail closed. TEST preview pins `http://127.0.0.1:4173` via `scripts/e2e-build-env.mjs`; local development must configure `http://127.0.0.1:3000` explicitly. Without a valid value every scheduled run fails with `APP_ORIGIN_UNAVAILABLE` (visible under the Worker's **Cron Triggers → Past events** and in observability logs) instead of mailing bad links. Set it with `pnpm exec wrangler secret put APP_ORIGIN` or as a dashboard variable (the release preview takes it from `PREVIEW_APP_ORIGIN`); for local `wrangler dev` put it in `.dev.vars`.
    - **`SUPABASE_SERVICE_ROLE_KEY`**: the same server-only secret as step 1; the cron reads it from the Worker environment like request handlers do. Nothing about the schedule is exposed over HTTP.
    - **Local check.** The repository tests call the sweep directly (`test/matches.add-player.reconcile.integration.test.ts`); to exercise the handler itself run `pnpm exec wrangler dev --test-scheduled` and `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"`.
    - **Limits.** Cloudflare may start a cron run a little late, so retries are at least one backoff interval apart, never exact. Each run drives up to three rounds of five due operations; a larger backlog drains over the following runs.
@@ -241,7 +241,7 @@ Organizers and admins can add a not-yet-registered player by name and email. The
 
 Apply subscription, producer and outbox migrations before enabling dispatch. In-app notifications remain authoritative, independent of all Push settings/provider failures. No historical backfill occurs. New devices receive only notifications created after enrollment. Push subscriptions are deleted with the account; delivered copies and provider handling are covered by the [privacy request runbook](docs/privacy-request-runbook.md#4-per-provider-manual-handling).
 
-Configure production and preview separately through Workers variables/secrets (local values belong only in ignored `.dev.vars`):
+Configure production through Workers variables/secrets (local values belong only in ignored `.dev.vars`). Web Push is disabled in the release preview:
 
 | Binding                       | Purpose                                                                                                             |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -254,7 +254,7 @@ Configure production and preview separately through Workers variables/secrets (l
 | `WEB_PUSH_REVOKED_KEY_IDS`    | Emergency comma-separated revoked IDs; matching devices retired on next enabled sweep.                              |
 | `SUPABASE_SERVICE_ROLE_KEY`   | Same server-only service key used by existing scheduled invitation recovery.                                        |
 
-Generate keys once in a trusted operator environment (`pnpm exec web-push generate-vapid-keys`), never on builds/deploys. Store private material using `pnpm exec wrangler secret put <BINDING>` (plus `--env preview` for preview). Never prefix any VAPID binding with `VITE_`; never commit values. Browser build guard checks private binding names, configured private values, and `PUSH_PRIVATE_KEY_CANARY` in JS/maps/SW.
+Generate keys once in a trusted operator environment (`pnpm exec web-push generate-vapid-keys`), never on builds/deploys. Store private material using `pnpm exec wrangler secret put <BINDING>`. Never prefix any VAPID binding with `VITE_`; never commit values. Browser build guard checks private binding names, configured private values, and `PUSH_PRIVATE_KEY_CANARY` in JS/maps/SW.
 
 **Delivery semantics.** Existing five-minute Cron Trigger runs both invitation recovery and Push independently. Healthy due work normally reaches provider within five minutes; backlog/retry/provider/device conditions can increase latency. HTTP 2xx means **provider accepted**, never proof of OS display or user receipt. External delivery is **at least once**: a worker crash after provider acceptance but before DB acknowledgement can resend. DB event/device identities, fenced leases, and stable browser `notification:<uuid>` tags with `renotify: false` reduce duplicates; never claim exactly once. Lock-screen messages are generic, subscription-locale translated, with no player/community/venue/scores/tokens.
 
@@ -354,7 +354,7 @@ it). Existing passwords stay valid after tightening the setting. Hosted projects
       sessions in `requireAuthenticatedClient`).
 - [ ] Email → "Confirm email" ON (local `enable_confirmations = false` is a fixture convenience only).
 - [ ] URL Configuration: Site URL = the exact deployed origin; Redirect URLs = exactly
-      `<origin>/auth/callback` for each production/preview origin (no wildcards beyond need).
+      `<origin>/auth/callback` for that project's own origin (no wildcards beyond need). The release preview differs (captcha off, signups disabled): follow its [runbook](docs/release-preview-runbook.md).
 
 ## 12. Push endpoints and REST schema discovery
 

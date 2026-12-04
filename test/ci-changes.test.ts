@@ -66,6 +66,7 @@ const cases: Array<[string, boolean]> = [
   ['docs/design/padel-friend.pen', true],
   ['docs/design/icon-exports/pwa-icon-512.png', true],
   ['docs/rating/golden-fixtures.json', true],
+  ['docs/release-preview-runbook.md', true],
   ['INITIAL_SETUP.md', true]
 ];
 
