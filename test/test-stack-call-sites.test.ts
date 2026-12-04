@@ -112,6 +112,9 @@ describe('test backend call sites route through the shared TEST resolver', () =>
       // (linked project ref + pooler, never the test stack or local ports), so it
       // does not fall under this guard's test-stack isolation intent.
       .filter((file) => file !== 'scripts/production-migrations.mjs')
+      // Same reasoning for the release-preview runner: it links the dedicated PREVIEW hosted
+      // project by explicit ref (never the test stack, local ports or root .env).
+      .filter((file) => file !== 'scripts/preview-migrations.mjs')
       .filter((file) => !central.has(file) && /\[\s*'exec',\s*'supabase'/.test(read(file)));
     expect(offenders).toEqual([]);
   });

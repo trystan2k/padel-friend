@@ -14,9 +14,24 @@
   },
   "triggers": { "crons": ["*/5 * * * *"] },
   "env": {
+    // Release preview (PAF-180). Named environments inherit triggers/observability but NOT vars,
+    // so every preview value is explicit here. APP_ORIGIN is an undeployable placeholder: the build
+    // injects the real workers.dev origin from PREVIEW_APP_ORIGIN (vite.config.ts), and
+    // scripts/preview-deploy-guard.mjs rejects the placeholder. No routes, custom domains or
+    // resource bindings. Select with CLOUDFLARE_ENV=preview at build time; deploy the generated file.
     "preview": {
       "name": "padel-friend-preview",
-      "triggers": { "crons": ["*/5 * * * *"] }
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true },
+      "triggers": { "crons": [] },
+      "vars": {
+        "APP_ORIGIN": "https://preview.invalid",
+        "WEB_PUSH_ENABLED": "false",
+        "WEB_PUSH_VAPID_PUBLIC_KEY": "",
+        "WEB_PUSH_VAPID_KEY_ID": "",
+        "WEB_PUSH_VAPID_SUBJECT": ""
+      }
     }
   }
 }
