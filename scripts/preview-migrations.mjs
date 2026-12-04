@@ -142,8 +142,9 @@ export async function runPreviewMigrations({
     try {
       ({ ref } = validatePreviewTarget(env));
       assertPreviewSecrets(env, ['PREVIEW_SUPABASE_ACCESS_TOKEN', 'PREVIEW_SUPABASE_DB_PASSWORD']);
-    } catch {
-      fail('preview target or credential invalid');
+    } catch (error) {
+      // Fixed reasons from the guard module, each naming the failing input.
+      fail(error.message);
     }
     if (![source, tool, runnerTemp].every((value) => path.isAbsolute(value)))
       fail('workspace path invalid');

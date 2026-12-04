@@ -269,23 +269,31 @@ describe('preview migrations', () => {
     [
       'missing access token',
       { PREVIEW_SUPABASE_ACCESS_TOKEN: '' },
-      /preflight: preview target or credential invalid/
+      /preflight: missing secret: PREVIEW_SUPABASE_ACCESS_TOKEN/
     ],
-    ['missing db password', { PREVIEW_SUPABASE_DB_PASSWORD: undefined }, /preflight/],
+    [
+      'missing db password',
+      { PREVIEW_SUPABASE_DB_PASSWORD: undefined },
+      /preflight: missing secret: PREVIEW_SUPABASE_DB_PASSWORD/
+    ],
     [
       'production project',
       {
         PREVIEW_SUPABASE_PROJECT_REF: PRODUCTION_PROJECT_REF,
         PREVIEW_SUPABASE_URL: 'https://' + PRODUCTION_PROJECT_REF + '.supabase.co'
       },
-      /preflight/
+      /preflight: preview project ref invalid \(PREVIEW_SUPABASE_PROJECT_REF\)/
     ],
     [
       'URL of another project',
       { PREVIEW_SUPABASE_URL: 'https://' + 'z'.repeat(20) + '.supabase.co' },
-      /preflight/
+      /preflight: preview project URL mismatch \(PREVIEW_SUPABASE_URL\)/
     ],
-    ['placeholder origin', { PREVIEW_APP_ORIGIN: 'https://preview.invalid' }, /preflight/]
+    [
+      'placeholder origin',
+      { PREVIEW_APP_ORIGIN: 'https://preview.invalid' },
+      /preflight: preview origin invalid \(PREVIEW_APP_ORIGIN\)/
+    ]
   ])('fails closed before any command on %s', async (_label, env, reason) => {
     const h = harness();
     await expect(h.run(env)).rejects.toThrow(reason);

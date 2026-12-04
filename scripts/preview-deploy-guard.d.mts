@@ -21,7 +21,6 @@ export interface PreviewArtifact extends PreviewTarget {
 
 export interface PreviewDeployReceipt {
   versionId: string;
-  targets: unknown[];
   ref: string;
 }
 
@@ -72,6 +71,7 @@ export const PREVIEW_WORKER: string;
 export const PRODUCTION_PROJECT_REF: string;
 export function validatePreviewTarget(env: PreviewEnv): PreviewTarget;
 export function assertPreviewSecrets(env: PreviewEnv, names?: string[]): void;
+export function assertAccountId(env: PreviewEnv): void;
 export function assertNoLocalEnvFiles(root: string, fs: Pick<PreviewFS, 'list'>): Promise<void>;
 export function checkPreviewArtifact(options: {
   root: string;
