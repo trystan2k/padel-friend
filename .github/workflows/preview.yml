@@ -1,12 +1,16 @@
 name: Preview
+run-name: Preview @ ${{ github.event.workflow_run.head_sha }}
 # Release preview (PAF-180): a successful Release Please PR deploys to the isolated
 # padel-friend-preview Worker and the dedicated preview Supabase project.
 #
-# Trust boundary: the Release Please head arrives through workflow_run, so it is PR code. It is
-# checked out into ./release and only ever BUILT there with public preview values; no secret reaches
-# that step. Every step that holds a secret runs a script from the default-branch checkout in
-# ./trusted, with wrangler/supabase installed there from the default branch's lockfile, and reads the
-# head's build output as data. Names consumed here are documented for owners in the preview runbook.
+# Trust boundary: the Release Please head arrives through workflow_run, so it is PR code. It runs only
+# in the build job: that job references no secret and only reads public preview variables. The deploy
+# job runs on a separate runner, checks out only the default branch, installs wrangler/supabase from
+# its lockfile, and never installs, builds or executes release code. It downloads the build output as
+# untrusted data; scripts/preview-deploy-guard.mjs validates the Worker config and bundles before any
+# write. The release's SQL migrations are also data here, but they do run on the preview database.
+# The boundary covers these two runners only, not repository-wide GitHub features.
+# Names consumed here are documented for owners in the preview runbook.
 on:
   workflow_run:
     workflows: [CI]
@@ -14,11 +18,71 @@ on:
 permissions:
   contents: read
 jobs:
-  deploy:
+  build:
     # Exact release branch (single root release package). The literal appears once: job-level
     # conditions cannot read env, and a gate job would cost a runner for every CI run.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'release-please--branches--main' && github.event.workflow_run.head_repository.full_name == github.repository
-    name: Preview @ ${{ github.event.workflow_run.head_sha }}
+    name: Build preview
+    runs-on: ubuntu-latest
+    # Only for the public preview variables: no step in this job may reference a secret.
+    environment: preview
+    steps:
+      - name: Checkout release head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: release
+      # Runs before any release code: such files would silently feed the build.
+      - name: Reject local env files
+        working-directory: release
+        run: |
+          if [ -n "$(find . -maxdepth 1 \( -name '.env' -o -name '.env.*' -o -name '.dev.vars' -o -name '.dev.vars.*' \) ! -name '*.example')" ]; then
+            echo '[preview-build] local env file present' >&2
+            exit 1
+          fi
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.13.0
+      # No dependency cache on this path.
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - name: Install release dependencies
+        working-directory: release
+        run: pnpm install --frozen-lockfile
+      # Public values only: no secret, no process env in Worker bindings.
+      - name: Build preview artifact
+        working-directory: release
+        run: pnpm build
+        env:
+          CLOUDFLARE_ENV: preview
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'
+          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ''
+      # Paths keep their layout below release/, so the pointer's relative configPath still resolves.
+      # The pointer sits in a hidden directory, which upload-artifact skips unless asked.
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-build-${{ github.event.workflow_run.head_sha }}
+          path: |
+            release/.wrangler/deploy/config.json
+            release/dist/client/
+            release/dist/server/
+            release/supabase/migrations/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+  deploy:
+    needs: build
+    name: Deploy preview
     runs-on: ubuntu-latest
     environment: preview
     concurrency:
@@ -34,12 +98,6 @@ jobs:
         with:
           persist-credentials: false
           path: trusted
-      - name: Checkout release head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha }}
-          path: release
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -52,9 +110,11 @@ jobs:
       - name: Install trusted tooling
         working-directory: trusted
         run: pnpm install --frozen-lockfile
-      - name: Install release dependencies
-        working-directory: release
-        run: pnpm install --frozen-lockfile
+      - name: Download preview artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-build-${{ github.event.workflow_run.head_sha }}
+          path: release
       - name: Preflight preview inputs
         working-directory: trusted
         run: node scripts/preview-deploy-guard.mjs preflight
@@ -63,24 +123,12 @@ jobs:
           PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
           PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
           PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-          # Presence markers only; real values stay in the steps that need them.
+          # Presence markers, except the account ID: its shape is checked here, before migrations.
           PREVIEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN != '' && 'present' || '' }}
           PREVIEW_SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD != '' && 'present' || '' }}
           PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY != '' && 'present' || '' }}
-          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID != '' && 'present' || '' }}
+          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
           PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN != '' && 'present' || '' }}
-      # Untrusted release code runs here with public values only: no secret, no process env in bindings.
-      - name: Build preview artifact
-        working-directory: release
-        run: pnpm build
-        env:
-          CLOUDFLARE_ENV: preview
-          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'
-          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_TURNSTILE_SITE_KEY: ''
       - name: Guard generated Worker configuration
         id: guard
         working-directory: trusted

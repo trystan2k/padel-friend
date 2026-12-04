@@ -4,10 +4,11 @@ import { appendFileSync, constants } from 'node:fs';
 import * as nativeFS from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 // Release-preview deploy driver (PAF-180). Runs ONLY from the default-branch checkout; it reads the
 // release head's build output as untrusted data and never executes it. Subcommands:
-//   preflight  public tuple shape, secret presence markers, no local env files in the release root
+//   preflight  public tuple and account ID shape, secret presence, no local env files in the release root
 //   check      validate the generated flattened Wrangler config + bundles; record its digest
 //   deploy     re-check, compare digest, deploy that exact file with the runtime secret
 //   verify     Cloudflare active version == deploy receipt, live CSP names only the preview project
@@ -42,32 +43,96 @@ const ROUTING_KEYS = new Set([
   'account_id',
   'dispatch_namespace'
 ]);
-// Resource bindings: absent or recursively empty. Built assets are the only allowed payload.
-const BINDING_KEYS = [
-  'kv_namespaces',
-  'r2_buckets',
-  'd1_databases',
-  'vectorize',
-  'services',
-  'queues',
-  'durable_objects',
-  'workflows',
-  'hyperdrive',
-  'dispatch_namespaces',
-  'mtls_certificates',
+// The generated config is untrusted data, so it is validated against an allowlist of exactly what the
+// pinned toolchain (@cloudflare/vite-plugin 1.64.0, wrangler 4.151.0) emits for the preview build.
+// Anything else (a new binding type, build.command, base_dir, ...) fails closed. A toolchain upgrade
+// that changes the output must update this list through review.
+const EMPTY_LISTS = [
+  'agent_memory',
+  'ai_search',
+  'ai_search_namespaces',
   'analytics_engine_datasets',
-  'send_email',
-  'pipelines',
-  'secrets_store_secrets',
-  'ai',
-  'browser',
-  'images',
-  'containers',
+  'artifacts',
+  'connect',
+  'd1_databases',
+  'dispatch_namespaces',
+  'flagship',
+  'hyperdrive',
+  'k2',
+  'kv_namespaces',
   'migrations',
-  'tail_consumers',
-  'unsafe'
+  'mtls_certificates',
+  'pipelines',
+  'r2_buckets',
+  'ratelimits',
+  'secrets_store_secrets',
+  'send_email',
+  'services',
+  'unsafe_hello_world',
+  'vectorize',
+  'vpc_networks',
+  'vpc_services',
+  'worker_loaders',
+  'workflows'
 ];
-const FORBIDDEN_VAR = /VAPID_PRIVATE|SERVICE_ROLE|SECRET|TOKEN|PASSWORD/i;
+const allowedValues = (origin) => ({
+  ...Object.fromEntries(EMPTY_LISTS.map((key) => [key, []])),
+  assets: { directory: '../client' },
+  cloudchamber: {},
+  compatibility_flags: ['nodejs_compat'],
+  definedEnvironments: ['preview'],
+  dev: {
+    ip: 'localhost',
+    local_protocol: 'http',
+    upstream_protocol: 'http',
+    enable_containers: true,
+    generate_types: false
+  },
+  durable_objects: { bindings: [] },
+  exports: {},
+  jsx_factory: 'React.createElement',
+  jsx_fragment: 'React.Fragment',
+  logfwdr: { bindings: [] },
+  main: 'index.js',
+  name: PREVIEW_WORKER,
+  no_bundle: true,
+  observability: { enabled: true },
+  preview_urls: false,
+  python_modules: { exclude: ['**/*.pyc'] },
+  queues: { producers: [], consumers: [] },
+  rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
+  targetEnvironment: 'preview',
+  topLevelName: 'padel-friend',
+  triggers: { crons: [] },
+  upload_source_maps: true,
+  vars: {
+    APP_ORIGIN: origin,
+    WEB_PUSH_ENABLED: 'false',
+    WEB_PUSH_VAPID_PUBLIC_KEY: '',
+    WEB_PUSH_VAPID_KEY_ID: '',
+    WEB_PUSH_VAPID_SUBJECT: ''
+  },
+  workers_dev: true
+});
+// Values that legitimately differ per build. Wrangler replaces both paths with its own when the
+// file is passed with --config.
+const ALLOWED_SHAPES = {
+  compatibility_date: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
+  configPath: (value) => typeof value === 'string',
+  userConfigPath: (value) => typeof value === 'string'
+};
+const REQUIRED_KEYS = [
+  'assets',
+  'main',
+  'name',
+  'no_bundle',
+  'preview_urls',
+  'rules',
+  'triggers',
+  'vars',
+  'workers_dev'
+];
+const SCRIPT_FILE = /\.(?:js|mjs|cjs)$/;
 const TEXT_FILE = /\.(?:js|mjs|cjs|map|html|json|webmanifest|css|txt)$/;
 
 class PreviewError extends Error {}
@@ -77,29 +142,28 @@ const fail = (reason) => {
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const text = (bytes) => Buffer.from(bytes).toString('utf8');
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isEmpty = (value) =>
-  value === undefined ||
-  value === null ||
-  value === false ||
-  (Array.isArray(value) && value.length === 0) ||
-  (isRecord(value) && Object.values(value).every(isEmpty));
-
 /** Public preview tuple. The origin carries the account subdomain, so only its shape is checked. */
 export function validatePreviewTarget(env) {
   const origin = env.PREVIEW_APP_ORIGIN ?? '';
   const ref = env.PREVIEW_SUPABASE_PROJECT_REF ?? '';
-  if (!ORIGIN.test(origin)) fail('preview origin invalid');
-  if (!REF.test(ref) || ref === PRODUCTION_PROJECT_REF) fail('preview project ref invalid');
+  if (!ORIGIN.test(origin)) fail('preview origin invalid (PREVIEW_APP_ORIGIN)');
+  if (!REF.test(ref) || ref === PRODUCTION_PROJECT_REF)
+    fail('preview project ref invalid (PREVIEW_SUPABASE_PROJECT_REF)');
   if (env.PREVIEW_SUPABASE_URL !== 'https://' + ref + '.supabase.co')
-    fail('preview project URL mismatch');
+    fail('preview project URL mismatch (PREVIEW_SUPABASE_URL)');
   if (!PUBLISHABLE_KEY.test(env.PREVIEW_SUPABASE_PUBLISHABLE_KEY ?? ''))
-    fail('preview publishable key invalid');
+    fail('preview publishable key invalid (PREVIEW_SUPABASE_PUBLISHABLE_KEY)');
   return { origin, ref, url: env.PREVIEW_SUPABASE_URL };
 }
 
 export function assertPreviewSecrets(env, names = SECRETS) {
   for (const name of names)
     if (typeof env[name] !== 'string' || env[name].trim() === '') fail('missing secret: ' + name);
+}
+
+export function assertAccountId(env) {
+  if (!ACCOUNT_ID.test(env.PREVIEW_CLOUDFLARE_ACCOUNT_ID ?? ''))
+    fail('cloudflare account id invalid (PREVIEW_CLOUDFLARE_ACCOUNT_ID)');
 }
 
 function findKeys(value, keys, found = []) {
@@ -110,6 +174,33 @@ function findKeys(value, keys, found = []) {
       findKeys(child, keys, found);
     }
   return found;
+}
+
+function assertAllowlisted(config, origin) {
+  const expected = allowedValues(origin);
+  for (const [key, value] of Object.entries(config)) {
+    // Key names come from the artifact: echo only plain identifiers.
+    const label = /^\w{1,40}$/.test(key) ? key : 'unnamed';
+    const shape = Object.hasOwn(ALLOWED_SHAPES, key) ? ALLOWED_SHAPES[key] : undefined;
+    if (!shape && !Object.hasOwn(expected, key)) fail('config field not allowed (' + label + ')');
+    if (shape ? !shape(value) : !isDeepStrictEqual(value, expected[key]))
+      fail('config value not allowed (' + label + ')');
+  }
+  for (const key of REQUIRED_KEYS)
+    if (!Object.hasOwn(config, key)) fail('config field missing (' + key + ')');
+}
+
+// Wrangler joins a trailing sourceMappingURL onto the module's directory with no containment check and
+// uploads whatever it reads. The build only ever references each script's own sibling map, so that
+// exact final line is the one accepted form.
+function assertOwnSourceMap(file, body, artifact) {
+  const first = body.indexOf('sourceMappingURL');
+  if (first === -1) return;
+  const reference = '//# sourceMappingURL=' + path.basename(file) + '.map';
+  const code = body.trimEnd();
+  if (first !== body.lastIndexOf('sourceMappingURL') || !code.endsWith('\n' + reference))
+    fail('source map reference not allowed');
+  if (!artifact.has(file + '.map')) fail('source map missing');
 }
 
 // Missing and unreadable entries are the same failure as a wrong type.
@@ -173,19 +264,12 @@ export async function checkPreviewArtifact({ root, env, fs }) {
     fail('deploy config malformed');
   }
   if (!isRecord(config)) fail('deploy config malformed');
+  // Named reasons for the failures an owner can act on; the allowlist below covers everything else.
   if (config.name !== PREVIEW_WORKER) fail('worker name mismatch');
-  if (Object.hasOwn(config, 'env')) fail('deploy config not flattened');
   if (findKeys(config, ROUTING_KEYS).length > 0) fail('routes or custom domains present');
-  if (JSON.stringify(config).includes(PRODUCTION_ORIGIN_HOST)) fail('production origin present');
   if (config.workers_dev !== true || config.preview_urls !== false)
     fail('workers.dev flags invalid');
-  if (
-    !isRecord(config.triggers) ||
-    !Array.isArray(config.triggers.crons) ||
-    config.triggers.crons.length !== 0
-  )
-    fail('cron triggers present');
-  for (const key of BINDING_KEYS) if (!isEmpty(config[key])) fail('resource binding present');
+  if (!isDeepStrictEqual(config.triggers, { crons: [] })) fail('cron triggers present');
   const vars = config.vars;
   if (!isRecord(vars)) fail('preview vars missing');
   if (vars.APP_ORIGIN !== target.origin) fail('app origin mismatch');
@@ -196,23 +280,17 @@ export async function checkPreviewArtifact({ root, env, fs }) {
     'WEB_PUSH_VAPID_SUBJECT'
   ])
     if (vars[name] !== '') fail('vapid value present');
-  if (Object.keys(vars).some((name) => FORBIDDEN_VAR.test(name))) fail('secret in vars');
+  assertAllowlisted(config, target.origin);
 
-  if (typeof config.main !== 'string' || typeof config.assets?.directory !== 'string')
-    fail('deploy entry invalid');
-  const entry = path.resolve(serverDir, config.main);
-  if (path.dirname(entry) !== serverDir || (await typeOf(fs, entry)) !== 'file')
-    fail('deploy entry invalid');
-  if (
-    path.resolve(serverDir, config.assets.directory) !== clientDir ||
-    (await typeOf(fs, clientDir)) !== 'directory'
-  )
-    fail('deploy assets invalid');
+  const entry = path.join(serverDir, config.main);
+  if ((await typeOf(fs, entry)) !== 'file') fail('deploy entry invalid');
+  if ((await typeOf(fs, clientDir)) !== 'directory') fail('deploy assets invalid');
 
   const server = await walk(serverDir, fs);
   const client = await walk(clientDir, fs);
   let serverHasProject = false;
   let clientHasProject = false;
+  const artifact = new Set([...server, ...client]);
   for (const [files, side] of [
     [server, 'server'],
     [client, 'client']
@@ -221,6 +299,7 @@ export async function checkPreviewArtifact({ root, env, fs }) {
       if (isLocalEnvFile(path.basename(file))) fail('local env file in build output');
       if (!TEXT_FILE.test(file)) continue;
       const body = text(await fs.read(file));
+      if (SCRIPT_FILE.test(file)) assertOwnSourceMap(file, body, artifact);
       if (body.includes(PRODUCTION_PROJECT_REF) || body.includes(PRODUCTION_ORIGIN_HOST))
         fail('production target in build output');
       if (body.includes(target.url)) {
@@ -233,7 +312,9 @@ export async function checkPreviewArtifact({ root, env, fs }) {
   return { configPath, configSha256: digest(bytes), worker: PREVIEW_WORKER, ...target };
 }
 
-function wranglerReceipt(raw, ref) {
+// The receipt's single workers.dev target must be the configured origin: a same-named Worker in
+// another account would otherwise be verified here while a different app answers at that origin.
+function wranglerReceipt(raw, { origin, ref }) {
   const deploys = raw
     .split('\n')
     .filter((line) => line.trim() !== '')
@@ -255,11 +336,10 @@ function wranglerReceipt(raw, ref) {
     !UUID.test(entry.version_id)
   )
     fail('deploy receipt mismatch');
-  return {
-    versionId: entry.version_id,
-    targets: Array.isArray(entry.targets) ? entry.targets : [],
-    ref
-  };
+  if (!Array.isArray(entry.targets) || entry.targets.length === 0) fail('deploy target missing');
+  if (entry.targets.length !== 1) fail('deploy target count invalid');
+  if (entry.targets[0] !== origin) fail('deploy target mismatch');
+  return { versionId: entry.version_id, ref };
 }
 
 function summary(io, lines) {
@@ -275,7 +355,7 @@ export async function deployPreview(io) {
     'PREVIEW_CLOUDFLARE_ACCOUNT_ID',
     'PREVIEW_CLOUDFLARE_API_TOKEN'
   ]);
-  if (!ACCOUNT_ID.test(env.PREVIEW_CLOUDFLARE_ACCOUNT_ID)) fail('cloudflare account id invalid');
+  assertAccountId(env);
   if (!SHA256.test(env.GUARDED_CONFIG_SHA256 ?? '')) fail('guarded digest missing');
   if (!path.isAbsolute(tool) || !path.isAbsolute(runnerTemp)) fail('workspace path invalid');
   const checked = await checkPreviewArtifact({ root, env, fs });
@@ -326,7 +406,7 @@ export async function deployPreview(io) {
     }
     if (result.status !== 0)
       fail('wrangler exit ' + (Number.isInteger(result.status) ? result.status : 'unavailable'));
-    const receipt = wranglerReceipt(text(await fs.read(receiptFile)), checked.ref);
+    const receipt = wranglerReceipt(text(await fs.read(receiptFile)), checked);
     summary(io, [
       'Preview deploy: worker=' + PREVIEW_WORKER + ' version=' + receipt.versionId,
       'Preview deploy: config sha256=' + checked.configSha256
@@ -368,11 +448,11 @@ function cspNamesOnlyProject(connect, ref) {
 /** Receipt version is the active Cloudflare version AND the live app's CSP names only the preview project. */
 export async function verifyPreview({ env, fs, fetch, runnerTemp, sleep }) {
   assertPreviewSecrets(env, ['PREVIEW_CLOUDFLARE_ACCOUNT_ID', 'PREVIEW_CLOUDFLARE_API_TOKEN']);
-  if (!ACCOUNT_ID.test(env.PREVIEW_CLOUDFLARE_ACCOUNT_ID)) fail('cloudflare account id invalid');
+  assertAccountId(env);
   const target = validatePreviewTarget(env);
   const receipt = wranglerReceipt(
     text(await fs.read(path.join(runnerTemp, 'preview-wrangler-receipt.ndjson'))),
-    target.ref
+    target
   );
   const api =
     'https://api.cloudflare.com/client/v4/accounts/' +
@@ -427,6 +507,7 @@ export async function main(argv, io) {
     if (command === 'preflight') {
       validatePreviewTarget(io.env);
       assertPreviewSecrets(io.env);
+      assertAccountId(io.env);
       await assertNoLocalEnvFiles(io.root, io.fs);
       io.out.write('Preview preflight passed\n');
     } else if (command === 'check') {

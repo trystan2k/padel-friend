@@ -240,12 +240,11 @@ describe('production release workflow safety contract', () => {
     // The production lock (release.yml concurrency group) must never leak into preview.
     expect(preview).not.toContain('padel-friend-production-release');
     expect(preview).not.toMatch(/^concurrency:/m);
-    // Preview stays least-privileged and preview-scoped: read-only token, preview Wrangler
-    // environment only, and no database mutation credentials.
+    // Preview stays least-privileged and preview-scoped: read-only token, one guarded deploy step
+    // (never a direct or environment-selected Wrangler deploy), and no production database secrets.
     expect(preview).toMatch(/^permissions:\n  contents: read$/m);
-    const deployLines = preview.split('\n').filter((line) => line.includes('wrangler deploy'));
-    expect(deployLines).toHaveLength(1);
-    expect(deployLines[0]).toContain('--env preview');
-    expect(preview).not.toMatch(/SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD/);
+    expect(preview.match(/run: node scripts\/preview-deploy-guard\.mjs deploy$/gm)).toHaveLength(1);
+    expect(preview).not.toMatch(/wrangler deploy|--env/);
+    expect(preview).not.toMatch(/secrets\.SUPABASE_(?:ACCESS_TOKEN|DB_PASSWORD)\b/);
   });
 });

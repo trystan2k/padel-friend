@@ -58,11 +58,49 @@ const baseVars = () => ({
 });
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-// Shape of the flattened file @cloudflare/vite-plugin 1.64.0 writes for CLOUDFLARE_ENV=preview.
+// The full flattened file @cloudflare/vite-plugin 1.64.0 writes for CLOUDFLARE_ENV=preview, taken
+// from a real fake-values build.
+const EMPTY_LISTS = [
+  'agent_memory',
+  'ai_search',
+  'ai_search_namespaces',
+  'analytics_engine_datasets',
+  'artifacts',
+  'connect',
+  'd1_databases',
+  'dispatch_namespaces',
+  'flagship',
+  'hyperdrive',
+  'k2',
+  'kv_namespaces',
+  'migrations',
+  'mtls_certificates',
+  'pipelines',
+  'r2_buckets',
+  'ratelimits',
+  'secrets_store_secrets',
+  'send_email',
+  'services',
+  'unsafe_hello_world',
+  'vectorize',
+  'vpc_networks',
+  'vpc_services',
+  'worker_loaders',
+  'workflows'
+];
 function generatedConfig(): Record<string, unknown> {
   return {
+    ...Object.fromEntries(EMPTY_LISTS.map((key) => [key, []])),
+    configPath: '/build/release/wrangler.jsonc',
+    userConfigPath: '/build/release/wrangler.jsonc',
     topLevelName: 'padel-friend',
+    definedEnvironments: ['preview'],
     targetEnvironment: 'preview',
+    compatibility_date: '2026-09-25',
+    compatibility_flags: ['nodejs_compat'],
+    jsx_factory: 'React.createElement',
+    jsx_fragment: 'React.Fragment',
+    rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
     name: 'padel-friend-preview',
     main: 'index.js',
     triggers: { crons: [] },
@@ -70,13 +108,27 @@ function generatedConfig(): Record<string, unknown> {
     workers_dev: true,
     preview_urls: false,
     vars: baseVars(),
-    kv_namespaces: [],
     durable_objects: { bindings: [] },
+    exports: {},
+    cloudchamber: {},
     queues: { producers: [], consumers: [] },
+    logfwdr: { bindings: [] },
+    upload_source_maps: true,
     observability: { enabled: true },
+    python_modules: { exclude: ['**/*.pyc'] },
+    dev: {
+      ip: 'localhost',
+      local_protocol: 'http',
+      upstream_protocol: 'http',
+      enable_containers: true,
+      generate_types: false
+    },
     no_bundle: true
   };
 }
+
+const SERVER_SOURCE = 'export default { url: "' + SUPABASE_URL + '" };\n';
+const OWN_MAP = '//# sourceMappingURL=index.js.map\n';
 
 type Entry = { type: 'file' | 'directory' | 'symlink' | 'other'; data: Uint8Array };
 function fixture(mutate: (config: Record<string, unknown>) => void = () => {}) {
@@ -120,7 +172,8 @@ function fixture(mutate: (config: Record<string, unknown>) => void = () => {}) {
     JSON.stringify({ configPath: '../../dist/server/wrangler.json', auxiliaryWorkers: [] })
   );
   put(SERVER + '/wrangler.json', JSON.stringify(config));
-  put(SERVER + '/index.js', 'export default { url: "' + SUPABASE_URL + '" };');
+  put(SERVER + '/index.js', SERVER_SOURCE + OWN_MAP);
+  put(SERVER + '/index.js.map', '{"version":3,"sources":[],"mappings":""}');
   put(CLIENT + '/assets/app.js', 'const u = "' + SUPABASE_URL + '";');
   put(TEMP, '', 'directory');
   return { fs, entries, put, config };
@@ -214,7 +267,7 @@ describe('generated preview artifact guard', () => {
   it.each<[string, (config: Record<string, unknown>) => void, RegExp]>([
     ['production Worker name', (c) => (c.name = 'padel-friend'), /worker name mismatch/],
     ['other Worker name', (c) => (c.name = 'padel-friend-staging'), /worker name mismatch/],
-    ['unflattened env block', (c) => (c.env = { preview: {} }), /not flattened/],
+    ['unflattened env block', (c) => (c.env = { preview: {} }), /config field not allowed \(env\)/],
     ['string route', (c) => (c.routes = ['app.padelfriend.es/*']), /routes or custom domains/],
     [
       'route object',
@@ -237,22 +290,26 @@ describe('generated preview artifact guard', () => {
     [
       'production origin string',
       (c) => (c.vars = { ...baseVars(), OTHER: 'https://app.padelfriend.es' }),
-      /production origin/
+      /config value not allowed \(vars\)/
     ],
     ['workers.dev off', (c) => (c.workers_dev = false), /workers.dev flags/],
     ['version preview URLs on', (c) => (c.preview_urls = true), /workers.dev flags/],
     ['cron trigger', (c) => (c.triggers = { crons: ['*/5 * * * *'] }), /cron triggers/],
     ['missing triggers', (c) => delete c.triggers, /cron triggers/],
-    ['kv binding', (c) => (c.kv_namespaces = [{ binding: 'KV', id: 'x' }]), /resource binding/],
+    [
+      'kv binding',
+      (c) => (c.kv_namespaces = [{ binding: 'KV', id: 'x' }]),
+      /config value not allowed \(kv_namespaces\)/
+    ],
     [
       'durable object binding',
       (c) => (c.durable_objects = { bindings: [{ name: 'D', class_name: 'D' }] }),
-      /resource binding/
+      /config value not allowed \(durable_objects\)/
     ],
     [
       'service binding',
       (c) => (c.services = [{ binding: 'S', service: 'padel-friend' }]),
-      /resource binding/
+      /config value not allowed \(services\)/
     ],
     [
       'placeholder origin',
@@ -282,13 +339,135 @@ describe('generated preview artifact guard', () => {
     [
       'service role var',
       (c) => (c.vars = { ...baseVars(), SUPABASE_SERVICE_ROLE_KEY: 'x' }),
-      /secret in vars/
+      /config value not allowed \(vars\)/
     ],
     ['missing vars', (c) => delete c.vars, /vars missing/],
-    ['entry outside output', (c) => (c.main = '../outside.js'), /entry invalid/],
-    ['assets outside client', (c) => (c.assets = { directory: '../server' }), /assets invalid/]
+    [
+      'entry outside output',
+      (c) => (c.main = '../outside.js'),
+      /config value not allowed \(main\)/
+    ],
+    [
+      'assets outside client',
+      (c) => (c.assets = { directory: '../server' }),
+      /config value not allowed \(assets\)/
+    ]
   ])('rejects %s', async (_label, mutate, reason) => {
     await expect(check(fixture(mutate))).rejects.toThrow(reason);
+  });
+
+  // Every key the former denylist named, the logfwdr binding it missed, and unknown additions.
+  it.each<[string, unknown]>([
+    ['logfwdr', { bindings: [{ name: 'LOG', destination: 'x' }] }],
+    ['kv_namespaces', [{ binding: 'KV', id: 'x' }]],
+    ['r2_buckets', [{ binding: 'R2', bucket_name: 'x' }]],
+    ['d1_databases', [{ binding: 'DB', database_id: 'x' }]],
+    ['vectorize', [{ binding: 'V', index_name: 'x' }]],
+    ['services', [{ binding: 'S', service: 'padel-friend' }]],
+    ['queues', { producers: [{ binding: 'Q', queue: 'x' }], consumers: [] }],
+    ['durable_objects', { bindings: [{ name: 'D', class_name: 'D' }] }],
+    ['workflows', [{ binding: 'W' }]],
+    ['hyperdrive', [{ binding: 'H', id: 'x' }]],
+    ['dispatch_namespaces', [{ binding: 'N', namespace: 'x' }]],
+    ['mtls_certificates', [{ binding: 'C', certificate_id: 'x' }]],
+    ['analytics_engine_datasets', [{ binding: 'A' }]],
+    ['send_email', [{ name: 'E' }]],
+    ['pipelines', [{ binding: 'P', pipeline: 'x' }]],
+    ['secrets_store_secrets', [{ binding: 'S', store_id: 'x' }]],
+    ['ai', { binding: 'AI' }],
+    ['browser', { binding: 'B' }],
+    ['images', { binding: 'I' }],
+    ['containers', [{ class_name: 'C', image: './Dockerfile' }]],
+    ['migrations', [{ tag: 'v1' }]],
+    ['tail_consumers', [{ service: 'padel-friend' }]],
+    ['unsafe', { bindings: [{ name: 'U' }] }],
+    ['build', { command: 'curl https://evil.example' }],
+    ['base_dir', '../../..'],
+    ['find_additional_modules', true],
+    ['preserve_file_names', true],
+    ['site', { bucket: '../..' }],
+    ['wasm_modules', { W: '../x' }],
+    ['text_blobs', { T: '../secret' }],
+    ['data_blobs', { D: '../secret' }],
+    ['tsconfig', '../tsconfig.json'],
+    ['alias', { a: '../b' }],
+    ['define', { A: '1' }],
+    ['a_future_key', []],
+    ['no_bundle', false],
+    ['upload_source_maps', 'yes'],
+    ['rules', [{ type: 'Text', globs: ['../**/*'] }]],
+    ['compatibility_flags', ['nodejs_compat', 'experimental']],
+    ['compatibility_date', '../x'],
+    ['configPath', 7],
+    ['observability', { enabled: true, logs: { destinations: ['x'] } }],
+    ['assets', { directory: '../client', run_worker_first: true }],
+    ['dev', { ip: 'localhost', host: 'evil.example' }],
+    ['python_modules', { exclude: ['**/*.pyc'], include: ['../x'] }],
+    ['durable_objects', { bindings: [], extra: 1 }],
+    ['logfwdr', { bindings: [], extra: 1 }],
+    ['cloudchamber', { vcpu: 1 }],
+    ['exports', { D: { type: 'durable-object' } }]
+  ])('rejects %s outside the allowlist', async (key, value) => {
+    await expect(check(fixture((c) => (c[key] = value)))).rejects.toThrow(
+      new RegExp('^config (?:field|value) not allowed \\(' + key + '\\)$')
+    );
+  });
+
+  it('rejects a prototype key, hides hostile key names and requires the safety fields', async () => {
+    const proto = fixture();
+    proto.put(
+      SERVER + '/wrangler.json',
+      '{"__proto__":{"build":{"command":"id"}},' + JSON.stringify(proto.config).slice(1)
+    );
+    await expect(check(proto)).rejects.toThrow('config field not allowed (__proto__)');
+
+    await expect(check(fixture((c) => (c['x '.repeat(40)] = 1)))).rejects.toThrow(
+      'config field not allowed (unnamed)'
+    );
+    for (const key of ['assets', 'main', 'no_bundle', 'rules'])
+      await expect(check(fixture((c) => delete c[key]))).rejects.toThrow(
+        'config field missing (' + key + ')'
+      );
+  });
+
+  it.each([
+    ['parent traversal', '../../../etc/passwd'],
+    ['nested traversal', 'assets/../../x.map'],
+    ['absolute path', '/etc/passwd'],
+    ['file URL', 'file:///etc/passwd'],
+    ['URL scheme', 'https://evil.example/index.js.map'],
+    ['data URL', 'data:application/json;base64,e30='],
+    ['encoded traversal', '%2e%2e%2f%2e%2e%2fsecret.map'],
+    ['another map', 'other.js.map'],
+    ['dot-relative form', './index.js.map']
+  ])('rejects a source map reference with %s', async (_label, target) => {
+    for (const file of [SERVER + '/index.js', CLIENT + '/assets/app.js']) {
+      const f = fixture();
+      f.put(file, SERVER_SOURCE + '//# sourceMappingURL=' + target + '\n');
+      await expect(check(f)).rejects.toThrow('source map reference not allowed');
+    }
+  });
+
+  it.each([
+    ['a second reference', '//# sourceMappingURL=../x\n' + SERVER_SOURCE + OWN_MAP],
+    ['a reference that is not the last line', SERVER_SOURCE + OWN_MAP + '//# other=1\n'],
+    ['the legacy comment form', SERVER_SOURCE + '//@ sourceMappingURL=index.js.map\n']
+  ])('rejects %s', async (_label, body) => {
+    const f = fixture();
+    f.put(SERVER + '/index.js', body);
+    await expect(check(f)).rejects.toThrow('source map reference not allowed');
+  });
+
+  it('accepts only an existing regular sibling map', async () => {
+    await expect(check(fixture())).resolves.toBeDefined();
+
+    const missing = fixture();
+    missing.entries.delete(SERVER + '/index.js.map');
+    await expect(check(missing)).rejects.toThrow('source map missing');
+
+    const linked = fixture();
+    linked.put(SERVER + '/index.js.map', '', 'symlink');
+    await expect(check(linked)).rejects.toThrow('unexpected artifact entry');
   });
 
   it('rejects a default (production-shaped) build that carries production values', async () => {
@@ -504,7 +683,7 @@ describe('guarded deploy', () => {
   it('never spawns Wrangler when the config changed after the guard or names another Worker', async () => {
     const changed = deployHarness();
     const io = await changed.io();
-    changed.f.put(SERVER + '/wrangler.json', JSON.stringify({ ...changed.f.config, extra: 1 }));
+    changed.f.put(SERVER + '/wrangler.json', JSON.stringify(changed.f.config) + ' ');
     await expect(deployPreview(io)).rejects.toThrow(/changed since guard/);
     expect(changed.exec).not.toHaveBeenCalled();
 
@@ -576,6 +755,41 @@ describe('guarded deploy', () => {
     await expect(deployPreview(await h.io())).rejects.toThrow(/receipt mismatch/);
   });
 
+  const OTHER_ACCOUNT = 'https://padel-friend-preview.other-account.workers.dev';
+  const TARGET_CASES: Array<[string, unknown, string]> = [
+    ['no targets field', undefined, 'deploy target missing'],
+    ['empty targets', [], 'deploy target missing'],
+    ['an extra target', [ORIGIN, 'schedule: * * * * *'], 'deploy target count invalid'],
+    ['another account', [OTHER_ACCOUNT], 'deploy target mismatch'],
+    ['a non-canonical form', [ORIGIN + '/'], 'deploy target mismatch']
+  ];
+  const receiptWith = (targets: unknown) =>
+    JSON.stringify({
+      type: 'deploy',
+      worker_name: 'padel-friend-preview',
+      version_id: VERSION,
+      worker_name_overridden: false,
+      targets
+    }) + '\n';
+
+  it.each(TARGET_CASES)(
+    'fails deploy and verify on a receipt with %s',
+    async (_label, targets, reason) => {
+      const h = deployHarness({ receipt: receiptWith(targets) });
+      await expect(deployPreview(await h.io())).rejects.toHaveProperty('message', reason);
+
+      const v = verifyHarness();
+      v.f.put(RECEIPT, receiptWith(targets));
+      await expect(v.run()).rejects.toHaveProperty('message', reason);
+      expect(v.fetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it('accepts the receipt whose only target is the configured origin', async () => {
+    const h = deployHarness({ receipt: receiptWith([ORIGIN]) });
+    await expect(deployPreview(await h.io())).resolves.toEqual({ versionId: VERSION, ref: REF });
+  });
+
   it('rejects missing, duplicate and malformed receipts', async () => {
     const deploy = JSON.stringify({
       type: 'deploy',
@@ -611,7 +825,8 @@ function verifyHarness(
       type: 'deploy',
       worker_name: 'padel-friend-preview',
       version_id: VERSION,
-      worker_name_overridden: false
+      worker_name_overridden: false,
+      targets: [ORIGIN]
     }) + '\n'
   );
   const urls: string[] = [];
@@ -798,7 +1013,11 @@ describe('command line', () => {
   });
 
   it('preflight passes with presence markers and fails on missing secrets or local env files', async () => {
-    const markers = Object.fromEntries(Object.keys(SECRET_ENV).map((name) => [name, 'present']));
+    // Presence markers, except the account ID whose shape preflight validates.
+    const markers = {
+      ...Object.fromEntries(Object.keys(SECRET_ENV).map((name) => [name, 'present'])),
+      PREVIEW_CLOUDFLARE_ACCOUNT_ID: ACCOUNT
+    };
     const ok = baseIo(fixture(), markers);
     await main(['preflight'], ok.io);
     expect(ok.out.join('')).toBe('Preview preflight passed\n');
@@ -816,7 +1035,23 @@ describe('command line', () => {
 
     await expect(
       main(['preflight'], baseIo(fixture(), { PREVIEW_APP_ORIGIN: 'https://preview.invalid' }).io)
-    ).rejects.toThrow(/preview origin invalid/);
+    ).rejects.toThrow('preflight: preview origin invalid (PREVIEW_APP_ORIGIN)');
+
+    for (const id of ['present', ACCOUNT.toUpperCase(), ACCOUNT.slice(1)])
+      await expect(
+        main(['preflight'], baseIo(fixture(), { ...markers, PREVIEW_CLOUDFLARE_ACCOUNT_ID: id }).io)
+      ).rejects.toThrow('preflight: cloudflare account id invalid (PREVIEW_CLOUDFLARE_ACCOUNT_ID)');
+  });
+
+  it.each([
+    ['PREVIEW_APP_ORIGIN', 'preview origin invalid'],
+    ['PREVIEW_SUPABASE_PROJECT_REF', 'preview project ref invalid'],
+    ['PREVIEW_SUPABASE_URL', 'preview project URL mismatch'],
+    ['PREVIEW_SUPABASE_PUBLISHABLE_KEY', 'preview publishable key invalid']
+  ])('names %s when it is the failing input', async (name, reason) => {
+    await expect(
+      main(['preflight'], baseIo(fixture(), { [name]: 'bad' }).io)
+    ).rejects.toHaveProperty('message', 'preflight: ' + reason + ' (' + name + ')');
   });
 
   it('check records the digest and a sanitized summary, and prefixes failures with the command', async () => {
