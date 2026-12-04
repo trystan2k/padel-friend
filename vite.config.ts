@@ -26,7 +26,15 @@ export default defineConfig(({ command }) => {
     // (test/build.dev-style-artifact.test.ts) pins only what this guard guarantees.
     define: isDevServer ? {} : { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
     plugins: [
-      cloudflare({ viteEnvironment: { name: 'ssr' } }),
+      cloudflare({
+        viteEnvironment: { name: 'ssr' },
+        // Release preview only (CLOUDFLARE_ENV=preview): the resolved Worker name is the gate, so
+        // the production build and every other environment keep their wrangler.jsonc values.
+        config: (worker) =>
+          worker.name === 'padel-friend-preview' && process.env.PREVIEW_APP_ORIGIN
+            ? { vars: { APP_ORIGIN: process.env.PREVIEW_APP_ORIGIN } }
+            : undefined
+      }),
       tanstackStart(),
       stylex.vite({
         useCSSLayers: true,
