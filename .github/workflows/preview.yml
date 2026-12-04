@@ -1,4 +1,12 @@
 name: Preview
+# Release preview (PAF-180): a successful Release Please PR deploys to the isolated
+# padel-friend-preview Worker and the dedicated preview Supabase project.
+#
+# Trust boundary: the Release Please head arrives through workflow_run, so it is PR code. It is
+# checked out into ./release and only ever BUILT there with public preview values; no secret reaches
+# that step. Every step that holds a secret runs a script from the default-branch checkout in
+# ./trusted, with wrangler/supabase installed there from the default branch's lockfile, and reads the
+# head's build output as data. Names consumed here are documented for owners in the preview runbook.
 on:
   workflow_run:
     workflows: [CI]
@@ -7,29 +15,121 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && startsWith(github.event.workflow_run.head_branch, 'release-please--branches--main') && github.event.workflow_run.head_repository.full_name == github.repository
+    # Exact release branch (single root release package). The literal appears once: job-level
+    # conditions cannot read env, and a gate job would cost a runner for every CI run.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'release-please--branches--main' && github.event.workflow_run.head_repository.full_name == github.repository
+    name: Preview @ ${{ github.event.workflow_run.head_sha }}
     runs-on: ubuntu-latest
     environment: preview
+    concurrency:
+      group: padel-friend-preview-release
+      cancel-in-progress: false
+    env:
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_ROOT: ${{ github.workspace }}/release
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # workflow_run checks out the default branch when no ref is given: trusted scripts and tooling.
+      - name: Checkout trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: trusted
+      - name: Checkout release head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+          path: release
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.13.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # No dependency cache on this privileged path.
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Install trusted tooling
+        working-directory: trusted
+        run: pnpm install --frozen-lockfile
+      - name: Install release dependencies
+        working-directory: release
+        run: pnpm install --frozen-lockfile
+      - name: Preflight preview inputs
+        working-directory: trusted
+        run: node scripts/preview-deploy-guard.mjs preflight
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          # Optional public Turnstile site key (empty = captcha off); see INITIAL_SETUP.md §11.
-          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
-      - run: pnpm exec wrangler deploy --env preview
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          # Presence markers only; real values stay in the steps that need them.
+          PREVIEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN != '' && 'present' || '' }}
+          PREVIEW_SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD != '' && 'present' || '' }}
+          PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY != '' && 'present' || '' }}
+          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID != '' && 'present' || '' }}
+          PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN != '' && 'present' || '' }}
+      # Untrusted release code runs here with public values only: no secret, no process env in bindings.
+      - name: Build preview artifact
+        working-directory: release
+        run: pnpm build
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ENV: preview
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'
+          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ''
+      - name: Guard generated Worker configuration
+        id: guard
+        working-directory: trusted
+        run: node scripts/preview-deploy-guard.mjs check
+        env:
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Apply pending preview migrations
+        id: migrate
+        working-directory: trusted
+        run: node scripts/preview-migrations.mjs
+        env:
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          PREVIEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN }}
+          PREVIEW_SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD }}
+      - name: Deploy guarded preview Worker
+        id: worker
+        working-directory: trusted
+        run: node scripts/preview-deploy-guard.mjs deploy
+        env:
+          GUARDED_CONFIG_SHA256: ${{ steps.guard.outputs.config_sha256 }}
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY }}
+          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
+      - name: Verify deployed Worker and Supabase project
+        id: verify
+        working-directory: trusted
+        run: node scripts/preview-deploy-guard.mjs verify
+        env:
+          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
+      - name: Report incomplete preview release
+        if: always() && (steps.migrate.outcome == 'failure' || (steps.migrate.outcome == 'success' && steps.verify.outcome != 'success'))
+        run: |
+          if [ '${{ steps.migrate.outcome }}' = 'failure' ]; then
+            printf '%s\n' 'Preview migration failed. The preview schema may be partially changed and no Worker was deployed. Inspect the preview migration history before retrying; do not retry blindly.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' 'Preview release incomplete after migration. The preview Worker may already be live. Review the preview migration history and Worker version before retrying.' >> "$GITHUB_STEP_SUMMARY"
+          fi
