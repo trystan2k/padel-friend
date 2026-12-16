@@ -3,7 +3,6 @@ https://github.com/affaan-m/everything-claude-code:api-design
 https://github.com/barathrajd/agent-skills:base-ui
 https://github.com/obra/superpowers:brainstorming
 https://github.com/cloudflare/skills:cloudflare
-https://github.com/wondelai/skills:cro-methodology
 https://github.com/mattpocock/skills:codebase-design
 https://github.com/nguyenthienthanh/aura-frog:design-vision-loop
 https://github.com/mattpocock/skills:domain-modeling
@@ -30,7 +29,6 @@ https://github.com/supabase/agent-skills:supabase
 https://github.com/barathrajd/agent-skills:tanstack
 https://github.com/trystan2k/skills:tanstack-start-architecture
 https://github.com/deckardger/tanstack-agent-skills:tanstack-start-best-practices
-https://github.com/mattpocock/skills:teach
 https://github.com/wondelai/skills:top-design
 https://github.com/trystan2k/skills:typescript-development
 https://github.com/wondelai/skills:ux-heuristics

@@ -3,6 +3,17 @@
   "instructions": ["AGENTS.md"],
   "model": "zai-coding-plan/glm-5.4",
   "default_agent": "delivery-orchestrator",
+  // Shared by every agent (agent frontmatter rules are appended after these; last match wins).
+  // The V2 base policy already allows everything else; these ask before irreversible commands
+  // and hide skills that don't fit this stack (re-enable by deleting the line).
+  "permissions": [
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+    { "action": "shell", "resource": "git push -f *", "effect": "ask" }
+  ],
   "experimental": {
     "todo": true
   },

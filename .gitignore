@@ -21,4 +21,7 @@ test/stack/supabase/.branches/
 test/stack/supabase/.temp/
 test/stack/supabase/volumes/
 src/routeTree.gen.ts
+# Delivery scratch artifacts (the plan and findings ledger are committed; these are not)
+docs/plan/*-bundle.md
+docs/plan/*.diff
 .opencode/state/
