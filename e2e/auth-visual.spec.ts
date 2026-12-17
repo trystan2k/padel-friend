@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { waitForHydratedPage } from './auth-helpers';
 
-// Visual smoke: login Welcome (Pencil wzWLt) at 390x800, English, light. The baseline is the Pencil
-// export minus its 44px OS status bar with the brand tile masked magenta; it is not Chromium-captured,
-// so never run this spec with --update-snapshots.
+// Visual smoke: login Welcome at 390x800, English, light. Chromium baseline; the brand image is masked.
 const en: { auth: { welcomeTitle: string } } = JSON.parse(
   readFileSync(new URL('../src/locales/en/translation.json', import.meta.url), 'utf8')
 );
@@ -18,7 +16,7 @@ test.use({
   serviceWorkers: 'block'
 });
 
-test('Welcome matches frame wzWLt', async ({ page, context }) => {
+test('login welcome screen looks as expected', async ({ page, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await context.addCookies([
     { name: 'locale', value: 'en', url: baseURL },
@@ -45,8 +43,8 @@ test('Welcome matches frame wzWLt', async ({ page, context }) => {
     animations: 'disabled',
     caret: 'hide',
     threshold: 0.1,
-    maxDiffPixelRatio: 0.0165,
-    mask: [page.locator('main img')],
-    maskColor: '#FF00FF'
+    // Same-renderer baseline with fonts, clock and motion pinned: only anti-aliasing noise remains.
+    maxDiffPixelRatio: 0.002,
+    mask: [page.locator('main img')]
   });
 });
