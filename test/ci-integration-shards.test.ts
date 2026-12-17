@@ -128,7 +128,7 @@ describe('heavy integration partition', () => {
 
 describe('integration shard phases and reports', () => {
   it('mirrors the launcher phases and report names, including the serial rollback', () => {
-    expect(INTEGRATION_SHARDS).toBe(2);
+    expect(INTEGRATION_SHARDS).toBe(4);
     expect(phasesFor({})).toEqual(['parallel', 'serial']);
     expect(phasesFor({ INTEGRATION_SERIAL: '1' })).toEqual(['all']);
     expect(reportFile('parallel')).toBe('integration-report.parallel.json');
@@ -204,7 +204,7 @@ describe('integration shard coverage', () => {
     withTempDir((dir) => {
       writeShard(dir, 1, { phases: PHASES, reports: split[1] });
       writeShard(dir, 2, { phases: PHASES, reports: split[2] });
-      expect(verify(dir)).toBe(
+      expect(verify(dir, 2)).toBe(
         'Integration shards cover every discovered file exactly once (2 shards, parallel=2, serial=3)'
       );
     });
@@ -215,7 +215,7 @@ describe('integration shard coverage', () => {
       const phases = { ...PHASES, serial: [...PHASES.serial, 'test/new.integration.test.ts'] };
       writeShard(dir, 1, { phases, reports: split[1] });
       writeShard(dir, 2, { phases, reports: split[2] });
-      expect(() => verify(dir)).toThrow(/missing: test\/new\.integration\.test\.ts/);
+      expect(() => verify(dir, 2)).toThrow(/missing: test\/new\.integration\.test\.ts/);
     });
   });
 
@@ -229,7 +229,7 @@ describe('integration shard coverage', () => {
         }
       });
       writeShard(dir, 2, { phases: PHASES, reports: split[2] });
-      expect(() => verify(dir)).toThrow(/test\/d\.integration\.test\.ts ran in/);
+      expect(() => verify(dir, 2)).toThrow(/test\/d\.integration\.test\.ts ran in/);
     });
     withTempDir((dir) => {
       writeShard(dir, 1, {
@@ -240,19 +240,19 @@ describe('integration shard coverage', () => {
         }
       });
       writeShard(dir, 2, { phases: PHASES, reports: split[2] });
-      expect(() => verify(dir)).toThrow(/unexpected: test\/z\.integration\.test\.ts/);
+      expect(() => verify(dir, 2)).toThrow(/unexpected: test\/z\.integration\.test\.ts/);
     });
   });
 
   it('rejects a missing shard, a missing phase report or disagreeing discovery', () => {
     withTempDir((dir) => {
       writeShard(dir, 1, { phases: PHASES, reports: split[1] });
-      expect(() => verify(dir)).toThrow(/Missing .*integration-evidence-2/);
+      expect(() => verify(dir, 2)).toThrow(/Missing .*integration-evidence-2/);
     });
     withTempDir((dir) => {
       writeShard(dir, 1, { phases: PHASES, reports: split[1] });
       writeShard(dir, 2, { phases: PHASES, reports: { ...split[2], serial: undefined } });
-      expect(() => verify(dir)).toThrow(/Missing .*integration-report\.serial\.json/);
+      expect(() => verify(dir, 2)).toThrow(/Missing .*integration-report\.serial\.json/);
     });
     withTempDir((dir) => {
       writeShard(dir, 1, { phases: PHASES, reports: split[1] });
@@ -260,7 +260,7 @@ describe('integration shard coverage', () => {
         phases: { ...PHASES, parallel: ['test/a.integration.test.ts'] },
         reports: split[2]
       });
-      expect(() => verify(dir)).toThrow(/different integration file set/);
+      expect(() => verify(dir, 2)).toThrow(/different integration file set/);
     });
   });
 

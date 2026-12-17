@@ -255,7 +255,7 @@ describe('ci.yml test-stack contract', () => {
 
   it('shards integration across independent stacks and runs once-only checks on one shard', () => {
     const body = job('integration');
-    expect(body).toContain('name: integration (${{ matrix.shard }}/2)');
+    expect(body).toContain('name: integration (${{ matrix.shard }}/4)');
     const shards = (/shard: \[([^\]]+)\]/.exec(body)?.[1] ?? '')
       .split(',')
       .map((s) => Number(s.trim()));
