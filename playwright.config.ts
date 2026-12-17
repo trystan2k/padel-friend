@@ -27,8 +27,7 @@ export default defineConfig({
     // grayscale antialiasing, sRGB color and no Skia CPU-dispatch drift. Baselines
     // stay platform-portable instead of absorbing a per-OS font-rasterization delta
     // (PR #21: macOS-captured baseline measured 0.03 on ubuntu-latest against a 0.02
-    // budget). Structural probes remain the exact geometry gates; these flags only
-    // stabilize pixel output.
+    // budget). These flags only stabilize pixel output for the visual smoke tests.
     launchOptions: {
       args: [
         '--font-render-hinting=none',

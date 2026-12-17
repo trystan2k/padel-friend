@@ -247,10 +247,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: [changes, static]
     if: needs.changes.outputs.mode == 'code'
-    # Per-PR runs skip HEAVY_INTEGRATION_FILES (integration-partition.ts); nightly-integration.yml runs
-    # them. Discovery loads the same config, so integration-coverage proves the non-heavy set exactly once.
+    # Pull requests skip HEAVY_INTEGRATION_FILES (integration-partition.ts); nightly-integration.yml runs
+    # them. Main pushes (which gate releases) run everything: the empty value means "all files", so
+    # discovery and integration-coverage prove the full set exactly once either way.
     env:
-      INTEGRATION_HEAVY: skip
+      INTEGRATION_HEAVY: ${{ github.event_name == 'pull_request' && 'skip' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -472,7 +473,6 @@ jobs:
           name: e2e-evidence-${{ matrix.lane }}
           path: |
             test-results/
-            artifacts/community-admin-visual/
             artifacts/e2e-timing.json
             artifacts/e2e-job-timing.json
           if-no-files-found: ignore

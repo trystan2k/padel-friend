@@ -59,7 +59,7 @@ Tokens are in `design-tokens/dist/*.css` (`pnpm tokens:build` generates them). C
   - Keyboard and focus behavior, through Base UI primitives where they apply.
   - `prefers-reduced-motion` respected for motion that isn't essential.
 - **States and responsiveness.** Hover, focus, active, disabled, error, empty and loading states. Behavior across breakpoints, overflow, and no layout shift on state changes.
-- **Visual tests.** Exact structural/layout probes plus a documented, justified per-screen screenshot tolerance. If a geometry defect is being hidden by a widened budget, that is a defect.
+- **Visual tests.** Pencil fidelity is judged here, in review, not by CI geometry or pixel-budget probes. CI keeps only one visual smoke screenshot per key screen (see `AGENTS.md` E2E policy). Don't ask for new Pencil geometry probes, locale/theme/width screenshot grids or per-screen tolerances; check the smoke screenshot's clock is pinned or masked and that its budget isn't widened to hide a defect.
 
 Load `refactoring-ui` if a hierarchy or spacing judgment needs it. Pencil and the tokens remain authoritative.
 

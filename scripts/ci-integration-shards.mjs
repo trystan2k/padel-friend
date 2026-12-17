@@ -16,8 +16,9 @@ import { PHASES, phaseArgs } from './run-integration.mjs';
 //   verify <dir>          on the coverage job: every shard reported, discovery agrees across shards, and
 //                         the shard reports cover each phase exactly once (no file lost or duplicated)
 //
-// The integration job sets INTEGRATION_HEAVY=skip, so discovery and shards both omit
-// HEAVY_INTEGRATION_FILES (run nightly instead); coverage is exactly-once over the remaining files.
+// On pull requests the integration job sets INTEGRATION_HEAVY=skip, so discovery and shards both omit
+// HEAVY_INTEGRATION_FILES (run nightly instead); on main pushes it is empty and every file is covered.
+// Either way coverage is exactly-once over whatever the shared config discovers.
 //
 // Rollback: INTEGRATION_SERIAL=1 still applies per shard (one unsharded-phase report per shard), and
 // setting the matrix back to one shard with this count at 1 restores a single integration runner.

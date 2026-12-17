@@ -695,11 +695,6 @@ function unreadChip(page: Page, count: number, copy: Copy = en): Locator {
   return page.locator('main span').filter({ hasText: unreadTextFor(copy, count) });
 }
 
-// F5 regression guard for the approved preferences hierarchy: approved element order, the
-// panel NOT painting one enclosing card, the push group using the designed token border
-// (never the UA fieldset default), per-category grouped rows, and applied typography
-// (20px back link/title, 12px context/legend) instead of oversized UA defaults.
-
 async function assertCardActions(page: Page) {
   const card = page
     .locator('main li')

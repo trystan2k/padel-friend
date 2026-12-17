@@ -124,6 +124,8 @@ for (const stage of selectedStages) {
   const env = { ...process.env };
   // Never inherit prebuilt/reset context from the caller's shell; only this run grants it.
   delete env.E2E_GATE_PREBUILT;
+  // The local gate always runs every integration file; the heavy filter is CI-only (per-PR / nightly).
+  delete env.INTEGRATION_HEAVY;
   if (needsTestStack) {
     // One tuple for every stage: drop any inherited (dev) values, then apply the resolved test set.
     for (const name of TEST_ENV_NAMES) delete env[name];

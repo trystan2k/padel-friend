@@ -51,8 +51,8 @@ export function listSpecs(dir = 'e2e') {
 //   all. Per-case contexts stay (install/privacy/offline cases assert on a clean cache), so the fence
 //   above stays.
 // notifications was serial only for its mark-all-read cutoff test, which raced a concurrently arriving
-// notification by design. PAF-243 cut that test (the cutoff is covered by
-// test/notifications.store.integration.test.ts) and the remaining tests only read actor-scoped data
+// notification by design. PAF-243 cut that test (the inclusive created_at <= cutoff
+// boundary, at C-1ms/C/C+1ms, is covered by test/notifications.store.integration.test.ts) and the remaining tests only read actor-scoped data
 // (fresh actors, service workers blocked, no rating/statistics/repair state), so it runs functional.
 // A serial spec runs whole, so its @visual tests stay in the serial lane (no test is in two lanes).
 // The local gate runs the serial specs with --workers=1 so they are genuinely serial; the CI serial

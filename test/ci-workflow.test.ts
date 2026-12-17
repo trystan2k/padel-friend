@@ -281,7 +281,10 @@ describe('ci.yml test-stack contract', () => {
   });
 
   it('skips heavy integration files per PR and runs only them in the unrequired nightly', () => {
-    expect(job('integration')).toMatch(/\n    env:\n      INTEGRATION_HEAVY: skip\n/);
+    // Only pull requests skip: main pushes gate releases, so the empty value runs every file.
+    expect(job('integration')).toContain(
+      "INTEGRATION_HEAVY: ${{ github.event_name == 'pull_request' && 'skip' || '' }}"
+    );
     const nightly = readFileSync('.github/workflows/nightly-integration.yml', 'utf8');
     expect(nightly).toContain('schedule:');
     expect(nightly).toContain('workflow_dispatch:');

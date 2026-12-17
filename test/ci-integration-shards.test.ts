@@ -16,6 +16,8 @@ import {
   reportFile,
   verify
 } from '../scripts/ci-integration-shards.mjs';
+import { TEST_ENV_NAMES } from '../scripts/test-stack-env.mjs';
+import { testStatusOutput } from './helpers/test-stack-status';
 
 const ROOT = '/runner/work/repo';
 const abs = (file: string) => `${ROOT}/${file}`;
@@ -52,13 +54,42 @@ const PHASES = {
   serial: ['test/c.integration.test.ts', 'test/d.integration.test.ts', 'test/e.integration.test.ts']
 };
 
+// Loads the REAL vitest.integration.config.ts for an env combination (fake test-stack status, no live
+// stack) and resolves its include/exclude against the files on disk, like `vitest list` would.
+async function discoveredFiles(env: { heavy?: string; phase?: string }): Promise<string[]> {
+  vi.resetModules();
+  vi.doMock('node:child_process', () => ({ execFileSync: () => testStatusOutput() }));
+  const names = [...TEST_ENV_NAMES, 'INTEGRATION_HEAVY', 'INTEGRATION_PHASE', 'INTEGRATION_SERIAL'];
+  const previous = names.map((name) => [name, process.env[name]] as const);
+  for (const name of names) delete process.env[name];
+  if (env.heavy !== undefined) process.env.INTEGRATION_HEAVY = env.heavy;
+  if (env.phase !== undefined) process.env.INTEGRATION_PHASE = env.phase;
+  try {
+    const test = (await import('../vitest.integration.config')).default.test;
+    const include = test?.include ?? [];
+    const exclude = test?.exclude ?? [];
+    const onDisk = readdirSync('test', { recursive: true, encoding: 'utf8' })
+      .map((file) => `test/${file.split(path.sep).join('/')}`)
+      .filter((file) => !file.includes('node_modules'));
+    return onDisk
+      .filter((file) => include.some((pattern) => path.posix.matchesGlob(file, pattern)))
+      .filter((file) => !exclude.some((pattern) => path.posix.matchesGlob(file, pattern)))
+      .sort();
+  } finally {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    vi.doUnmock('node:child_process');
+  }
+}
+
 describe('heavy integration partition', () => {
   const all = readdirSync('test', { recursive: true, encoding: 'utf8' })
     .map((file) => `test/${file.split(path.sep).join('/')}`)
     .filter((file) => file.endsWith('.integration.test.ts'))
     .sort();
   const heavy = [...HEAVY_INTEGRATION_FILES].sort();
-  const perPr = all.filter((file) => !heavy.includes(file));
 
   it('lists only existing, unique, serial-phase integration files', () => {
     expect(new Set(heavy).size).toBe(heavy.length);
@@ -66,10 +97,24 @@ describe('heavy integration partition', () => {
     expect(heavy.filter((file) => PARALLEL_INTEGRATION_FILES.includes(file))).toEqual([]);
   });
 
-  it('splits every discovered file between nightly and per-PR runs exactly once', () => {
-    expect(perPr.filter((file) => heavy.includes(file))).toEqual([]);
-    expect([...heavy, ...perPr].sort()).toEqual(all);
-    expect(perPr.length).toBeGreaterThan(0);
+  it('splits every file the real config discovers between nightly and per-PR runs exactly once', async () => {
+    const unset = await discoveredFiles({});
+    const skip = await discoveredFiles({ heavy: 'skip' });
+    const only = await discoveredFiles({ heavy: 'only' });
+    const onlySerial = await discoveredFiles({ heavy: 'only', phase: 'serial' });
+    const skipSerial = await discoveredFiles({ heavy: 'skip', phase: 'serial' });
+    const parallel = await discoveredFiles({ phase: 'parallel' });
+
+    expect(unset).toEqual(all);
+    expect(skip).toEqual(all.filter((file) => !heavy.includes(file)));
+    expect(only).toEqual(heavy);
+    expect(onlySerial).toEqual(heavy);
+    expect(skip.filter((file) => only.includes(file))).toEqual([]);
+    expect([...skip, ...only].sort()).toEqual(unset);
+    expect(skip.length).toBeGreaterThan(0);
+    // Phases still partition the per-PR set: parallel ∪ serial(skip) = skip, disjoint.
+    expect(parallel).toEqual([...PARALLEL_INTEGRATION_FILES].sort());
+    expect([...parallel, ...skipSerial].sort()).toEqual(skip);
   });
 
   it('accepts only the skip and only modes', () => {

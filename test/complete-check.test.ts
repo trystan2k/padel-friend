@@ -101,6 +101,7 @@ function runCompleteCheck(
       // Simulates a later rebuild (e.g. a keyless build inside a test) wiping the baked key.
       'if [ -n "${COMPLETE_CHECK_CLOBBER:-}" ] && [ "$COMPLETE_CHECK_CLOBBER" = "$*" ]; then : > dist/server/.dev.vars; fi',
       'printf \'%s|%s\\n\' "$*" "${E2E_GATE_PREBUILT:-}" >> "$COMPLETE_CHECK_LOG.env"',
+      'printf \'%s|%s\\n\' "$*" "${INTEGRATION_HEAVY:-}" >> "$COMPLETE_CHECK_LOG.heavy"',
       'printf \'%s|%s|%s|%s|%s\\n\' "$*" "${VITE_SUPABASE_URL:-}" "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" "${DATABASE_URL:-}" "${SUPABASE_SERVICE_ROLE_KEY:-}" >> "$COMPLETE_CHECK_LOG.tuple"',
       // Simulates a rebuild that baked a different (stale/dev) key into the server binding.
       'if [ -n "${COMPLETE_CHECK_REKEY:-}" ] && [ "$COMPLETE_CHECK_REKEY" = "$*" ]; then printf \'SUPABASE_SERVICE_ROLE_KEY=other-key\\n\' > dist/server/.dev.vars; fi',
@@ -158,6 +159,7 @@ function runCompleteCheck(
       prebuilt,
       buildEnv,
       tuples: readLog('tuple'),
+      heavy: readLog('heavy'),
       statusCalls: readLog('status')
     };
   } finally {
@@ -473,6 +475,15 @@ describe('complete-check stage selection', () => {
     });
 
     expect(prebuilt).toEqual(['db:reset|', ...E2E_AFTER_RESET.map((command) => `${command}|`)]);
+  });
+
+  it('ignores an inherited INTEGRATION_HEAVY so the local gate always runs every integration file', () => {
+    const { heavy } = runCompleteCheck(['--only=test'], undefined, {
+      env: { INTEGRATION_HEAVY: 'skip' }
+    });
+
+    expect(heavy.length).toBeGreaterThan(0);
+    expect(heavy.every((line) => line.endsWith('|'))).toBe(true);
   });
 
   it('does not enable prebuilt mode when the gate build failed', () => {

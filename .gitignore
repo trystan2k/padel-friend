@@ -8,7 +8,6 @@ coverage/
 .vitest/
 playwright-report/
 test-results/
-artifacts/community-admin-visual/
 .env
 .env.local
 # Vite loads these for production builds; they may hold secrets (.env.example stays tracked)
