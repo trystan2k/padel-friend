@@ -41,3 +41,18 @@ Rules for every item: drop/merge only where the named covering test exists and a
 ## NOT in scope (reviewed and kept)
 
 Invitations/management.edits/reconfirmation lock-wait margin cuts (flake risk), matches.results.notifications K/M scheduler merges and the K1′ backlog shrink, result-corrections.leagues merges, player.rating.races merges, leagues.counters/hardening trims with plan-shape benchmarks, all account-erasure/privacy/release-integrity pruning, RLS/security/schema suites, concurrency one-proof-per-lock-order tests.
+
+## Status after implementation (review round 2)
+
+| Item | Status |
+| --- | --- |
+| 1, 2, 4, 5, 7, 9, 10, 12, 13, 14, 15, 16, 18 | DONE |
+| 3 | SKIPPED: statistics.performance is already a whole heavy file |
+| 6 | PARTIAL: 429, 503, 401, 403 dropped; 400 kept (only DB-level proof of terminal failed). Mixed-device 401/403 proof re-added as a unit test after review |
+| 8 | PARTIAL: restore case D kept (only coverage of an originally-disabled trigger) |
+| 11 | DONE; capacities also reduced to {1,4,5,9} |
+| 17 | SKIPPED: shared kit totals asserted by ~10 tests, ~1s at stake |
+| S2, S4, S5 | DONE (S2/S4 no measurable saving; S5 accepted: pagination rule only, real lifecycle not exercised) |
+| S1 | SKIPPED: actors already created with one Promise.all |
+| S3, S6 | SKIPPED: sharing actors broke create_league/create_community (P0001) |
+| Item 14 follow-up | Repair attempt counters re-asserted in the kept replay test after review |

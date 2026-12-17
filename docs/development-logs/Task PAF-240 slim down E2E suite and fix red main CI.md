@@ -27,6 +27,10 @@ permalink: docs/development-logs/task-PAF-240-slim-down-e2e-suite-and-fix-red-ma
 - **PAF-244** — CI E2E lanes 6 -> 2 (`functional` 64 tests, `serial` 12). Removed `visual-N` lanes, `VISUAL_SHARDS`, `SPEC_WEIGHTS`, `planGroups`, `RATING_LOCK_SPECS`. `notifications.spec.ts` left the serial list.
 - **PAF-245** — `HEAVY_INTEGRATION_FILES` (7 files, ~55s) skipped on pull_request CI via `INTEGRATION_HEAVY=skip`; new `nightly-integration.yml` (cron 03:17 UTC + dispatch) runs only them. Local `pnpm test`/`complete-check` run everything. `AGENTS.md` E2E policy added.
 - **Review fixes** — partition test now loads the real vitest config; heavy skip only on `pull_request` (main pushes gate releases, so run all); mark-all `created_at = before` boundary asserted; `release-integrity.performance` dropped from heavy list; `complete-check` clears inherited `INTEGRATION_HEAVY`; stale leftovers removed; UX reviewer prompt aligned with the new policy.
+- **PAF-246** — Added `.ts` extensions to vitest config imports (+ `allowImportingTsExtensions`); the Vite native-config-loader warning (4 lines) is gone.
+- **PAF-247** — No new tests. Signed-out create-password gate was already covered by `test/auth.routes.test.ts` (verified by breaking the guard: 2 tests fail). Offline result-draft, member-sheet scroll/focus, NBSP through the form, browser-timezone Home tile: no cheap test added (partial coverage exists or jsdom cannot assert it).
+- **PAF-248** — Login smoke is now a Chromium baseline (budget 0.002, pinned clock), no Pencil export; stable over two consecutive runs. Not yet proven on Linux CI: if it exceeds the budget, recapture from the CI artifact, never raise the budget.
+- **PAF-249** — Integration: 4 CI shards (`INTEGRATION_SHARDS=4`; simulated slowest shard ~341s -> ~170s of test time from CI run 49925093646 durations; local stays one stack/serial). Five read-only reviews of all 161 files produced `docs/plan/PAF-249-integration-prune-list.md`; applied the low-risk set: ~77 tests removed in 24 files, ~22s measured saved (the ~80s estimate was too high: PR-only moves and noise). Fingerprint benchmark moved to a heavy file. Skipped/changed items and reasons are in the status table of the prune list. Delta review found two deletions that were the only proof of a rule (mixed-device 401/403 push dispatch; repair-attempt counters); both proofs re-added.
 - **Process** — Docs: one branch/PR per top-level parent now explicit in the orchestrator agent and `delivery-workflow` skill.
 
 ## Files Changed
@@ -44,6 +48,7 @@ permalink: docs/development-logs/task-PAF-240-slim-down-e2e-suite-and-fix-red-ma
 
 - Per unit: typecheck, lint, format:check, knip, `pnpm test:unit`. Unit 3: full `pnpm test:e2e` (76 passed). Unit 5: heavy files passed alone (38 passed, 1 skipped). Review fixes: unit tests plus the notifications store integration file.
 - Independent code review (code-review-specialist; 3 earlier sessions failed on an expired auth token, see `docs/plan/PAF-240-harness-issues.md`): no critical/major; findings in `docs/plan/PAF-240-findings.md`.
+- Review round 2 (delta f6f43ef..HEAD): ledger in `docs/plan/PAF-240-findings.md`.
 - Final `pnpm complete-check`: see PR / final report.
 
 ## Risks and Follow-ups
@@ -52,4 +57,5 @@ permalink: docs/development-logs/task-PAF-240-slim-down-e2e-suite-and-fix-red-ma
 - The nightly workflow has not run on GitHub; its 30-minute timeout is a guess.
 - Login smoke still compares to a Pencil export (no Linux baseline); revisit with a CI-captured baseline.
 - `docs/design/clubhouse-approval-matrix.md` still points at deleted `e2e/references/**` manifests.
+- `community.integration` failed once at the public discovery assertion on a non-reset DB and passed after reset (suspected DB accumulation, unproven); watch for it in CI.
 - Branch protection could not be inspected (API 404); required checks named per old lane (`e2e (functional-N)`, `e2e (visual-N)`) would need updating.

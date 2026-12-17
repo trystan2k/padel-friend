@@ -32,7 +32,7 @@ export const PARALLEL_INTEGRATION_FILES: readonly string[] = [
 
 export const INTEGRATION_INCLUDE = 'test/**/*.integration.test.ts';
 
-// Slow, rarely-regressing integration files (~70s of test time over the two CI shards). Per-PR CI sets
+// Slow, rarely-regressing integration files. Per-PR CI sets
 // INTEGRATION_HEAVY=skip on pull requests (main pushes run everything) and leaves them out; the scheduled nightly-integration workflow sets
 // INTEGRATION_HEAVY=only and runs just these (serial phase). Local `pnpm test`/`complete-check` leave the
 // variable unset and run everything. All entries stay serial (never add one to the parallel list above).

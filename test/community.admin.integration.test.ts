@@ -319,13 +319,6 @@ type HolderTeardown = {
   outstanding?: readonly Promise<unknown>[];
 };
 
-type HolderTeardownResult = {
-  elapsedMs: number;
-  sweep?: LocalSqlResult;
-  sweepCommand: LocalSqlCommand;
-  sweepTimedOut: boolean;
-};
-
 /**
  * Bounded, idempotent teardown for the queued-chronology holder, split into
  * four reserved slices of the overall deadline (sweep command, sweep-child
@@ -338,8 +331,7 @@ type HolderTeardownResult = {
 async function releaseHolderAndSweep(
   teardown: HolderTeardown,
   deadlineMs = TEARDOWN_DEADLINE_MS
-): Promise<HolderTeardownResult> {
-  const startedAt = Date.now();
+): Promise<void> {
   const sliceMs = Math.floor((deadlineMs - TEARDOWN_MARGIN_MS) / 4);
   const sweepCommand = startLocalSql(
     `select pg_catalog.pg_terminate_backend(pid) as value
@@ -347,18 +339,15 @@ async function releaseHolderAndSweep(
       where query like '%${teardown.marker}%'
         and pid <> pg_catalog.pg_backend_pid()`
   );
-  let sweep: LocalSqlResult | undefined;
-  let sweepTimedOut = false;
   try {
-    sweep = await withDeadline(sweepCommand.done, sliceMs, 'marker backend sweep');
+    await withDeadline(sweepCommand.done, sliceMs, 'marker backend sweep');
   } catch {
-    sweepTimedOut = true;
     // Stalled or failed sweep: bound the stop inside its own slice, then
     // collect the killed child's result. The holder stop below is the backstop.
     await withDeadline(sweepCommand.stop(), sliceMs, 'stalled sweep child stop').catch(
       () => undefined
     );
-    sweep = await Promise.race([sweepCommand.done, sleep(250).then(() => undefined)]);
+    await Promise.race([sweepCommand.done, sleep(250)]);
   }
   teardown.rpcAbort?.abort();
   if (teardown.holder) {
@@ -370,7 +359,6 @@ async function releaseHolderAndSweep(
   }
   if (teardown.outstanding?.length)
     await Promise.race([Promise.allSettled([...teardown.outstanding]), sleep(sliceMs)]);
-  return { elapsedMs: Date.now() - startedAt, sweep, sweepCommand, sweepTimedOut };
 }
 
 function timestampMicroseconds(value: string): bigint {

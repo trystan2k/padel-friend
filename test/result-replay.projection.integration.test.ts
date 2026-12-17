@@ -190,6 +190,12 @@ describe('deterministic global replay of corrected results', { timeout: 300_000 
       const [attempt] = await repairAttempts(job.jobId);
       expect(attempt).toMatchObject({ status: 'succeeded', stage: 'complete' });
       expect(Number(attempt!['result_revision'])).toBe(revisionBefore + 1);
+      // Repair counters: all five groups replayed, four player events each.
+      expect(Number(attempt!['groups_replayed'])).toBeGreaterThanOrEqual(groups.length);
+      expect(Number(attempt!['events_total'])).toBeGreaterThanOrEqual(groups.length * 4);
+      expect(Number(attempt!['sources_total'])).toBeGreaterThanOrEqual(
+        Number(attempt!['events_total'])
+      );
       const [state] = await sqlRows(
         `select current_version::int as version, official_revision::int as official_revision
            from public.match_event_result_official_state where proposal_id = '${g1.proposalId}'`
