@@ -225,18 +225,20 @@ describe('forward-only adjustment in the chronological stream', { timeout: 180_0
   );
 
   it.skipIf(!environment.env)(
-    'the boundary is the match watermark key itself, not an inflated instant',
+    'a match exactly one microsecond after the watermark key, confirmed after the decision, starts from the corrected state',
     async () => {
-      const { players } = await table('key');
+      const { players, quartet } = await table('edgea');
       const owner = players[0]!;
+      const first = await play(quartet, await nextTailPlayedAt());
       const control = await ratingProjectionControl();
-      const event = await approveTo(owner, 5.5);
+      const decision = await approveTo(owner, 5.5);
+      // The boundary is the match watermark key itself, not an inflated instant.
       const key = await queryTrustedSql(
         'select a.boundary_played_at = c.last_processed_played_at as same_time, ' +
           'a.boundary_group_id = c.last_processed_game_group_id as same_group, a.boundary_basis ' +
           'from public.player_rating_admin_adjustments a, public.player_rating_projection_control c ' +
           'where a.id = $1',
-        { values: [event.id] }
+        { values: [decision.id] }
       );
       expect(control['watermark_group']).not.toBeNull();
       expect(key.rows[0]).toEqual({
@@ -244,16 +246,6 @@ describe('forward-only adjustment in the chronological stream', { timeout: 180_0
         same_group: true,
         boundary_basis: 'match_watermark'
       });
-    }
-  );
-
-  it.skipIf(!environment.env)(
-    'a match exactly one microsecond after the watermark key, confirmed after the decision, starts from the corrected state',
-    async () => {
-      const { players, quartet } = await table('edgea');
-      const owner = players[0]!;
-      const first = await play(quartet, await nextTailPlayedAt());
-      await approveTo(owner, 5.5);
 
       const edge = await play(quartet, await watermarkPlus(1), 'team_b');
       const ownerCalc = (await ledgerOf([edge.proposalId])).find(

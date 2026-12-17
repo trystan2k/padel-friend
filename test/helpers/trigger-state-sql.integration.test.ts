@@ -90,7 +90,8 @@ async function withScratches<T>(
 }
 
 describe.skipIf(environment.env === null)('trigger state preserving DDL helper', () => {
-  for (const original of ['O', 'A', 'R', 'D']) {
+  // A and R restore is also proven by the multi-trigger case below; D is only proven here.
+  for (const original of ['O', 'D']) {
     it(`restores a ${original} trigger exactly after disabling it for the work`, async () => {
       await withScratches([original], async ([scratch]) => {
         expect(await stateOfScratch(scratch!)).toBe(original);
@@ -114,16 +115,14 @@ describe.skipIf(environment.env === null)('trigger state preserving DDL helper',
     });
   });
 
-  for (const original of ['O', 'A', 'R', 'D']) {
-    it(`rolls back the disable and leaves the ${original} state when the work fails`, async () => {
-      await withScratches([original], async ([scratch]) => {
-        await expect(withTriggersDisabled([scratch!], 'perform 1 / 0;')).rejects.toThrow(
-          /division by zero/
-        );
-        expect(await stateOfScratch(scratch!)).toBe(original);
-      });
+  it('rolls back the disable and leaves the O state when the work fails', async () => {
+    await withScratches(['O'], async ([scratch]) => {
+      await expect(withTriggersDisabled([scratch!], 'perform 1 / 0;')).rejects.toThrow(
+        /division by zero/
+      );
+      expect(await stateOfScratch(scratch!)).toBe('O');
     });
-  }
+  });
 
   it('rolls back and restores the original state when a deferred constraint blocks the restore', async () => {
     await withScratches(

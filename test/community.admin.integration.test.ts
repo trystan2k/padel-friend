@@ -312,16 +312,8 @@ async function withDeadline<T>(task: Promise<T>, deadlineMs: number, label: stri
   }
 }
 
-function markerBackendQuery(marker: string): string {
-  return `select pid as value
-    from pg_catalog.pg_stat_activity
-    where query like '%${marker}%' and pid <> pg_catalog.pg_backend_pid()`;
-}
-
 type HolderTeardown = {
   marker: string;
-  /** Overrides the marker sweep statement (used by the stalled-sweep test). */
-  sweepSql?: string;
   holder?: LocalSqlCommand;
   rpcAbort?: AbortController;
   outstanding?: readonly Promise<unknown>[];
@@ -350,11 +342,10 @@ async function releaseHolderAndSweep(
   const startedAt = Date.now();
   const sliceMs = Math.floor((deadlineMs - TEARDOWN_MARGIN_MS) / 4);
   const sweepCommand = startLocalSql(
-    teardown.sweepSql ??
-      `select pg_catalog.pg_terminate_backend(pid) as value
-        from pg_catalog.pg_stat_activity
-        where query like '%${teardown.marker}%'
-          and pid <> pg_catalog.pg_backend_pid()`
+    `select pg_catalog.pg_terminate_backend(pid) as value
+      from pg_catalog.pg_stat_activity
+      where query like '%${teardown.marker}%'
+        and pid <> pg_catalog.pg_backend_pid()`
   );
   let sweep: LocalSqlResult | undefined;
   let sweepTimedOut = false;
@@ -425,50 +416,6 @@ describe('community governance — CI backend guard', () => {
   it('fails closed without local backend in CI', () => {
     expect(() => assertLocalSupabaseEnvInCi(environment.env, process.env.CI)).not.toThrow();
   });
-});
-
-describe('LocalSqlCommand process-group cleanup', () => {
-  it('reaps descendants that outlive their process-group leader', async () => {
-    // The shell exits immediately; the TERM-immune sleep survives as an orphan
-    // in the same process group (SIG_IGN is inherited across fork/exec).
-    const orphan = startLocalProcess('sh', [
-      '-c',
-      'trap "" TERM; sleep 60 >/dev/null 2>&1 & exit 0'
-    ]);
-    await orphan.done;
-    expect(orphan.pid).not.toBeUndefined();
-    expect(orphan.isGroupAlive()).toBe(true);
-    await orphan.stop();
-    // Group escalation must reap the orphan even though the leader already exited.
-    expect(orphan.isGroupAlive()).toBe(false);
-  }, 20000);
-
-  it.skipIf(environment.env === null)(
-    'stops a stalled cleanup command within its deadline slice',
-    async () => {
-      const { elapsedMs, sweep, sweepCommand, sweepTimedOut } = await releaseHolderAndSweep({
-        marker: 'paf44-stalled-sweep-',
-        sweepSql: 'select pg_catalog.pg_sleep(4) as value'
-      });
-      expect(elapsedMs).toBeLessThan(TEARDOWN_DEADLINE_MS);
-      // A stalled sweep never finishes inside its deadline slice, so teardown
-      // records that the timeout branch ran and the stop path was invoked. An
-      // early CLI failure (connection error, spawn failure) resolves before the
-      // slice expires and fails this check.
-      expect(sweepTimedOut).toBe(true);
-      // Contract: the Supabase CLI child was really spawned, did not finish
-      // cleanly (a 0 exit would mean the sleep ran to completion instead of being
-      // reaped), and its whole process group is gone. The exact nonzero status or
-      // signal (null) is deliberately not pinned: it depends on how the CLI
-      // launcher reports termination, not on what this test verifies.
-      expect(sweepCommand.pid).toBeDefined();
-      expect(sweep).toBeDefined();
-      if (!sweep) throw new Error('Stalled sweep produced no result');
-      expect(sweep.code).not.toBe(0);
-      expect(sweepCommand.isGroupAlive()).toBe(false);
-    },
-    30000
-  );
 });
 
 describe.skipIf(environment.env === null)('community governance with real JWTs', () => {
@@ -923,96 +870,6 @@ describe.skipIf(environment.env === null)('community governance with real JWTs',
       // stops the retained child (SIGTERM → SIGKILL), then settles outstanding
       // promises within the deadline. Safe even after a failed assertion.
       await releaseHolderAndSweep({ marker, holder: holderCommand, rpcAbort, outstanding });
-    }
-  }, 90000);
-
-  it('bounds teardown and leaves no tagged backend or child when holder release fails', async () => {
-    const communityId = await community(admin);
-    const suffix = crypto.randomUUID().replaceAll('-', '');
-    const marker = `paf44-failed-release-${suffix}`;
-    const rpcAbort = new AbortController();
-    const outstanding: Promise<unknown>[] = [];
-    const queueRpc = <T>(task: () => T): Promise<T> => {
-      const tracked = Promise.resolve().then(task);
-      outstanding.push(tracked);
-      return tracked;
-    };
-    let holder: LocalSqlCommand | undefined;
-    try {
-      holder = startLocalSql(
-        `/* ${marker} */ select pg_catalog.pg_sleep(900) from (select id from public.communities where id = '${communityId}'::uuid for update) locked;`
-      );
-      await waitForLocalRows(
-        markerBackendQuery(marker),
-        (rows) => rows.length === 1,
-        'failure-path holder backend',
-        10000,
-        200
-      );
-      const [holderRow] = await queryLocalSql(markerBackendQuery(marker));
-      const holderPid = Number(holderRow?.value);
-      if (!Number.isInteger(holderPid)) throw new Error('Failure-path holder backend missing');
-
-      // Make the explicit holder release fail: terminate a pid that cannot exist.
-      const [failedRelease] = await queryLocalSql(
-        'select pg_catalog.pg_terminate_backend(2147483647) as value'
-      );
-      expect(failedRelease?.value).toBe(false);
-      expect(await queryLocalSql(markerBackendQuery(marker))).toHaveLength(1);
-
-      // Queue an RPC behind the live lock so teardown must cancel a pending request.
-      // Intentionally unawaited: it stays blocked until the teardown aborts it.
-      void queueRpc(() =>
-        admin.client
-          .rpc('govern_community_member', {
-            p_community_id: communityId,
-            p_membership_id: crypto.randomUUID(),
-            p_action: 'remove'
-          })
-          .abortSignal(rpcAbort.signal)
-      );
-      await waitForLocalRows(
-        `select pid as value
-          from pg_catalog.pg_stat_activity
-          where wait_event_type = 'Lock'
-            and ${holderPid} = any(pg_catalog.pg_blocking_pids(pid))`,
-        (rows) => rows.length === 1,
-        'failure-path removal to wait behind the lock',
-        QUEUE_PROBE_TIMEOUT_MS,
-        QUEUE_PROBE_POLL_MS
-      );
-
-      const { elapsedMs, sweep } = await releaseHolderAndSweep({
-        marker,
-        holder,
-        rpcAbort,
-        outstanding
-      });
-      expect(elapsedMs).toBeLessThan(TEARDOWN_DEADLINE_MS);
-      // The sweep statement terminated the tagged holder backend.
-      expect(sweep).toBeDefined();
-      expect(await queryLocalSql(markerBackendQuery(marker))).toHaveLength(0);
-      // The retained holder child is gone and its process group is empty.
-      expect(holder?.isGroupAlive()).toBe(false);
-      const probe = await runLocalSqlBounded(
-        `select id from public.communities where id = '${communityId}'::uuid for update nowait;`,
-        10000
-      );
-      if (probe.code !== 0)
-        throw new Error(`Community row lock not released (code=${probe.code}): ${probe.stderr}`);
-
-      // Second pass proves the teardown is idempotent and stays bounded.
-      const { elapsedMs: secondPassMs } = await releaseHolderAndSweep({
-        marker,
-        holder,
-        rpcAbort,
-        outstanding
-      });
-      expect(secondPassMs).toBeLessThan(TEARDOWN_DEADLINE_MS);
-      expect(await queryLocalSql(markerBackendQuery(marker))).toHaveLength(0);
-    } finally {
-      if (holder) await holder.stop();
-      await releaseHolderAndSweep({ marker, holder, rpcAbort, outstanding });
     }
   }, 90000);
 

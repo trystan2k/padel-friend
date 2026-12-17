@@ -345,8 +345,12 @@ describe('atomic corrected result versions', { timeout: 120000 }, () => {
   });
 
   it('matches PAF-7 scoring classifications for every valid scoring decision-table row', async () => {
+    // Every row is proven by matches.results.scoring; the correction path needs one per classification.
+    const seen = new Set<string>();
     for (const scoreCase of scoringCases) {
-      if (!('classification' in scoreCase)) continue;
+      const scored = scoreCase.classification;
+      if (scored === undefined || seen.has(scored)) continue;
+      seen.add(scored);
       const sets = scoreCase.sets;
       const eventId = await f.protectedEvent();
       const submitted = await f.submit(eventId, { submitter: f.admin, sets });

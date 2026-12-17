@@ -306,6 +306,13 @@ describe.skipIf(!environment.env)(
         errorCode((await acceptFor(expiredRecipient.client, expired.notificationId)).error)
       ).toBe('PJ002');
       expect((await intervals(expiredRecipient, communityId)).data).toEqual([]);
+      const unchanged = await admin.client
+        .from('community_invitations')
+        .select('redeemed_at,revoked_at')
+        .eq('id', expired.invitationId)
+        .single();
+      expect(unchanged.error).toBeNull();
+      expect(unchanged.data).toEqual({ redeemed_at: null, revoked_at: null });
 
       const revoked = await invite(admin, communityId, revokedRecipient);
       await revokeInvitation(revoked.invitationId);

@@ -265,7 +265,7 @@ describe('result dispute resolution and audited override', { timeout: 240000 }, 
       expect(await f.repairJobs(group.proposalId)).toHaveLength(1);
     });
 
-    it('queues one job when player approval accepts a correction (no override involved)', async () => {
+    it('queues one job when a correction is accepted by player approval or automatically', async () => {
       const group = await f.confirmedGroup({ competitive: true });
       const { amendmentId, version } = await f.openCandidate(group, f.p0);
       const approved = await f.review(f.p1, group, amendmentId, version);
@@ -290,29 +290,30 @@ describe('result dispute resolution and audited override', { timeout: 240000 }, 
       });
       expect(late.error?.message).toBe('RESULT_AMENDMENT_STATE_CONFLICT');
       expect(await f.repairJobs(group.proposalId)).toHaveLength(1);
-    });
 
-    it('queues one job for an automatically accepted correction', async () => {
-      const group = await f.confirmedGroup({ competitive: true });
-      const { amendmentId, version } = await f.openCandidate(group, f.p0);
-      await f.expireCandidate(group.proposalId, version);
-      await fixtureSql(
-        "select public.try_auto_accept_result_amendment('" + amendmentId + "', " + version + ')'
-      );
-      expect(await f.amendmentRow(amendmentId)).toMatchObject({
+      // An automatically accepted correction queues one job too.
+      const auto = await f.confirmedGroup({ competitive: true });
+      const candidate = await f.openCandidate(auto, f.p0);
+      await f.expireCandidate(auto.proposalId, candidate.version);
+      const autoAccept =
+        "select public.try_auto_accept_result_amendment('" +
+        candidate.amendmentId +
+        "', " +
+        candidate.version +
+        ')';
+      await fixtureSql(autoAccept);
+      expect(await f.amendmentRow(candidate.amendmentId)).toMatchObject({
         lifecycle: 'approved_pending_repair',
         decision_source: 'AUTO_48H'
       });
-      const jobs = await f.repairJobs(group.proposalId);
-      expect(jobs).toHaveLength(1);
-      expect(jobs[0]).toMatchObject({ reason: 'amendment_accepted', requested_by: null });
-      expect(await auditActions(group.eventId)).toEqual(['result_repair_queued']);
+      const autoJobs = await f.repairJobs(auto.proposalId);
+      expect(autoJobs).toHaveLength(1);
+      expect(autoJobs[0]).toMatchObject({ reason: 'amendment_accepted', requested_by: null });
+      expect(await auditActions(auto.eventId)).toEqual(['result_repair_queued']);
       // Re-running the trusted acceptance neither duplicates the job nor the audit.
-      await fixtureSql(
-        "select public.try_auto_accept_result_amendment('" + amendmentId + "', " + version + ')'
-      );
-      expect(await f.repairJobs(group.proposalId)).toHaveLength(1);
-      expect(await auditActions(group.eventId)).toEqual(['result_repair_queued']);
+      await fixtureSql(autoAccept);
+      expect(await f.repairJobs(auto.proposalId)).toHaveLength(1);
+      expect(await auditActions(auto.eventId)).toEqual(['result_repair_queued']);
     });
   });
 
@@ -353,21 +354,26 @@ describe('result dispute resolution and audited override', { timeout: 240000 }, 
       expect(await f.amendmentRow(amendmentId)).toMatchObject({
         lifecycle: 'approved_pending_repair'
       });
-    });
 
-    it('lets a new command with a contradictory decision conflict after the first resolution', async () => {
-      const group = await f.confirmedGroup();
-      const { version } = await f.disputedCandidate(group);
-      const args = { p_expected_base_confirmation_id: group.confirmationId };
+      // A new command with a contradictory decision conflicts after the first resolution.
+      const upheld = await f.confirmedGroup();
+      const { version: upheldVersion } = await f.disputedCandidate(upheld);
+      const upheldArgs = { p_expected_base_confirmation_id: upheld.confirmationId };
       expect(
-        (await f.resolve(f.admin, group.proposalId, version, 'uphold', args)).error
+        (await f.resolve(f.admin, upheld.proposalId, upheldVersion, 'uphold', upheldArgs)).error
       ).toBeNull();
       for (const decision of ['uphold', 'replace', 'void'] as const) {
-        const again = await f.resolve(f.admin, group.proposalId, version, decision, args);
+        const again = await f.resolve(
+          f.admin,
+          upheld.proposalId,
+          upheldVersion,
+          decision,
+          upheldArgs
+        );
         expect(again.error?.message).toBe('RESULT_AMENDMENT_ALREADY_RESOLVED');
         expect(JSON.parse(again.error?.details ?? 'null')).toMatchObject({ decision: 'uphold' });
       }
-      expect(await f.repairJobs(group.proposalId)).toEqual([]);
+      expect(await f.repairJobs(upheld.proposalId)).toEqual([]);
     });
 
     it('lets two concurrent opposite resolutions succeed at most once', async () => {
@@ -486,25 +492,6 @@ describe('result dispute resolution and audited override', { timeout: 240000 }, 
         candidate_version: version + 1,
         decision_source: null
       });
-    });
-
-    it('conflicts when no candidate exists yet or the group is not confirmed', async () => {
-      const group = await f.confirmedGroup();
-      const requested = await f.request(f.p0, group);
-      expect(requested.error).toBeNull();
-      const none = await f.resolve(f.admin, group.proposalId, 2, 'replace', {
-        p_expected_base_confirmation_id: group.confirmationId
-      });
-      expect(none.error?.message).toBe('RESULT_AMENDMENT_CANDIDATE_VERSION_CONFLICT');
-      expect(JSON.parse(none.error?.details ?? 'null')).toEqual({
-        current_version: null,
-        lifecycle: 'requested'
-      });
-      const pending = await f.disputedOriginal();
-      const wrong = await f.resolve(f.admin, pending.proposalId, 1, 'replace', {
-        p_expected_base_confirmation_id: crypto.randomUUID()
-      });
-      expect(wrong.error?.message).toBe('RESULT_AMENDMENT_NOT_CONFIRMED');
     });
 
     it('re-reads admin rights under the event lock (revocation racing the command)', async () => {
@@ -701,6 +688,24 @@ describe('result dispute resolution and audited override', { timeout: 240000 }, 
       // Already confirmed: a first-confirmation command now conflicts with the official fact.
       const confirmed = await f.resolve(f.admin, proposalId, 1, 'uphold');
       expect(confirmed.error?.message).toBe('RESULT_AMENDMENT_ALREADY_RESOLVED');
+
+      // No candidate exists yet, or the group is not confirmed.
+      const group = await f.confirmedGroup();
+      const requested = await f.request(f.p0, group);
+      expect(requested.error).toBeNull();
+      const none = await f.resolve(f.admin, group.proposalId, 2, 'replace', {
+        p_expected_base_confirmation_id: group.confirmationId
+      });
+      expect(none.error?.message).toBe('RESULT_AMENDMENT_CANDIDATE_VERSION_CONFLICT');
+      expect(JSON.parse(none.error?.details ?? 'null')).toEqual({
+        current_version: null,
+        lifecycle: 'requested'
+      });
+      const unconfirmed = await f.disputedOriginal();
+      const wrong = await f.resolve(f.admin, unconfirmed.proposalId, 1, 'replace', {
+        p_expected_base_confirmation_id: crypto.randomUUID()
+      });
+      expect(wrong.error?.message).toBe('RESULT_AMENDMENT_NOT_CONFIRMED');
     });
   });
 

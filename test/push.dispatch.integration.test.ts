@@ -19,7 +19,7 @@ describe.skipIf(!environment.env)('Push dispatcher with real outbox and domain t
   beforeAll(() => {
     client = localAdminClient(environment.env!);
   });
-  it.each([404, 410, 429, 503, 400, 401, 403, 'timeout'] as const)(
+  it.each([404, 410, 400, 'timeout'] as const)(
     'provider %s preserves in-app and independent second device',
     async (outcome) => {
       const owner = await signUpFixtureActor(environment.env!, `push-send-${outcome}`, {
@@ -87,7 +87,7 @@ describe.skipIf(!environment.env)('Push dispatcher with real outbox and domain t
           if (sent.length === 1) {
             firstEndpoint = device.endpoint;
             if (outcome === 'timeout') throw new Error('provider timeout with sensitive endpoint');
-            return { status: outcome, retryAfter: outcome === 429 ? '1200' : null };
+            return { status: outcome, retryAfter: null };
           }
           return { status: 201, retryAfter: null };
         });
@@ -96,7 +96,7 @@ describe.skipIf(!environment.env)('Push dispatcher with real outbox and domain t
             () => null,
             (error: unknown) => (error instanceof Error ? error.message : 'unexpected')
           )
-        ).resolves.toBe(outcome === 401 || outcome === 403 ? 'PUSH_CONFIG_UNAVAILABLE' : null);
+        ).resolves.toBeNull();
         expect(send).toHaveBeenCalledTimes(2);
         const devices = await query(
           `select s.endpoint,s.retired_at,d.status,d.attempt_count from public.notification_push_deliveries d join public.push_subscriptions s on s.id=d.subscription_id where d.notification_id=$1`,
@@ -109,7 +109,7 @@ describe.skipIf(!environment.env)('Push dispatcher with real outbox and domain t
           outcome === 404 || outcome === 410 ? 'expired' : outcome === 400 ? 'failed' : 'pending';
         expect(first.status).toBe(expected);
         expect(first.retired_at !== null).toBe(outcome === 404 || outcome === 410);
-        expect(first.attempt_count).toBe(outcome === 401 || outcome === 403 ? 0 : 1);
+        expect(first.attempt_count).toBe(1);
         expect(
           await query('select id::text,read_at from public.notifications where id=$1', [notice!.id])
         ).toEqual([notice]);

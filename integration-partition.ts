@@ -40,6 +40,7 @@ export const HEAVY_INTEGRATION_FILES: readonly string[] = [
   'test/account-erasure.migration-up.integration.test.ts',
   'test/privacy-restore-isolation.integration.test.ts',
   'test/privacy-restore-rehearsal.integration.test.ts',
+  'test/matches.results.notifications.fingerprint.integration.test.ts',
   'test/release-integrity.integration.test.ts',
   'test/statistics.migration-up.integration.test.ts',
   'test/statistics.performance.integration.test.ts',

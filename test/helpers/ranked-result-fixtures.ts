@@ -55,6 +55,30 @@ export async function setMembershipHistory(
   userId: string,
   intervals: MembershipSpec[]
 ): Promise<void> {
+  await setMembershipHistories(communityId, [{ userId, intervals }]);
+}
+
+/** `setMembershipHistory` for several players in one statement batch (one guard disable/enable). */
+export async function setMembershipHistories(
+  communityId: string,
+  histories: { userId: string; intervals: MembershipSpec[] }[]
+): Promise<void> {
+  const blocks = histories.map(({ userId, intervals }) =>
+    membershipHistoryBlock(communityId, userId, intervals)
+  );
+  await withTriggersDisabled(
+    [communityMemberGuard],
+    `declare v_role public.community_member_role; begin
+      ${blocks.join('\n')}
+    end;`
+  );
+}
+
+function membershipHistoryBlock(
+  communityId: string,
+  userId: string,
+  intervals: MembershipSpec[]
+): string {
   const rows = intervals.map((interval) => {
     const closed = interval.validUntil != null;
     const from = interval.activatedAt ?? '1970-01-01T00:00:00Z';
@@ -65,16 +89,11 @@ export async function setMembershipHistory(
         ${interval.activatedAt ? `${sqlText(interval.activatedAt)}::timestamptz` : 'null'},
         ${closed ? `${sqlText(interval.validUntil!)}::timestamptz` : 'null'});`;
   });
-  await withTriggersDisabled(
-    [communityMemberGuard],
-    `declare v_role public.community_member_role; begin
-      select role into v_role from public.community_members
+  return `select role into v_role from public.community_members
        where community_id=${sqlText(communityId)} and user_id=${sqlText(userId)}
        order by valid_from desc limit 1;
       delete from public.community_members where community_id=${sqlText(communityId)} and user_id=${sqlText(userId)};
-      ${rows.join('\n')}
-    end;`
-  );
+      ${rows.join('\n')}`;
 }
 
 /**
