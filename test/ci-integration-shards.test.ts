@@ -1,7 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  HEAVY_INTEGRATION_FILES,
+  PARALLEL_INTEGRATION_FILES,
+  heavyMode
+} from '../integration-partition';
 import {
   DISCOVERY_FILE,
   INTEGRATION_SHARDS,
@@ -46,6 +51,35 @@ const PHASES = {
   parallel: ['test/a.integration.test.ts', 'test/b.integration.test.ts'],
   serial: ['test/c.integration.test.ts', 'test/d.integration.test.ts', 'test/e.integration.test.ts']
 };
+
+describe('heavy integration partition', () => {
+  const all = readdirSync('test', { recursive: true, encoding: 'utf8' })
+    .map((file) => `test/${file.split(path.sep).join('/')}`)
+    .filter((file) => file.endsWith('.integration.test.ts'))
+    .sort();
+  const heavy = [...HEAVY_INTEGRATION_FILES].sort();
+  const perPr = all.filter((file) => !heavy.includes(file));
+
+  it('lists only existing, unique, serial-phase integration files', () => {
+    expect(new Set(heavy).size).toBe(heavy.length);
+    expect(heavy.filter((file) => !all.includes(file))).toEqual([]);
+    expect(heavy.filter((file) => PARALLEL_INTEGRATION_FILES.includes(file))).toEqual([]);
+  });
+
+  it('splits every discovered file between nightly and per-PR runs exactly once', () => {
+    expect(perPr.filter((file) => heavy.includes(file))).toEqual([]);
+    expect([...heavy, ...perPr].sort()).toEqual(all);
+    expect(perPr.length).toBeGreaterThan(0);
+  });
+
+  it('accepts only the skip and only modes', () => {
+    expect(heavyMode(undefined)).toBeUndefined();
+    expect(heavyMode('')).toBeUndefined();
+    expect(heavyMode('skip')).toBe('skip');
+    expect(heavyMode('only')).toBe('only');
+    expect(() => heavyMode('yes')).toThrow(/INTEGRATION_HEAVY/);
+  });
+});
 
 describe('integration shard phases and reports', () => {
   it('mirrors the launcher phases and report names, including the serial rollback', () => {

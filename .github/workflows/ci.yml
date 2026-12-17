@@ -247,6 +247,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [changes, static]
     if: needs.changes.outputs.mode == 'code'
+    # Per-PR runs skip HEAVY_INTEGRATION_FILES (integration-partition.ts); nightly-integration.yml runs
+    # them. Discovery loads the same config, so integration-coverage proves the non-heavy set exactly once.
+    env:
+      INTEGRATION_HEAVY: skip
     strategy:
       fail-fast: false
       matrix:

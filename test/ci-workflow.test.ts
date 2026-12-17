@@ -280,6 +280,18 @@ describe('ci.yml test-stack contract', () => {
     expect(body).toContain('fail-fast: false');
   });
 
+  it('skips heavy integration files per PR and runs only them in the unrequired nightly', () => {
+    expect(job('integration')).toMatch(/\n    env:\n      INTEGRATION_HEAVY: skip\n/);
+    const nightly = readFileSync('.github/workflows/nightly-integration.yml', 'utf8');
+    expect(nightly).toContain('schedule:');
+    expect(nightly).toContain('workflow_dispatch:');
+    expect(nightly).toContain('uses: ./.github/actions/supabase-start');
+    expect(nightly).toContain('INTEGRATION_HEAVY: only');
+    expect(nightly).toContain('INTEGRATION_PHASE: serial');
+    expect(nightly).not.toContain('continue-on-error');
+    expect(withoutComments(workflow)).not.toContain('nightly');
+  });
+
   it('verifies shard coverage service-free and requires it in checks', () => {
     const body = job('integration-coverage');
     expect(body).toContain("if: ${{ always() && needs.integration.result != 'skipped' }}");
