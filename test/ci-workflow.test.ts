@@ -183,7 +183,7 @@ describe('E2E lane provisioning', () => {
 });
 
 describe('ci.yml test-stack contract', () => {
-  it('keeps job names, the six-lane matrix and the checks aggregate', () => {
+  it('keeps job names, the two-lane matrix and the checks aggregate', () => {
     for (const name of [
       'changes',
       'static',
@@ -198,9 +198,8 @@ describe('ci.yml test-stack contract', () => {
       expect(workflow).toMatch(
         new RegExp(`^  ${name}:\\n    name: ${name === 'e2e' ? 'e2e \\(' : name}`, 'm')
       );
-    expect(workflow).toContain(
-      'lane: [functional-1, functional-2, functional-3, serial, visual-1, visual-2]'
-    );
+    expect(workflow).toContain('lane: [functional, serial]');
+    expect(job('e2e-report')).toContain('-ne 2 ]]');
     expect(workflow).toContain(
       'needs: [changes, static, static-docs, unit, integration, integration-coverage, e2e]'
     );

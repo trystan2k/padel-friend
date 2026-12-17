@@ -2,50 +2,10 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Visual selection, shared by every consumer (CI lanes, the local fast lane): a test is visual when it
-// is tagged @visual or lives in a *-visual.spec.ts file (Playwright greps tags and the file path).
+// Visual selection, used only by the local fast lane (`pnpm test:e2e:fast` excludes it): a test is
+// visual when it is tagged @visual or lives in a *-visual.spec.ts file (Playwright greps tags and the
+// file path). CI no longer splits by it: the functional lane runs the visual smoke tests too.
 export const VISUAL_GREP = '@visual|-visual\\.spec\\.ts';
-export const FUNCTIONAL_LANES = 3;
-// Number of parallel CI jobs for the @visual selection. Each visual-N lane runs the same
-// non-serial spec list with --grep and lets Playwright's --shard split the tests, so the shard
-// union stays exactly the old single visual lane. Two shards put the visual jobs (~470-530s
-// measured) under the serial lane (~575-717s), which then bounds the E2E phase; a third shard
-// gains nothing while serial stays whole.
-export const VISUAL_SHARDS = 2;
-// Conservative weight (seconds) for a functional spec missing from SPEC_WEIGHTS: it still joins a lane.
-export const DEFAULT_WEIGHT_SECONDS = 60;
-
-// Functional (non-@visual) test runtime per spec in seconds, summed from a single clean
-// `pnpm test:e2e --retries=0 --reporter=json` run (no retries, no timeouts). Regenerate from fresh
-// evidence when a lane becomes the CI tail; test/e2e-shards.test.ts rejects stale or missing entries.
-export const SPEC_WEIGHTS = {
-  'e2e/auth-password-reset.spec.ts': 6,
-  'e2e/auth-return.spec.ts': 13,
-  'e2e/community-admin-expansion.spec.ts': 11,
-  'e2e/community-admin.spec.ts': 107,
-  'e2e/community-lifecycle.spec.ts': 7,
-  'e2e/community-onboarding.spec.ts': 30,
-  'e2e/community-overview.spec.ts': 15,
-  'e2e/home.spec.ts': 3,
-  'e2e/league-standings.spec.ts': 18,
-  'e2e/leagues-former-participant.spec.ts': 40,
-  'e2e/leagues.spec.ts': 16,
-  'e2e/matches-management.spec.ts': 87,
-  'e2e/matches-provisional.spec.ts': 27,
-  'e2e/matches-ranked.spec.ts': 62,
-  'e2e/matches-registration.spec.ts': 71,
-  'e2e/matches-results-review.spec.ts': 76,
-  'e2e/matches-results.spec.ts': 24,
-  'e2e/matches.spec.ts': 38,
-  'e2e/onboarding.spec.ts': 34,
-  'e2e/player-ratings.spec.ts': 81,
-  'e2e/offline-mutations.spec.ts': 8,
-  'e2e/privacy-requests.spec.ts': 20,
-  'e2e/realtime-convergence.spec.ts': 15,
-  'e2e/release-accessibility.spec.ts': 12,
-  'e2e/release-integrity.spec.ts': 20,
-  'e2e/result-amendments.spec.ts': 52
-};
 
 // Recursive like Playwright's own discovery, so nested specs still land in a lane.
 export function listSpecs(dir = 'e2e') {
@@ -76,9 +36,6 @@ export function listSpecs(dir = 'e2e') {
 //   artifact (SSR <link href="/virtual:stylex.css"> + client import of virtual:stylex:runtime). Those
 //   virtual modules exist only behind the dev server, so preview answered 404. vite.config.ts now pins
 //   DEV and StyleX dev mode to the Vite command, making build output independent of ambient NODE_ENV.
-// - notifications: kept serial from when its mark-all-read cutoff test raced a concurrently arriving
-//   notification by design; that test was cut in PAF-243 (the cutoff is covered by
-//   test/notifications.store.integration.test.ts), so the fence is a candidate for PAF-244.
 // - pwa, push-deep-links, push-preferences: service-worker registration and push mocks stall (zero test
 //   progress, 90-120s timeouts) when parallel browser workers saturate the machine; deterministic in two
 //   consecutive full gate runs, green standalone in seconds.
@@ -93,30 +50,29 @@ export function listSpecs(dir = 'e2e') {
 //   reloads only when still uncontrolled; the static manifest case no longer installs a worker at
 //   all. Per-case contexts stay (install/privacy/offline cases assert on a clean cache), so the fence
 //   above stays.
-// A serial spec runs whole: serial wins over visual, so its @visual tests stay in the serial lane and the
-// visual lane never selects the file (no test is in two lanes). The local gate runs the serial specs
-// with --workers=1 so they are genuinely serial; the CI serial lane keeps the default workers and
-// retries=2.
+// notifications was serial only for its mark-all-read cutoff test, which raced a concurrently arriving
+// notification by design. PAF-243 cut that test (the cutoff is covered by
+// test/notifications.store.integration.test.ts) and the remaining tests only read actor-scoped data
+// (fresh actors, service workers blocked, no rating/statistics/repair state), so it runs functional.
+// A serial spec runs whole, so its @visual tests stay in the serial lane (no test is in two lanes).
+// The local gate runs the serial specs with --workers=1 so they are genuinely serial; the CI serial
+// lane keeps the default workers and retries=2.
+//
+// Two lanes, not more: the functional lane holds every other spec, visual smoke tests included.
+// Rating-suite-lock holders (e2e/rating-suite-lock.ts: player-ratings, result-amendments,
+// release-integrity) therefore share the functional worker pool: the session advisory lock makes them
+// take turns across the 2 workers (one waits, bounded by lock_timeout 120s, well above any single
+// holder's runtime). result-repairs also takes the lock and stays in the serial lane.
 // Enforced in the CI lanes and in the local gate's e2e stage (scripts/complete-check.mjs, via
 // gateLanes); standalone `pnpm test:e2e` and `pnpm test:e2e:fast` stay one flat invocation, so a
 // local run of those can still hit the "busy" race on these specs.
 export const SERIAL_SPECS = [
   'e2e/level-reviews.spec.ts',
-  'e2e/notifications.spec.ts',
   'e2e/push-deep-links.spec.ts',
   'e2e/push-preferences.spec.ts',
   'e2e/pwa.spec.ts',
   'e2e/result-repairs.spec.ts',
   'e2e/statistics.spec.ts'
-];
-
-// Specs that hold the session-level rating-suite advisory lock (e2e/rating-suite-lock.ts) for their whole
-// run. Two of them in one functional lane contend for it inside one worker pool and can stall a worker
-// until its beforeAll budget expires, so planGroups never co-locates them while a lock-free lane exists.
-export const RATING_LOCK_SPECS = [
-  'e2e/player-ratings.spec.ts',
-  'e2e/result-amendments.spec.ts',
-  'e2e/result-repairs.spec.ts'
 ];
 
 const E2E_DIR = fileURLToPath(new URL('../e2e', import.meta.url));
@@ -137,54 +93,14 @@ export function gateLanes(dir = E2E_DIR) {
   return { main: all.filter((spec) => !SERIAL_SPECS.includes(spec)), serial: [...SERIAL_SPECS] };
 }
 
-// Filename-only check for standalone visual spec files: used by planGroups to keep them out of the
-// functional lanes. Lane selection itself (visual lane, --grep-invert) uses VISUAL_GREP, which also
-// matches @visual-tagged tests inside non-visual files.
-export const isVisualFile = (spec) => /-visual\.spec\.ts$/.test(spec);
-
-/** Longest-processing-time assignment, deterministic: ties break on spec path, then lowest lane. */
-export function planGroups(specs, weights = SPEC_WEIGHTS, count = FUNCTIONAL_LANES) {
-  const groups = Array.from({ length: count }, () => ({ specs: [], seconds: 0 }));
-  const weight = (spec) => weights[spec] ?? DEFAULT_WEIGHT_SECONDS;
-  const ordered = specs
-    .filter((spec) => !isVisualFile(spec) && !SERIAL_SPECS.includes(spec))
-    .sort((a, b) => weight(b) - weight(a) || a.localeCompare(b));
-  for (const spec of ordered) {
-    const locked = RATING_LOCK_SPECS.includes(spec);
-    const candidates = locked
-      ? groups.filter((group) => !group.specs.some((s) => RATING_LOCK_SPECS.includes(s)))
-      : groups;
-    const lightest = (candidates.length > 0 ? candidates : groups).reduce((best, group) =>
-      group.seconds < best.seconds ? group : best
-    );
-    lightest.specs.push(spec);
-    lightest.seconds += weight(spec);
-  }
-  for (const group of groups) group.specs.sort((a, b) => a.localeCompare(b));
-  return groups;
-}
-
 /**
- * Playwright CLI args for a CI lane: functional-1..N run explicit specs minus @visual; serial runs
- * its specs whole (serial wins over visual); visual-1..VISUAL_SHARDS run the @visual tests of every
- * non-serial spec, split across the shards by Playwright's --shard.
+ * Playwright CLI args for a CI lane: `serial` runs SERIAL_SPECS whole; `functional` runs every other
+ * spec file whole (visual smoke tests included, no grep), so each test is selected by exactly one lane.
  */
 export function laneArgs(lane, specs = listSpecs()) {
   if (lane === 'serial') return [...SERIAL_SPECS];
-  const match = /^(functional|visual)-(\d+)$/.exec(lane);
-  if (match?.[1] === 'visual') {
-    const index = Number(match[2]);
-    if (!(index >= 1 && index <= VISUAL_SHARDS)) throw new Error(`Unknown E2E lane "${lane}"`);
-    return [
-      ...specs.filter((spec) => !SERIAL_SPECS.includes(spec)),
-      '--grep',
-      VISUAL_GREP,
-      `--shard=${index}/${VISUAL_SHARDS}`
-    ];
-  }
-  const group = match ? planGroups(specs)[Number(match[2]) - 1] : undefined;
-  if (!group) throw new Error(`Unknown E2E lane "${lane}"`);
-  return [...group.specs, '--grep-invert', VISUAL_GREP];
+  if (lane === 'functional') return specs.filter((spec) => !SERIAL_SPECS.includes(spec));
+  throw new Error(`Unknown E2E lane "${lane}"`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

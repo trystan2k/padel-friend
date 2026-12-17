@@ -30,6 +30,7 @@ Dev and test use separate databases: dev = `supabase/` (ports 5532x, `pnpm db:st
 
 ## E2E
 
+- CI runs two E2E lanes, each on its own runner and test stack (`scripts/e2e-shards.mjs <lane>` prints the Playwright args): `serial` runs `SERIAL_SPECS` whole (level-reviews, statistics, result-repairs: global rating/statistics/repair state; pwa, push-*: service-worker stalls under worker saturation) and `functional` runs every other spec file whole, visual smoke tests included, with no `--grep`. Each test is selected by exactly one lane; `test/e2e-shards.test.ts` proves it. The rating-suite advisory lock (`e2e/rating-suite-lock.ts`, 120s wait) serializes player-ratings, result-amendments and release-integrity inside the functional worker pool. `checks` aggregates the `e2e` matrix result and `e2e-report` requires exactly 2 blob reports.
 - `pnpm test:e2e` frees port 4173 before Playwright starts and `playwright.config.ts` sets `reuseExistingServer: false`. The port-free step must not live in `playwright.config.ts`: Playwright re-imports the config in every worker, which would kill the server it just started.
 - `pnpm test:e2e:fast` uses the same fresh reset + preview but excludes visual specs via the `VISUAL_GREP` constant from `scripts/e2e-shards.mjs`; caller `--grep`/`--grep-invert` flags are rejected so the filter can't be cancelled. Full `pnpm test:e2e` remains the delivery gate.
 
