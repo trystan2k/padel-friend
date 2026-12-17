@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { TEST_ENV_NAMES } from '../scripts/test-stack-env.mjs';
 import { testStatusOutput } from './helpers/test-stack-status';
 import {
+  DEFAULT_SPEC_WEIGHT,
+  RATING_LOCK_SPECS,
   SERIAL_SPECS,
+  SPEC_WEIGHTS,
+  planFunctionalLanes,
   VISUAL_GREP,
   gateLanes,
   repoRelativeSpec,
@@ -54,23 +58,58 @@ describe('repoRelativeSpec', () => {
 
 describe('E2E lanes', () => {
   it('selects every spec in exactly one lane', () => {
-    const functionalLane = laneArgs('functional', specs);
     const serialLane = laneArgs('serial', specs);
+    const all = [
+      ...laneArgs('functional-1', specs),
+      ...laneArgs('functional-2', specs),
+      ...serialLane
+    ];
     expect(serialLane).toEqual(SERIAL_SPECS);
     expect(specs.filter((spec) => SERIAL_SPECS.includes(spec))).toEqual(SERIAL_SPECS);
-    expect([...functionalLane, ...serialLane].sort((a, b) => a.localeCompare(b))).toEqual(specs);
-    expect(new Set([...functionalLane, ...serialLane]).size).toBe(specs.length);
+    expect([...all].sort((a, b) => a.localeCompare(b))).toEqual(specs);
+    expect(new Set(all).size).toBe(specs.length);
   });
 
-  it('runs whole spec files only: no grep or shard flags, so visual smoke tests stay in the functional lane', () => {
-    for (const lane of ['functional', 'serial'])
+  it('runs whole spec files only: no grep or shard flags, so visual smoke tests stay in a functional lane', () => {
+    for (const lane of ['functional-1', 'functional-2', 'serial'])
       expect(laneArgs(lane, specs).every((arg) => arg.endsWith('.spec.ts'))).toBe(true);
-    expect(laneArgs('functional', specs)).toContain('e2e/matches-visual.spec.ts');
+    expect([...laneArgs('functional-1', specs), ...laneArgs('functional-2', specs)]).toContain(
+      'e2e/matches-visual.spec.ts'
+    );
   });
 
-  it('keeps the local gate main sweep identical to the functional lane', () => {
-    expect(gateLanes().main).toEqual(laneArgs('functional', specs));
+  it('keeps the local gate main sweep equal to the union of the functional lanes', () => {
+    expect(gateLanes().main).toEqual(
+      [...laneArgs('functional-1', specs), ...laneArgs('functional-2', specs)].sort((a, b) =>
+        a.localeCompare(b)
+      )
+    );
     expect(gateLanes().serial).toEqual(laneArgs('serial', specs));
+  });
+
+  it('balances the functional lanes within 10% and keeps the heaviest rating-lock holder alone', () => {
+    const load = (lane: string) =>
+      laneArgs(lane, specs).reduce(
+        (sum: number, spec: string) => sum + (SPEC_WEIGHTS[spec] ?? DEFAULT_SPEC_WEIGHT),
+        0
+      );
+    const [a, b] = [load('functional-1'), load('functional-2')];
+    expect(Math.abs(a - b) / Math.max(a, b)).toBeLessThan(0.1);
+    const holders = (lane: string) =>
+      laneArgs(lane, specs).filter((spec: string) => RATING_LOCK_SPECS.includes(spec));
+    expect(holders('functional-1').length + holders('functional-2').length).toBe(3);
+    const withIntegrity = ['functional-1', 'functional-2'].find((lane) =>
+      holders(lane).includes('e2e/release-integrity.spec.ts')
+    );
+    expect(withIntegrity).toBeDefined();
+    expect(holders(withIntegrity ?? '')).toEqual(['e2e/release-integrity.spec.ts']);
+  });
+
+  it('plans deterministically and places an unknown spec in exactly one lane', () => {
+    const extended = [...specs, 'e2e/zz-brand-new.spec.ts'].sort((x, y) => x.localeCompare(y));
+    expect(planFunctionalLanes(extended)).toEqual(planFunctionalLanes([...extended].reverse()));
+    const placed = [...laneArgs('functional-1', extended), ...laneArgs('functional-2', extended)];
+    expect(placed.filter((spec: string) => spec === 'e2e/zz-brand-new.spec.ts')).toHaveLength(1);
   });
 
   it('keeps notifications out of the serial lane and the repair/rating/statistics fences in it', () => {
@@ -85,7 +124,7 @@ describe('E2E lanes', () => {
   });
 
   it('rejects unknown lanes', () => {
-    for (const lane of ['functional-1', 'visual-1', 'visual', ''])
+    for (const lane of ['functional', 'functional-3', 'visual-1', 'visual', ''])
       expect(() => laneArgs(lane, specs)).toThrow('Unknown E2E lane');
   });
 });

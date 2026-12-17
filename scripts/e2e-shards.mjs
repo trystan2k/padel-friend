@@ -58,11 +58,15 @@ export function listSpecs(dir = 'e2e') {
 // The local gate runs the serial specs with --workers=1 so they are genuinely serial; the CI serial
 // lane keeps the default workers and retries=2.
 //
-// Two lanes, not more: the functional lane holds every other spec, visual smoke tests included.
+// Three CI lanes: `serial` plus two balanced functional lanes (functional-1, functional-2) that
+// together hold every other spec, visual smoke tests included.
 // Rating-suite-lock holders (e2e/rating-suite-lock.ts: player-ratings, result-amendments,
-// release-integrity) therefore share the functional worker pool: the session advisory lock makes them
-// take turns across the 2 workers (one waits, bounded by lock_timeout 120s, well above any single
-// holder's runtime). result-repairs also takes the lock and stays in the serial lane.
+// release-integrity) take turns through a session advisory lock (one waits, bounded by lock_timeout
+// 120s). With three holders and two functional lanes at least two must share a lane. The planner
+// spreads holders over lanes (fewest holders first) and the measured weights put the two light
+// holders (player-ratings 22s, result-amendments 16s) together and release-integrity (85s) alone:
+// the worst wait is then 22s, far below the 120s bound, whereas pairing release-integrity with
+// anything could make a worker wait up to 85s. result-repairs also takes the lock and stays serial.
 // Enforced in the CI lanes and in the local gate's e2e stage (scripts/complete-check.mjs, via
 // gateLanes); standalone `pnpm test:e2e` and `pnpm test:e2e:fast` stay one flat invocation, so a
 // local run of those can still hit the "busy" race on these specs.
@@ -74,6 +78,90 @@ export const SERIAL_SPECS = [
   'e2e/result-repairs.spec.ts',
   'e2e/statistics.spec.ts'
 ];
+
+export const FUNCTIONAL_LANES = ['functional-1', 'functional-2'];
+
+export const RATING_LOCK_SPECS = [
+  'e2e/player-ratings.spec.ts',
+  'e2e/release-integrity.spec.ts',
+  'e2e/result-amendments.spec.ts'
+];
+
+// Measured test seconds per spec (CI run 50175515905). A spec missing here gets the conservative
+// default so it still lands in a lane; refresh the table when lanes drift apart.
+export const SPEC_WEIGHTS = {
+  'e2e/auth-password-reset.spec.ts': 8,
+  'e2e/auth-return.spec.ts': 19,
+  'e2e/auth-visual.spec.ts': 1,
+  'e2e/community-admin-expansion.spec.ts': 10,
+  'e2e/community-admin.spec.ts': 50,
+  'e2e/community-lifecycle.spec.ts': 13,
+  'e2e/community-onboarding.spec.ts': 10,
+  'e2e/community-overview.spec.ts': 6,
+  'e2e/home.spec.ts': 10,
+  'e2e/league-standings.spec.ts': 19,
+  'e2e/leagues-former-participant.spec.ts': 2,
+  'e2e/leagues.spec.ts': 11,
+  'e2e/matches-management.spec.ts': 157,
+  'e2e/matches-provisional.spec.ts': 33,
+  'e2e/matches-ranked.spec.ts': 29,
+  'e2e/matches-registration.spec.ts': 50,
+  'e2e/matches-results-review.spec.ts': 39,
+  'e2e/matches-results.spec.ts': 20,
+  'e2e/matches-visual.spec.ts': 9,
+  'e2e/matches.spec.ts': 18,
+  'e2e/notifications.spec.ts': 13,
+  'e2e/offline-mutations.spec.ts': 10,
+  'e2e/onboarding.spec.ts': 16,
+  'e2e/player-ratings.spec.ts': 22,
+  'e2e/privacy-requests.spec.ts': 22,
+  'e2e/realtime-convergence.spec.ts': 20,
+  'e2e/release-accessibility.spec.ts': 45,
+  'e2e/release-integrity.spec.ts': 85,
+  'e2e/result-amendments.spec.ts': 16,
+  'e2e/statistics-visual.spec.ts': 2
+};
+export const DEFAULT_SPEC_WEIGHT = 30;
+
+const weightOf = (spec) => SPEC_WEIGHTS[spec] ?? DEFAULT_SPEC_WEIGHT;
+
+/**
+ * Deterministic longest-processing-time assignment of the non-serial specs to FUNCTIONAL_LANES:
+ * heaviest first (ties by path), each to the lightest lane (ties by lane order). A rating-lock holder
+ * only considers the lanes with the fewest holders so far, keeping holders apart while a lane without
+ * one exists. Returns `{ [lane]: specs sorted by path }`.
+ */
+export function planFunctionalLanes(specs = listSpecs()) {
+  const lanes = Object.fromEntries(
+    FUNCTIONAL_LANES.map((lane) => [lane, { specs: [], load: 0, locks: 0, lockLoad: 0 }])
+  );
+  const pending = specs
+    .filter((spec) => !SERIAL_SPECS.includes(spec))
+    .sort((a, b) => weightOf(b) - weightOf(a) || a.localeCompare(b));
+  for (const spec of pending) {
+    const isLock = RATING_LOCK_SPECS.includes(spec);
+    const candidates = FUNCTIONAL_LANES.map((lane) => lanes[lane]);
+    const fewest = Math.min(...candidates.map((candidate) => candidate.locks));
+    const pool = isLock ? candidates.filter((lane) => lane.locks === fewest) : candidates;
+    // Holders break ties on the lightest lock load (so extra holders join the lighter holders, never
+    // the heaviest one), then on total load; other specs go to the lightest lane.
+    const key = (lane) => (isLock ? [lane.lockLoad, lane.load] : [lane.load]);
+    const target = pool.reduce((best, lane) => {
+      const a = key(lane);
+      const b = key(best);
+      return a[0] < b[0] || (a[0] === b[0] && (a[1] ?? 0) < (b[1] ?? 0)) ? lane : best;
+    });
+    target.specs.push(spec);
+    target.load += weightOf(spec);
+    if (isLock) {
+      target.locks += 1;
+      target.lockLoad += weightOf(spec);
+    }
+  }
+  return Object.fromEntries(
+    FUNCTIONAL_LANES.map((lane) => [lane, lanes[lane].specs.sort((a, b) => a.localeCompare(b))])
+  );
+}
 
 const E2E_DIR = fileURLToPath(new URL('../e2e', import.meta.url));
 
@@ -90,16 +178,19 @@ export function gateLanes(dir = E2E_DIR) {
   const all = listSpecs(dir).map((spec) => repoRelativeSpec(dir, spec));
   const missing = SERIAL_SPECS.filter((spec) => !all.includes(spec));
   if (missing.length > 0) throw new Error(`Serial E2E spec(s) not found: ${missing.join(', ')}`);
+  // One local worker pool for the whole non-serial sweep: the CI split into functional lanes exists
+  // for wall-clock only, so the gate runs the union (sorted) in a single invocation.
   return { main: all.filter((spec) => !SERIAL_SPECS.includes(spec)), serial: [...SERIAL_SPECS] };
 }
 
 /**
- * Playwright CLI args for a CI lane: `serial` runs SERIAL_SPECS whole; `functional` runs every other
- * spec file whole (visual smoke tests included, no grep), so each test is selected by exactly one lane.
+ * Playwright CLI args for a CI lane: `serial` runs SERIAL_SPECS whole; `functional-1|2` run the
+ * planner's share of every other spec file whole (visual smoke tests included, no grep), so each test
+ * is selected by exactly one lane.
  */
 export function laneArgs(lane, specs = listSpecs()) {
   if (lane === 'serial') return [...SERIAL_SPECS];
-  if (lane === 'functional') return specs.filter((spec) => !SERIAL_SPECS.includes(spec));
+  if (FUNCTIONAL_LANES.includes(lane)) return planFunctionalLanes(specs)[lane];
   throw new Error(`Unknown E2E lane "${lane}"`);
 }
 
