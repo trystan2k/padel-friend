@@ -42,6 +42,7 @@ Serena MCP (project `padel-friend`, Code Mode `tools.mcp_serena.*`) gives symbol
 - Registry operations (`pnpm audit`/`view`/`install`) can hit transient `ETIMEDOUT`/`ENOTFOUND`. Retry once, then try `corepack pnpm <command>` or `pnpm install --frozen-lockfile --offline`.
 - Editing CI workflows, `scripts/ci-*`, `scripts/run-integration.mjs`, `scripts/e2e-shards.mjs` or `complete-check` itself? Read `docs/ci.md` first. Local stack setup, ports and RAM budget: `INITIAL_SETUP.md`.
 - When writing tests, specially E2E, avoid following impossible paths, do the simplest approach to cover the acceptance criteria.
+- **E2E policy:** E2E covers happy-path user journeys and a few smoke checks only. Add an E2E test only for a new user journey (one per journey, not per rule). Rules, edge cases, validation, permissions, races and error states belong in unit or integration tests. No locale/theme/width grids, no Pencil geometry or pixel-budget probes; CI keeps one visual smoke screenshot per key screen. Pin the clock (`page.clock.setFixedTime`) or mask text that depends on the current date. Before deleting or skipping a test, name the lower-level test that still covers the behavior.
 
 ## Project management
 
