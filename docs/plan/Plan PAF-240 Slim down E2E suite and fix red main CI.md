@@ -32,3 +32,17 @@ This unit only makes main green.
 | Create wizard test passes for any date | `pnpm test:e2e e2e/matches-visual.spec.ts` green, plus a run with a different pinned date |
 | started-unavailable cause identified | run output / dev log |
 | Main CI green | CI on the PR |
+
+## Unit 2: PAF-242 Cut visual E2E to smoke tests and update Pencil rule
+
+Goal: keep ~12 visual smoke tests (one per key screen: mobile 390, light, English, fixed clock) and delete everything else visual.
+
+Keep candidates (one per screen; pick the cheapest stable test already covering it, keep its Linux baseline): login Welcome (`auth-visual`), Home (`home.spec` en light 390), public homepage, create wizard Details (`matches-visual`), matches list, match detail (direct join), result recording, notifications center, community statistics, League standings, level-review request, community overview, Me/profile rating. Visual tests inside non-visual specs (`@visual`) count.
+
+Delete: all other `*-visual.spec.ts` tests and `@visual` tests (locale/theme/width grids, Pencil frame-region/geometry/budget probes, hash-pinned reference provenance tests, comparator/self-check tests), then anything left unused: `e2e/references/**` not used by kept tests, orphaned snapshots, `frame-regions.ts`, `png-mask.ts`, `*-visual.ts` helpers, matching `test/*visual-references*.test.ts`, `test/e2e-png-mask.test.ts` and `docs/design` exports only if nothing else uses them (leave design exports otherwise).
+
+Kept smoke tests use the plain `toHaveScreenshot` (reasonable `maxDiffPixelRatio`, mask clock-derived text, pin the page clock) and drop frame-region assertions. Keep structural a11y/overflow checks only where already cheap.
+
+Config follow-ups in this unit: `VISUAL_GREP`/`VISUAL_SHARDS` stay working (lane reduction is PAF-244); `test/e2e-shards.test.ts` and `SPEC_WEIGHTS`/`SERIAL_SPECS` must stay consistent (remove deleted specs, e.g. result-corrections-visual from SERIAL_SPECS). `AGENTS.md`: rewrite the "Pencil visual truth" bullet: Pencil still defines look and feel; fidelity is checked at review time (ux-ui-reviewer, design-vision-loop), CI keeps only visual smoke screenshots; remove "Visual gates: exact structural/layout probes plus ... tolerances".
+
+Evidence: knip, typecheck, lint, format, `pnpm test:unit`, `pnpm test:e2e` on the touched/kept specs, count of remaining visual tests (~12).
