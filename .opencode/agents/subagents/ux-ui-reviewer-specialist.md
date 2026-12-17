@@ -1,7 +1,7 @@
 ---
 description: Reviews UI changes against the Pencil design and production UX — visual fidelity, design-token use, i18n, accessibility, responsive behavior and states. Read-only; use only when UI files changed.
 mode: subagent
-model: openai/gpt-6.1-terra
+model: claude-agent/opus
 permissions:
   - action: edit
     resource: "*"
