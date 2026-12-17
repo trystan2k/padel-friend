@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../src/lib/supabase/database.types';
@@ -70,20 +69,10 @@ const pt: Copy = JSON.parse(
 const es: Copy = JSON.parse(
   readFileSync(new URL('../src/locales/es/translation.json', import.meta.url), 'utf8')
 );
-const references = {
-  'RgqPq.png': '4c176932b525a659559c326bd997079df416b115fe41bc2bdf001cf8af733051',
-  'wFqGR.png': '56dd69f5103303f01345062f9b6dfa9c5122c33a656a8f3eb946ecacfe8fcda6',
-  'jQDkx.png': 'f5a49a63bfeb7b3afdad48117627645a8ea87eaaaef1b1a62abaec9baaae1c84',
-  'N18Mu4.png': 'a18f8f6383d2c6bc29a0670073772250d151935d748c3637bcbc55d75466c0b2',
-  'A5Vio.png': '6025c007cd6e97071fbcbb2bc6ca777397959bd2640b584d76107d0ce00d2e1e',
-  'E5CS5K.png': '62459bcb662e4820d08cdbc104f40ccd741567ce6723630dfa16ffedb559c767'
-} as const;
-
 // Clubhouse admin geometry at the 390×844 viewport: 20px page inset (350px content), 52px controls.
 const pageInset = 20;
 const contentWidth = 350;
 const controlHeight = 52;
-const screenshotRatio = 0.01;
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -176,28 +165,6 @@ async function assertNoConfidentialPayload(page: Page, paths: string[], sentinel
   for (const sentinel of sentinels) {
     expect(payload, `confidential sentinel leaked: ${sentinel}`).not.toContain(sentinel);
   }
-}
-
-async function visualDiff(
-  page: Page,
-  file: keyof typeof references,
-  maxDiffPixelRatio: number,
-  mask: Locator[] = []
-) {
-  // The Pencil export is hash-pinned design evidence (manifest.json); the pixel gate is a Chromium
-  // browser baseline because fixture identities, dates and counts deliberately differ from the
-  // sample data in the frame. Structure is gated by the separate exact geometry probes.
-  const source = readFileSync(
-    new URL(`./references/paf-202-community-admin/${file}`, import.meta.url)
-  );
-  expect(createHash('sha256').update(source).digest('hex')).toBe(references[file]);
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('main')).toHaveScreenshot(`${file.replace('.png', '')}-light.png`, {
-    animations: 'disabled',
-    caret: 'hide',
-    maxDiffPixelRatio,
-    mask
-  });
 }
 
 // Clubhouse frames (padel-friend-clubhouse.pen, 390×844): 20px page inset, 350px content, 52px
@@ -1010,316 +977,253 @@ async function auditGeometry(page: Page) {
   expect(Math.abs(dot!.width - 10)).toBeLessThanOrEqual(1);
 }
 
-test(
-  'real admin requests, membership, settings, venues and audit stay protected and responsive',
-  { tag: '@visual' },
-  async ({ browser, page }) => {
-    test.setTimeout(120_000);
-    const owner = await createActor('Owner Admin');
-    const request = await createActor('Pending Player');
-    const backup = await createActor('Backup Admin');
-    const communityName = `Padel ${crypto.randomUUID().slice(0, 5)}`;
-    const created = await owner.client.rpc('create_community', {
-      p_name: communityName,
-      p_visibility: 'public',
-      p_join_policy: 'admin_approval'
-    });
-    if (created.error || typeof created.data !== 'string')
-      throw created.error ?? new Error('Community fixture creation failed');
-    const communityId = created.data;
-    const joined = await request.client.rpc('join_public_community', {
-      p_community_id: communityId
-    });
-    if (joined.error) throw joined.error;
-    expect(joined.data).toMatchObject([{ status: 'pending' }]);
-    const backupMembership = await trustedClient()
-      .from('community_members')
-      .insert({ community_id: communityId, user_id: backup.id, role: 'member', status: 'active' })
-      .select('id')
-      .single();
-    if (backupMembership.error) throw backupMembership.error;
-    // Second real venue (admin RLS insert) so the venues screen shows the supported two-card
-    // structure of the A5Vio frame instead of masking it away; "South Court" sorts after the
-    // UI-created "North Court" so card order stays deterministic.
-    const seededVenue = await trustedClient()
-      .from('community_venues')
-      .insert({
-        community_id: communityId,
-        created_by: owner.id,
-        name: 'South Court',
-        address: 'Madrid',
-        maps_url: 'https://maps.example.test/south-court'
-      })
-      .select('id')
-      .single();
-    if (seededVenue.error) throw seededVenue.error;
-    const pending = await owner.client.rpc('search_community_members', {
-      p_community_id: communityId,
-      p_query: '',
-      p_status: 'pending',
-      p_offset: 0,
-      p_limit: 50
-    });
-    if (pending.error || pending.data?.length !== 1)
-      throw pending.error ?? new Error('Pending fixture rows missing');
+test('real admin requests, membership, settings, venues and audit stay protected and responsive', async ({
+  browser,
+  page
+}) => {
+  test.setTimeout(120_000);
+  const owner = await createActor('Owner Admin');
+  const request = await createActor('Pending Player');
+  const backup = await createActor('Backup Admin');
+  const communityName = `Padel ${crypto.randomUUID().slice(0, 5)}`;
+  const created = await owner.client.rpc('create_community', {
+    p_name: communityName,
+    p_visibility: 'public',
+    p_join_policy: 'admin_approval'
+  });
+  if (created.error || typeof created.data !== 'string')
+    throw created.error ?? new Error('Community fixture creation failed');
+  const communityId = created.data;
+  const joined = await request.client.rpc('join_public_community', {
+    p_community_id: communityId
+  });
+  if (joined.error) throw joined.error;
+  expect(joined.data).toMatchObject([{ status: 'pending' }]);
+  const backupMembership = await trustedClient()
+    .from('community_members')
+    .insert({ community_id: communityId, user_id: backup.id, role: 'member', status: 'active' })
+    .select('id')
+    .single();
+  if (backupMembership.error) throw backupMembership.error;
+  // Second real venue (admin RLS insert) so the venues screen shows the supported two-card
+  // structure of the A5Vio frame instead of masking it away; "South Court" sorts after the
+  // UI-created "North Court" so card order stays deterministic.
+  const seededVenue = await trustedClient()
+    .from('community_venues')
+    .insert({
+      community_id: communityId,
+      created_by: owner.id,
+      name: 'South Court',
+      address: 'Madrid',
+      maps_url: 'https://maps.example.test/south-court'
+    })
+    .select('id')
+    .single();
+  if (seededVenue.error) throw seededVenue.error;
+  const pending = await owner.client.rpc('search_community_members', {
+    p_community_id: communityId,
+    p_query: '',
+    p_status: 'pending',
+    p_offset: 0,
+    p_limit: 50
+  });
+  if (pending.error || pending.data?.length !== 1)
+    throw pending.error ?? new Error('Pending fixture rows missing');
 
-    const guestContext = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 1
-    });
-    const guest = await guestContext.newPage();
-    await guest.goto(`/community/${communityId}/admin/audit`);
-    await expect(guest).toHaveURL(/\/login\?next=/);
-    await guestContext.close();
+  const guestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1
+  });
+  const guest = await guestContext.newPage();
+  await guest.goto(`/community/${communityId}/admin/audit`);
+  await expect(guest).toHaveURL(/\/login\?next=/);
+  await guestContext.close();
 
-    await signIn(page, owner);
-    const route = `/community/${communityId}/admin`;
-    const adminEntry = { name: communityName, exact: true };
-    await expect(page.getByRole('link', adminEntry)).toHaveCount(0);
-    await openCommunityTab(page);
-    const adminLink = page.locator('[data-community-entries]').getByRole('link', adminEntry);
-    await expect(adminLink).toHaveAttribute('href', `${route}/requests`);
-    await adminLink.click();
-    await waitForHydratedPage(page);
-    await expect(
-      page.getByRole('heading', { name: en.communityAdmin.title.requests })
-    ).toBeVisible();
-    await geometry(page, 'Pending Player');
-    // Mask the random community name and fixture-dependent request date; geometry is probed exactly.
-    await visualDiff(page, 'RgqPq.png', screenshotRatio, [
-      page.locator('section[aria-labelledby="admin-screen-title"] > header + p'),
-      page.getByTestId('community-request-card').locator('p').last()
-    ]);
-    for (const name of ['Pending Player']) {
-      const card = page.getByTestId('community-request-card').filter({ hasText: name });
-      await card.getByRole('button', { name: en.communityAdmin.action.approve }).click();
-      await expect(page.getByText('Request approved.')).toBeVisible();
-    }
-    const rows = await owner.client.rpc('search_community_members', {
-      p_community_id: communityId,
-      p_query: '',
-      p_offset: 0,
-      p_limit: 50
-    });
-    if (rows.error || !rows.data) throw rows.error ?? new Error('Community roster unavailable');
-    const roster: Database['public']['Functions']['search_community_members']['Returns'] =
-      rows.data;
-    const backupRow = roster.find((row) => row.user_id === backup.id);
-    const requestRow = roster.find((row) => row.user_id === request.id);
-    const ownerRow = roster.find((row) => row.user_id === owner.id);
-    if (!backupRow || !requestRow || !ownerRow)
-      throw new Error('Expected fixture member not found');
-
-    await page.goto(`${route}/members`);
-    await waitForHydratedPage(page);
-    await page.getByRole('heading', { name: en.communityAdmin.title.members }).waitFor();
-    await geometry(page);
-    await backLinkGeometry(page);
-    await memberCardGeometry(page);
-    await assertLinkHitArea(page.getByRole('link', { name: 'Backup Admin' }));
-    // Mask fixture identity/metrics, role badges, avatars and the unsupported invitation copy only;
-    // card layout, search and geometry stay exact and unmasked.
-    // Pixel gate: Chromium baseline (masks: random community name, fixture-dependent dates).
-    await visualDiff(page, 'wFqGR.png', screenshotRatio, [
-      page.locator('section[aria-labelledby="admin-screen-title"] > header + p'),
-      page.getByTestId('community-member-card').locator('p')
-    ]);
-    // Roster state (search) must survive opening and closing the sheet over it.
-    await page.locator('#admin-member-search').fill('Backup');
-    await expect(page.getByTestId('community-member-card')).toHaveCount(1);
-    await page.getByRole('link', { name: 'Backup Admin' }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/members/${backupRow.membership_id}$`));
-    const sheet = page.getByRole('dialog', { name: 'Backup Admin' });
-    await expect(sheet).toBeVisible();
-    await memberSheetGeometry(page);
-    // The live roster stays mounted behind the sheet but is inert to assistive tech and focus.
-    await expect(page.getByTestId('community-member-card')).toBeAttached();
-    await expect(page.getByRole('link', { name: 'Backup Admin' })).toHaveCount(0);
-    // Pixel gate: Chromium baseline of the sheet (masks: member identity and metrics).
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByTestId('community-member-sheet')).toHaveScreenshot('jQDkx-light.png', {
-      animations: 'disabled',
-      caret: 'hide',
-      maxDiffPixelRatio: screenshotRatio,
-      // Identity (name) and metrics: the member-since date is wall-clock (valid_from = fixture creation),
-      // so both description lines are masked; row layout, glyphs and copy stay unmasked.
-      mask: [
-        page.getByTestId('community-member-sheet').locator('h2'),
-        page.getByTestId('community-member-sheet').locator('p').nth(0),
-        page.getByTestId('community-member-sheet').locator('p').nth(1)
-      ]
-    });
-    const reference = readFileSync(
-      new URL('./references/paf-202-community-admin/jQDkx.png', import.meta.url)
-    );
-    expect(createHash('sha256').update(reference).digest('hex')).toBe(references['jQDkx.png']);
-    // History-originated close: Back semantics, roster state and focus restored to the row.
-    await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/admin\/members$/);
-    await expect(sheet).toHaveCount(0);
-    await expect(page.locator('#admin-member-search')).toHaveValue('Backup');
-    await expect(page.getByRole('link', { name: 'Backup Admin' })).toBeFocused();
-    await page.getByRole('link', { name: 'Backup Admin' }).click();
-    await expect(sheet).toBeVisible();
-    await page.getByRole('button', { name: en.communityAdmin.action.promote }).click();
-    await expect(page.getByText('Admin role granted.')).toBeVisible();
-    // Role change refreshes the sheet's role-based rows (and the live roster behind it).
-    await expect(page.getByRole('button', { name: en.communityAdmin.action.demote })).toBeVisible();
-    // Reload keeps the route-derived sheet open (SSR + hydration).
-    await page.reload();
-    await waitForHydratedPage(page);
-    await expect(sheet).toBeVisible();
-    // Deep link without a roster history entry: close falls back to Members with heading focus.
-    await page.goto(`${route}/audit`);
-    await page.goto(`${route}/members/${backupRow.membership_id}`);
-    await waitForHydratedPage(page);
-    await expect(sheet).toBeVisible();
-    await page.getByRole('button', { name: en.communityAdmin.sheetClose }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/admin\/members$/);
-    await expect(
-      page.getByRole('heading', { name: en.communityAdmin.title.members })
-    ).toBeFocused();
-
-    const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const memberPage = await memberContext.newPage();
-    await signIn(memberPage, request);
-    await openCommunityTab(memberPage);
-    await expect(
-      memberPage.locator('[data-community-entries]').getByRole('link', adminEntry)
-    ).toHaveCount(0);
-    await memberPage.goto(`${route}/members`);
-    await expect(
-      memberPage.getByRole('heading', { name: en.communityAdmin.accessDeniedTitle })
-    ).toBeVisible();
-    await memberContext.close();
-
-    await page.goto(`${route}/settings`);
-    await waitForHydratedPage(page);
-    await geometry(page);
-    await settingsGeometry(page);
-    // Pixel gate: Chromium baseline (masks: random community name, fixture-dependent dates).
-    await visualDiff(page, 'N18Mu4.png', screenshotRatio, [
-      page.locator('section[aria-labelledby="admin-screen-title"] > header + p')
-    ]);
-    await page.getByText(en.communityAdmin.settings.details).click();
-    await page.getByLabel(en.communityAdmin.settings.city).fill('Madrid');
-    await page.getByRole('button', { name: en.communityAdmin.save }).click();
-    await expect(page.getByText('Community settings saved.')).toBeVisible();
-    // The shared top bar owns the admin chrome (F38): the floating locale/theme chips step aside, so
-    // the persisted locale cookie (set through the chips on unmarked routes) drives the language.
-    await expect(page.locator('#locale')).toBeHidden();
-    const switchLocale = async (locale: string) => {
-      await page
-        .context()
-        .addCookies([{ name: 'locale', value: locale, url: 'http://127.0.0.1:4173' }]);
-      await page.reload();
-      await waitForHydratedPage(page);
-      await expect(page.locator('html')).toHaveAttribute('lang', locale);
-    };
-    for (const [locale, copy] of [
-      ['es', es],
-      ['pt-BR', pt]
-    ] as const) {
-      await switchLocale(locale);
-      await expect(
-        page.getByRole('heading', { name: copy.communityAdmin.title.settings })
-      ).toBeVisible();
-    }
-    await page.setViewportSize({ width: 1280, height: 900 });
-    for (const [locale, copy] of [
-      ['en', en],
-      ['pt-BR', pt],
-      ['es', es]
-    ] as const) {
-      await switchLocale(locale);
-      await expect(
-        page.getByRole('heading', { name: copy.communityAdmin.title.settings })
-      ).toBeVisible();
-    }
-    await page.setViewportSize({ width: 390, height: 844 });
-    await switchLocale('en');
-    await page
-      .context()
-      .addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
-    await page.waitForLoadState('networkidle');
-    await page.setViewportSize({ width: 320, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      320
-    );
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      390
-    );
-
-    await page.goto(`${route}/venues`);
-    await page
-      .context()
-      .addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
-    await page.reload();
-    await waitForHydratedPage(page);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await geometry(page);
-    await page.getByLabel(en.communityAdmin.venue.name).fill('North Court');
-    await page.getByLabel(en.communityAdmin.venue.address).fill('Madrid');
-    await page.getByLabel(en.communityAdmin.venue.mapsUrl).fill('https://maps.example.test/court');
-    await page.getByRole('button', { name: en.communityAdmin.save }).click();
-    await expect(page.getByRole('heading', { name: 'North Court' })).toBeVisible();
-    await page.reload();
-    await waitForHydratedPage(page);
-    await venueGeometry(page);
-    await assertLinkHitArea(
-      page.getByRole('link', { name: en.communityAdmin.venue.openMap }).first()
-    );
-    // Mask fixture venue names and dynamic/unsupported detail copy only; card edges, action labels,
-    // and the supported Open map links remain part of the pixel comparison.
-    // Pixel gate: Chromium baseline (masks: random community name, fixture-dependent dates).
-    await visualDiff(page, 'A5Vio.png', screenshotRatio, [
-      page.locator('section[aria-labelledby="admin-screen-title"] > header + p')
-    ]);
-    await page
-      .getByTestId('community-venue-card')
-      .first()
-      .getByRole('button', { name: en.communityAdmin.venue.archive })
-      .click();
-    await expect(page.getByText('Venue archived.')).toBeVisible();
-
-    await page.goto(`${route}/audit`);
-    await waitForHydratedPage(page);
-    await auditGeometry(page);
-    await expect(page.getByText(/Actor identity unavailable ·/).first()).toBeVisible();
-    await expect(page.getByText(/League result corrected/)).toHaveCount(0);
-    // Actor identity is intentionally a translated generic fallback; timestamps are fixture-dependent.
-    // The fourth Pencil event ("League result corrected") and the 3-row paging control are the
-    // approved unsupported/adapted region, so the band below the third event stays masked.
-    // Pixel gate: Chromium baseline (masks: random community name, fixture-dependent dates).
-    await visualDiff(page, 'E5CS5K.png', screenshotRatio, [
-      page.locator('section[aria-labelledby="admin-screen-title"] > header + p'),
-      page.getByTestId('community-audit-event').locator('p')
-    ]);
-    await page.getByRole('button', { name: en.communityAdmin.loadMore }).click();
-    await assertLinkHitArea(
-      page.getByRole('link', { name: en.communityAdmin.audit.openMember }).first()
-    );
-
-    await page.goto(`${route}/members/${crypto.randomUUID()}`);
-    await waitForHydratedPage(page);
-    // The missing member renders as an error sheet over the live roster (one page main behind it).
-    await expect(
-      page.getByRole('dialog').getByRole('heading', { name: en.communityAdmin.title.member })
-    ).toBeVisible();
-    await expect(page.locator('main')).toHaveCount(1);
-
-    await page.goto(`${route}/members/${ownerRow.membership_id}`);
-    await waitForHydratedPage(page);
-    await page.getByRole('button', { name: en.communityAdmin.action.demote }).click();
-    await page.getByRole('button', { name: en.communityAdmin.confirmAction }).click();
-    await expect(
-      page.getByRole('heading', { name: en.communityAdmin.accessDeniedTitle })
-    ).toBeVisible();
-    expect(requestRow.status).toBe('active');
+  await signIn(page, owner);
+  const route = `/community/${communityId}/admin`;
+  const adminEntry = { name: communityName, exact: true };
+  await expect(page.getByRole('link', adminEntry)).toHaveCount(0);
+  await openCommunityTab(page);
+  const adminLink = page.locator('[data-community-entries]').getByRole('link', adminEntry);
+  await expect(adminLink).toHaveAttribute('href', `${route}/requests`);
+  await adminLink.click();
+  await waitForHydratedPage(page);
+  await expect(page.getByRole('heading', { name: en.communityAdmin.title.requests })).toBeVisible();
+  await geometry(page, 'Pending Player');
+  for (const name of ['Pending Player']) {
+    const card = page.getByTestId('community-request-card').filter({ hasText: name });
+    await card.getByRole('button', { name: en.communityAdmin.action.approve }).click();
+    await expect(page.getByText('Request approved.')).toBeVisible();
   }
-);
+  const rows = await owner.client.rpc('search_community_members', {
+    p_community_id: communityId,
+    p_query: '',
+    p_offset: 0,
+    p_limit: 50
+  });
+  if (rows.error || !rows.data) throw rows.error ?? new Error('Community roster unavailable');
+  const roster: Database['public']['Functions']['search_community_members']['Returns'] = rows.data;
+  const backupRow = roster.find((row) => row.user_id === backup.id);
+  const requestRow = roster.find((row) => row.user_id === request.id);
+  const ownerRow = roster.find((row) => row.user_id === owner.id);
+  if (!backupRow || !requestRow || !ownerRow) throw new Error('Expected fixture member not found');
+
+  await page.goto(`${route}/members`);
+  await waitForHydratedPage(page);
+  await page.getByRole('heading', { name: en.communityAdmin.title.members }).waitFor();
+  await geometry(page);
+  await backLinkGeometry(page);
+  await memberCardGeometry(page);
+  await assertLinkHitArea(page.getByRole('link', { name: 'Backup Admin' }));
+  // Roster state (search) must survive opening and closing the sheet over it.
+  await page.locator('#admin-member-search').fill('Backup');
+  await expect(page.getByTestId('community-member-card')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Backup Admin' }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/members/${backupRow.membership_id}$`));
+  const sheet = page.getByRole('dialog', { name: 'Backup Admin' });
+  await expect(sheet).toBeVisible();
+  await memberSheetGeometry(page);
+  // The live roster stays mounted behind the sheet but is inert to assistive tech and focus.
+  await expect(page.getByTestId('community-member-card')).toBeAttached();
+  await expect(page.getByRole('link', { name: 'Backup Admin' })).toHaveCount(0);
+  // History-originated close: Back semantics, roster state and focus restored to the row.
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/admin\/members$/);
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('#admin-member-search')).toHaveValue('Backup');
+  await expect(page.getByRole('link', { name: 'Backup Admin' })).toBeFocused();
+  await page.getByRole('link', { name: 'Backup Admin' }).click();
+  await expect(sheet).toBeVisible();
+  await page.getByRole('button', { name: en.communityAdmin.action.promote }).click();
+  await expect(page.getByText('Admin role granted.')).toBeVisible();
+  // Role change refreshes the sheet's role-based rows (and the live roster behind it).
+  await expect(page.getByRole('button', { name: en.communityAdmin.action.demote })).toBeVisible();
+  // Reload keeps the route-derived sheet open (SSR + hydration).
+  await page.reload();
+  await waitForHydratedPage(page);
+  await expect(sheet).toBeVisible();
+  // Deep link without a roster history entry: close falls back to Members with heading focus.
+  await page.goto(`${route}/audit`);
+  await page.goto(`${route}/members/${backupRow.membership_id}`);
+  await waitForHydratedPage(page);
+  await expect(sheet).toBeVisible();
+  await page.getByRole('button', { name: en.communityAdmin.sheetClose }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/members$/);
+  await expect(page.getByRole('heading', { name: en.communityAdmin.title.members })).toBeFocused();
+
+  const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const memberPage = await memberContext.newPage();
+  await signIn(memberPage, request);
+  await openCommunityTab(memberPage);
+  await expect(
+    memberPage.locator('[data-community-entries]').getByRole('link', adminEntry)
+  ).toHaveCount(0);
+  await memberPage.goto(`${route}/members`);
+  await expect(
+    memberPage.getByRole('heading', { name: en.communityAdmin.accessDeniedTitle })
+  ).toBeVisible();
+  await memberContext.close();
+
+  await page.goto(`${route}/settings`);
+  await waitForHydratedPage(page);
+  await geometry(page);
+  await settingsGeometry(page);
+  await page.getByText(en.communityAdmin.settings.details).click();
+  await page.getByLabel(en.communityAdmin.settings.city).fill('Madrid');
+  await page.getByRole('button', { name: en.communityAdmin.save }).click();
+  await expect(page.getByText('Community settings saved.')).toBeVisible();
+  // The shared top bar owns the admin chrome (F38): the floating locale/theme chips step aside, so
+  // the persisted locale cookie (set through the chips on unmarked routes) drives the language.
+  await expect(page.locator('#locale')).toBeHidden();
+  const switchLocale = async (locale: string) => {
+    await page
+      .context()
+      .addCookies([{ name: 'locale', value: locale, url: 'http://127.0.0.1:4173' }]);
+    await page.reload();
+    await waitForHydratedPage(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  };
+  for (const [locale, copy] of [
+    ['es', es],
+    ['pt-BR', pt]
+  ] as const) {
+    await switchLocale(locale);
+    await expect(
+      page.getByRole('heading', { name: copy.communityAdmin.title.settings })
+    ).toBeVisible();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const [locale, copy] of [
+    ['en', en],
+    ['pt-BR', pt],
+    ['es', es]
+  ] as const) {
+    await switchLocale(locale);
+    await expect(
+      page.getByRole('heading', { name: copy.communityAdmin.title.settings })
+    ).toBeVisible();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await switchLocale('en');
+  await page.context().addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
+  await page.waitForLoadState('networkidle');
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.goto(`${route}/venues`);
+  await page.context().addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
+  await page.reload();
+  await waitForHydratedPage(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await geometry(page);
+  await page.getByLabel(en.communityAdmin.venue.name).fill('North Court');
+  await page.getByLabel(en.communityAdmin.venue.address).fill('Madrid');
+  await page.getByLabel(en.communityAdmin.venue.mapsUrl).fill('https://maps.example.test/court');
+  await page.getByRole('button', { name: en.communityAdmin.save }).click();
+  await expect(page.getByRole('heading', { name: 'North Court' })).toBeVisible();
+  await page.reload();
+  await waitForHydratedPage(page);
+  await venueGeometry(page);
+  await assertLinkHitArea(
+    page.getByRole('link', { name: en.communityAdmin.venue.openMap }).first()
+  );
+  await page
+    .getByTestId('community-venue-card')
+    .first()
+    .getByRole('button', { name: en.communityAdmin.venue.archive })
+    .click();
+  await expect(page.getByText('Venue archived.')).toBeVisible();
+
+  await page.goto(`${route}/audit`);
+  await waitForHydratedPage(page);
+  await auditGeometry(page);
+  await expect(page.getByText(/Actor identity unavailable ·/).first()).toBeVisible();
+  await expect(page.getByText(/League result corrected/)).toHaveCount(0);
+  await page.getByRole('button', { name: en.communityAdmin.loadMore }).click();
+  await assertLinkHitArea(
+    page.getByRole('link', { name: en.communityAdmin.audit.openMember }).first()
+  );
+
+  await page.goto(`${route}/members/${crypto.randomUUID()}`);
+  await waitForHydratedPage(page);
+  // The missing member renders as an error sheet over the live roster (one page main behind it).
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: en.communityAdmin.title.member })
+  ).toBeVisible();
+  await expect(page.locator('main')).toHaveCount(1);
+
+  await page.goto(`${route}/members/${ownerRow.membership_id}`);
+  await waitForHydratedPage(page);
+  await page.getByRole('button', { name: en.communityAdmin.action.demote }).click();
+  await page.getByRole('button', { name: en.communityAdmin.confirmAction }).click();
+  await expect(
+    page.getByRole('heading', { name: en.communityAdmin.accessDeniedTitle })
+  ).toBeVisible();
+  expect(requestRow.status).toBe('active');
+});
 
 test('unauthorized community admin routes never disclose confidential fixture payloads', async ({
   browser

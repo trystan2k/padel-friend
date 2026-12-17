@@ -120,8 +120,7 @@ describe('E2E functional lanes', () => {
       ]);
     }
     expect(laneArgs('serial', specs)).toEqual(SERIAL_SPECS);
-    expect(SERIAL_SPECS).toHaveLength(11);
-    expect(SERIAL_SPECS).not.toContain('e2e/level-reviews-visual.spec.ts');
+    expect(SERIAL_SPECS).toHaveLength(10);
     expect(gateLanes().serial).toEqual(SERIAL_SPECS);
     expect(() => laneArgs('functional-9', specs)).toThrow('Unknown E2E lane');
     expect(() => laneArgs('visual-0', specs)).toThrow('Unknown E2E lane');
@@ -131,9 +130,11 @@ describe('E2E functional lanes', () => {
 });
 
 describe('serial lane precedence', () => {
-  it('lets serial win over visual: a serial visual spec runs only in the serial lane, whole', () => {
-    const serialVisual = SERIAL_SPECS.filter(isVisualFile);
-    expect(serialVisual).toEqual(['e2e/result-corrections-visual.spec.ts']);
+  it('lets serial win over visual: a serial spec with @visual tests runs only in the serial lane, whole', () => {
+    const serialVisual = SERIAL_SPECS.filter((spec) =>
+      readFileSync(spec, 'utf8').includes("'@visual'")
+    );
+    expect(serialVisual).toEqual(['e2e/notifications.spec.ts']);
     const serialArgs = laneArgs('serial', specs);
     const visualArgs = Array.from({ length: VISUAL_SHARDS }, (_, index) =>
       laneArgs(`visual-${index + 1}`, specs)

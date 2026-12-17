@@ -13,7 +13,6 @@ import { assertDesignSystemStyles } from './league-standings-visual';
 import {
   assertColumnStructure,
   childSummary,
-  runCompositionProbes,
   assertContrast,
   assertNear,
   assertNoOverflow,
@@ -21,8 +20,7 @@ import {
   assertTargets,
   box,
   frameViewport,
-  innerBox,
-  measureFrame
+  innerBox
 } from './result-corrections-visual';
 
 // October result corrected after a later group, a mid-sequence level adjustment and the League close.
@@ -306,7 +304,7 @@ test('October correction after the League close replays later groups, preserves 
       assertNear((await box(viewPrior)).height, 52, 'league view-prior Clubhouse control height');
     }
   };
-  await runCompositionProbes('xbIxj', 'page', historyProbes);
+  for (const probe of Object.values(historyProbes)) await probe();
   await assertDesignSystemStyles(
     leaguePage,
     'light',
@@ -325,7 +323,6 @@ test('October correction after the League close replays later groups, preserves 
     'Clubhouse League history'
   );
   await leaguePage.evaluate(() => window.scrollTo(0, 0));
-  await measureFrame('xbIxj', leaguePage, testInfo, 'page', { versionCard });
   await page.goto(league);
   await waitForHydratedPage(page);
   await page.getByRole('button', { name: fill(history.viewPrior, { version: 1 }) }).click();

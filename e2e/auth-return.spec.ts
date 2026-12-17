@@ -60,6 +60,7 @@ const en: LocaleCopy = JSON.parse(
 // test/auth.callback.test.ts with a mocked exchangeCodeForSession instead of provider mocks.
 
 const PASSWORD = 'Password123!';
+const BASE_URL = 'http://127.0.0.1:4173';
 
 function uniqueEmail(): string {
   return `e2e-return-${Date.now()}-${Math.random().toString(36).slice(2, 10)}@test.local`;
@@ -227,6 +228,132 @@ test('invite GET requires explicit confirmation and rejects cross-site POST', as
   expect(rejected.headers()['cache-control']).toBe('private, no-store');
   await confirm.press('Enter');
   await expect(page).toHaveURL(/\/login\?authError=1$/);
+});
+
+test('auth destination fails on a 5xx without retrying', async ({ page }) => {
+  const outageUrl = `${BASE_URL}/__e2e/auth?next=%2Fdashboard&case=server-error`;
+  let attempts = 0;
+  await page.route(outageUrl, async (route) => {
+    attempts += 1;
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'service unavailable' })
+    });
+  });
+
+  await expect(
+    submitAndWaitForAuthDestination(page, new RegExp('__e2e/auth'), async () => {
+      await page.goto(outageUrl);
+    })
+  ).rejects.toThrow('Auth destination returned 500');
+  expect(attempts).toBe(1);
+});
+
+async function inspectNativeCredentialForm(
+  page: Page,
+  pathname: string,
+  submitName: string
+): Promise<void> {
+  await page.goto(pathname);
+  await expect(page.locator('input[name="email"]')).toBeDisabled();
+  await expect(page.locator('input[name="password"]')).toBeDisabled();
+  await expect(page.getByRole('button', { name: submitName })).toBeDisabled();
+
+  const formState = await page.locator('form').evaluate((element) => {
+    if (!(element instanceof HTMLFormElement)) throw new Error('expected a native form');
+    const controls = Array.from(element.querySelectorAll<HTMLInputElement>('input[name]'));
+    for (const control of controls) {
+      control.value = control.name === 'email' ? 'credential-leak@example.test' : 'secret-password';
+    }
+    return {
+      method: element.method,
+      fields: controls.map((control) => ({ name: control.name, disabled: control.disabled })),
+      submittedKeys: Array.from(new FormData(element).keys())
+    };
+  });
+  expect(formState.method).toBe('get');
+  expect(formState.fields.every(({ disabled }) => disabled)).toBe(true);
+  expect(formState.submittedKeys).toEqual([]);
+
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.locator('form').evaluate((element) => {
+      if (!(element instanceof HTMLFormElement)) throw new Error('expected a native form');
+      element.requestSubmit();
+    })
+  ]);
+  const submittedUrl = new URL(page.url());
+  expect(submittedUrl.pathname).toBe(pathname);
+  expect(submittedUrl.searchParams.has('email')).toBe(false);
+  expect(submittedUrl.searchParams.has('password')).toBe(false);
+  expect(submittedUrl.href).not.toContain('credential-leak@example.test');
+  expect(submittedUrl.href).not.toContain('secret-password');
+}
+
+test('SSR login and signup forms cannot put credentials in a native GET without JavaScript', async ({
+  browser
+}) => {
+  const context = await browser.newContext({ baseURL: BASE_URL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  try {
+    await inspectNativeCredentialForm(page, '/login', en.auth.loginSubmit);
+    await inspectNativeCredentialForm(page, '/onboarding/account', en.auth.signupSubmit);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Welcome credentials stay inert while application scripts are delayed', async ({
+  browser
+}) => {
+  const context = await browser.newContext({
+    baseURL: BASE_URL,
+    viewport: { width: 390, height: 844 }
+  });
+  let releaseScripts: () => void = () => {};
+  const scripts = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await context.route('**/*.js', async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto('/login', { waitUntil: 'commit' });
+    await page.waitForSelector('input[name="email"]');
+    await expect(page.locator('input[name="email"]')).toBeDisabled();
+    await expect(page.locator('input[name="password"]')).toBeDisabled();
+    await expect(page.getByRole('button', { name: en.auth.loginSubmit })).toBeDisabled();
+    const submittedKeys = await page.locator('form').evaluate((element) => {
+      if (!(element instanceof HTMLFormElement)) throw new Error('expected a native form');
+      const controls = Array.from(element.querySelectorAll<HTMLInputElement>('input[name]'));
+      for (const control of controls) {
+        control.value =
+          control.name === 'email' ? 'credential-leak@example.test' : 'secret-password';
+      }
+      return Array.from(new FormData(element).keys());
+    });
+    expect(submittedKeys).toEqual([]);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'commit' }),
+      page.locator('form').evaluate((element) => {
+        if (!(element instanceof HTMLFormElement)) throw new Error('expected a native form');
+        element.requestSubmit();
+      })
+    ]);
+    const submittedUrl = new URL(page.url());
+    expect(submittedUrl.pathname).toBe('/login');
+    expect(submittedUrl.searchParams.has('email')).toBe(false);
+    expect(submittedUrl.searchParams.has('password')).toBe(false);
+    expect(submittedUrl.href).not.toContain('credential-leak@example.test');
+    expect(submittedUrl.href).not.toContain('secret-password');
+  } finally {
+    releaseScripts();
+    await context.close();
+  }
 });
 
 test('an active account is named before an invitation can replace its session', async ({

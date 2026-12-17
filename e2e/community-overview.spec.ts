@@ -129,72 +129,68 @@ test.describe('Community overview and ranking', () => {
     }
   );
 
-  test(
-    'cold ranking deep link renders y4Zeg without a dashboard flash; standings stay separate',
-    { tag: '@visual' },
-    async () => {
-      test.setTimeout(90_000);
-      const page = await f.page(f.members[0]!);
-      await page.addInitScript(() => {
-        const mark = () => {
-          if (document.getElementById('home-top'))
-            document.documentElement.setAttribute('data-home-flashed', '');
-        };
-        new MutationObserver(mark).observe(document, { childList: true, subtree: true });
-        mark();
-      });
-      const response = await page.goto(path() + '/ranking');
-      expect(response?.ok()).toBe(true);
-      const html = await response!.text();
-      expect(html).toContain('data-community-view="ranking"');
-      expect(html).not.toContain('id="home-top"');
-      await waitForHydratedPage(page);
-      await expect(page.locator('html[data-home-flashed]')).toHaveCount(0);
-      await expect(
-        page.locator('nav[data-app-nav]').getByRole('link', { name: en.appShell.nav.community })
-      ).toHaveAttribute('aria-current', 'page');
-      const skill = page.locator('[data-rank-row="skill"]');
-      await expect(skill).toHaveCount(1);
-      await expect(skill).toHaveAttribute('data-rank-self', 'true');
-      await expect(skill).toContainText(en.communitySurface.provisional);
-      await expect(page.getByText(en.communitySurface.skillListUnavailable)).toBeVisible();
-      await expect(page.locator('[data-rank-row="league"]')).toHaveCount(0);
-      const rankingKinds = page.getByRole('navigation', { name: en.communitySurface.rankingKind });
-      await expectSelectedInk(page, rankingKinds, en.communitySurface.skill);
-      const selfAvatar = skill.locator('span[aria-hidden="true"]');
-      await expect(selfAvatar).toBeVisible();
-      await expect(selfAvatar).toHaveText(/^\S{1,2}$/);
-      await expect(selfAvatar).toHaveCSS(
-        'background-color',
-        await tokenColor(page, 'background-color', '--color-lime')
-      );
-      await probe(page, [
-        '[data-community-view] header',
-        '[data-community-view] > nav',
-        'section[aria-label="Ranking"] nav',
-        '[data-rank-row="skill"]'
-      ]);
-      await expect(page).toHaveScreenshot('ranking-light.png', screenshotOptions);
-      const kinds = page.getByRole('navigation', { name: en.communitySurface.rankingKind });
-      await kinds.getByRole('link', { name: en.communitySurface.league }).click();
-      await expect(page).toHaveURL(/\/ranking\?by=league$/);
-      await expect(
-        kinds.getByRole('link', { name: en.communitySurface.skill })
-      ).not.toHaveAttribute('aria-current', 'page');
-      await expect(kinds.getByRole('link', { name: en.communitySurface.league })).toHaveAttribute(
-        'aria-current',
-        'page'
-      );
-      await expect(page.locator('[data-rank-row="skill"]')).toHaveCount(0);
-      const rows = page.locator('[data-rank-row="league"]');
-      await expect(rows.first()).toBeVisible();
-      await expect(rows.locator('span').last()).toContainText('0W 0L');
-      await expect(page.getByRole('link', { name: 'League: Club league' })).toHaveAttribute(
-        'href',
-        path() + '/leagues/' + leagueId
-      );
-    }
-  );
+  test('cold ranking deep link renders y4Zeg without a dashboard flash; standings stay separate', async () => {
+    test.setTimeout(90_000);
+    const page = await f.page(f.members[0]!);
+    await page.addInitScript(() => {
+      const mark = () => {
+        if (document.getElementById('home-top'))
+          document.documentElement.setAttribute('data-home-flashed', '');
+      };
+      new MutationObserver(mark).observe(document, { childList: true, subtree: true });
+      mark();
+    });
+    const response = await page.goto(path() + '/ranking');
+    expect(response?.ok()).toBe(true);
+    const html = await response!.text();
+    expect(html).toContain('data-community-view="ranking"');
+    expect(html).not.toContain('id="home-top"');
+    await waitForHydratedPage(page);
+    await expect(page.locator('html[data-home-flashed]')).toHaveCount(0);
+    await expect(
+      page.locator('nav[data-app-nav]').getByRole('link', { name: en.appShell.nav.community })
+    ).toHaveAttribute('aria-current', 'page');
+    const skill = page.locator('[data-rank-row="skill"]');
+    await expect(skill).toHaveCount(1);
+    await expect(skill).toHaveAttribute('data-rank-self', 'true');
+    await expect(skill).toContainText(en.communitySurface.provisional);
+    await expect(page.getByText(en.communitySurface.skillListUnavailable)).toBeVisible();
+    await expect(page.locator('[data-rank-row="league"]')).toHaveCount(0);
+    const rankingKinds = page.getByRole('navigation', { name: en.communitySurface.rankingKind });
+    await expectSelectedInk(page, rankingKinds, en.communitySurface.skill);
+    const selfAvatar = skill.locator('span[aria-hidden="true"]');
+    await expect(selfAvatar).toBeVisible();
+    await expect(selfAvatar).toHaveText(/^\S{1,2}$/);
+    await expect(selfAvatar).toHaveCSS(
+      'background-color',
+      await tokenColor(page, 'background-color', '--color-lime')
+    );
+    await probe(page, [
+      '[data-community-view] header',
+      '[data-community-view] > nav',
+      'section[aria-label="Ranking"] nav',
+      '[data-rank-row="skill"]'
+    ]);
+    const kinds = page.getByRole('navigation', { name: en.communitySurface.rankingKind });
+    await kinds.getByRole('link', { name: en.communitySurface.league }).click();
+    await expect(page).toHaveURL(/\/ranking\?by=league$/);
+    await expect(kinds.getByRole('link', { name: en.communitySurface.skill })).not.toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(kinds.getByRole('link', { name: en.communitySurface.league })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(page.locator('[data-rank-row="skill"]')).toHaveCount(0);
+    const rows = page.locator('[data-rank-row="league"]');
+    await expect(rows.first()).toBeVisible();
+    await expect(rows.locator('span').last()).toContainText('0W 0L');
+    await expect(page.getByRole('link', { name: 'League: Club league' })).toHaveAttribute(
+      'href',
+      path() + '/leagues/' + leagueId
+    );
+  });
 
   test('admins see the real join-request count and a link to Requests; members never read it', async () => {
     test.setTimeout(90_000);

@@ -148,21 +148,6 @@ export async function assertTopChrome(
   await page.setViewportSize(original);
 }
 
-/** Preferences stay reachable where the page does not own the chrome: the chips render and switch language. */
-export async function assertChipsOnUnmarkedRoute(page: Page, label: string): Promise<void> {
-  await expect(
-    page.locator('[data-route-chrome="navigation"]'),
-    `${label}: unmarked route`
-  ).toHaveCount(0);
-  const locale = page.locator('#locale');
-  await expect(locale, `${label}: language chip is visible`).toBeVisible();
-  await locale.selectOption('es');
-  await expect(page.locator('html'), `${label}: language chip switches the locale`).toHaveAttribute(
-    'lang',
-    /^es/
-  );
-}
-
 /**
  * F66 class guard: a <fieldset> that no style resets renders the UA default 2px groove frame, which
  * no clubhouse frame draws. Designed fieldsets are either borderless or carry a token border (solid),

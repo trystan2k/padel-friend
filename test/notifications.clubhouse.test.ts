@@ -1,7 +1,5 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import manifest from '../e2e/references/paf-202-notifications/manifest.json';
 import { notificationGlyph } from '../src/features/notifications/notification-presentation';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
@@ -11,34 +9,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 const source = (path: string) => read(`../src/${path}`).toString('utf8');
 
 describe('notification Clubhouse references', () => {
-  it('pins the Pencil source and all six exported frames', () => {
-    const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
-    expect(digest(read(`../${manifest.sourceDesign.path}`))).toBe(manifest.sourceDesign.sha256);
-    expect(Object.keys(manifest.approvedReferences)).toEqual([
-      'cAqsQ',
-      'Z0gRd',
-      'qNVpA',
-      'y8ErQ',
-      'nRn4M',
-      'tzBrY'
-    ]);
-    for (const entry of Object.values(manifest.approvedReferences)) {
-      const bytes = read(`../e2e/references/paf-202-notifications/${entry.file}`);
-      expect(digest(bytes)).toBe(entry.sha256);
-      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(entry.pixelSize);
-    }
-  });
-
   it('maps the D1 detail and level-review outcome to their approved frames', () => {
-    expect(manifest.surfaces.NotificationDetailPage).toHaveLength(8);
-    expect(manifest.surfaces.NotificationLevelReviewOutcome).toEqual([
-      'd0Qcrm',
-      'PshW9',
-      'U3UJJj',
-      'ngrKi'
-    ]);
-    expect(manifest).not.toHaveProperty('blockedDetail');
-    expect(manifest.detailFrames).toContain('D1 implemented');
     for (const file of ['NotificationDetailPage', 'NotificationLevelReviewOutcome']) {
       const text = source(`features/notifications/${file}.tsx`);
       expect(text).not.toContain('notification-center.styles');

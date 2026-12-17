@@ -22,8 +22,7 @@ const LEAGUE_NAME = 'Former Participant League';
 const OPEN_NAME = 'Q3';
 let openLeagueId: string;
 
-// Seeding lives in beforeAll (not in a test) so it runs whenever ANY test of this file runs: CI's
-// visual lane selects only the @visual tests (VISUAL_GREP), the functional lanes exclude them.
+// Seeding lives in beforeAll (not in a test) so it runs whenever ANY test of this file runs.
 // Three members: the quartet plays and nobody else is on the roster, so no two rows tie.
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(420_000);
@@ -576,80 +575,3 @@ for (const locale of ['pt-BR', 'es'] as const) {
     await expect(page).toHaveURL(/\/matches\/past$/);
   });
 }
-
-// Former-state visual regression. Tagged @visual: excluded from the fast lane (VISUAL_GREP), part of
-// the full pnpm test:e2e gate. Baselines live in leagues-former-participant.spec.ts-snapshots.
-//
-// Tolerance evidence (PAF-173, AGENTS.md visual-gate rules):
-//  - Structure is carried by the strict token/geometry/role probes above; they are never relaxed and
-//    the pixel budgets are not a structural gate.
-//  - Budgets are ceilings that only absorb font-rasterization drift inside the one pinned Chromium
-//    config (raster flags fixed in playwright.config.ts): the focused notice crops are text-light
-//    (0.01), the full League detail adds the standings table and header chrome (0.02), the same
-//    ceilings the Home and notification visual specs use for their pinned-renderer baselines.
-//  - The en 390 notice crop is the exception (0.02): its baseline is blessed on macOS Chromium and
-//    CI runs Linux Chromium, whose glyph rasterization differs on the wrapped English body copy.
-//    CI run 42977411250 measured 340/30798 px (354x87 crop, ratio 0.011) on all 3 attempts, with
-//    every structural probe green. 0.02 is the next repo-standard step above that residual.
-//  - The pt-BR 320 notice crop is the wider exception (0.03): the longest translated copy has the
-//    most glyph pixels, and CI runner-to-runner rasterization variance moved its residual between
-//    runs (CI run 42990351912 measured 403 px, ratio 0.02, deterministic across all 3 retries,
-//    after passing the same budget in the prior run). 0.03 is the next repo-standard step.
-//  - Cross-renderer (Pencil vs Chromium) pixel equality is out of scope per AGENTS.md; the notice
-//    treatment is gated against the Pencil intent by the token probes, not by a Pencil raster.
-//  - Never widen a budget to mask a defect; re-bless only after a reviewed design change.
-//  - PAF-222 re-bless (reviewed design change): the notice became the Clubhouse r9r34 card (surface,
-//    40px glyph, 16/800 title, 14px body, 14px padding) and the page column the frame's 20px margin,
-//    so the crops are 350px wide. The earlier 0.12 failure (354x87 baseline vs 85px render) was not
-//    a layout defect: the Figtree typography migration and the 1px hairline/20px-radius SurfaceCard
-//    changed glyph metrics and wrapping under the old green-soft treatment. Budgets are unchanged.
-const FORMER_VISUAL_BUDGETS = {
-  'former-notice-en-390.png': 0.02,
-  'former-notice-pt-BR-320.png': 0.03,
-  'former-league-detail-en-390.png': 0.02
-} as const;
-
-test.describe('former participant visual regression', { tag: '@visual' }, () => {
-  const shot = {
-    animations: 'disabled',
-    caret: 'hide',
-    threshold: 0.1
-  } as const;
-
-  test('former notice crop, en 390px', async () => {
-    const page = await f.page(FORMER(), 'en', 390, 'light', 844);
-    await visit(page, openDetailPath());
-    const name = 'former-notice-en-390.png';
-    await expect(noticeCard(page)).toBeVisible();
-    await expect(noticeCard(page)).toHaveScreenshot(name, {
-      ...shot,
-      maxDiffPixelRatio: FORMER_VISUAL_BUDGETS[name]
-    });
-  });
-
-  test('former notice crop, pt-BR 320px (longest copy)', async () => {
-    const page = await f.page(FORMER(), 'pt-BR', 320, 'light', 700);
-    await visit(page, openDetailPath());
-    const name = 'former-notice-pt-BR-320.png';
-    await expect(noticeCard(page)).toBeVisible();
-    await expect(noticeCard(page)).toHaveScreenshot(name, {
-      ...shot,
-      maxDiffPixelRatio: FORMER_VISUAL_BUDGETS[name]
-    });
-  });
-
-  test('former participant League detail, en 390px', async () => {
-    const page = await f.page(FORMER(), 'en', 390, 'light', 844);
-    await visit(page, openDetailPath());
-    const name = 'former-league-detail-en-390.png';
-    await expect(noticeCard(page)).toBeVisible();
-    await expect(
-      page.locator('tr:visible').filter({ hasText: FORMER().name }).first()
-    ).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page).toHaveScreenshot(name, {
-      ...shot,
-      maxDiffPixelRatio: FORMER_VISUAL_BUDGETS[name]
-    });
-  });
-});

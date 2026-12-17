@@ -73,8 +73,7 @@ export function listSpecs(dir = 'e2e') {
 //   (observed in complete-check gate runs 1-5, Nov 2026: statistics.spec.ts:177 failed with
 //   projection 404s in all five, level-reviews-admin.spec.ts:43 in two with the approval dialog never
 //   rendering on a stale review, level-reviews-player.spec.ts:207 once with LEVEL_REVIEW_STALE_RATING
-//   from the fixture resolve RPC). CI retries had been masking the same race. The visual variants
-//   (e.g. level-reviews-visual.spec.ts) stay lane-routed: they passed consistently under concurrency.
+//   from the fixture resolve RPC). CI retries had been masking the same race.
 //   Mechanism (PAF-175): the statistics 404s were never projection failures; the console-error URL
 //   capture showed /virtual:stylex.css. Vite derives import.meta.env.DEV from NODE_ENV, so a build run
 //   with NODE_ENV !== 'production' in its environment baked DevStyleXInject's dev branch into the
@@ -89,18 +88,6 @@ export function listSpecs(dir = 'e2e') {
 //   the payload and gives the rows explicit created_at values C-1ms / C / C+1ms (older, equal, newer)
 //   through the local SQL fixture, then releases the unmodified request. The backend boundary
 //   (`created_at <= p_before`) is exercised deterministically; the serial fence stays.
-// - result-corrections-visual: its repair-diagnostics probes depend on the repair-lease lifecycle (an
-//   earlier describe deliberately holds a 600s lease), so a changed sweep order shifts their layout.
-//   Hypothesised mechanism (PAF-175, UNCONFIRMED): a 22px assertStacked drift (1 of 4 full gates) came
-//   from a sample taken before the layout settled. The bundled @fontsource Figtree subsets use
-//   font-display: swap and load lazily, so under load the probes may have measured fallback-font metrics
-//   before the swap rewrapped text. Evidence that would confirm it: a loaded-gate campaign (AC1) where
-//   a failure's captured geometry matches fallback-font metrics, or where the failure stops recurring
-//   once waitForRenderSettled gates the sample. The diagnostics tests now check every seeded job card
-//   renders, then run waitForRenderSettled (e2e/result-corrections-visual.ts): load each used face,
-//   document.fonts.ready/check, decode images and require an identical layout across 3 consecutive
-//   frames, and each compared box set is read in one atomic evaluation (captureGeometry). The 2px
-//   tolerance, budgets and the serial fence are unchanged. Lease expiry was not shown to be a cause.
 // - pwa, push-deep-links, push-preferences: service-worker registration and push mocks stall (zero test
 //   progress, 90-120s timeouts) when parallel browser workers saturate the machine; deterministic in two
 //   consecutive full gate runs, green standalone in seconds.
@@ -131,7 +118,6 @@ export const SERIAL_SPECS = [
   'e2e/push-preferences.spec.ts',
   'e2e/pwa.spec.ts',
   'e2e/result-amendments-chronology.spec.ts',
-  'e2e/result-corrections-visual.spec.ts',
   'e2e/result-repairs.spec.ts',
   'e2e/statistics.spec.ts'
 ];

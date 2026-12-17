@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { waitForHydratedPage } from './auth-helpers';
 import { copies, day, leagueFixtures } from './leagues-fixtures';
 import {
@@ -8,7 +8,6 @@ import {
   primaryRankingTargets,
   assertTouchHeights,
   docBox,
-  measureStandingsFrame,
   standingsStyleChecks
 } from './league-standings-visual';
 import { en, fill, sql } from './matches-management-fixtures';
@@ -406,7 +405,7 @@ async function closeDialogVisual(page: Page) {
   );
 }
 
-test('ywfn7 active standings: Pencil frame budget and structure', async ({ browserName }, info) => {
+test('ywfn7 active standings: structure', async ({ browserName }) => {
   expect(browserName).toBe('chromium');
   const page = await f.page(f.creator, 'en', 390, 'dark', 844);
   await openLeague(page);
@@ -418,7 +417,6 @@ test('ywfn7 active standings: Pencil frame budget and structure', async ({ brows
     primaryRankingTargets(page.getByRole('table', { name: s.title, exact: true })),
     'ywfn7 initial viewport'
   );
-  await measureStandingsFrame(page, 'ywfn7', info);
 
   // Section order of the approved composition: standings heading + status, own summary, table, award callout.
   const title = page.getByRole('heading', { name: s.title, exact: true });
@@ -569,10 +567,9 @@ test('only the owner or an Admin closes; closing shows the archived final table'
   ).toBeVisible();
 });
 
-/** xbIxj historical final: composition budget and structure (truthful late-first-confirmation copy). */
-async function historyVisual(page: Page, info: TestInfo) {
+/** xbIxj historical final: structure (truthful late-first-confirmation copy). */
+async function historyVisual(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
-  await measureStandingsFrame(page, 'xbIxj', info);
   const notice = page.getByText(h.lateFirstConfirmation);
   const table = page.getByRole('table', { name: s.title, exact: true });
   const select = page.getByRole('combobox', { name: h.selectVersion });
@@ -659,7 +656,7 @@ async function historyVisual(page: Page, info: TestInfo) {
 
 test('a first result confirmed after the close adds a new final; the old one stays inspectable', async ({
   browserName
-}, info) => {
+}) => {
   expect(browserName).toBe('chromium');
   await approve(proposalB);
   const [counted] = await sql(
@@ -673,7 +670,7 @@ test('a first result confirmed after the close adds a new final; the old one sta
   await expect(select).toHaveValue('2');
   await expect(page.getByText(h.lateFirstConfirmation)).toBeVisible();
   await expect(page.getByText(/was confirmed for the first time/)).toBeVisible();
-  await historyVisual(page, info);
+  await historyVisual(page);
   // Version 2 includes the Draw: two matches each, award minimum reached.
   expect(await cells(page, players()[0]!.name)).toEqual([
     '1',

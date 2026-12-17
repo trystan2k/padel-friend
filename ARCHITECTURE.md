@@ -8,4 +8,4 @@ Supabase is the backend. `src/lib/supabase/client.ts` is browser-only; `server.t
 
 ## Ownership and route/test boundaries
 
-`src/features/<feature>/` owns feature-specific behavior; `src/components/ui/` owns reusable shared UI, and `src/lib/` owns shared infrastructure. `src/routes/` remains the thin TanStack route-entry layer. `src/routes/onboarding_.account.tsx` defines the standalone public `/onboarding/account` route. Its trailing-underscore opt-out parents it to the root instead of the guarded `/onboarding` route; that separation is deliberate. Automated tests live under `test/**` and `e2e/**`; PAF-1 visual reference images live under `e2e/references/paf-1/**`.
+`src/features/<feature>/` owns feature-specific behavior; `src/components/ui/` owns reusable shared UI, and `src/lib/` owns shared infrastructure. `src/routes/` remains the thin TanStack route-entry layer. `src/routes/onboarding_.account.tsx` defines the standalone public `/onboarding/account` route. Its trailing-underscore opt-out parents it to the root instead of the guarded `/onboarding` route; that separation is deliberate. Automated tests live under `test/**` and `e2e/**`.
