@@ -164,3 +164,10 @@ Keep list (spec: titles):
 
 Also keep: the 7 visual smoke tests from unit 2 (they are not part of this cut), and the 3 functional auth tests moved into `auth-return.spec.ts` in unit 2 only if they are in the list above (otherwise delete).
 Evidence: knip, typecheck, lint, format, `pnpm test:unit`, `pnpm test:e2e` on all remaining specs (use full `pnpm test:e2e` once at the end), count of remaining E2E tests (target ~67 functional + 7 visual), covering-test table.
+
+## Unit 4: PAF-244 Reduce E2E CI lanes from 6 to 2
+
+After units 2-3 only 76 E2E tests remain (~69 functional, 7 visual). Target topology: two lanes, `functional` (every non-serial spec, visual smoke tests included, no `--grep`/`--grep-invert`) and `serial` (SERIAL_SPECS whole, as today). Drop `visual-N` lanes, `VISUAL_SHARDS`, `FUNCTIONAL_LANES`/`planGroups` weight balancing and `SPEC_WEIGHTS` if nothing needs them; keep `VISUAL_GREP` only for `pnpm test:e2e:fast`. Keep the rating-lock rule satisfied: `RATING_LOCK_SPECS` members must not contend inside one worker pool (player-ratings, result-amendments in the functional lane run on 2 workers; check the lock behavior with the implementer, keep serial specs in the serial lane). Re-check which specs still need SERIAL_SPECS now that the tests that required it are gone (e.g. `notifications.spec.ts` mark-all cutoff test was deleted): move a spec out of serial only with evidence it does not read global rating/statistics/repair state.
+
+Update: `scripts/e2e-shards.mjs`, `.github/workflows/ci.yml` (matrix `lane: [functional, serial]`, the "Require all six lane reports" check -> two, comments), `scripts/complete-check.mjs` if it mirrors lanes, `docs/ci.md`, `test/e2e-shards.test.ts`, `test/ci-workflow.test.ts`, `test/complete-check.test.ts`. Keep job names `checks`, `e2e-report`; `checks` must still require every phase.
+Evidence: unit tests for those files, typecheck/lint/format/knip, `node scripts/e2e-shards.mjs functional|serial` output lists every spec exactly once, `pnpm test:e2e:fast` args still exclude visual.
