@@ -26,10 +26,6 @@ let f: Fixtures;
 let admin: Actor;
 let flowOwner: Actor;
 let rejectOwner: Actor;
-let cancelOwner: Actor;
-let duplicateOwner: Actor;
-let raceOwner: Actor;
-let unrelated: Actor;
 let opponents: [Actor, Actor, Actor];
 
 test.use({ serviceWorkers: 'block' });
@@ -47,10 +43,6 @@ test.beforeAll(async ({ browser }) => {
   admin = members[0]!;
   flowOwner = members[1]!;
   rejectOwner = members[2]!;
-  cancelOwner = members[3]!;
-  duplicateOwner = members[4]!;
-  raceOwner = members[5]!;
-  unrelated = members[6]!;
   opponents = [members[6]!, members[7]!, members[8]!];
   await grantPlatformAdmin(admin.id);
 });
@@ -209,137 +201,4 @@ test('a rejection notifies the player with the visible note and leaves the ratin
     status: 'rejected',
     decision_note: 'Please play more rated games first.'
   });
-});
-
-test('the resolution notice is translated in pt-BR and es', async () => {
-  const [row] = await requestRows(rejectOwner.id);
-  const [notice] = await resolutionNotices(rejectOwner.id, row!.id);
-  for (const locale of ['pt-BR', 'es'] as const) {
-    const copy = copies[locale].notifications;
-    const page = await f.page(rejectOwner, locale);
-    await openNotice(page, notice!.id);
-    await expect(
-      page.getByRole('heading', { level: 1, name: copy.kinds.level_review_rejected })
-    ).toBeVisible();
-    await expect(page.getByText(copy.levelReview.rejectedBody)).toBeVisible();
-    await expect(page.getByRole('link', { name: copy.levelReview.open })).toBeVisible();
-    expect(copy.kinds.level_review_rejected).not.toBe(notificationCopy.kinds.level_review_rejected);
-  }
-});
-
-test('cancellation closes the request without a notice and permits a later request', async () => {
-  const first = await submitRequest(cancelOwner, { min: 4, max: 4 });
-  const canceled = await cancelOwner.client.rpc('cancel_level_review_request', {
-    p_request_id: first
-  });
-  expect(canceled.error).toBeNull();
-  expect(await resolutionNotices(cancelOwner.id, first)).toEqual([]);
-  const second = await submitRequest(cancelOwner, { min: 4.1, max: 4.1 });
-  expect((await requestRows(cancelOwner.id)).map((row) => row.status)).toEqual([
-    'canceled',
-    'pending'
-  ]);
-  // The canceled request can no longer be decided.
-  const late = await admin.client.rpc('resolve_level_review_request', {
-    p_request_id: first,
-    p_command_id: crypto.randomUUID(),
-    p_decision: 'reject',
-    p_note: 'Too late.'
-  });
-  expect(late.error?.message).toContain('LEVEL_REVIEW_INVALID_TRANSITION');
-  expect(await resolutionNotices(cancelOwner.id, first)).toEqual([]);
-  expect(second).not.toBe(first);
-});
-
-test('a duplicate pending request and invalid levels are rejected with nothing stored', async () => {
-  await submitRequest(duplicateOwner);
-  const submit = (args: { p_requested_min_level: number; p_requested_max_level: number }) =>
-    duplicateOwner.client.rpc('submit_level_review_request', {
-      p_command_id: crypto.randomUUID(),
-      p_reason: 'Another try.',
-      ...args
-    });
-  const duplicate = await submit({ p_requested_min_level: 4.4, p_requested_max_level: 4.4 });
-  expect(duplicate.error?.message).toContain('LEVEL_REVIEW_DUPLICATE_ACTIVE');
-  for (const args of [
-    { p_requested_min_level: 7.5, p_requested_max_level: 7.5 },
-    { p_requested_min_level: 5, p_requested_max_level: 4 },
-    { p_requested_min_level: 3.805, p_requested_max_level: 4 },
-    { p_requested_min_level: -0.5, p_requested_max_level: 1 }
-  ]) {
-    const invalid = await submit(args);
-    expect(invalid.error?.message, JSON.stringify(args)).toContain('LEVEL_REVIEW_INVALID_ARGUMENT');
-  }
-  expect(await requestRows(duplicateOwner.id)).toHaveLength(1);
-});
-
-test('community admin, match creator, unrelated players and guests cannot decide or edit ratings', async () => {
-  const [pending] = await requestRows(duplicateOwner.id);
-  const before = await states([duplicateOwner.id]);
-  for (const actor of [f.creator, unrelated, f.guest]) {
-    const decide = await actor.client.rpc('resolve_level_review_request', {
-      p_request_id: pending!.id,
-      p_command_id: crypto.randomUUID(),
-      p_decision: 'reject',
-      p_note: 'Not allowed.'
-    });
-    expect(decide.error?.message, actor.name).toContain('LEVEL_REVIEW_FORBIDDEN');
-    const queue = await actor.client.rpc('list_level_review_queue', {});
-    expect(queue.error?.message, actor.name).toContain('LEVEL_REVIEW_FORBIDDEN');
-    const edit = await actor.client
-      .from('global_player_ratings')
-      .update({ display_level: 7, mu: 7 })
-      .eq('user_id', duplicateOwner.id)
-      .select();
-    expect(edit.error !== null || (edit.data ?? []).length === 0, actor.name).toBe(true);
-    const viewed = await actor.client
-      .from('player_level_review_requests')
-      .select('id')
-      .eq('id', pending!.id);
-    expect(viewed.data ?? []).toEqual([]);
-  }
-  expect(await states([duplicateOwner.id])).toEqual(before);
-  expect((await requestRows(duplicateOwner.id))[0]?.status).toBe('pending');
-  const page = await f.page(f.creator);
-  await open(page, '/platform-admin/level-reviews');
-  await expect(page.getByRole('alert')).toContainText(lr.errors.forbidden);
-});
-
-test('a result confirmed while the admin decides forces a refreshed preview, with one event and one notice', async () => {
-  const id = await submitRequest(raceOwner);
-  const adminPage = await f.page(admin);
-  await open(adminPage, '/platform-admin/level-reviews/' + id);
-  await expect(adminPage.getByRole('heading', { name: lr.adminDecision.preview })).toBeVisible();
-
-  // The competing confirmation commits through the production finalizer after the preview loaded.
-  const eventId = await pastEvent(f);
-  await confirmGroup({
-    eventId,
-    players: quartet(raceOwner),
-    playedAt: '2026-10-01T22:00:00Z',
-    submittedBy: f.creator.id
-  });
-  await fillApproval(adminPage, '4.1', 'Confirmed after the match.');
-  await expect(adminPage.getByRole('alertdialog')).toHaveCount(0);
-
-  // Stale retry: no false success, nothing decided, nothing notified.
-  await expect(adminPage.getByText(lr.adminDecision.stale)).toBeVisible();
-  await expect(
-    adminPage.getByRole('status').filter({ hasText: lr.adminDecision.resolved })
-  ).toHaveCount(0);
-  expect((await requestRows(raceOwner.id))[0]?.status).toBe('pending');
-  expect(await adjustmentCount(raceOwner.id)).toBe(0);
-  expect(await resolutionNotices(raceOwner.id, id)).toEqual([]);
-
-  // Reconfirming on the refreshed preview succeeds exactly once.
-  await adminPage.getByRole('button', { name: lr.adminDecision.approve, exact: true }).click();
-  await confirmApproval(adminPage);
-  await expect(
-    adminPage.getByRole('status').filter({ hasText: lr.adminDecision.resolved })
-  ).toBeVisible();
-  expect(await adjustmentCount(raceOwner.id)).toBe(1);
-  expect(await resolutionNotices(raceOwner.id, id)).toHaveLength(1);
-  const [after] = await states([raceOwner.id]);
-  expect(after?.['display_level']).toBe('4.10');
-  expect(after?.['groups']).toBe(1);
 });

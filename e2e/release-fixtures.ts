@@ -15,7 +15,6 @@ export const LEAGUE_START = '2026-10-01T00:00:00Z';
 export const EVENT_START = '2026-10-22T16:00:00Z';
 export const EVENT_CUTOFF = '2026-10-22T14:00:00Z';
 export const PLAYED_GROUP_2 = '2026-10-23T19:30:00Z';
-export const PLAYED_EXTRA = '2026-10-23T21:00:00Z';
 const BASE_URL = 'http://127.0.0.1:4173';
 
 export type Teams = { team_a: string[]; team_b: string[] };

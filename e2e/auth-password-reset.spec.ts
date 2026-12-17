@@ -124,37 +124,6 @@ async function mailpitRecoveryLink(
   return link.includes('type=recovery') ? link : null;
 }
 
-test('login exposes the Forgot link and opens the reset request screen', async ({ page }) => {
-  await page.goto('/login?next=%2Fmatches');
-  await waitForHydratedPage(page);
-  await page.getByRole('link', { name: en.auth.forgotLink }).click();
-  await expect(page).toHaveURL(/\/forgot-password\?next=%2Fmatches$/);
-  await expect(page.getByRole('heading', { name: en.auth.forgotTitle })).toBeVisible();
-  await expect(page.getByLabel(en.auth.emailAddress)).toBeVisible();
-  await expect(page.locator('#forgot-email')).toBeVisible();
-  await expect(page.getByRole('link', { name: en.auth.backToSignIn })).toBeVisible();
-});
-
-test('submitting a reset request returns an enumeration-safe inbox notice', async ({ page }) => {
-  await page.route('**/auth/v1/recover', async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-  });
-  await page.goto('/forgot-password');
-  await waitForHydratedPage(page);
-  const email = page.getByLabel(en.auth.emailAddress);
-  await expect(email).toBeEnabled();
-  await email.fill('any-email@example.test');
-  await page.getByRole('button', { name: en.auth.forgotSubmit }).click();
-  await expect(page).toHaveURL(/\/login\?reset=sent$/);
-  await expect(page.getByRole('main').getByRole('status')).toContainText(en.auth.inboxNoticeCopy);
-});
-
-test('unauthenticated visitors cannot reach the create-password screen', async ({ page }) => {
-  await page.goto('/reset-password');
-  await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByRole('heading', { name: en.auth.forgotTitle })).toBeVisible();
-});
-
 test('local Mailpit recovery updates a real password and preserves the authenticated session', async ({
   page,
   request

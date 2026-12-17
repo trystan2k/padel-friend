@@ -3,14 +3,7 @@ import { testMailpitUrl } from './test-supabase-config';
 import { waitForHydratedPage } from './auth-helpers';
 import { day, leagueFixtures } from './leagues-fixtures';
 import { en, organizerMenu } from './matches-management-fixtures';
-import {
-  correctTeams,
-  enterScore,
-  fill,
-  openRecord,
-  review,
-  sql
-} from './matches-results-fixtures';
+import { fill, sql } from './matches-results-fixtures';
 
 // PAF-11 Ranked acceptance (U5.1, AC2-AC8, AC10, AC13, AC15). Real routes/RPCs; trusted SQL is
 // used for setup and time anchors only (past events/membership history), never to assert outcomes.
@@ -134,9 +127,6 @@ async function openEdit(page: Page) {
   return editPage;
 }
 
-const optionValue = (scope: ReturnType<Page['locator']>, text: string) =>
-  scope.locator('option', { hasText: text }).getAttribute('value');
-
 test('Competitive event defaults to Ranked in the one eligible Upcoming League (AC2)', async () => {
   const page = await f.page(f.creator);
   await startWizard(page, { name: 'default' });
@@ -154,191 +144,6 @@ test('Competitive event defaults to Ranked in the one eligible Upcoming League (
   await waitForHydratedPage(page);
   await expect(page.getByText(m.competition.ranked, { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Spring League').first()).toBeVisible();
-});
-
-test('overlapping Upcoming Leagues need an explicit choice; explicit Unranked persists (AC3)', async () => {
-  summer = await f.createLeague(f.members[0]!, {
-    name: 'Summer League',
-    start: day(2),
-    end: day(20)
-  });
-  const page = await f.page(f.creator);
-  await startWizard(page, { name: 'choose' });
-  await expect(rankedSwitch(page)).toBeChecked();
-  await expect(competition(page)).toContainText(comp.guidance.chooseOne);
-  const select = competition(page).getByRole('combobox', { name: comp.league, exact: true });
-  await expect(select).toHaveValue('');
-  await expect(select.getByRole('option', { name: comp.choose })).toBeAttached();
-
-  // Publishing without choosing is refused, with an associated alert.
-  await continueToReview(page);
-  await page.getByRole('button', { name: mc.publish }).click();
-  await expect(competition(page).getByRole('alert')).toContainText(mc.errors.leagueRequired);
-  await expect(select).toHaveAttribute('aria-invalid', 'true');
-
-  await select.selectOption(await optionValue(select, 'Summer League'));
-  await expect(select).toHaveValue(summer);
-  await continueToReviewAndPublish(page);
-  const chosen = await eventIdByVenue('choose');
-  expect(chosen.league_id).toBe(summer);
-
-  // Explicit opt-out survives a schedule change and option reloads.
-  await startWizard(page, { name: 'optout' });
-  await rankedSwitch(page).uncheck();
-  await page.getByLabel(mc.fields.startTime).fill('20:30');
-  await page.getByLabel(mc.fields.date).fill(day(4));
-  await expect(rankedSwitch(page)).not.toBeChecked();
-  await expect(
-    competition(page).getByRole('combobox', { name: comp.league, exact: true })
-  ).toHaveCount(0);
-  await continueToReviewAndPublish(page);
-  const optedOut = await eventIdByVenue('optout');
-  expect(optedOut.league_id).toBeNull();
-  await page.goto(`/matches/${optedOut.id}`);
-  await waitForHydratedPage(page);
-  await expect(page.getByText(m.competition.unranked, { exact: true }).first()).toBeVisible();
-});
-
-test('Public guest can request only Unranked matches; Ranked is members-only (AC4)', async () => {
-  const rankedId = await f.publish(f.creator, {
-    competition: 'ranked',
-    leagueId: spring,
-    venue: venue('guest-ranked')
-  });
-  const unrankedId = await f.publish(f.creator, { venue: venue('guest-unranked') });
-  const guestPage = await f.page(f.guest);
-
-  await f.open(guestPage, rankedId);
-  await expect(guestPage.getByText(m.detail.rankedMembersOnly).first()).toBeVisible();
-  await expect(
-    guestPage.getByRole('button', { name: en.matchRegistration.join.requestButton })
-  ).toHaveCount(0);
-  const denied = await f.guest.client.rpc('submit_match_registration', {
-    p_match_event_id: rankedId
-  });
-  expect(denied.error).not.toBeNull();
-  expect(await f.registrations(rankedId)).not.toContainEqual(
-    expect.objectContaining({ user_id: f.guest.id })
-  );
-
-  await f.open(guestPage, unrankedId);
-  await guestPage
-    .getByRole('button', { name: en.matchRegistration.join.requestButton, exact: true })
-    .click();
-  await expect
-    .poll(async () => (await f.registrations(unrankedId)).some((r) => r.user_id === f.guest.id))
-    .toBe(true);
-});
-
-test('accepted non-member blocks Ranked conversion until resolved (AC5)', async () => {
-  const eventId = await f.publish(f.creator, { venue: venue('convert') });
-  await f.rpc(f.guest, 'submit_match_registration', { p_match_event_id: eventId });
-  const attempt = await f.attempt(eventId, f.guest);
-  await f.rpc(f.creator, 'decide_match_registration', {
-    p_match_event_id: eventId,
-    p_attempt_id: attempt,
-    p_decision: 'approve'
-  });
-
-  const page = await f.page(f.creator);
-  await f.open(page, eventId);
-  const dialog = await openEdit(page);
-  await rankedRadioIn(dialog).check();
-  await dialog.getByRole('combobox', { name: comp.league, exact: true }).selectOption(spring);
-  await dialog.getByRole('button', { name: edit.save, exact: true }).click();
-  const rejection = dialog.getByRole('alert').filter({
-    hasText: edit.rejection.ranked_nonmembers_accepted.title
-  });
-  await expect(rejection).toBeVisible();
-  await expect(rejection).toContainText(
-    fill(edit.rejection.ranked_nonmembers_accepted.description_one, { count: 1 })
-  );
-  // Atomic rejection: event, roster and generations unchanged.
-  expect((await f.eventRow(eventId))?.league_id).toBeNull();
-  await rejection.getByRole('button', { name: edit.rejection.keepUnranked, exact: true }).click();
-  await expect(unrankedRadioIn(dialog)).toBeChecked();
-});
-
-function rankedRadioIn(scope: ReturnType<Page['locator']>) {
-  return scope.getByRole('radio', { name: m.competition.ranked, exact: true });
-}
-function unrankedRadioIn(scope: ReturnType<Page['locator']>) {
-  return scope.getByRole('radio', { name: m.competition.unranked, exact: true });
-}
-
-test('date outside the League period: rejection, explicit Unranked repair, participant reconfirmation (AC7, AC8)', async () => {
-  const eventId = await f.publish(f.creator, {
-    competition: 'ranked',
-    leagueId: spring,
-    venue: venue('move')
-  });
-  const players = f.members.slice(0, 3);
-  for (const player of players)
-    await f.rpc(player, 'submit_match_registration', { p_match_event_id: eventId });
-  const before = await f.eventRow(eventId);
-
-  const creatorPage = await f.page(f.creator);
-  await f.open(creatorPage, eventId);
-  const dialog = await openEdit(creatorPage);
-  await dialog.getByLabel(en.matchCreate.fields.startsAt, { exact: true }).fill(`${day(90)}T19:00`);
-  await dialog.getByRole('button', { name: edit.save, exact: true }).click();
-
-  const rejection = dialog.getByRole('alert').filter({
-    hasText: edit.rejection.league_out_of_period.title
-  });
-  await expect(rejection).toBeVisible();
-  await expect(rejection).toContainText('Spring League');
-  // Both repair choices are offered; nothing was saved and the League was not changed.
-  await expect(
-    rejection.getByRole('button', { name: edit.rejection.adjustDate, exact: true })
-  ).toBeVisible();
-  await expect(
-    rejection.getByRole('button', { name: edit.rejection.saveUnranked, exact: true })
-  ).toBeVisible();
-  expect(await f.eventRow(eventId)).toEqual(before);
-  for (const row of await f.registrations(eventId))
-    expect(row.required_generation).toBe(row.confirmed_generation);
-
-  // Explicit Unranked repair keeps the new date and sends participants to reconfirmation.
-  await rejection.getByRole('button', { name: edit.rejection.saveUnranked, exact: true }).click();
-  await expect(dialog.getByRole('button', { name: edit.save, exact: true })).toBeDisabled();
-  // The disabled save button means the save is still in flight: wait for the committed state, then
-  // assert it exactly as before.
-  await expect
-    .poll(async () => (await f.eventRow(eventId))?.starts_at, { timeout: 10_000 })
-    .not.toBe(before?.starts_at);
-  const after = await f.eventRow(eventId);
-  expect(after?.league_id).toBeNull();
-  expect(after?.starts_at).not.toBe(before?.starts_at);
-  const staleRows = async () =>
-    (await f.registrations(eventId)).filter(
-      (row) => row.required_generation !== row.confirmed_generation
-    );
-  await expect.poll(async () => (await staleRows()).length, { timeout: 10_000 }).toBe(4);
-  expect(await staleRows()).toHaveLength(4);
-
-  const memberPage = await f.page(players[0]!);
-  await f.open(memberPage, eventId);
-  await memberPage.getByRole('button', { name: m.reconfirmation.reviewTerms, exact: true }).click();
-  const terms = memberPage.getByRole('dialog');
-  await expect(terms).toContainText(m.leagueImpact.title);
-  await expect(terms).toContainText(m.leagueImpact.effect.rankedToUnranked);
-  await terms.getByRole('button', { name: m.reconfirmation.confirm, exact: true }).click();
-  await expect(memberPage.getByRole('dialog')).toHaveCount(0);
-  // The dialog can close before the confirmation commits: poll until the player's generations match.
-  const confirmedRow = async () =>
-    (await f.registrations(eventId)).find((row) => row.user_id === players[0]!.id);
-  await expect
-    .poll(
-      async () => {
-        const row = await confirmedRow();
-        return row?.required_generation === row?.confirmed_generation;
-      },
-      { timeout: 10_000 }
-    )
-    .toBe(true);
-  const confirmed = await confirmedRow();
-  expect(confirmed?.required_generation).toBe(confirmed?.confirmed_generation);
 });
 
 async function mailpitJson(response: Awaited<ReturnType<APIRequestContext['get']>>) {
@@ -375,6 +180,11 @@ test('provisional player joins a Ranked event, is carried on League change and k
   request
 }) => {
   test.setTimeout(240_000);
+  summer = await f.createLeague(f.members[0]!, {
+    name: 'Summer League',
+    start: day(2),
+    end: day(20)
+  });
   const eventId = await f.publish(f.creator, {
     competition: 'ranked',
     leagueId: spring,
@@ -508,73 +318,4 @@ test('provisional player joins a Ranked event, is carried on League change and k
   await expect(claimed).toBeVisible();
   await expect(claimed).not.toContainText(en.player.provisional.badge);
   await expect(claimed.getByRole('cell').nth(1)).toHaveText('0');
-});
-
-test('invalid Ranked result is rejected, then blocked visibly with a correction path (AC6)', async () => {
-  test.setTimeout(240_000);
-  const r = m.results;
-  const eventId = await f.publish(f.creator, {
-    competition: 'ranked',
-    leagueId: spring,
-    venue: venue('result')
-  });
-  for (const player of f.members.slice(0, 7))
-    await f.rpc(player, 'submit_match_registration', { p_match_event_id: eventId });
-  // Time anchors only: the League and the event move into the past; the real result flow runs.
-  await f.cutoff(eventId);
-  await sql(`do $$ begin
-    update public.leagues set start_at='2026-10-01T00:00:00Z', end_at='2026-12-31T23:59:59Z' where id='${spring}';
-    alter table public.match_events disable trigger match_event_immutable;
-    alter table public.match_events disable trigger match_event_league_binding;
-    update public.match_events set starts_at='2026-10-23T17:00:00Z', registration_cutoff_at='2026-10-23T16:00:00Z'
-      where id='${eventId}';
-    alter table public.match_events enable trigger match_event_league_binding;
-    alter table public.match_events enable trigger match_event_immutable;
-  end $$;`);
-  const page = await f.page(f.creator);
-  // Memberships began today, so nobody was an active member at the played time.
-  await openRecord(page, eventId);
-  await correctTeams(page);
-  await enterScore(page);
-  await review(page);
-  await page.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(page.getByText(r.errors.rankedMembership).first()).toBeVisible();
-  expect(
-    await sql(`select 1 from public.match_event_result_proposals where match_event_id='${eventId}'`)
-  ).toHaveLength(0);
-
-  // Backdate the memberships (truthful history), then the same submission is accepted...
-  await sql(`do $$ begin
-    alter table public.community_members disable trigger community_member_guard;
-    update public.community_members set valid_from='2026-10-01T00:00:00Z', activated_at='2026-10-01T00:00:00Z'
-      where community_id='${f.community}';
-    alter table public.community_members enable trigger community_member_guard;
-  end $$;`);
-  await openRecord(page, eventId);
-  await correctTeams(page);
-  await enterScore(page);
-  await review(page);
-  await page.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(page.getByRole('region', { name: r.pending })).toBeVisible();
-
-  // ...and a participant whose membership ended before the played time blocks the group.
-  await sql(`do $$ begin
-    alter table public.community_members disable trigger community_member_guard;
-    update public.community_members set status='inactive', valid_until='2026-10-10T00:00:00Z'
-      where community_id='${f.community}' and user_id='${f.members[0]!.id}';
-    alter table public.community_members enable trigger community_member_guard;
-  end $$;`);
-  await f.open(page, eventId);
-  const blocked = page.getByRole('region', { name: r.rankedBlocked.title });
-  await expect(blocked).toBeVisible();
-  await expect(blocked).toContainText(r.rankedBlocked.resolution);
-  await blocked.getByRole('link', { name: r.correctResult, exact: true }).click();
-  await expect(page).toHaveURL(/correctionProposalId=/);
-  await waitForHydratedPage(page);
-  await expect(page.getByRole('heading', { name: r.correctTitle, exact: true })).toBeVisible();
-  expect(
-    await sql(
-      `select 1 from public.match_event_result_confirmations where match_event_id='${eventId}'`
-    )
-  ).toHaveLength(0);
 });

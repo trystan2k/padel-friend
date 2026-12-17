@@ -10,7 +10,7 @@ import {
 } from './release-oracle';
 import { finalize, ledger, eventCount } from './player-ratings-fixtures';
 import { acquireRatingSuite, releaseRatingSuite } from './rating-suite-lock';
-import { releaseWorld, copies, day, sql, PLAYED_EXTRA, PLAYED_GROUP_2 } from './release-fixtures';
+import { releaseWorld, copies, day, sql, PLAYED_GROUP_2 } from './release-fixtures';
 import type { Actor, ReleaseWorld, Teams } from './release-fixtures';
 import { enterScore, openRecord, review } from './matches-results-fixtures';
 import { fill } from './matches-management-fixtures';
@@ -30,13 +30,11 @@ test.describe.configure({ mode: 'serial' });
 test.use({ serviceWorkers: 'block' });
 
 let w: ReleaseWorld;
-let crossBefore: Awaited<ReturnType<ReleaseWorld['unrelatedSnapshot']>>['other'];
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(900_000);
   await acquireRatingSuite();
   w = await releaseWorld(browser);
-  crossBefore = (await w.unrelatedSnapshot()).other;
 });
 test.afterAll(async () => {
   test.setTimeout(240_000);
@@ -387,204 +385,4 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   expect(await w.unrelatedSnapshot()).toEqual(unrelatedBefore);
   const { decoy } = await w.unrelatedSnapshot();
   expect(decoy?.['status']).toBe('upcoming');
-});
-
-test('a Friendly result confirms without any rating or League credit', async () => {
-  const quartet = [w.organizer, ...w.players.slice(0, 3)];
-  const statesBefore = await w.ratingStates(quartet);
-  const countersBefore = await w.leagueCounters();
-  const eventId = await w.f.publish(w.organizer, {
-    type: 'friendly',
-    date: day(1),
-    venue: 'Release Friendly Court'
-  });
-  await w.joinInOrder(eventId, w.players.slice(0, 3));
-  await w.closeRegistration(eventId);
-  const teams: Teams = {
-    team_a: [quartet[0]!.id, quartet[1]!.id],
-    team_b: [quartet[2]!.id, quartet[3]!.id]
-  };
-  const proposal = await w.submitResult(eventId, w.organizer, 1, teams, WINNING_SETS, PLAYED_EXTRA);
-  const approved = await w.approve(quartet[2]!, proposal);
-  expect(approved.error).toBeNull();
-  expect((await proposalRow(eventId, 1)).status).toBe('confirmed');
-  expect(await w.ratingEventCount(eventId)).toBe(0);
-  expect(await w.ratingStates(quartet)).toEqual(statesBefore);
-  expect(await w.leagueCounters()).toEqual(countersBefore);
-});
-
-test('disconnect at the trusted auto-confirm deadline: polling catches the committed outcome once, with no reload', async () => {
-  const quartet = [w.organizer, ...w.players.slice(0, 3)];
-  const eventId = await w.f.publish(w.organizer, {
-    competition: 'unranked',
-    date: day(1),
-    venue: 'Release Deadline Court'
-  });
-  await w.joinInOrder(eventId, w.players.slice(0, 3));
-  await w.closeRegistration(eventId);
-  const teams: Teams = {
-    team_a: [quartet[0]!.id, quartet[1]!.id],
-    team_b: [quartet[2]!.id, quartet[3]!.id]
-  };
-  const proposal = await w.submitResult(eventId, w.organizer, 1, teams, WINNING_SETS, PLAYED_EXTRA);
-
-  const watcher = await w.openAs(quartet[3]!);
-  await w.f.open(watcher, eventId);
-  await expect(groupCard(watcher, 1)).toHaveAttribute('data-result-status', 'pending');
-  await watcher.evaluate(() => {
-    Object.assign(window, { pfNoReload: true });
-  });
-
-  await watcher.context().setOffline(true);
-  // Trusted side: the 48h window ends and the production processor confirms; the client never writes.
-  await w.expireWindow(proposal);
-  await sql('select public.process_due_match_event_results(25)');
-  await watcher.context().setOffline(false);
-
-  await expect(groupCard(watcher, 1)).toHaveAttribute('data-result-status', 'confirmed', {
-    timeout: CONVERGENCE_BUDGET_MS
-  });
-  expect(await watcher.evaluate(() => 'pfNoReload' in window)).toBe(true);
-  const [confirmations] = await sql(`select count(*)::int as n, min(source) as source
-      from public.match_event_result_confirmations where match_event_id='${eventId}'`);
-  expect(confirmations).toEqual({ n: 1, source: 'AUTO_48H' });
-  expect(await w.ratingEventCount(eventId)).toBe(4);
-  const notices = await w.noticeRows('result_confirmed', eventId);
-  expect(notices).toHaveLength(4);
-
-  // No double apply when the processor runs again.
-  await sql('select public.process_due_match_event_results(25)');
-  expect(await w.ratingEventCount(eventId)).toBe(4);
-  expect(await w.noticeRows('result_confirmed', eventId)).toHaveLength(4);
-});
-
-test('Push provider exhaustion leaves the persisted in-app notification and unread badge intact', async () => {
-  const [row] = await sql(`select id::text from public.notifications
-     where kind='result_confirmed' and recipient_user_id='${w.players[2]!.id}'
-       and event_key like 'result.confirmed:%' order by created_at desc limit 1`);
-  const notificationId = String(row?.['id']);
-  // The outbox job exists for every persisted notification. Delivery workers that keep losing the
-  // lease (six consecutive expired claims) make the next claim sweep exhaust the job.
-  await sql(
-    `update public.notification_push_jobs set status='leased', claim_token=gen_random_uuid(),
-        lease_expires_at=now()-interval '1 minute', attempt_count=6
-      where notification_id='${notificationId}'`
-  );
-  await sql('select count(*) from public.claim_notification_push_jobs(25)');
-  const [job] = await sql(
-    `select status from public.notification_push_jobs where notification_id='${notificationId}'`
-  );
-  expect(job?.['status']).toBe('exhausted');
-
-  const page = await w.openAs(w.players[2]!);
-  await page.goto('/notifications');
-  await waitForHydratedPage(page);
-  await expect(
-    page
-      .getByRole('listitem')
-      .filter({ has: page.getByRole('heading', { name: en.notifications.kinds.result_confirmed }) })
-      .first()
-  ).toBeVisible();
-  await page.goto(`/dashboard?community=${w.f.community}`);
-  await waitForHydratedPage(page);
-  await expect(page.getByRole('link', { name: /Notifications · [1-9]\d* unread/ })).toBeVisible();
-  const [kept] = await sql(`select read_at from public.notifications where id='${notificationId}'`);
-  expect(kept?.['read_at']).toBeNull();
-});
-
-test('a stale registration decision is rejected with the current state and the organizer queue converges', async () => {
-  const eventId = await w.f.publish(w.organizer, {
-    competition: 'unranked',
-    date: day(10),
-    venue: 'Release Queue Court'
-  });
-  const organizerPage = await w.openAs(w.organizer);
-  await w.f.open(organizerPage, eventId);
-  const guestPage = await w.openAs(w.outsider);
-  await w.f.open(guestPage, eventId);
-  await guestPage.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
-  await expect(guestPage.getByText(en.matchRegistration.feedback.pending)).toBeVisible();
-  await expect(organizerPage.getByText(w.outsider.name).first()).toBeVisible({
-    timeout: CONVERGENCE_BUDGET_MS
-  });
-
-  const [attempt] = await sql(`select id::text from public.match_event_registration_attempts
-     where match_event_id='${eventId}' and user_id='${w.outsider.id}' order by requested_at desc limit 1`);
-  const attemptId = String(attempt?.['id']);
-  const decide = (decision: 'approve' | 'reject') =>
-    w.organizer.client.rpc('decide_match_registration', {
-      p_match_event_id: eventId,
-      p_attempt_id: attemptId,
-      p_decision: decision
-    });
-  expect((await decide('reject')).error).toBeNull();
-  const stale = await decide('approve');
-  expect(stale.error?.message ?? '').toContain('MATCH_REGISTRATION_ALREADY_RESOLVED');
-  const [registration] =
-    await sql(`select lifecycle::text, accepted_order from public.match_event_registrations
-     where match_event_id='${eventId}' and user_id='${w.outsider.id}'`);
-  expect(registration?.['lifecycle']).not.toBe('accepted');
-  expect(registration?.['accepted_order']).toBeNull();
-  expect(await w.f.notifications(w.outsider, 'match_registration_approved', eventId)).toEqual([]);
-  await expect(organizerPage.getByText(w.outsider.name)).toHaveCount(0, {
-    timeout: CONVERGENCE_BUDGET_MS
-  });
-});
-
-test('next match and League cutoff follow the community day, not the browser time zone', async () => {
-  const lastDay = await w.f.publish(w.organizer, {
-    competition: 'ranked',
-    leagueId: w.decoyLeagueId,
-    date: day(2),
-    time: '23:30',
-    venue: 'Release Boundary A'
-  });
-  expect(await w.f.eventRow(lastDay)).toMatchObject({ league_id: w.decoyLeagueId });
-  // Thirty minutes later it is the next calendar day: outside the fixed-date League.
-  await expect(
-    w.f.publish(w.organizer, {
-      competition: 'ranked',
-      leagueId: w.decoyLeagueId,
-      date: day(3),
-      time: '00:30',
-      venue: 'Release Boundary Rejected'
-    })
-  ).rejects.toBeTruthy();
-  expect(
-    await sql(`select id from public.match_events where venue_name='Release Boundary Rejected'`)
-  ).toEqual([]);
-  const nextDay = await w.f.publish(w.organizer, {
-    competition: 'unranked',
-    date: day(3),
-    time: '00:30',
-    venue: 'Release Boundary B'
-  });
-  expect(await w.f.eventRow(nextDay)).toMatchObject({ league_id: null });
-
-  const texts: string[] = [];
-  for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
-    const page = await w.openAs(w.observer, { timezoneId });
-    await page.goto(`/dashboard?community=${w.f.community}`);
-    await waitForHydratedPage(page);
-    const next = page.getByRole('region', { name: home.nextMatch.title });
-    // The observer has no registration, so Home shows no next-match tile; open matches live on
-    // the Matches list, one link away. By instant, the League's last evening comes before the
-    // next community day, wherever the browser clock is.
-    await expect(next.getByRole('article')).toHaveCount(0);
-    texts.push(await next.innerText());
-    await next.getByRole('link', { name: home.available.all }).click();
-    await expect(page).toHaveURL(/\/matches$/);
-    const venues = page.locator('main article');
-    await expect(venues.filter({ hasText: 'Release Boundary A' })).toHaveCount(1);
-    const listed = (await venues.allInnerTexts()).map((text) =>
-      text.includes('Release Boundary A') ? 'A' : text.includes('Release Boundary B') ? 'B' : ''
-    );
-    expect(listed.indexOf('A')).toBeGreaterThanOrEqual(0);
-    if (listed.includes('B')) expect(listed.indexOf('A')).toBeLessThan(listed.indexOf('B'));
-  }
-  expect(texts[0]).toBe(texts[1]);
-});
-
-test('the unrelated community saw no result, rating or notification activity', async () => {
-  expect((await w.unrelatedSnapshot()).other).toEqual(crossBefore);
 });

@@ -22,7 +22,6 @@ export const SPEC_WEIGHTS = {
   'e2e/auth-password-reset.spec.ts': 6,
   'e2e/auth-return.spec.ts': 13,
   'e2e/community-admin-expansion.spec.ts': 11,
-  'e2e/community-admin-members-sheet.spec.ts': 15,
   'e2e/community-admin.spec.ts': 107,
   'e2e/community-lifecycle.spec.ts': 7,
   'e2e/community-onboarding.spec.ts': 30,
@@ -45,8 +44,7 @@ export const SPEC_WEIGHTS = {
   'e2e/realtime-convergence.spec.ts': 15,
   'e2e/release-accessibility.spec.ts': 12,
   'e2e/release-integrity.spec.ts': 20,
-  'e2e/result-amendments.spec.ts': 52,
-  'e2e/route-chrome-matrix.spec.ts': 30
+  'e2e/result-amendments.spec.ts': 52
 };
 
 // Recursive like Playwright's own discovery, so nested specs still land in a lane.
@@ -66,28 +64,21 @@ export function listSpecs(dir = 'e2e') {
 // running):
 // - result-repairs: the result-repair retry takes the global repair lock and answers "busy" while any
 //   other worker finalizes or repairs results.
-// - statistics, level-reviews, level-reviews-admin, level-reviews-player, result-amendments-chronology
-//   (its fixtures reuse the level-reviews fixtures and fail with LEVEL_REVIEW_STALE_RATING when a
-//   concurrent test bumps the rating revision; seen in CI and local full sweeps): they read and assert GLOBAL
+// - statistics, level-reviews (its fixtures fail with LEVEL_REVIEW_STALE_RATING when a concurrent test
+//   bumps the rating revision; seen in CI and local full sweeps): they read and assert GLOBAL
 //   rating-revision and statistics-projection state, which every concurrent ranked/result test bumps
 //   (observed in complete-check gate runs 1-5, Nov 2026: statistics.spec.ts:177 failed with
-//   projection 404s in all five, level-reviews-admin.spec.ts:43 in two with the approval dialog never
-//   rendering on a stale review, level-reviews-player.spec.ts:207 once with LEVEL_REVIEW_STALE_RATING
-//   from the fixture resolve RPC). CI retries had been masking the same race.
+//   projection 404s in all five; level-reviews specs also failed with LEVEL_REVIEW_STALE_RATING from
+//   the fixture resolve RPC). CI retries had been masking the same race.
 //   Mechanism (PAF-175): the statistics 404s were never projection failures; the console-error URL
 //   capture showed /virtual:stylex.css. Vite derives import.meta.env.DEV from NODE_ENV, so a build run
 //   with NODE_ENV !== 'production' in its environment baked DevStyleXInject's dev branch into the
 //   artifact (SSR <link href="/virtual:stylex.css"> + client import of virtual:stylex:runtime). Those
 //   virtual modules exist only behind the dev server, so preview answered 404. vite.config.ts now pins
 //   DEV and StyleX dev mode to the Vite command, making build output independent of ambient NODE_ENV.
-// - notifications: its mark-all-read cutoff test races a concurrently arriving notification by design
-//   (failed in about 3 of 9 full-sweep runs, passes alone).
-//   Mechanism (PAF-175): the cutoff was only ordered by wall-clock timing. Realtime refreshes advance
-//   the page's asOf, so under load the cutoff captured by the click could swallow the "concurrent" row.
-//   The test now holds the real mark-all request before server dispatch, reads its real cutoff C from
-//   the payload and gives the rows explicit created_at values C-1ms / C / C+1ms (older, equal, newer)
-//   through the local SQL fixture, then releases the unmodified request. The backend boundary
-//   (`created_at <= p_before`) is exercised deterministically; the serial fence stays.
+// - notifications: kept serial from when its mark-all-read cutoff test raced a concurrently arriving
+//   notification by design; that test was cut in PAF-243 (the cutoff is covered by
+//   test/notifications.store.integration.test.ts), so the fence is a candidate for PAF-244.
 // - pwa, push-deep-links, push-preferences: service-worker registration and push mocks stall (zero test
 //   progress, 90-120s timeouts) when parallel browser workers saturate the machine; deterministic in two
 //   consecutive full gate runs, green standalone in seconds.
@@ -110,14 +101,11 @@ export function listSpecs(dir = 'e2e') {
 // gateLanes); standalone `pnpm test:e2e` and `pnpm test:e2e:fast` stay one flat invocation, so a
 // local run of those can still hit the "busy" race on these specs.
 export const SERIAL_SPECS = [
-  'e2e/level-reviews-admin.spec.ts',
-  'e2e/level-reviews-player.spec.ts',
   'e2e/level-reviews.spec.ts',
   'e2e/notifications.spec.ts',
   'e2e/push-deep-links.spec.ts',
   'e2e/push-preferences.spec.ts',
   'e2e/pwa.spec.ts',
-  'e2e/result-amendments-chronology.spec.ts',
   'e2e/result-repairs.spec.ts',
   'e2e/statistics.spec.ts'
 ];
@@ -127,7 +115,6 @@ export const SERIAL_SPECS = [
 // until its beforeAll budget expires, so planGroups never co-locates them while a lock-free lane exists.
 export const RATING_LOCK_SPECS = [
   'e2e/player-ratings.spec.ts',
-  'e2e/result-amendments-chronology.spec.ts',
   'e2e/result-amendments.spec.ts',
   'e2e/result-repairs.spec.ts'
 ];

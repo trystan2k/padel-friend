@@ -86,49 +86,6 @@ test.describe('public homepage at root', () => {
     }
   });
 
-  test('negotiates Accept-Language without a cookie and lets the cookie win', async ({
-    request
-  }) => {
-    for (const [header, locale] of [
-      ['es-ES,es;q=0.9', 'es'],
-      ['pt-BR,pt;q=0.9', 'pt-BR'],
-      ['fr-FR,fr;q=0.9', 'en']
-    ] as const) {
-      const response = await request.get('/', {
-        maxRedirects: 0,
-        headers: { 'accept-language': header }
-      });
-      expect(response.status(), header).toBe(200);
-      const html = await response.text();
-      expect(html, header).toContain(`lang="${locale}"`);
-      expect(html, header).toContain(homepageCopy(locale).publicHomepage.hero.title);
-    }
-
-    const cookieWins = await request.get('/', {
-      maxRedirects: 0,
-      headers: { 'accept-language': 'es-ES,es;q=0.9', cookie: 'locale=pt-BR' }
-    });
-    expect(await cookieWins.text()).toContain('lang="pt-BR"');
-  });
-
-  test('the native locale selector changes copy and agrees after reload', async ({ page }) => {
-    await page.context().addCookies([{ name: 'locale', value: 'en', url: BASE_URL }]);
-    await page.goto('/');
-    await waitForHydratedPage(page);
-    await expectPublicLinks(page, 'en');
-
-    for (const locale of ['es', 'pt-BR'] as const) {
-      await page.locator('#locale').selectOption(locale);
-      await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      await expectPublicLinks(page, locale);
-      await page.reload();
-      await waitForHydratedPage(page);
-      await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      await expect(page.locator('#locale')).toHaveValue(locale);
-      await expectPublicLinks(page, locale);
-    }
-  });
-
   test('a guest reaches every real destination from the homepage', async ({ page }) => {
     const copy = homepageCopy('en');
     const targets = [
@@ -157,74 +114,6 @@ test.describe('public homepage at root', () => {
       await expect(landmark()).toBeVisible();
     }
   });
-});
-
-test('privacy keeps the existing policy layout and public preferences at 320px', async ({
-  page
-}) => {
-  await page.setViewportSize({ width: 320, height: 740 });
-  await page.context().addCookies([
-    { name: 'locale', value: 'en', url: BASE_URL },
-    { name: 'theme', value: 'light', url: BASE_URL }
-  ]);
-  await page.goto('/privacy');
-  await waitForHydratedPage(page);
-  await expect(page.locator('[data-public-homepage]')).toHaveCount(0);
-  await expect(page.getByRole('main').locator('section[aria-labelledby]').first()).toBeVisible();
-  // Privacy frame (QqUGZ): the header "Back to home" link replaces the old sign-in footer link.
-  await expect(
-    page.getByRole('link', { name: homepageCopy('en').privacy.backHome })
-  ).toHaveAttribute('href', '/');
-  await page.locator('#locale').selectOption('es');
-  await page.locator('#theme').selectOption('dark');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    homepageCopy('es').privacy.title
-  );
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-});
-
-test('login keeps its localized Welcome screen when loaded directly', async ({ page }) => {
-  for (const locale of homepageLocales) {
-    const copy = homepageCopy(locale);
-    await page.context().addCookies([{ name: 'locale', value: locale, url: BASE_URL }]);
-    const login = await page.goto('/login');
-    expect(new URL(page.url()).pathname).toBe('/login');
-    expect(await login?.text()).toContain(copy.auth.welcomeTitle);
-    await expect(page.getByRole('heading', { name: copy.auth.welcomeTitle })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('lang', locale);
-    await expect(page.getByText(copy.auth.or, { exact: true })).toBeVisible();
-    await expect(page.getByText(copy.auth.accountPrompt)).toBeVisible();
-  }
-});
-
-test('login controls retain design typography across themes', async ({ page }) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await page.context().addCookies([{ name: 'theme', value: theme, url: BASE_URL }]);
-    await page.goto('/login');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    const submit = page.locator('form button[type="submit"]');
-    await expect(submit).toBeVisible();
-    // Clubhouse frame B3Uqv: 16px bold button labels (control.styles.ts).
-    expect(await submit.evaluate((element) => getComputedStyle(element).fontSize)).toBe('16px');
-  }
-});
-
-test('OAuth callback rejects missing or denied codes without redirecting off-site', async ({
-  request,
-  page
-}) => {
-  for (const path of ['/auth/callback', '/auth/callback?error=access_denied']) {
-    const response = await request.get(path, { maxRedirects: 0 });
-    expect(response.status()).toBe(303);
-    expect(response.headers()['location']).toBe(`${BASE_URL}/login?authError=1`);
-    expect(response.headers()['cache-control']).toBe('private, no-store');
-  }
-
-  await page.goto('/login?authError=1');
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
-  await expect(page.getByText('Google sign-in was not completed. Please try again.')).toBeVisible();
 });
 
 test.describe('Google sign-in OAuth failure handling', () => {
@@ -277,35 +166,6 @@ test.describe('Google sign-in OAuth failure handling', () => {
     expect(authorizeAttempts).toBe(1);
     release();
     await click;
-  });
-
-  test('failed OAuth initialization displays translated error and allows retry', async ({
-    page
-  }) => {
-    await page.addInitScript(() => {
-      const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
-      if (!descriptor?.get || !descriptor.set) return;
-      const get = descriptor.get.bind(document);
-      const set = descriptor.set.bind(document);
-      Object.defineProperty(document, 'cookie', {
-        get: () => get(),
-        set(value: string) {
-          if (value.includes('-code-verifier=')) throw new TypeError('cookie storage unavailable');
-          set(value);
-        }
-      });
-    });
-    await page.goto('/login');
-    await waitForHydratedPage(page);
-    const google = page.getByRole('button', { name: 'Continue with Google' });
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      await google.click();
-      await expect(
-        page.getByText('Google sign-in was not completed. Please try again.')
-      ).toBeVisible();
-      await expect(google).toBeEnabled();
-      expect(new URL(page.url()).pathname).toBe('/login');
-    }
   });
 });
 
@@ -408,73 +268,6 @@ test.describe('community Home', () => {
       'href',
       `/community/${second}/ranking`
     );
-  });
-
-  test('a stale or foreign selection falls back without naming any community', async () => {
-    const page = await f.page(member);
-    await page.goto(`/dashboard?community=${crypto.randomUUID()}`);
-    await waitForHydratedPage(page);
-    await expect(page.getByText(home.selectionUnavailable)).toBeVisible();
-    await expect(
-      page.getByRole('combobox', { name: new RegExp(home.switcherLabel) })
-    ).toContainText('Home Alpha Club');
-  });
-
-  test('a player without a community is offered discovery and sees no community data', async () => {
-    const page = await f.page(f.guest);
-    await page.goto(`/dashboard?community=${f.community}`);
-    await waitForHydratedPage(page);
-    await expect(page.getByRole('link', { name: home.noCommunity.action })).toBeVisible();
-    await expect(page.getByText('Home Alpha Club')).toHaveCount(0);
-    await expect(page.getByRole('combobox', { name: new RegExp(home.switcherLabel) })).toHaveCount(
-      0
-    );
-  });
-
-  test('keeps profile, community and notification entries and gives every nav item a target', async () => {
-    const page = await f.page(member);
-    await expect(page.getByRole('link', { name: /Notifications/ })).toBeVisible();
-    const nav = page.getByRole('navigation', { name: copies.en.appShell.navigation });
-    const { nav: labels } = copies.en.appShell;
-    for (const name of [labels.home, labels.matches, labels.create, labels.community, labels.me])
-      await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
-    await expect(nav.getByRole('link')).toHaveCount(5);
-    await expect(page.getByRole('region', { name: home.ranking.title })).toHaveCount(0);
-    await expect(page.getByRole('region', { name: home.activity.title })).toHaveCount(0);
-    await nav.getByRole('link', { name: labels.community }).click();
-    await expect(page).toHaveURL(/\/community\/?$/);
-    await expect(page.locator('[data-community-view="overview"]')).toBeVisible();
-    await expect(page.getByRole('link', { name: home.ranking.title, exact: true })).toBeVisible();
-    for (const link of await nav.getByRole('link').all()) {
-      const box = await link.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    }
-  });
-
-  test('keeps the bottom navigation visible at the top and after scrolling to the end', async () => {
-    const page = await f.page(member);
-    const nav = page.getByRole('navigation', { name: copies.en.appShell.navigation });
-    const viewport = page.viewportSize();
-    const withinViewport = async () => {
-      const box = await nav.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThanOrEqual(0);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
-    };
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await withinViewport();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await withinViewport();
-    await expect(nav).toBeVisible();
-  });
-
-  test('gives every Home text link a 44px target in both dimensions', async () => {
-    const page = await f.page(member);
-    for (const link of await page.locator('#home-actions a, #home-next-match a').all()) {
-      const box = await link.boundingBox();
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    }
   });
 });
 

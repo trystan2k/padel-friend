@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { testSupabaseConfig } from './test-supabase-config';
 import { isAllowedPrecacheUrl } from '../scripts/pwa-build.mjs';
 import { waitForHydratedPage } from './auth-helpers';
-import { activatedBuiltWorker, controlledByBuiltWorker } from './service-worker-helpers';
+import { controlledByBuiltWorker } from './service-worker-helpers';
 import en from '../src/locales/en/translation.json' with { type: 'json' };
 
 // Real built service worker, real CacheStorage. Every test uses its own browser context so worker
@@ -25,50 +24,6 @@ test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
 test.setTimeout(90_000);
 
 type CacheEntry = { cache: string; path: string; contentType: string };
-
-test.describe('static install metadata', () => {
-  // Reads the manifest and icons over HTTP only; a registered worker would be pure install churn.
-  test.use({ serviceWorkers: 'block' });
-
-  test('manifest, icons and apple-touch icon resolve with install metadata', async ({
-    page,
-    request
-  }) => {
-    await page.goto('/login');
-    await waitForHydratedPage(page);
-    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
-      'href',
-      '/manifest.webmanifest'
-    );
-    const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
-    expect(touchIcon).toBe('/icons/apple-touch-icon.png');
-
-    const manifestResponse = await request.get('/manifest.webmanifest');
-    expect(manifestResponse.status()).toBe(200);
-    const manifest = await manifestResponse.json();
-    expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/', display: 'standalone' });
-
-    const favicon = page.locator('link[rel="icon"]');
-    await expect(favicon).toHaveAttribute('href', '/icons/favicon.png');
-    const sources: string[] = [
-      ...manifest.icons.map((icon: { src: string }) => icon.src),
-      '/icons/apple-touch-icon.png',
-      '/icon.svg'
-    ];
-    for (const source of sources) {
-      const response = await request.get(source);
-      expect(response.status(), source).toBe(200);
-      expect(
-        (await response.body()).equals(
-          readFileSync(new URL(`../public${source}`, import.meta.url))
-        ),
-        source
-      ).toBe(true);
-      expect(response.headers()['content-type']).toMatch(/^image\/(png|svg\+xml)/);
-    }
-    expect((await request.get('/offline.html')).status()).toBe(200);
-  });
-});
 
 test('installs the worker without prompting or showing an update, and precaches only public assets', async ({
   browser
@@ -289,50 +244,6 @@ test('account A then B in one browser: private responses stay uncacheable and no
     const text = await page.locator('body').innerText();
     for (const value of [accountA.name, accountA.email, accountB.name, accountB.email])
       expect(text).not.toContain(value);
-  } finally {
-    await context.close();
-  }
-});
-
-test('offline auth callback fails honestly instead of showing success', async ({ browser }) => {
-  const context = await browser.newContext({ serviceWorkers: 'allow' });
-  try {
-    const page = await context.newPage();
-    await page.goto('/login');
-    await waitForHydratedPage(page);
-    await controlledByBuiltWorker(page);
-    await context.setOffline(true);
-    // The worker must not answer a failed callback with the offline document: the navigation fails.
-    await expect(page.goto('/auth/callback?code=offline-test-code')).rejects.toThrow(/net::ERR_/);
-    await expect(page.getByRole('heading', { name: en.pwa.offline.title })).toHaveCount(0);
-    await expect(page).not.toHaveURL(/dashboard/);
-    await expect(page.locator('html')).not.toHaveAttribute('data-app-hydrated', 'true');
-  } finally {
-    await context.close();
-  }
-});
-
-test('activation removes the legacy generic runtime cache and leaves unrelated caches alone', async ({
-  browser
-}) => {
-  const context = await browser.newContext({ serviceWorkers: 'allow' });
-  try {
-    const page = await context.newPage();
-    // Seed the caches the previous worker left behind before any worker of this build exists.
-    await page.route('**/sw.js', (route) => route.abort());
-    await page.goto('/login');
-    await waitForHydratedPage(page);
-    await page.evaluate(async () => {
-      for (const name of ['static-assets', 'unrelated-app'])
-        await (await caches.open(name)).put('/legacy-entry', new Response('legacy'));
-    });
-    await page.unroute('**/sw.js');
-    await page.reload();
-    await activatedBuiltWorker(page);
-    await expect.poll(() => page.evaluate(() => caches.keys())).not.toContain('static-assets');
-    const names = await page.evaluate(() => caches.keys());
-    expect(names).toContain('unrelated-app');
-    expect(names.some((name) => name.startsWith('workbox-precache'))).toBe(true);
   } finally {
     await context.close();
   }

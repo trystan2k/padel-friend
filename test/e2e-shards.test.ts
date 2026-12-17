@@ -120,7 +120,7 @@ describe('E2E functional lanes', () => {
       ]);
     }
     expect(laneArgs('serial', specs)).toEqual(SERIAL_SPECS);
-    expect(SERIAL_SPECS).toHaveLength(10);
+    expect(SERIAL_SPECS).toHaveLength(7);
     expect(gateLanes().serial).toEqual(SERIAL_SPECS);
     expect(() => laneArgs('functional-9', specs)).toThrow('Unknown E2E lane');
     expect(() => laneArgs('visual-0', specs)).toThrow('Unknown E2E lane');

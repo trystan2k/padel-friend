@@ -1,8 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import {
-  decodeLevelReviewAdminDetail,
-  decodeLevelReviewCommand
-} from '../src/features/level-reviews/level-review-decoders';
+import { decodeLevelReviewCommand } from '../src/features/level-reviews/level-review-decoders';
 import { copies, sql, type Actor } from './matches-management-fixtures';
 
 // Level review fixtures drive the PRODUCTION submit/review/resolve RPCs with real actors.
@@ -10,7 +7,6 @@ import { copies, sql, type Actor } from './matches-management-fixtures';
 // metadata path); no rating value is ever written by the tests themselves.
 
 export const lr = copies.en.levelReview;
-export const ratingCopy = copies.en.rating;
 export const notificationCopy = copies.en.notifications;
 
 export async function grantPlatformAdmin(userId: string): Promise<void> {
@@ -59,46 +55,6 @@ export async function submitRequest(
   });
   expect(result.error, 'submit_level_review_request').toBeNull();
   return decodeLevelReviewCommand(result.data).request.id;
-}
-
-export async function markUnderReview(admin: Actor, requestId: string): Promise<void> {
-  const result = await admin.client.rpc('mark_level_review_under_review', {
-    p_request_id: requestId
-  });
-  expect(result.error, 'mark_level_review_under_review').toBeNull();
-}
-
-export async function rejectRequest(admin: Actor, requestId: string, note: string): Promise<void> {
-  const result = await admin.client.rpc('resolve_level_review_request', {
-    p_request_id: requestId,
-    p_command_id: crypto.randomUUID(),
-    p_decision: 'reject',
-    p_note: note
-  });
-  expect(result.error, 'resolve reject').toBeNull();
-}
-
-export async function approveRequest(
-  admin: Actor,
-  requestId: string,
-  target: number,
-  note: string
-): Promise<void> {
-  const detail = await admin.client.rpc('get_level_review_admin_detail', {
-    p_request_id: requestId
-  });
-  expect(detail.error, 'get_level_review_admin_detail').toBeNull();
-  const revision = decodeLevelReviewAdminDetail(detail.data).current?.revision;
-  expect(typeof revision).toBe('number');
-  const result = await admin.client.rpc('resolve_level_review_request', {
-    p_request_id: requestId,
-    p_command_id: crypto.randomUUID(),
-    p_decision: 'approve',
-    p_note: note,
-    p_target_level: target,
-    p_expected_revision: revision
-  });
-  expect(result.error, 'resolve approve').toBeNull();
 }
 
 export type ResolutionNotice = { id: string; kind: string; read: boolean };
