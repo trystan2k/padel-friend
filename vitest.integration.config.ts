@@ -4,8 +4,8 @@ import {
   INTEGRATION_INCLUDE,
   PARALLEL_INTEGRATION_FILES,
   heavyMode
-} from './integration-partition';
-import baseConfig from './vitest.config';
+} from './integration-partition.ts';
+import baseConfig from './vitest.config.ts';
 import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 
 // Every integration entrypoint (launcher worker, `vitest run`, `test:changed`) loads this config in
