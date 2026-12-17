@@ -46,3 +46,121 @@ Kept smoke tests use the plain `toHaveScreenshot` (reasonable `maxDiffPixelRatio
 Config follow-ups in this unit: `VISUAL_GREP`/`VISUAL_SHARDS` stay working (lane reduction is PAF-244); `test/e2e-shards.test.ts` and `SPEC_WEIGHTS`/`SERIAL_SPECS` must stay consistent (remove deleted specs, e.g. result-corrections-visual from SERIAL_SPECS). `AGENTS.md`: rewrite the "Pencil visual truth" bullet: Pencil still defines look and feel; fidelity is checked at review time (ux-ui-reviewer, design-vision-loop), CI keeps only visual smoke screenshots; remove "Visual gates: exact structural/layout probes plus ... tolerances".
 
 Evidence: knip, typecheck, lint, format, `pnpm test:unit`, `pnpm test:e2e` on the touched/kept specs, count of remaining visual tests (~12).
+
+## Unit 3: PAF-243 Cut functional E2E to happy paths and smoke tests
+
+Goal: ~67 functional tests remain (about 700s of test time, down from 2,071s). Keep-list below was chosen from CI timings (run 49925093646) and test titles; line numbers shifted after unit 2, so match by title. Files not listed keep nothing (delete the spec if empty, plus orphaned fixtures/helpers; `pnpm knip` must be green).
+
+Rules:
+- Keep the listed tests; delete every other functional test, including locale/theme/width grids, rule-level cases (FIFO, cutoff, stale versions, permissions, validation, auto-confirm, push states) and the tests added to auth-return in unit 2 that are not on the list.
+- Before deleting a behavior, confirm a lower-level (integration/unit) test covers it. List per spec in the report: deleted behavior -> covering test. Where nothing covers a meaningful rule, add a cheap unit/integration test, or report it as consciously dropped. Check closely: Ranked guest rules (matches-ranked), League cutoff/community-day timezone (release-integrity:534 area), auth return/hostile `next` (auth-return), private-community data leak checks (community-admin unauthorized routes, matches private event).
+- Do not change the kept tests' behavior beyond what deletion of neighbors needs (shared `describe`/`beforeAll` setup may need trimming; keep serial blocks working).
+- Keep `scripts/e2e-shards.mjs` consistent: remove deleted specs from `SPEC_WEIGHTS`/`SERIAL_SPECS`/`RATING_LOCK_SPECS`; don't re-plan lanes (PAF-244), but test/e2e-shards.test.ts must pass. Delete unit tests that only pinned deleted e2e behavior.
+
+Keep list (spec: titles):
+- `e2e/auth-password-reset.spec.ts`:
+  - local Mailpit recovery updates a real password and preserves the authenticated session
+- `e2e/auth-return.spec.ts`:
+  - an active account is named before an invitation can replace its session
+  - password sign-in and the OAuth callback path both land on the exact shared event
+  - a fresh signup returns through onboarding to the shared event; no next reaches the dashboard
+- `e2e/auth-visual.spec.ts`:
+  - SSR login and signup forms cannot put credentials in a native GET without JavaScript
+- `e2e/community-admin-expansion.spec.ts`:
+  - admin uploads a real venue photo to local Storage and sees it after refresh
+  - private Admin invites an opted-in player; withdrawal removes directory result and unauthorized HTML stays private
+- `e2e/community-admin.spec.ts`:
+  - real admin requests, membership, settings, venues and audit stay protected and responsive
+  - unauthorized community admin routes never disclose confidential fixture payloads
+- `e2e/community-lifecycle.spec.ts`:
+  - real lifecycle journey: UI membership controls, RPC-only leave/redemption, and protected routes
+- `e2e/community-onboarding.spec.ts`:
+  - create path validates then creates real public and private communities
+  - city search finds real public community; join follows instant vs approval policy
+- `e2e/community-overview.spec.ts`:
+  - admins see the real join-request count and a link to Requests; members never read it
+- `e2e/home.spec.ts`:
+  - serves localized SSR HTML without redirect for every locale cookie
+  - a guest reaches every real destination from the homepage
+  - OAuth start targets Google PKCE authorization and stays disabled while navigation is held
+  - defaults to the first membership, shows its next match and switches by keyboard
+- `e2e/league-standings.spec.ts`:
+  - Win group confirmed in a Manual League shows exact live counters and shared places
+  - only the owner or an Admin closes; closing shows the archived final table
+- `e2e/leagues-former-participant.spec.ts`:
+  - former participant: history League link opens the read-only League, back returns to history
+- `e2e/leagues.spec.ts`:
+  - member creates an Upcoming Fixed End Date League and sees it in list and detail
+  - one Active League: conflict guidance, rejection and blocked-conflict resolution
+- `e2e/level-reviews.spec.ts`:
+  - request, admin decision, player notification and corrected profile, then the next game starts corrected
+  - a rejection notifies the player with the visible note and leaves the rating unchanged
+- `e2e/matches-management.spec.ts`:
+  - invite acceptance joins ordinary FIFO as Reserve
+  - creator removal promotes earliest Reserve with audited reason
+  - major change requires consent and excludes unreconfirmed at cutoff
+  - cancellation notification opens safe cancelled match
+  - organizer can leave without transferring then transfer to Reserve
+- `e2e/matches-provisional.spec.ts`:
+  - owner adds an unregistered player, success copy is uniform and the roster shows the badge
+  - added player opens the invitation, claims the prefilled profile and gains history access
+  - a reload before password setup cannot bypass the password step on any protected route (F23)
+- `e2e/matches-ranked.spec.ts`:
+  - Competitive event defaults to Ranked in the one eligible Upcoming League (AC2)
+  - provisional player joins a Ranked event, is carried on League change and keeps counters across claim (AC10, AC13, AC15)
+- `e2e/matches-registration.spec.ts`:
+  - in-range member joins directly through the CTA and the quartet completes around them
+  - out-of-range member requests, creator approves, placement starts at approval
+  - public-community guest is approved, stays a non-member, and approve replays keep original anchors
+  - two-quartet progression: the eighth acceptance completes Group 2 with promotion alerts
+- `e2e/matches-results-review.spec.ts`:
+  - opposing team approval confirms submitted group
+  - result alerts lead through review, correction, fresh deadline and scheduled confirmation
+- `e2e/matches-results.spec.ts`:
+  - assign two groups and submit only one pending result
+- `e2e/matches.spec.ts`:
+  - publishing accepts the creator first, shows the event and broadcasts exactly once
+  - an authenticated nonmember discovers the public event and image but receives no broadcast
+  - invite_only stays invisible until an explicit invitation and never auto-registers
+- `e2e/notifications.spec.ts`:
+  - invitation journey with Push permission denied: badge, center, detail, acceptance and read persistence
+  - anonymous notification deep link redirects to login with normalized next and returns to the same detail
+  - offline center disables mutations and recovers; preferences round-trip all six push booleans
+- `e2e/offline-mutations.spec.ts`:
+  - offline join and approval show unsent state and reconnect never replays either command
+- `e2e/onboarding.spec.ts`:
+  - a new signup is blocked by onboarding, rejects invalid input, then lands on the dashboard
+  - the dashboard allows profile edits but exposes no level control, and avatar uploads enforce MIME and size
+  - an optional onboarding photo sits before the primary action and survives the profile reload
+  - signing out navigates directly to login and protected routes stay gated
+- `e2e/player-ratings.spec.ts`:
+  - manual confirmation changes the level; Me, history and explanation show the stored numbers
+- `e2e/privacy-requests.spec.ts`:
+  - happy path: request, operator verification, armed worker erasure, history survives for another viewer
+- `e2e/push-deep-links.spec.ts`:
+  - signed-out tap preserves safe detail through login; foreign account receives no private target
+- `e2e/push-preferences.spec.ts`:
+  - keyboard activation prompts once, registers the device, and reload reconciles from the registry
+  - reads the real PushManager through the registered worker without prompting
+- `e2e/pwa.spec.ts`:
+  - installs the worker without prompting or showing an update, and precaches only public assets
+  - never stores authenticated navigations, SSR HTML, server functions or Supabase auth traffic
+  - offline launches of a private URL show only the public document and recover on reconnect
+  - account A then B in one browser: private responses stay uncacheable and no prior identity survives offline or back navigation
+- `e2e/realtime-convergence.spec.ts`:
+  - a join in one client reaches the organizer view without a reload
+  - a withdrawal promotes the Reserve into the second quartet and the cutoff forms the groups in every mounted client
+- `e2e/release-accessibility.spec.ts`:
+  - Home, discovery, registration/Reserve, creation, rating, preferences and authorized diagnostics
+- `e2e/release-integrity.spec.ts`:
+  - membership to selected Home to Ranked League event, two quartets and a Reserve, reviewed results, rating, standings and recipient notification
+- `e2e/result-amendments.spec.ts`:
+  - Friendly correction publishes with no rating events and the Incomplete original gains them once corrected
+- `e2e/result-repairs.spec.ts`:
+  - failed publication survives reload, admin retries, original facts remain auditable and retry is idempotent
+- `e2e/statistics.spec.ts`:
+  - dashboard to player, partner pair, opponent head-to-head and group detail keep the scope
+  - community filters apply through the form, write the URL and replay on back/forward
+
+Also keep: the 7 visual smoke tests from unit 2 (they are not part of this cut), and the 3 functional auth tests moved into `auth-return.spec.ts` in unit 2 only if they are in the list above (otherwise delete).
+Evidence: knip, typecheck, lint, format, `pnpm test:unit`, `pnpm test:e2e` on all remaining specs (use full `pnpm test:e2e` once at the end), count of remaining E2E tests (target ~67 functional + 7 visual), covering-test table.
