@@ -521,7 +521,8 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       });
       expect(literalSearch.communities.map((community) => community.id)).toContain(literal.data);
       const listing = await listPublicCommunities({ data: {} });
-      expect(listing.communities.some((community) => community.id === publicId)).toBe(true);
+      // Other files leave public communities behind, so the shared DB can exceed one page:
+      // presence of publicId is asserted through its unique-name search below, not page one.
       expect(listing.communities.some((community) => community.id === privateId)).toBe(false);
       for (const community of listing.communities)
         expect(Object.keys(community).sort()).toEqual(safeKeys);
