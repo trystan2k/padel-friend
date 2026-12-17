@@ -212,10 +212,13 @@ async function prepare(
       update public.match_events set registration_cutoff_at=clock_timestamp()-interval '1 minute' where id='${id}';
       alter table public.match_events enable trigger match_event_immutable; end $$;`);
   }
+  // The hero renders starts_at as full date and time, so the started instant is pinned to a fixed
+  // past value (the one in the baseline) instead of clock_timestamp(); otherwise the screenshot
+  // text changes with the run time.
   if (state === 'started-unavailable')
     await sql(`do $$ begin
     alter table public.match_events disable trigger match_event_immutable;
-    update public.match_events set starts_at=clock_timestamp()-interval '1 minute', registration_cutoff_at=clock_timestamp()-interval '2 minutes' where id='${id}';
+    update public.match_events set starts_at='2026-11-23T13:35:00Z', registration_cutoff_at='2026-11-23T13:33:00Z' where id='${id}';
     alter table public.match_events enable trigger match_event_immutable;
     perform public.process_match_event_registration_cutoff('${id}'); end $$;`);
   if (state === 'result-protected-unavailable')

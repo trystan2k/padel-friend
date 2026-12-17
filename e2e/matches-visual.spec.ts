@@ -1953,6 +1953,10 @@ test.describe.serial('PAF-4 match event visual and structural QA', () => {
     family.contexts.push(context);
     const page = await context.newPage();
     await signIn(page, host);
+    // The suggested-day chips are labelled from today's date; wide labels (`Sat, Dec 19`) wrap to
+    // a second row. Pin the client clock to a date with short weekend labels so the geometry
+    // does not depend on when the suite runs.
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
 
     await page.goto('/matches/create');
     await ready(page);
