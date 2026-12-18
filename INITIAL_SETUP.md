@@ -34,6 +34,12 @@ Follow this checklist for **each project created from this template**. Replace e
 ## 3. Google OAuth (hosted Supabase)
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), select/create a Google Cloud project. Set up **Branding** (app name, support email, authorized domain, and, if required, privacy policy/terms), **Audience** (Internal or External; while External is in Testing, add test users), and **Data Access** scopes `openid`, `.../auth/userinfo.email`, and `.../auth/userinfo.profile`. Publish the app/complete verification when required for the intended audience.
+
+   **Publishing and branding verification (production):**
+   - With only the non-sensitive scopes above, **Data Access** needs no Google verification. In **Audience**, switch the app from Testing to **In production** (External); the test-user list then no longer limits sign-in.
+   - In **Branding**, set the home page (`https://<app domain>/`, a real public page linking to the privacy policy), the privacy policy link and the authorized domain. Branding verification then asks for proof of ownership: in [Search Console](https://search.google.com/search-console) add a **Domain** property for the registrable domain (e.g. `padelfriend.es`), using the **same Google account that owns the Cloud project**, and add the `google-site-verification=...` TXT record at your DNS provider. **Keep that TXT record**: removing it drops the verification.
+   - After ownership is verified, run **Verify branding** in **Branding** (Google may ask to wait up to 24 hours after verifying; "not registered to you" means ownership is not yet recognized), then click **Publish branding** within 7 days. Status must read "Your branding has been verified and is being shown to users".
+
 2. Under **Clients → Create client**, create an OAuth client of type **Web application**. In **Authorized JavaScript origins**, add only the relevant app origins, e.g. `https://app.example.com` and `http://127.0.0.1:3000` for local use. The release preview uses its own OAuth client (see the [release preview runbook](docs/release-preview-runbook.md)). Origins contain no path or trailing slash.
 3. In that same Google client, add **Authorized redirect URIs** for **Supabase Auth**, **not** `/auth/callback` on the app:
 
