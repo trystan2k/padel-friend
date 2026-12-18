@@ -151,7 +151,7 @@ Always distinguish the **migration outcome** (look for `Production migrations ve
 
 Secret names are in INITIAL_SETUP §4. Rotation order: create the new credential, update the `production` environment secret, validate, then revoke the old one.
 
-- **Supabase access token** (expiring, project-scoped; Project Settings Read, API Keys Read, API Key Secrets Read): replace, then validate with the owner preflight (`link`, `migration list`, dry-run) before the next release.
+- **Supabase access token** (expiring, project-scoped; Project Settings Read, API Keys Read, API Key Secrets Read, Connection Pooling Read): replace, then validate with the owner preflight (`link`, `migration list`, dry-run) before the next release.
 - **Cloudflare API token / account ID** and **`RELEASE_PLEASE_TOKEN`** (repository secret, used only by the `release` job): replace, then validate through the next normal run. `RELEASE_PLEASE_TOKEN` has not yet been exercised by a successful run.
 - **Database password:** it also affects every other client of the database, and no overlap between old and new password is assumed. Pause releases (no run active; leave approvals pending or reject them), rotate in Supabase, update every client and `SUPABASE_DB_PASSWORD`, validate with a nonmutating `link` plus dry-run, then resume.
 

@@ -77,7 +77,7 @@ describe('preview workflow safety contract', () => {
     for (const predicate of [
       "github.event.workflow_run.conclusion == 'success'",
       "github.event.workflow_run.event == 'pull_request'",
-      "github.event.workflow_run.head_branch == 'release-please--branches--main'",
+      "github.event.workflow_run.head_branch == 'release-please--branches--main--components--padel-friend'",
       'github.event.workflow_run.head_repository.full_name == github.repository'
     ])
       expect(condition).toContain(predicate);

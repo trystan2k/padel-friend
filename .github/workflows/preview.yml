@@ -21,7 +21,7 @@ jobs:
   build:
     # Exact release branch (single root release package). The literal appears once: job-level
     # conditions cannot read env, and a gate job would cost a runner for every CI run.
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'release-please--branches--main' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'release-please--branches--main--components--padel-friend' && github.event.workflow_run.head_repository.full_name == github.repository
     name: Build preview
     runs-on: ubuntu-latest
     # Only for the public preview variables: no step in this job may reference a secret.

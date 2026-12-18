@@ -3,6 +3,33 @@
   "instructions": ["AGENTS.md"],
   "model": "zai-coding-plan/glm-5.4",
   "default_agent": "delivery-orchestrator",
+  "providers": {
+    "zai": {
+      "models": {
+        "glm-5.4": {
+          "settings": {
+            "reasoningEffort": "low"
+          },
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "high", "max"]
+            }
+          },
+          "variants": [
+            {
+              "id": "low",
+              "settings": { "reasoningEffort": "low" }
+            },
+            {
+              "id": "high",
+              "settings": { "reasoningEffort": "high" }
+            }
+          ]
+        }
+      }
+    }
+  },
   // Shared by every agent (agent frontmatter rules are appended after these; last match wins).
   // The V2 base policy already allows everything else; these ask before irreversible commands
   // and hide skills that don't fit this stack (re-enable by deleting the line).

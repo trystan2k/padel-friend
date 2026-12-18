@@ -44,7 +44,7 @@ const ROUTING_KEYS = new Set([
   'dispatch_namespace'
 ]);
 // The generated config is untrusted data, so it is validated against an allowlist of exactly what the
-// pinned toolchain (@cloudflare/vite-plugin 1.64.0, wrangler 4.151.0) emits for the preview build.
+// pinned toolchain (@cloudflare/vite-plugin 1.64.0, wrangler 4.175.0) emits for the preview build.
 // Anything else (a new binding type, build.command, base_dir, ...) fails closed. A toolchain upgrade
 // that changes the output must update this list through review.
 const EMPTY_LISTS = [
@@ -56,15 +56,18 @@ const EMPTY_LISTS = [
   'connect',
   'd1_databases',
   'dispatch_namespaces',
+  'federated_credentials',
   'flagship',
   'hyperdrive',
   'k2',
   'kv_namespaces',
   'migrations',
+  'oidc_tokens',
   'mtls_certificates',
   'pipelines',
   'r2_buckets',
   'ratelimits',
+  'realtimekit',
   'secrets_store_secrets',
   'send_email',
   'services',

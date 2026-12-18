@@ -13,7 +13,6 @@
   "ignore": [
     ".agents/**",
     "docs/design/**",
-    ".opencode/plugins/**",
     "scripts/test-populated-migration-up.d.mts",
     "scripts/privacy-operator.d.mts",
     "scripts/check-client-secrets.d.mts",
@@ -56,7 +55,6 @@
     "config": [],
     "entry": ["playwright.config.ts", "e2e/**/*.{spec,test}.ts", "e2e/global-setup.ts"]
   },
-  "ignoreDependencies": ["@opencode/plugin"],
   "ignoreIssues": {
     "src/routes/**/*.{ts,tsx}": ["exports"],
     "src/lib/supabase/database.types.ts": ["types", "exports"],
