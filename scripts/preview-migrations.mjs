@@ -62,7 +62,15 @@ function json(value) {
 
 // Applied history must be an exact prefix of local versions: remote-only versions, gaps and
 // reordered rows fail closed. Returns the pending migration names.
-function pendingHistory(result, files) {
+// 3.x announces where a command ran in a top-level `target`; local is the default, so a result that
+// is not the linked preview project fails closed.
+function assertTarget(result, ref) {
+  if (result.target?.kind !== 'linked' || result.target.project_ref !== ref)
+    fail('target mismatch');
+}
+
+function pendingHistory(result, files, ref) {
+  assertTarget(result, ref);
   if (!Array.isArray(result.migrations) || result.migrations.length !== files.length)
     fail('migration history inconsistent');
   let pending = false;
@@ -84,7 +92,8 @@ function pendingHistory(result, files) {
   return names;
 }
 
-function checkPush(result, expected, dryRun) {
+function checkPush(result, expected, dryRun, ref) {
+  assertTarget(result, ref);
   if (result.dryRun !== dryRun || result.upToDate !== (expected.length === 0))
     fail('unexpected migration plan');
   same(result.migrations, expected, 'unexpected migration plan');
@@ -231,9 +240,9 @@ export async function runPreviewMigrations({
       );
 
     stage = 'history';
-    const pending = pendingHistory(history(), files);
+    const pending = pendingHistory(history(), files, ref);
     stage = 'dry-run';
-    checkPush(push(true), pending, true);
+    checkPush(push(true), pending, true, ref);
     stage = 'verify-manifest';
     same(await manifest(copied, fs), files, 'copied migration manifest mismatch');
     same(
@@ -254,11 +263,11 @@ export async function runPreviewMigrations({
     for (const version of versions) out.write('Preview migration pending: ' + version + '\n');
     if (pending.length > 0) {
       stage = 'apply';
-      checkPush(push(false), pending, false);
+      checkPush(push(false), pending, false, ref);
     }
     stage = 'post-check';
-    checkPush(push(true), [], true);
-    same(pendingHistory(history(), files), [], 'post-apply history inconsistent');
+    checkPush(push(true), [], true, ref);
+    same(pendingHistory(history(), files, ref), [], 'post-apply history inconsistent');
     out.write(
       'Preview migrations verified: applied=' + pending.length + ' total=' + files.length + '\n'
     );

@@ -60,9 +60,17 @@ function json(value) {
   return parsed;
 }
 
+// 3.x announces where a command ran in a top-level `target`; local is the default, so a result that
+// is not the linked production project fails closed.
+function assertTarget(result) {
+  if (result.target?.kind !== 'linked' || result.target.project_ref !== PROJECT)
+    fail('target mismatch');
+}
+
 // Verified against the 3.7.0 CLI JSON output (rows: local, remote, time). Applied history must be
 // an exact prefix; remote-only versions, gaps, duplicates and reordered rows fail closed.
 function pendingHistory(result, files) {
+  assertTarget(result);
   if (!Array.isArray(result.migrations) || result.migrations.length !== files.length)
     fail('migration history inconsistent');
   let pending = false;
@@ -87,6 +95,7 @@ function pendingHistory(result, files) {
 // Verified against the 3.7.0 CLI JSON output. JSON success is a flat object (extra keys such as
 // `message` and `target` are ignored). Human stdout/stderr is never parsed as success.
 function checkPush(result, expected, dryRun) {
+  assertTarget(result);
   if (result.dryRun !== dryRun || result.upToDate !== (expected.length === 0))
     fail('unexpected migration plan');
   same(result.migrations, expected, 'unexpected migration plan');

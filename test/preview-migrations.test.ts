@@ -115,6 +115,8 @@ function harness(initiallyApplied = 1) {
     linkBranch: undefined as string | undefined,
     failOn: '',
     status: 1,
+    target: { kind: 'linked', project_ref: REF, environment: 'production' } as unknown,
+    pushTarget: undefined as unknown,
     badHistory: undefined as unknown,
     badPlan: false,
     noApply: false,
@@ -141,14 +143,28 @@ function harness(initiallyApplied = 1) {
       if (state.pooler) put(ROOT + '/supabase/.temp/pooler-url', state.pooler);
       return ok({ project_ref: REF, branch: state.linkBranch });
     }
+    // 3.x adds a top-level `target`; `linked` is what a remote command reports.
+    const withTarget = (result: object, target: unknown) => ({ ...result, target });
     if (command === 'migration list --remote')
-      return ok(state.badHistory ?? history(state.applied, state.names));
+      return ok(
+        withTarget(
+          typeof state.badHistory === 'object' && state.badHistory !== null
+            ? state.badHistory
+            : history(state.applied, state.names),
+          state.target
+        )
+      );
     if (command === 'db push --remote --skip-vault --dry-run')
-      return ok(plan(state.badPlan ? ['x.sql'] : pending, true));
+      return ok(
+        withTarget(
+          plan(state.badPlan ? ['x.sql'] : pending, true),
+          state.pushTarget ?? state.target
+        )
+      );
     if (command === 'db push --remote --skip-vault') {
       const result = plan(pending, false);
       if (!state.noApply) state.applied = state.names.length;
-      return ok(result);
+      return ok(withTarget(result, state.pushTarget ?? state.target));
     }
     throw new Error('unexpected command ' + command);
   });
@@ -398,6 +414,27 @@ describe('preview migrations', () => {
           migrations: [history(0).migrations[0], { ...history(2).migrations[1] }]
         }),
       /history: migration history out of order/
+    ],
+    [
+      'history from the local stack',
+      (h) => (h.state.target = { kind: 'local', host: '127.0.0.1', port: 55322 }),
+      /history: target mismatch/
+    ],
+    [
+      'history from another project',
+      (h) => (h.state.target = { kind: 'linked', project_ref: PRODUCTION_PROJECT_REF }),
+      /history: target mismatch/
+    ],
+    ['history without target', (h) => (h.state.target = undefined), /history: target mismatch/],
+    [
+      'dry-run from the local stack',
+      (h) => (h.state.pushTarget = { kind: 'local', host: '127.0.0.1', port: 55322 }),
+      /dry-run: target mismatch/
+    ],
+    [
+      'dry-run from another project',
+      (h) => (h.state.pushTarget = { kind: 'linked', project_ref: PRODUCTION_PROJECT_REF }),
+      /dry-run: target mismatch/
     ],
     [
       'malformed history',

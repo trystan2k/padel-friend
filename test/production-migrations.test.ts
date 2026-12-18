@@ -39,6 +39,11 @@ const sql = bytes('select 1;\r\n-- exact bytes\n');
 const failure = CANARIES.join(' ') + ' postgres://private SQL';
 const encoded = (value: object) => ({ status: 0, stdout: JSON.stringify(value), stderr: failure });
 
+// 3.x reports where a remote command ran in a top-level `target`.
+const LINKED = { kind: 'linked', project_ref: PROJECT, environment: 'production' };
+const LOCAL = { kind: 'local', host: '127.0.0.1', port: 55322 };
+const OTHER = { kind: 'linked', project_ref: 'abcdefghijklmnopqrst' };
+
 // Shapes verified against the 3.7.0 CLI JSON output (migration list, db push --dry-run).
 function pushResult(names: string[], dryRun: boolean) {
   return {
@@ -47,12 +52,14 @@ function pushResult(names: string[], dryRun: boolean) {
     migrations: names,
     seeds: [],
     roles: [],
-    message: names.length ? 'Finished supabase db push.' : 'Remote database is up to date.'
+    message: names.length ? 'Finished supabase db push.' : 'Remote database is up to date.',
+    target: LINKED
   };
 }
 function history(applied: number, names: string[] = [FIRST, SECOND]) {
   return {
     message: 'Migrations listed',
+    target: LINKED,
     migrations: names.map((name, index) => ({
       local: name.slice(0, 14),
       remote: index < applied ? name.slice(0, 14) : '',
@@ -771,6 +778,34 @@ describe('production migration operation', () => {
     replaceResult(f, DRY, () => encoded({ ...pushResult([SECOND], true), ...override }));
     await expect(runMigrations(f.options)).rejects.toThrow(/^dry-run: unexpected/);
     expect(f.trace).not.toContain(APPLY);
+  });
+
+  it.each([
+    ['local stack', LOCAL],
+    ['another project', OTHER],
+    ['missing', undefined]
+  ])('fails closed when history target is %s', async (_label, target) => {
+    const f = fixture();
+    replaceResult(f, 'migration list --remote', () => encoded({ ...history(1), target }));
+    await expect(runMigrations(f.options)).rejects.toThrow('history: target mismatch');
+    expect(f.trace).not.toContain(APPLY);
+  });
+
+  it.each([
+    ['local stack', LOCAL],
+    ['another project', OTHER],
+    ['missing', undefined]
+  ])('fails closed when dry-run target is %s', async (_label, target) => {
+    const f = fixture();
+    replaceResult(f, DRY, () => encoded({ ...pushResult([SECOND], true), target }));
+    await expect(runMigrations(f.options)).rejects.toThrow('dry-run: target mismatch');
+    expect(f.trace).not.toContain(APPLY);
+  });
+
+  it('fails closed when the apply result target is not the production project', async () => {
+    const f = fixture();
+    replaceResult(f, APPLY, () => encoded({ ...pushResult([SECOND], false), target: LOCAL }));
+    await expect(runMigrations(f.options)).rejects.toThrow('apply: target mismatch');
   });
 
   it('rejects inconsistent post-apply history even when post-dry-run claims no pending', async () => {
