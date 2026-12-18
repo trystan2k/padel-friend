@@ -11,8 +11,7 @@ import {
   type LevelReviewActor,
   type ReliabilityArgs
 } from './helpers/level-review-fixtures';
-import { asRecord, sqlRows, waitForRows, withDeadline } from './helpers/match-registration-sql';
-import { openDedicatedSqlConnection } from './helpers/sql-transport';
+import { sqlRows } from './helpers/match-registration-sql';
 import {
   confirmedGroup,
   nextTailPlayedAt,
@@ -32,7 +31,6 @@ import {
 } from './helpers/rating-fixtures';
 import {
   activeQuartet,
-  claimRepair,
   committedRevisionNumber,
   effectiveSources,
   queueCorrection,
@@ -142,91 +140,6 @@ describe('deterministic global replay of corrected results', { timeout: 300_000 
   }
 
   it.skipIf(!environment.env)(
-    'measures one representative multi-community replay including bounded lock contention',
-    async () => {
-      const { groups, all } = await buildStream('measure');
-      const job = await queueCorrection(groups[0], { facts: { classification: 'team_b' } });
-      const claim = await claimRepair(job.jobId);
-      if (!claim.fence_token) throw new Error('Missing fence token');
-      const boundMs = 30_000;
-      await withNoopPublication(async () => {
-        const gate = await openDedicatedSqlConnection();
-        const worker = await openDedicatedSqlConnection();
-        try {
-          await gate.query('begin');
-          await gate.query('select public.lock_global_rating_projection()');
-          await worker.query('begin');
-          await worker.query("set local lock_timeout = '30s'");
-          await worker.query("set local statement_timeout = '30s'");
-          const started = performance.now();
-          const execution = worker.query(
-            `select public.execute_result_repair('${job.jobId}', '${claim.fence_token}') as result`
-          );
-          const waits = await waitForRows(
-            `select extract(epoch from (clock_timestamp() - query_start)) * 1000 as wait_upper_ms
-          from pg_stat_activity where pid = ${worker.backendPid} and wait_event_type = 'Lock'
-            and ${gate.backendPid} = any(pg_blocking_pids(pid))`,
-            (rows) => rows.length === 1,
-            'representative replay waits for global lock',
-            boundMs
-          );
-          await gate.query('commit');
-          const lockWaitUpperMs = performance.now() - started;
-          const result = await withDeadline(execution, boundMs, 'representative replay');
-          expect(asRecord(result.rows[0]?.['result'])['outcome']).toBe('succeeded');
-          const measurement =
-            await worker.query(`select a.groups_replayed, a.events_total, a.sources_total,
-            a.duration_ms as max_attempt_ms,
-            (select count(distinct user_id)::int from public.player_rating_events) as users_total,
-            (select count(distinct e.community_id)::int from public.rating_projection_eligible_groups() g
-              join public.match_events e on e.id = g.match_event_id) as communities_total,
-            (select count(*)::int from public.rating_projection_eligible_groups()) as groups_total,
-            extract(epoch from (clock_timestamp() - s.xact_start)) * 1000 as transaction_ms
-          from public.result_repair_attempts a cross join pg_stat_activity s
-          where a.job_id = '${job.jobId}' and a.attempt_number = ${claim.attempt_number}
-            and s.pid = pg_backend_pid()`);
-          await worker.query('commit');
-          const wallMs = performance.now() - started;
-          const metrics = measurement.rows[0]!;
-          expect(Number(metrics['communities_total'])).toBeGreaterThanOrEqual(3);
-          expect(Number(metrics['groups_total'])).toBeGreaterThanOrEqual(5);
-          expect(Number(metrics['groups_replayed'])).toBe(Number(metrics['groups_total']));
-          expect(Number(metrics['users_total'])).toBeGreaterThanOrEqual(all.length);
-          expect(Number(metrics['events_total'])).toBeGreaterThanOrEqual(20);
-          expect(Number(metrics['sources_total'])).toBeGreaterThanOrEqual(
-            Number(metrics['events_total'])
-          );
-          for (const duration of [
-            wallMs,
-            lockWaitUpperMs,
-            Number(metrics['transaction_ms']),
-            Number(metrics['max_attempt_ms'])
-          ]) {
-            // Generous CI bound, not a machine-specific performance SLA.
-            expect(duration).toBeGreaterThanOrEqual(0);
-            expect(duration).toBeLessThan(boundMs);
-          }
-          console.info(
-            'Representative replay measurement',
-            JSON.stringify({
-              ...metrics,
-              wall_ms: wallMs,
-              observed_blocked_query_ms: Number(waits[0]?.['wait_upper_ms']),
-              lock_wait_upper_ms: lockWaitUpperMs,
-              transaction_bound_ms: boundMs,
-              lock_wait_bound_ms: boundMs,
-              fixture_communities: 3,
-              fixture_groups: groups.length,
-              fixture_users: all.length
-            })
-          );
-        } finally {
-          await Promise.all([gate.close(), worker.close()]);
-        }
-      });
-    }
-  );
-  it.skipIf(!environment.env)(
     'replaces the earliest group across communities; every downstream rating equals an independent clean replay',
     async () => {
       const { groups, all } = await buildStream('swap');
@@ -277,6 +190,12 @@ describe('deterministic global replay of corrected results', { timeout: 300_000 
       const [attempt] = await repairAttempts(job.jobId);
       expect(attempt).toMatchObject({ status: 'succeeded', stage: 'complete' });
       expect(Number(attempt!['result_revision'])).toBe(revisionBefore + 1);
+      // Repair counters: all five groups replayed, four player events each.
+      expect(Number(attempt!['groups_replayed'])).toBeGreaterThanOrEqual(groups.length);
+      expect(Number(attempt!['events_total'])).toBeGreaterThanOrEqual(groups.length * 4);
+      expect(Number(attempt!['sources_total'])).toBeGreaterThanOrEqual(
+        Number(attempt!['events_total'])
+      );
       const [state] = await sqlRows(
         `select current_version::int as version, official_revision::int as official_revision
            from public.match_event_result_official_state where proposal_id = '${g1.proposalId}'`

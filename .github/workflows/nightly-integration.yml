@@ -1,0 +1,47 @@
+name: Nightly integration
+
+# Runs only HEAVY_INTEGRATION_FILES (integration-partition.ts): the slow files per-PR CI skips with
+# INTEGRATION_HEAVY=skip. Not part of CI / checks and not a required check; a failing scheduled run
+# is the signal. Heavy files all live in the serial phase.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  heavy-integration:
+    name: heavy integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.13.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        uses: ./.github/actions/supabase-start
+      - name: Run heavy integration tests with JSON report
+        env:
+          INTEGRATION_HEAVY: only
+          INTEGRATION_PHASE: serial
+        run: pnpm test:integration --reporter=default --reporter=json --outputFile.json=artifacts/integration-report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nightly-integration-report
+          path: artifacts/integration-report*.json
+          if-no-files-found: ignore

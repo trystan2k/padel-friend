@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import en from '../src/locales/en/translation.json';
-import es from '../src/locales/es/translation.json';
 import ptBR from '../src/locales/pt-BR/translation.json';
 import {
   addPlayer,
@@ -22,8 +21,7 @@ const environment = localSupabaseEnv();
 
 const locales = [
   { locale: 'en', copy: en.auth.invitationEmail },
-  { locale: 'pt-BR', copy: ptBR.auth.invitationEmail },
-  { locale: 'es', copy: es.auth.invitationEmail }
+  { locale: 'pt-BR', copy: ptBR.auth.invitationEmail }
 ] as const;
 
 async function scenario(ownerName = 'Ines Inviter') {

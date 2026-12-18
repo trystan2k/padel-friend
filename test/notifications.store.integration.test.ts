@@ -287,26 +287,45 @@ describe.skipIf(!environment.env)('notification store (real local Supabase JWTs)
       ).data!.read_at;
       expect(persistedRead).toBe(read.data);
 
-      const before = new Date(Date.now() - 1000).toISOString();
+      const beforeMs = Date.now() - 1000;
+      const before = new Date(beforeMs).toISOString();
       const oldOne = crypto.randomUUID();
       const oldTwo = crypto.randomUUID();
+      const atCutoff = crypto.randomUUID();
+      const justBefore = crypto.randomUUID();
+      const justAfter = crypto.randomUUID();
       const later = crypto.randomUUID();
-      for (const key of [oldOne, oldTwo, later]) {
+      const createdAt = new Map([
+        [oldOne, beforeMs - 4000],
+        [oldTwo, beforeMs - 4000],
+        // Boundary rows: the cutoff is inclusive (created_at <= p_before), so C and C-1ms are
+        // marked and C+1ms stays unread.
+        [atCutoff, beforeMs],
+        [justBefore, beforeMs - 1],
+        [justAfter, beforeMs + 1],
+        [later, Date.now() + 5000]
+      ]);
+      for (const key of createdAt.keys()) {
         notificationIds.push(await persistedNotificationId(persistSql(first.id, `event:${key}`)));
       }
-      // Deterministic cutoff exercise: move one fixture before cutoff and one after it.
+      // Deterministic cutoff exercise: pin each fixture's created_at relative to the cutoff.
       await sql(
-        `do $cutoff$ begin update public.notifications set created_at = ${literal(new Date(Date.now() - 5000).toISOString())}::timestamptz where event_key in ('event:${oldOne}', 'event:${oldTwo}'); update public.notifications set created_at = ${literal(new Date(Date.now() + 5000).toISOString())}::timestamptz where event_key = 'event:${later}'; end $cutoff$;`
+        `do $cutoff$ begin ${[...createdAt]
+          .map(
+            ([key, ms]) =>
+              `update public.notifications set created_at = ${literal(new Date(ms).toISOString())}::timestamptz where event_key = 'event:${key}';`
+          )
+          .join(' ')} end $cutoff$;`
       );
       const count = await first.client.rpc('count_my_unread_notifications');
-      expect(count.data).toBe(3);
+      expect(count.data).toBe(6);
       expect((await first.client.from('notifications').select('id').range(0, 0)).data).toHaveLength(
         1
       );
       expect(
         (await first.client.rpc('mark_all_notifications_read', { p_before: before })).data
-      ).toBe(2);
-      expect((await first.client.rpc('count_my_unread_notifications')).data).toBe(1);
+      ).toBe(4);
+      expect((await first.client.rpc('count_my_unread_notifications')).data).toBe(2);
 
       const helperId = await persistedNotificationId(
         persistSql(first.id, event, 'community_invitation', target)

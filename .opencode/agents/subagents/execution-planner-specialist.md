@@ -1,7 +1,7 @@
 ---
 description: Writes an implementation plan for an epic or a non-obvious issue — the simplest approach that meets every acceptance criterion and fits existing code patterns. Writes only under docs/plan.
 mode: subagent
-model: openai/gpt-6.2-sol
+model: claude-agent/opus
 permissions:
   - action: edit
     resource: "*"

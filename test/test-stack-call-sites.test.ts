@@ -31,20 +31,14 @@ const CALL_SITES: Array<{ file: string; routedThrough: RegExp }> = [
   { file: 'test/helpers/local-supabase-env.ts', routedThrough: /validateTestEnv/ },
   { file: 'test/matches.results.schema.integration.test.ts', routedThrough: /testCliArgs/ },
   { file: 'e2e/rating-suite-lock.ts', routedThrough: /testDatabaseUrl/ },
-  { file: 'e2e/result-repairs.spec.ts', routedThrough: /testDatabaseUrl/ },
   { file: 'e2e/match-fixture-cleanup.ts', routedThrough: /spawnTestSql/ },
   { file: 'e2e/matches-management-fixtures.ts', routedThrough: /spawnTestSql/ },
-  { file: 'e2e/matches-registration-visual.spec.ts', routedThrough: /spawnTestSql/ },
   { file: 'e2e/matches-registration.spec.ts', routedThrough: /spawnTestSql/ },
   { file: 'e2e/matches-visual.spec.ts', routedThrough: /spawnTestSql/ },
   { file: 'e2e/matches.spec.ts', routedThrough: /spawnTestSql/ },
-  ...[
-    'auth-password-reset',
-    'auth-return',
-    'matches-provisional',
-    'matches-ranked',
-    'player-ratings'
-  ].map((name) => ({ file: 'e2e/' + name + '.spec.ts', routedThrough: /testMailpitUrl\(\)/ })),
+  ...['auth-password-reset', 'auth-return', 'matches-provisional', 'matches-ranked'].map(
+    (name) => ({ file: 'e2e/' + name + '.spec.ts', routedThrough: /testMailpitUrl\(\)/ })
+  ),
   ...[
     'auth-return',
     'community-admin',
@@ -53,7 +47,6 @@ const CALL_SITES: Array<{ file: string; routedThrough: RegExp }> = [
     'community-onboarding',
     'matches',
     'matches-registration',
-    'matches-registration-visual',
     'matches-visual',
     'notifications',
     'push-preferences',

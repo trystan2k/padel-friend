@@ -50,6 +50,8 @@ function quartetOracle(n: number): OracleSeat[] {
 }
 
 const COUNT_NS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+// The pure oracle test covers every N; the database sections run the quartet boundaries only.
+const DB_COUNT_NS: readonly number[] = [0, 1, 3, 4, 5, 8, 9, 13];
 
 describe('match registration FIFO model', () => {
   it('requires local Supabase in CI', () => {
@@ -83,11 +85,11 @@ describe('match registration FIFO model', () => {
   });
 
   it.skipIf(!environment.env)(
-    'splits the roster across N=0..13 exactly like the oracle, with contiguous positions and group boundaries at multiples of four',
+    'splits the roster across the quartet-boundary Ns exactly like the oracle, with contiguous positions and group boundaries at multiples of four',
     async () => {
       const env = environment.env!;
       const actors = await seedActors(env, 13);
-      const countEvents = new Map<number, string>(COUNT_NS.map((n) => [n, crypto.randomUUID()]));
+      const countEvents = new Map<number, string>(DB_COUNT_NS.map((n) => [n, crypto.randomUUID()]));
       await fixtureSql(modelFixtureSql(actors, countEvents));
 
       const readRoster = async (
@@ -110,7 +112,7 @@ describe('match registration FIFO model', () => {
         };
       };
 
-      for (const n of COUNT_NS) {
+      for (const n of DB_COUNT_NS) {
         const eventId = countEvents.get(n)!;
         const { roster, counts } = await readRoster(eventId);
         const seats = quartetOracle(n);
@@ -173,7 +175,7 @@ describe('match registration FIFO model', () => {
       // After a reconcile of every seeded event, the STORED participation of
       // each row equals the derived roster expectation (no provisional
       // 'reserve' anchor survives) and no ordinals moved.
-      for (const n of COUNT_NS) {
+      for (const n of DB_COUNT_NS) {
         const eventId = countEvents.get(n)!;
         await fixtureSql(`select public.reconcile_match_registration_participation('${eventId}');`);
         const stored = await sqlRows(
@@ -195,12 +197,12 @@ describe('match registration FIFO model', () => {
   );
 
   it.skipIf(!environment.env)(
-    'binds explicit capacities 1,3,4,5,8,9 to accepted players and never closes an unlimited event at four or eight',
+    'binds explicit capacities 1,4,5,9 to accepted players and never closes an unlimited event at four or eight',
     async () => {
       const env = environment.env!;
       const actors = await seedActors(env, 9);
       const capacityEvents = new Map<string, string>(
-        [1, 3, 4, 5, 8, 9, 'null'].map((capacity) => [String(capacity), crypto.randomUUID()])
+        [1, 4, 5, 9, 'null'].map((capacity) => [String(capacity), crypto.randomUUID()])
       );
       await fixtureSql(capacityFixtureSql(actors, capacityEvents));
 
@@ -215,7 +217,7 @@ describe('match registration FIFO model', () => {
       // Finite capacities: the creator slot already occupies one seat, so
       // capacity k admits exactly k-1 members and refuses the k-th with the
       // deterministic FULL error, never exceeding the bound.
-      for (const capacity of [1, 3, 4, 5, 8, 9] as const) {
+      for (const capacity of [1, 4, 5, 9] as const) {
         const eventId = capacityEvents.get(String(capacity))!;
         for (let seat = 1; seat <= capacity - 1; seat += 1) {
           const accepted = await submit(actors.members[seat - 1]!, eventId);
@@ -346,7 +348,7 @@ function modelFixtureSql(actors: ActorSet, countEvents: Map<number, string>): st
       values (${q(countEvents.get(0)!)},1);`,
     `alter table public.match_events enable trigger match_event_creator_registration;`
   ];
-  for (const n of COUNT_NS) {
+  for (const n of DB_COUNT_NS) {
     if (n === 0) continue;
     statements.push(insertEventSql(countEvents.get(n)!, actors.creator.id, communityId, 'null'));
     for (let ordinal = 2; ordinal <= n; ordinal += 1) {

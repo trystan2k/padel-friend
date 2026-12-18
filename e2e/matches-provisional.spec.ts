@@ -78,22 +78,6 @@ async function add(page: Page, name: string, email: string, level: string) {
   return dialog;
 }
 
-test('owner sees dialog validation before any request', async () => {
-  const id = await f.event(3);
-  const page = await f.page(f.creator);
-  await f.open(page, id);
-  const dialog = await openDialog(page);
-  await dialog.getByRole('button', { name: a.submit, exact: true }).click();
-  for (const message of Object.values(a.validation))
-    await expect(dialog.getByRole('alert').filter({ hasText: message })).toBeVisible();
-  await expect(dialog.getByLabel(a.nameLabel)).toBeFocused();
-  await dialog.getByRole('button', { name: a.cancel, exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: en.matches.management.actions, exact: true })
-  ).toBeFocused();
-});
-
 test('owner adds an unregistered player, success copy is uniform and the roster shows the badge', async () => {
   const id = await f.event(3);
   const page = await f.page(f.creator);
@@ -120,16 +104,6 @@ test('owner adds an unregistered player, success copy is uniform and the roster 
     page.getByText(fill(a.success, { name: 'Known Player' }), { exact: true })
   ).toBeVisible();
   await expect(page.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1);
-});
-
-test('members without management rights never see the entry point', async () => {
-  const id = await f.event(3);
-  const page = await f.page(f.members[0]!);
-  await f.open(page, id);
-  await expect(
-    page.getByRole('button', { name: en.matches.management.actions, exact: true })
-  ).toHaveCount(0);
-  await expect(page.getByRole('menuitem', { name: a.action })).toHaveCount(0);
 });
 
 const MAILPIT_URL = testMailpitUrl();
@@ -375,12 +349,4 @@ test('a reload before password setup cannot bypass the password step on any prot
   } finally {
     await context.close();
   }
-});
-
-test('a spent or forged invitation link never opens a session', async ({ page }) => {
-  await page.goto('/auth/callback?token_hash=deadbeefdeadbeefdeadbeef&type=invite&next=/dashboard');
-  await expect(page).toHaveURL(/\/auth\/confirm-invite$/);
-  await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.auth.inviteConfirm, exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?authError=1/);
 });

@@ -31,3 +31,26 @@ export const PARALLEL_INTEGRATION_FILES: readonly string[] = [
 ];
 
 export const INTEGRATION_INCLUDE = 'test/**/*.integration.test.ts';
+
+// Slow, rarely-regressing integration files. Per-PR CI sets
+// INTEGRATION_HEAVY=skip on pull requests (main pushes run everything) and leaves them out; the scheduled nightly-integration workflow sets
+// INTEGRATION_HEAVY=only and runs just these (serial phase). Local `pnpm test`/`complete-check` leave the
+// variable unset and run everything. All entries stay serial (never add one to the parallel list above).
+export const HEAVY_INTEGRATION_FILES: readonly string[] = [
+  'test/account-erasure.migration-up.integration.test.ts',
+  'test/privacy-restore-isolation.integration.test.ts',
+  'test/privacy-restore-rehearsal.integration.test.ts',
+  'test/matches.results.notifications.fingerprint.integration.test.ts',
+  'test/release-integrity.integration.test.ts',
+  'test/statistics.migration-up.integration.test.ts',
+  'test/statistics.performance.integration.test.ts',
+  'test/statistics.relationship-pagination.integration.test.ts'
+];
+
+export type HeavyMode = 'skip' | 'only' | undefined;
+
+export function heavyMode(value: string | undefined): HeavyMode {
+  if (value === undefined || value === '') return undefined;
+  if (value === 'skip' || value === 'only') return value;
+  throw new Error(`INTEGRATION_HEAVY must be "skip" or "only", got "${value}"`);
+}

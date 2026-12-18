@@ -1,6 +1,11 @@
 import { configDefaults, defineConfig } from 'vitest/config';
-import { INTEGRATION_INCLUDE, PARALLEL_INTEGRATION_FILES } from './integration-partition';
-import baseConfig from './vitest.config';
+import {
+  HEAVY_INTEGRATION_FILES,
+  INTEGRATION_INCLUDE,
+  PARALLEL_INTEGRATION_FILES,
+  heavyMode
+} from './integration-partition.ts';
+import baseConfig from './vitest.config.ts';
 import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 
 // Every integration entrypoint (launcher worker, `vitest run`, `test:changed`) loads this config in
@@ -25,6 +30,12 @@ if (phase !== undefined && phase !== 'parallel' && phase !== 'serial') {
   throw new Error(`INTEGRATION_PHASE must be "parallel" or "serial", got "${phase}"`);
 }
 
+// INTEGRATION_HEAVY=skip (per-PR CI) leaves HEAVY_INTEGRATION_FILES out; =only (nightly) runs just them.
+// Unset (local gate) runs everything.
+const heavy = heavyMode(process.env.INTEGRATION_HEAVY);
+const heavyInclude = heavy === 'only' ? [...HEAVY_INTEGRATION_FILES] : [INTEGRATION_INCLUDE];
+const heavyExclude = heavy === 'skip' ? [...HEAVY_INTEGRATION_FILES] : [];
+
 const phaseTest =
   phase === 'parallel'
     ? {
@@ -36,12 +47,16 @@ const phaseTest =
       }
     : phase === 'serial'
       ? {
-          include: [INTEGRATION_INCLUDE],
-          exclude: [...configDefaults.exclude, ...PARALLEL_INTEGRATION_FILES],
+          include: heavyInclude,
+          exclude: [...configDefaults.exclude, ...PARALLEL_INTEGRATION_FILES, ...heavyExclude],
           fileParallelism: false,
           maxWorkers: 1
         }
-      : { include: [INTEGRATION_INCLUDE], fileParallelism: false };
+      : {
+          include: heavyInclude,
+          exclude: [...configDefaults.exclude, ...heavyExclude],
+          fileParallelism: false
+        };
 
 export default defineConfig({
   ...baseConfig,

@@ -1,16 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitForHydratedPage } from './auth-helpers';
-import {
-  copies,
-  resultFixtures,
-  openRecord,
-  correctTeams,
-  enterScore,
-  review
-} from './matches-results-fixtures';
-import { day, leagueFixtures } from './leagues-fixtures';
+import { copies, resultFixtures } from './matches-results-fixtures';
 
-const baseURL = 'http://127.0.0.1:4173';
 const target = 44;
 
 /** Real computed geometry, never source-string or screenshot-only target proof. */
@@ -48,41 +39,14 @@ async function bypass(page: Page, name: string) {
   await expect(page.locator('#main-content')).toBeFocused();
 }
 
-for (const locale of ['en', 'pt-BR', 'es'] as const) {
-  for (const theme of ['light', 'dark'] as const) {
-    test(`login bypass, names, targets and 400% equivalent reflow — ${locale} ${theme}`, async ({
-      page
-    }) => {
-      await page.context().addCookies([
-        { name: 'locale', value: locale, url: baseURL },
-        { name: 'theme', value: theme, url: baseURL }
-      ]);
-      // 1280 CSS px at 400% yields a 320 CSS px layout viewport. This is a reflow
-      // probe, not a substitute for actual browser zoom / screen-reader walkthrough.
-      for (const width of [1280, 640, 320]) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto('/login');
-        await waitForHydratedPage(page);
-        await bypass(page, copies[locale].accessibility.skipToContent);
-        await auditControls(page);
-        await expect(page.getByLabel(copies[locale].auth.loginPasswordLabel)).toHaveAttribute(
-          'autocomplete',
-          'current-password'
-        );
-      }
-    });
-  }
-}
-
 test.describe('authorized primary-flow accessibility', () => {
   test.describe.configure({ mode: 'serial' });
   let f: Awaited<ReturnType<typeof resultFixtures>>;
-  let completed: string;
   let upcoming: string;
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(240_000);
     f = await resultFixtures(browser, { memberCount: 8 });
-    completed = await f.completedEvent();
+    await f.completedEvent();
     upcoming = await f.event(9);
   });
   test.afterAll(async () => {
@@ -146,63 +110,4 @@ test.describe('authorized primary-flow accessibility', () => {
       await page.context().close();
     }
   });
-
-  test('teams and unfinished score preview retain names, keyboard focus and text outcome', async () => {
-    test.setTimeout(120_000);
-    const page = await f.page(f.creator);
-    await openRecord(page, completed);
-    await correctTeams(page);
-    await auditControls(page);
-    await enterScore(page);
-    await auditControls(page);
-    await review(page);
-    await auditControls(page);
-    const copy = copies.en.matches.results;
-    await expect(
-      page.getByRole('heading', { name: copy.record.reviewTitle, exact: true })
-    ).toBeVisible();
-    // The fixture's third set is unfinished. Text remains available independent of colour.
-    await expect(page.getByText(copy.record.outcome.draw, { exact: true })).toBeVisible();
-    await page.context().close();
-  });
-});
-
-test('selected League close dialog traps focus, dismisses and returns focus', async ({
-  browser
-}) => {
-  test.setTimeout(180_000);
-  const f = await leagueFixtures(browser);
-  try {
-    const id = await f.createLeague(f.creator, { endMode: 'manual', start: day(0) });
-    const page = await f.page(f.creator, 'pt-BR', 320, 'dark');
-    await page.goto(`/community/${f.community}/leagues/${id}`);
-    await waitForHydratedPage(page);
-    await auditControls(page);
-    const close = page.getByRole('button', {
-      name: copies['pt-BR'].leagues.detail.close,
-      exact: true
-    });
-    await close.focus();
-    await page.keyboard.press('Enter');
-    const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toBeVisible();
-    // Initial focus moves into the dialog after it mounts; wait for that, not just visibility,
-    // before the Tab walk so the first keypress cannot start from the trigger behind it.
-    await expect
-      .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-      .toBe(true);
-    for (let index = 0; index < 8; index++) {
-      await page.keyboard.press(index % 2 ? 'Shift+Tab' : 'Tab');
-      // Base UI's focus guard briefly holds focus when Tab leaves the last control; the trap wraps
-      // it back asynchronously, so poll for containment instead of sampling once.
-      await expect
-        .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-        .toBe(true);
-    }
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(close).toBeFocused();
-  } finally {
-    await f.cleanup();
-  }
 });

@@ -183,7 +183,7 @@ describe('E2E lane provisioning', () => {
 });
 
 describe('ci.yml test-stack contract', () => {
-  it('keeps job names, the six-lane matrix and the checks aggregate', () => {
+  it('keeps job names, the three-lane matrix and the checks aggregate', () => {
     for (const name of [
       'changes',
       'static',
@@ -198,9 +198,8 @@ describe('ci.yml test-stack contract', () => {
       expect(workflow).toMatch(
         new RegExp(`^  ${name}:\\n    name: ${name === 'e2e' ? 'e2e \\(' : name}`, 'm')
       );
-    expect(workflow).toContain(
-      'lane: [functional-1, functional-2, functional-3, serial, visual-1, visual-2]'
-    );
+    expect(workflow).toContain('lane: [functional-1, functional-2, serial]');
+    expect(job('e2e-report')).toContain('-ne 3 ]]');
     expect(workflow).toContain(
       'needs: [changes, static, static-docs, unit, integration, integration-coverage, e2e]'
     );
@@ -256,7 +255,7 @@ describe('ci.yml test-stack contract', () => {
 
   it('shards integration across independent stacks and runs once-only checks on one shard', () => {
     const body = job('integration');
-    expect(body).toContain('name: integration (${{ matrix.shard }}/2)');
+    expect(body).toContain('name: integration (${{ matrix.shard }}/4)');
     const shards = (/shard: \[([^\]]+)\]/.exec(body)?.[1] ?? '')
       .split(',')
       .map((s) => Number(s.trim()));
@@ -279,6 +278,21 @@ describe('ci.yml test-stack contract', () => {
     expect(body).toContain('name: integration-evidence-${{ matrix.shard }}');
     expect(body).toContain('artifacts/integration-discovery.json');
     expect(body).toContain('fail-fast: false');
+  });
+
+  it('skips heavy integration files per PR and runs only them in the unrequired nightly', () => {
+    // Only pull requests skip: main pushes gate releases, so the empty value runs every file.
+    expect(job('integration')).toContain(
+      "INTEGRATION_HEAVY: ${{ github.event_name == 'pull_request' && 'skip' || '' }}"
+    );
+    const nightly = readFileSync('.github/workflows/nightly-integration.yml', 'utf8');
+    expect(nightly).toContain('schedule:');
+    expect(nightly).toContain('workflow_dispatch:');
+    expect(nightly).toContain('uses: ./.github/actions/supabase-start');
+    expect(nightly).toContain('INTEGRATION_HEAVY: only');
+    expect(nightly).toContain('INTEGRATION_PHASE: serial');
+    expect(nightly).not.toContain('continue-on-error');
+    expect(withoutComments(workflow)).not.toContain('nightly');
   });
 
   it('verifies shard coverage service-free and requires it in checks', () => {

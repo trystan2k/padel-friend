@@ -233,24 +233,29 @@ jobs:
             artifacts/unit-job-timing.json
           if-no-files-found: ignore
 
-  # Two independent shards, each with its own disposable local TEST Supabase stack (pnpm test:stack:up);
+  # Four independent shards, each with its own disposable local TEST Supabase stack (pnpm test:stack:up);
   # no dev stack exists on CI and no other job can mutate a shard's DB, so sharding adds no same-stack
   # concurrency. Every shard runs the launcher's normal phases (audited parallel files, then serial) on
-  # Vitest's deterministic path-hash half of each phase (--shard); new files join automatically.
-  # The populated upgrade and the generated-types check run once, on shard 2 (the lighter hash half:
-  # 353s vs 404s of file time in run 46263978049). integration-coverage proves the shards ran every
+  # Vitest's deterministic path-hash quarter of each phase (--shard); new files join automatically.
+  # The populated upgrade and the generated-types check run once, on shard 2 (the lightest hash quarter:
+  # about 105s vs 134-170s of file time for the others, simulated from CI run 49925093646 durations). integration-coverage proves the shards ran every
   # discovered file exactly once (scripts/ci-integration-shards.mjs). Rollback: matrix `shard: [1]`
   # with INTEGRATION_SHARDS = 1 and the once-only steps moved to that shard; local CLI never shards.
   # Integration tests exercise DB-backed feature modules, not build-generated route/token artifacts.
   integration:
-    name: integration (${{ matrix.shard }}/2)
+    name: integration (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     needs: [changes, static]
     if: needs.changes.outputs.mode == 'code'
+    # Pull requests skip HEAVY_INTEGRATION_FILES (integration-partition.ts); nightly-integration.yml runs
+    # them. Main pushes (which gate releases) run everything: the empty value means "all files", so
+    # discovery and integration-coverage prove the full set exactly once either way.
+    env:
+      INTEGRATION_HEAVY: ${{ github.event_name == 'pull_request' && 'skip' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Start job timing
         run: printf '%s\n' "$(date +%s%3N)" > "$RUNNER_TEMP/ci-job-start-ms"
@@ -302,7 +307,7 @@ jobs:
       # The integration launcher (pnpm test:integration) resolves the test stack tuple itself and
       # aborts when the stack is missing; nothing is written to a root .env.
       # Audited parallel-safe files run on 2 workers first, then the remaining files serially
-      # (scripts/run-integration.mjs), each phase restricted to this shard's half by --shard; one JSON
+      # (scripts/run-integration.mjs), each phase restricted to this shard's quarter by --shard; one JSON
       # report per phase. INTEGRATION_SERIAL=1 is the rollback. No --passWithNoTests: a phase with
       # fewer files than shards fails loudly instead of passing vacuously.
       - name: Run integration tests with JSON report
@@ -312,7 +317,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts
           start_ms="$(date +%s%3N)"
-          if pnpm test:integration "--shard=$SHARD/2" --reporter=default --reporter=json --outputFile.json=artifacts/integration-report.json; then
+          if pnpm test:integration "--shard=$SHARD/4" --reporter=default --reporter=json --outputFile.json=artifacts/integration-report.json; then
             test_exit_code=0
           else
             test_exit_code=$?
@@ -366,11 +371,9 @@ jobs:
         run: node scripts/ci-integration-shards.mjs verify integration-evidence
 
   # Each E2E lane gets its own TEST Supabase stack (pnpm test:stack:up) and a fresh preview of the shared same-run build.
-  # Three functional lanes are balanced by measured runtime (scripts/e2e-shards.mjs); the serial lane
-  # isolates the specs that race on global state (SERIAL_SPECS in scripts/e2e-shards.mjs); the
-  # visual-1..2 shards run every @visual test, split across the jobs by Playwright --shard
-  # (VISUAL_SHARDS in scripts/e2e-shards.mjs), on every PR and main push. The reporting job merges their blob
-  # reports; checks aggregates the lane results directly.
+  # Three lanes (scripts/e2e-shards.mjs): serial isolates the specs that race on global state
+  # (SERIAL_SPECS); functional-1 and functional-2 split every other spec, visual smoke tests included, by
+  # a deterministic weight-balanced plan, on every PR and main push. The reporting job merges their blob reports; checks aggregates the lane results directly.
   # Never place mutation-heavy unit/integration suites in this job.
   e2e:
     name: e2e (${{ matrix.lane }})
@@ -382,7 +385,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [functional-1, functional-2, functional-3, serial, visual-1, visual-2]
+        lane: [functional-1, functional-2, serial]
     steps:
       - name: Start job timing
         run: printf '%s\n' "$(date +%s%3N)" > "$RUNNER_TEMP/ci-job-start-ms"
@@ -470,7 +473,6 @@ jobs:
           name: e2e-evidence-${{ matrix.lane }}
           path: |
             test-results/
-            artifacts/community-admin-visual/
             artifacts/e2e-timing.json
             artifacts/e2e-job-timing.json
           if-no-files-found: ignore
@@ -500,7 +502,7 @@ jobs:
           pattern: e2e-blob-report-*
           path: all-blob-reports
           merge-multiple: true
-      - name: Require all six lane reports
+      - name: Require all three lane reports
         run: |
           set -euo pipefail
           if [[ ! -d all-blob-reports ]]; then
@@ -508,8 +510,8 @@ jobs:
             exit 1
           fi
           report_count="$(find all-blob-reports -type f -name '*.zip' | wc -l | tr -d '[:space:]')"
-          if [[ "$report_count" -ne 6 ]]; then
-            printf 'Expected one blob report from each of 6 E2E lanes; found %s\n' "$report_count" >&2
+          if [[ "$report_count" -ne 3 ]]; then
+            printf 'Expected one blob report from each of 3 E2E lanes; found %s\n' "$report_count" >&2
             exit 1
           fi
       - name: Merge E2E HTML report

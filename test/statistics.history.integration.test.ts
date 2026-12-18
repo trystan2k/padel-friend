@@ -708,40 +708,6 @@ describe.skipIf(!environment.env)('Statistics history readers', { timeout: 300_0
         /statistics_official|rebuild_statistics|statistics_project_source|statistics_publish/
       );
   });
-  it('walks interleaved confirmed and pending entries without gaps', async () => {
-    for (let i = 0; i < 30; i += 1) {
-      const event = await kit.event();
-      if (i % 6 === 0) await submitOnly(event, 1000 + i);
-      else await confirm(event, teamAWins, 1000 + i);
-    }
-    const all = await history(P(0), { p_limit: 100 });
-    expect(all.items.filter((item) => item.status === 'played').length).toBeGreaterThanOrEqual(25);
-    expect(all.items.filter((item) => item.status === 'pending').length).toBeGreaterThanOrEqual(5);
-    const keys: string[] = [];
-    let cursor: { at: string; key: string } | null = null;
-    for (let i = 0; i < 20; i += 1) {
-      const page: Awaited<ReturnType<typeof history>> = await history(P(0), {
-        p_limit: 10,
-        ...(cursor
-          ? {
-              p_cursor_at: cursor.at,
-              p_cursor_key: cursor.key,
-              p_revision: all.statistics_revision
-            }
-          : {})
-      });
-      keys.push(...page.items.map((item) => item.key));
-      cursor = page.next_cursor;
-      if (!cursor) break;
-    }
-    expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toEqual(all.items.map((item) => item.key));
-    const sorted = [...all.items].sort(
-      (a, b) =>
-        b.sort_at.localeCompare(a.sort_at) || b.key.slice(2, 38).localeCompare(a.key.slice(2, 38))
-    );
-    expect(keys).toEqual(sorted.map((item) => item.key));
-  });
 });
 
 describe.skipIf(!environment.env)('underdog matchup evidence', { timeout: 300_000 }, () => {

@@ -137,6 +137,27 @@ describe('durable Push dispatcher', () => {
       ).toBe(true);
     }
   );
+  it.each([401, 403])(
+    'keeps sending to the next device after HTTP %s on one, still reports unavailable',
+    async (status) => {
+      const { rpc, client } = fixture();
+      const send = vi
+        .fn<() => Promise<{ status: number; retryAfter: string | null }>>()
+        .mockResolvedValueOnce({ status, retryAfter: null })
+        .mockResolvedValueOnce({ status: 201, retryAfter: null });
+      await expect(dispatchNotificationPush(client, keyring, send)).rejects.toThrow(
+        'PUSH_CONFIG_UNAVAILABLE'
+      );
+      expect(send).toHaveBeenCalledTimes(2);
+      const settlements = rpc.mock.calls
+        .filter(([name]) => name === 'settle_notification_push_delivery')
+        .map(([, args]) => args);
+      expect(settlements).toEqual([
+        expect.objectContaining({ p_subscription_id: 'phone', p_status: 'unavailable' }),
+        expect.objectContaining({ p_subscription_id: 'laptop', p_status: 'accepted' })
+      ]);
+    }
+  );
   it('treats 400 and invalid endpoints as terminal but network/timeout as retriable; logs no secrets', async () => {
     const { rpc, client } = fixture();
     const send = vi

@@ -15,7 +15,6 @@ export const LEAGUE_START = '2026-10-01T00:00:00Z';
 export const EVENT_START = '2026-10-22T16:00:00Z';
 export const EVENT_CUTOFF = '2026-10-22T14:00:00Z';
 export const PLAYED_GROUP_2 = '2026-10-23T19:30:00Z';
-export const PLAYED_EXTRA = '2026-10-23T21:00:00Z';
 const BASE_URL = 'http://127.0.0.1:4173';
 
 export type Teams = { team_a: string[]; team_b: string[] };
@@ -63,18 +62,17 @@ export async function releaseWorld(browser: Browser) {
     outsider: f.guest
   };
 
-  /** Signed-in page in its own browser context (optionally another browser time zone). */
+  /** Signed-in page in its own browser context. */
   async function openAs(
     who: Actor,
-    options: { timezoneId?: string; locale?: 'en' | 'pt-BR' | 'es' } = {}
+    options: { locale?: 'en' | 'pt-BR' | 'es' } = {}
   ): Promise<Page> {
     const locale = options.locale ?? 'en';
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 1,
       permissions: ['local-network-access'],
-      serviceWorkers: 'block',
-      ...(options.timezoneId ? { timezoneId: options.timezoneId } : {})
+      serviceWorkers: 'block'
     });
     contexts.push(context);
     await context.addCookies([
@@ -180,23 +178,6 @@ export async function releaseWorld(browser: Browser) {
     });
   }
 
-  /** Waits for the 48h review window of a pending proposal to be over (clock boundary only). */
-  async function expireWindow(proposal: string) {
-    await sql(`do $$ begin
-      alter table public.match_event_result_proposal_versions disable trigger match_result_proposal_version_immutable;
-      alter table public.match_event_result_proposals disable trigger match_result_proposal_transition_guard;
-      update public.match_event_result_proposal_versions
-         set submitted_at=transaction_timestamp()-interval '49 hours', review_deadline_at=transaction_timestamp()-interval '1 hour'
-       where proposal_id='${proposal}' and version=1;
-      update public.match_event_result_proposals
-         set submitted_at=transaction_timestamp()-interval '49 hours', review_deadline_at=transaction_timestamp()-interval '1 hour'
-       where id='${proposal}';
-      set constraints all immediate;
-      alter table public.match_event_result_proposals enable trigger match_result_proposal_transition_guard;
-      alter table public.match_event_result_proposal_versions enable trigger match_result_proposal_version_immutable;
-    end $$;`);
-  }
-
   const ids = (actors: readonly Actor[]) => actors.map((actor) => `'${actor.id}'`).join(',');
 
   async function ratingEventCount(eventId: string) {
@@ -250,7 +231,6 @@ export async function releaseWorld(browser: Browser) {
   return {
     f,
     leagueId,
-    decoyLeagueId,
     cross,
     ...roles,
     openAs,
@@ -261,7 +241,6 @@ export async function releaseWorld(browser: Browser) {
     submitResult,
     proposalId,
     approve,
-    expireWindow,
     ratingEventCount,
     ratingStates,
     noticeRows,

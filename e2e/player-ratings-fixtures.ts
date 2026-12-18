@@ -104,20 +104,6 @@ export async function pastEvent(
   return id;
 }
 
-export async function reserveRegistration(eventId: string, userId: string): Promise<void> {
-  await sql(`do $$ begin
-    insert into public.match_event_registrations(match_event_id,user_id,accepted_at,accepted_order,participation_status,registration_source)
-      select '${eventId}','${userId}',clock_timestamp(),coalesce(max(accepted_order),0)+1,'reserve','member'
-      from public.match_event_registrations where match_event_id='${eventId}';
-    insert into public.match_event_registration_attempts(registration_id,match_event_id,user_id,requested_at,decided_at,outcome,actor_id,accepted_at,accepted_order,registration_source)
-      select id,match_event_id,user_id,accepted_at,accepted_at,'accepted',user_id,accepted_at,accepted_order,registration_source
-      from public.match_event_registrations where match_event_id='${eventId}' and user_id='${userId}';
-    update public.match_event_registrations r set current_attempt_id=a.id
-      from public.match_event_registration_attempts a
-      where a.registration_id=r.id and r.match_event_id='${eventId}' and r.user_id='${userId}';
-  end $$;`);
-}
-
 export type LedgerRow = {
   group_id: string;
   match_event_id: string;

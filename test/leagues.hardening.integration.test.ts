@@ -33,6 +33,16 @@ describe.skipIf(!environment.env)('League review hardening', { timeout: 300_000 
             gen_random_uuid(), '{}'::jsonb, now() - n * interval '1 minute'
         from generate_series(1, ${count}) n;`);
 
+  // One 201-League community shared by F5 (read-only) and E2, which mutates the oldest row and so
+  // must run after F5 (file order).
+  let bigCommunity: Promise<string> | undefined;
+  const bigLeagueCommunity = () =>
+    (bigCommunity ??= (async () => {
+      const communityId = await world.newCommunity(world.admin.id);
+      await bulkLeagues(communityId, 201);
+      return communityId;
+    })());
+
   beforeAll(async () => {
     world = await leagueWorld(environment.env!, 'hardening');
     await world.setTimezone('UTC');
@@ -218,8 +228,7 @@ describe.skipIf(!environment.env)('League review hardening', { timeout: 300_000 
   });
 
   it('F5: the list reports total and truncation, and the keyset continuation reaches every row beyond 200', async () => {
-    const communityId = await world.newCommunity(world.admin.id);
-    await bulkLeagues(communityId, 201);
+    const communityId = await bigLeagueCommunity();
     const over = await world.admin.client.rpc('list_leagues', { p_community_id: communityId });
     expect(over.error).toBeNull();
     const decodedOver = decodeLeagueList(over.data);
@@ -259,8 +268,7 @@ describe.skipIf(!environment.env)('League review hardening', { timeout: 300_000 
   });
 
   it('E2: a lifecycle change between page requests neither omits nor duplicates a League', async () => {
-    const communityId = await world.newCommunity(world.admin.id);
-    await bulkLeagues(communityId, 201);
+    const communityId = await bigLeagueCommunity();
     const first = decodeLeagueList(
       (await world.admin.client.rpc('list_leagues', { p_community_id: communityId })).data
     );

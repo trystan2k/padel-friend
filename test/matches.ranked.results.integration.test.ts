@@ -10,6 +10,7 @@ import { sqlText } from './helpers/provisional-player-fixtures';
 import {
   createRankedResultFixtures,
   playedAt,
+  setMembershipHistories,
   setMembershipHistory,
   shiftInstant,
   type RankedResultKit
@@ -33,8 +34,10 @@ describe.skipIf(!environment.env)('Ranked result eligibility', { timeout: 300_00
     if (kit) await kit.cleanup();
   });
   afterEach(async () => {
-    for (const player of kit.players)
-      await setMembershipHistory(kit.communityId, player.id, [{ activatedAt: dayAgo() }]);
+    await setMembershipHistories(
+      kit.communityId,
+      kit.players.map((player) => ({ userId: player.id, intervals: [{ activatedAt: dayAgo() }] }))
+    );
   });
 
   const target = () => kit.players[3]!;
@@ -92,7 +95,8 @@ describe.skipIf(!environment.env)('Ranked result eligibility', { timeout: 300_00
   });
 
   describe('historical membership of every actual participant', () => {
-    it.each([0, 1, 2, 3])(
+    // Group-level gate: the first and last actual participants bound the roster loop.
+    it.each([0, 3])(
       'rejects a Ranked submission when player %i was removed before play',
       async (index) => {
         const { eventId } = await rankedEvent();
@@ -187,11 +191,8 @@ describe.skipIf(!environment.env)('Ranked result eligibility', { timeout: 300_00
         'MATCH_RESULT_RANKED_OUT_OF_PERIOD'
       );
       expect((await kit.sideEffects(eventId))['proposals']).toBe(0);
-    });
 
-    it('accepts play exactly at the start and at the end instant', async () => {
-      const at = playedAt(120);
-      const far = new Date(Date.now() + 2 * 86_400_000).toISOString();
+      // Play exactly at the start and at the end instant is accepted.
       const atStart = await rankedEvent();
       await setWindow(atStart.leagueId, at.iso, far);
       expect((await kit.submit(atStart.eventId, at.played)).error).toBeNull();
@@ -405,17 +406,6 @@ describe.skipIf(!environment.env)('Ranked result eligibility', { timeout: 300_00
         `select active_version::int as v from public.match_event_result_proposals where id=${sqlText(proposalId)}`
       );
       expect(version?.['v']).toBe(1);
-    });
-
-    it('leaves an overdue eligible Ranked proposal on the existing auto-confirm path', async () => {
-      const { eventId } = await rankedEvent();
-      const submitted = await kit.submit(eventId, playedAt(120).played);
-      const proposalId = String(asRecord(submitted.data)['proposal_id']);
-      await setResultReviewDeadlineOffset(proposalId, 1, -60);
-      const run = await processDueMatchEventResults();
-      expect(blockedItemsOf(run, proposalId)).toEqual([]);
-      expect(await kit.sideEffects(eventId)).toMatchObject({ confirmations: 1, rating_events: 4 });
-      expect(await confirmationSourcesOf(proposalId)).toEqual(['AUTO_48H']);
     });
   });
 

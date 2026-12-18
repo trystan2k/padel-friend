@@ -201,6 +201,34 @@ describe.skipIf(!environment.env)('Ranked event publication', { timeout: 300_000
     expect(far.result.error).toBeNull();
   });
 
+  it('checks the League window against the community-local start, not the UTC date', async () => {
+    // Madrid is UTC+1 in winter: local January 15 ends at 22:59:59.999999Z, so 23:30 local that day is
+    // inside (22:30Z) while read as UTC it would fall outside; 00:30 local on the 16th is outside.
+    await world.setTimezone('Europe/Madrid');
+    try {
+      const fixedEnd = await league({
+        startAt: day(-5),
+        endAt: '2031-01-15T22:59:59.999999Z'
+      });
+      const lastEvening = await publishCompetitive(owner, world.communityId, {
+        competition: 'ranked',
+        league_id: fixedEnd,
+        date: '2031-01-15',
+        start_time: '23:30'
+      });
+      expect(lastEvening.result.error).toBeNull();
+      const nextDay = await publishCompetitive(owner, world.communityId, {
+        competition: 'ranked',
+        league_id: fixedEnd,
+        date: '2031-01-16',
+        start_time: '00:30'
+      });
+      expect(nextDay.result.error?.message).toBe('MATCH_LEAGUE_OUT_OF_PERIOD');
+    } finally {
+      await world.setTimezone('UTC');
+    }
+  });
+
   it('makes publish retries idempotent and fails closed on a same-ID conflicting intent', async () => {
     const first = await league({ name: 'Retry A' });
     const second = await league({ name: 'Retry B', status: 'upcoming', startAt: day(-2) });

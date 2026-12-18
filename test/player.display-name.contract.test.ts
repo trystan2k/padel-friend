@@ -19,13 +19,6 @@ const MIGRATION = readFileSync(
   new URL('../supabase/migrations/20260928000000_player_profiles_and_ratings.sql', import.meta.url),
   'utf8'
 );
-// Read-only reference: this contract does not prove the payload wiring itself (see the
-// "references the shared-strip helper on the display name" test below); it only pins that
-// the behavioral e2e guards in e2e/onboarding.spec.ts stay in place.
-const E2E_ONBOARDING_SOURCE = readFileSync(
-  new URL('../e2e/onboarding.spec.ts', import.meta.url),
-  'utf8'
-);
 
 const DISPLAY_NAME_SOURCES = {
   'player.validators.ts': VALIDATORS_SOURCE,
@@ -268,23 +261,12 @@ describe('display-name ASCII edge-whitespace rule single-source contract', () =>
     ).not.toContain('.trim(');
   });
 
-  it('references the shared-strip helper on the display name in both forms and pins the e2e payload-wiring guards', () => {
+  it('references the shared-strip helper on the display name in both forms', () => {
     // Static presence only: these lines prove the helper is applied to `name`, NOT that the
-    // submitted payload is the helper's output, nor that NBSP survives the round trip. That
-    // payload wiring is covered behaviorally by the e2e suite in e2e/onboarding.spec.ts
-    // (kept intact): an NBSP-edged save is persisted verbatim ("an NBSP-edged display name
-    // is saved verbatim and persists with its NBSPs") and the profile edit form preserves
-    // NBSP edges while trimming only ASCII edges ("the profile edit form preserves NBSP
-    // edges and trims only ASCII edges on save"). The assertions below fail if those e2e
-    // guards are removed or renamed, so this contract never overclaims what it proves.
+    // submitted payload is the helper's output. The helper's NBSP-edge behavior is covered by
+    // test/player.display-name.test.ts.
     expect(ONBOARDING_SOURCE).toContain('stripEdgeWhitespace(name)');
     expect(PROFILE_SOURCE).toContain('stripEdgeWhitespace(name)');
-    expect(E2E_ONBOARDING_SOURCE).toContain(
-      'an NBSP-edged display name is saved verbatim and persists with its NBSPs'
-    );
-    expect(E2E_ONBOARDING_SOURCE).toContain(
-      'the profile edit form preserves NBSP edges and trims only ASCII edges on save'
-    );
   });
 
   it('never applies String.prototype.trim() to a display name in any wrapper form (bio is the only exempt receiver)', () => {

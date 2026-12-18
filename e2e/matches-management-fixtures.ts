@@ -14,7 +14,6 @@ export const copies = { en: enCopy, 'pt-BR': ptCopy, es: esCopy };
 export const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), text);
 export type Actor = { id: string; email: string; name: string; client: SupabaseClient };
-export const visualEventId = '550e8400-e29b-41d4-a716-446655440000';
 type SignedInState = Awaited<ReturnType<BrowserContext['storageState']>>;
 // Half the local Auth access-token lifetime (3600s): a replayed state never needs a refresh, so no
 // context rotates the shared refresh token and trips Auth reuse detection for later contexts.

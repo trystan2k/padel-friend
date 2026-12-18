@@ -1,5 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config';
-import baseConfig from './vitest.config';
+import baseConfig from './vitest.config.ts';
 
 // The unit phase owns coverage collection; the integration phase runs without --coverage.
 // 15s test timeout mirrors the integration config: heavy jsdom mounts exceed the 5s

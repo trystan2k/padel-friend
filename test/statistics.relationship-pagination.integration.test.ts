@@ -3,6 +3,10 @@ import { localSupabaseEnv } from './helpers/local-supabase-env';
 import { asRecord, fixtureSql } from './helpers/match-registration-sql';
 import { sqlText } from './helpers/provisional-player-fixtures';
 import { createRankedResultFixtures, playedAt } from './helpers/ranked-result-fixtures';
+import {
+  insertBulkConfirmedGroups,
+  rebuildCommunityStatistics
+} from './helpers/statistics-bulk-history-fixtures';
 
 const environment = localSupabaseEnv();
 
@@ -11,14 +15,16 @@ describe.skipIf(!environment.env)('relationship meeting pagination', { timeout: 
     const kit = await createRankedResultFixtures(environment.env!);
     const [a, b, c] = kit.players;
     try {
-      for (let index = 0; index < 21; index += 1) {
-        const event = await kit.event(null, 'friendly');
-        const submitted = await kit.submit(event, playedAt(1800 - index * 30).played);
-        if (submitted.error) throw submitted.error;
-        const proposal = String(asRecord(submitted.data)['proposal_id']);
-        const approved = await kit.approve(proposal);
-        if (approved.error) throw approved.error;
-      }
+      // Bulk-prepared confirmed groups (same teams as the real path); the walk below crosses the
+      // 20-row page boundary and checks the full 21 meetings through the projection readers.
+      await insertBulkConfirmedGroups(
+        kit,
+        Array.from({ length: 21 }, (_, index) => ({
+          eventType: 'friendly' as const,
+          playedAtIso: playedAt(1800 - index * 30).iso
+        }))
+      );
+      await rebuildCommunityStatistics(kit.communityId);
       for (const [fn, other, key] of [
         ['get_pair_statistics', b!, 'p_partner_id'],
         ['get_opponent_statistics', c!, 'p_opponent_id']

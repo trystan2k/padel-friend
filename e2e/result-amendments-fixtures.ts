@@ -7,7 +7,7 @@ import {
 import { runMatchFixtureCleanup } from './match-fixture-cleanup';
 import { resultFixtures, sql, type Actor } from './matches-results-fixtures';
 
-export { copies, fill } from './matches-results-fixtures';
+export { copies } from './matches-results-fixtures';
 export const playedLocal = {
   local: '2026-10-23 18:30:00',
   offset_seconds: 0,

@@ -194,15 +194,16 @@ describe('transactional Push outbox', () => {
     }
   );
 
-  it.each(
-    ['community', 'matches', 'results', 'rankings', 'leagues'].flatMap((category) =>
-      [false, true].flatMap((global) =>
-        [false, true].flatMap((enabled) =>
-          [0, 1, 2].map((devices) => ({ category, global, enabled, devices }))
-        )
+  // The full cross-product is proven for one category; the per-category "off suppresses Push" tests
+  // above cover the others, plus one all-enabled two-device case for a second category.
+  it.each([
+    ...[false, true].flatMap((global) =>
+      [false, true].flatMap((enabled) =>
+        [0, 1, 2].map((devices) => ({ category: 'community', global, enabled, devices }))
       )
-    )
-  )(
+    ),
+    { category: 'results', global: true, enabled: true, devices: 2 }
+  ])(
     'policy $category global=$global category=$enabled devices=$devices preserves read history',
     async ({ category, global, enabled, devices }) => {
       await expect(

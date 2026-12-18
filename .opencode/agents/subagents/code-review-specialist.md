@@ -1,7 +1,7 @@
 ---
 description: Independent review of a finished change set — correctness, security, architecture boundaries, tests and project conventions. Read-only; returns findings classified for the completion-first ledger.
 mode: subagent
-model: openai/gpt-6.1-terra
+model: claude-agent/opus
 permissions:
   - action: edit
     resource: "*"

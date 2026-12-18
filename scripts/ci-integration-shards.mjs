@@ -9,16 +9,20 @@ import { PHASES, phaseArgs } from './run-integration.mjs';
 // .github/workflows/ci.yml). Each shard is an independent runner with its own disposable test stack and
 // runs `pnpm test:integration --shard=<n>/<INTEGRATION_SHARDS>`: the launcher keeps its phase order
 // (audited parallel files, then serial) and Vitest's deterministic path-hash split picks this runner's
-// half of every phase, so no two shards ever share a database and nothing new runs concurrently on one
+// share of every phase, so no two shards ever share a database and nothing new runs concurrently on one
 // stack. New files are discovered automatically. Local CLI runs never shard.
 //
 //   discover <out.json>   on a shard, after the stack is up: record the full unsharded file list per phase
 //   verify <dir>          on the coverage job: every shard reported, discovery agrees across shards, and
 //                         the shard reports cover each phase exactly once (no file lost or duplicated)
 //
+// On pull requests the integration job sets INTEGRATION_HEAVY=skip, so discovery and shards both omit
+// HEAVY_INTEGRATION_FILES (run nightly instead); on main pushes it is empty and every file is covered.
+// Either way coverage is exactly-once over whatever the shared config discovers.
+//
 // Rollback: INTEGRATION_SERIAL=1 still applies per shard (one unsharded-phase report per shard), and
 // setting the matrix back to one shard with this count at 1 restores a single integration runner.
-export const INTEGRATION_SHARDS = 2;
+export const INTEGRATION_SHARDS = 4;
 export const REPORT_FILE = 'integration-report.json';
 export const DISCOVERY_FILE = 'integration-discovery.json';
 const ALL = 'all';

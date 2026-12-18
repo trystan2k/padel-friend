@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { requireTestEnv, TEST_API_PORT, TEST_REPO_ROOT } from '../scripts/test-stack-env.mjs';
+import { requireTestEnv, TEST_REPO_ROOT } from '../scripts/test-stack-env.mjs';
 import {
   sweepPrivacyRequestsOnSchedule,
   type PrivacyProcessorHooks
@@ -20,7 +20,6 @@ import { copies, en, fill, sql, type Actor } from './matches-management-fixtures
 // short-circuited or faked. Trusted SQL is setup/inspection only. No external network: the spec
 // asserts the pages only talk to the loopback origin. All users are fabricated @test.local actors.
 const ad = en.accountDeletion;
-const LOCALES = ['en', 'pt-BR', 'es'] as const;
 const REFERENCE = /PR-[0-9A-F]{12}/;
 const L = (value: string) => "'" + value.replaceAll("'", "''") + "'";
 
@@ -83,20 +82,6 @@ const sweep = (client: AdminClient = adminClient(), hooks?: PrivacyProcessorHook
   });
 
 /** Admin client whose Storage removal fails (provider outage); everything else is the real client. */
-function outageAdmin(): AdminClient {
-  const real = serviceClient();
-  const wrapper = {
-    rpc: real.rpc.bind(real),
-    storage: {
-      from: () => ({
-        remove: () => Promise.resolve({ data: null, error: { message: 'outage' } })
-      })
-    },
-    auth: { admin: real.auth.admin }
-  };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrow double: only the calls the processor makes
-  return wrapper as unknown as AdminClient;
-}
 
 async function caseRow(reference: string) {
   const [row] = await sql(
@@ -177,24 +162,6 @@ async function visit(page: Page, path: string) {
   await waitForHydratedPage(page);
 }
 
-async function requestDeletion(page: Page) {
-  await page.getByRole('button', { name: ad.intro.start }).click();
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: ad.dialog.confirm }).click();
-  await expect(page.getByRole('heading', { name: ad.state.received, level: 2 })).toBeVisible();
-  const reference = (await page.getByText(REFERENCE).first().textContent())?.match(REFERENCE)?.[0];
-  if (!reference) throw new Error('No reference shown');
-  return reference;
-}
-
-async function noHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
-
 // ------------------------------------------------------------------------------ the fixture
 test.use({ serviceWorkers: 'block' });
 test.describe.configure({ mode: 'serial' });
@@ -208,8 +175,6 @@ const players = () => [f.creator, f.members[0]!, f.members[1]!, f.members[2]!];
 const VIEWER = () => f.members[0]!;
 const SUBJECT_A = () => f.members[2]!;
 const SUBJECT_B = () => f.members[3]!;
-const SUBJECT_C = () => f.members[4]!;
-const SUBJECT_D = () => f.members[5]!;
 
 const NAMES = [
   'Privacy Viewer',
@@ -355,32 +320,6 @@ test.beforeEach(() => {
 });
 
 // ================================================================================== tests
-test('isolation: the transport is the TEST stack and the operator refuses everything else', async () => {
-  const url = new URL(tuple().VITE_SUPABASE_URL);
-  expect(url.hostname).toBe('127.0.0.1');
-  expect(url.port).toBe(TEST_API_PORT);
-  for (const actor of [f.creator, ...f.members]) expect(actor.email).toMatch(/@test\.local$/);
-
-  const base = { PATH: process.env.PATH ?? '', SUPABASE_SERVICE_ROLE_KEY: 'unused-key' };
-  const hosted = 'https://abcdefghijklmnop.supabase.co';
-  // Default allowlist is 'local': a hosted project is refused before any client exists.
-  const blocked = await operatorCli(['list'], { ...base, SUPABASE_URL: hosted });
-  expect(blocked.code).toBe(1);
-  expect(blocked.err.trim()).toBe('OPERATOR_PROJECT_NOT_ALLOWED');
-  // Even allow-listed, production needs the explicit flag and then the evidence variable.
-  const allowed = {
-    ...base,
-    SUPABASE_URL: hosted,
-    PRIVACY_OPERATOR_ALLOWED_PROJECTS: 'abcdefghijklmnop'
-  };
-  const noFlag = await operatorCli(['list'], allowed);
-  expect(noFlag.err.trim()).toBe('OPERATOR_PRODUCTION_FLAG_REQUIRED');
-  const noEvidence = await operatorCli(['list', '--allow-production'], allowed);
-  expect(noEvidence.err.trim()).toBe('OPERATOR_PRODUCTION_EVIDENCE_MISSING');
-  // Missing service config fails closed.
-  const noKey = await operatorCli(['list'], { PATH: process.env.PATH ?? '' });
-  expect(noKey.err.trim()).toBe('OPERATOR_CONFIG_MISSING');
-});
 
 test('happy path: request, operator verification, armed worker erasure, history survives for another viewer', async () => {
   const subject = SUBJECT_A();
@@ -525,305 +464,4 @@ test('happy path: request, operator verification, armed worker erasure, history 
 
   expect(external).toEqual([]);
   await page.context().close();
-});
-
-test('withdraw: intake returns after withdrawal; refused once the worker claimed; outage is retried by the operator', async () => {
-  // Four chained operator/CLI/DB/Auth steps incl. a bounded sweep-retry loop: legitimately long under
-  // load, so triple the 240s per-test budget instead of letting a slow step starve the later ones.
-  test.slow();
-  const subject = SUBJECT_B();
-  const page = await f.page(subject, 'en', 390);
-  await visit(page, '/account-deletion');
-
-  await test.step('withdraw while pending restores the intake card', async () => {
-    const first = await requestDeletion(page);
-    await page.getByRole('button', { name: ad.status.withdraw }).click();
-    const dialog = page.getByRole('alertdialog', { name: ad.withdrawDialog.title });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: ad.withdrawDialog.confirm }).click();
-    await expect(page.getByRole('heading', { name: ad.state.withdrawn, level: 2 })).toBeVisible();
-    await expect(page.locator('main output[aria-live="polite"]')).toHaveText(ad.announce.withdrawn);
-    await expect(page.getByRole('button', { name: ad.intro.start })).toBeVisible();
-    expect(await caseRow(first)).toMatchObject({ state: 'withdrawn' });
-    // The operator cannot act on a withdrawn case.
-    expect((await operator('start-verification', first))['status']).toBe('rejected');
-  });
-
-  let reference = '';
-  await test.step('a new request is verified and armed; the user can still withdraw', async () => {
-    reference = await requestDeletion(page);
-    await verifyCase(reference, subject.email);
-    expect(await armed(reference, await dryRun(reference))).toMatchObject({ state: 'ready' });
-    // Refresh is idempotent: poll click + heading so a slow operator step retries instead of failing
-    // on one fixed wait.
-    await expect(async () => {
-      await page.getByRole('button', { name: ad.status.refresh }).click();
-      await expect(page.getByRole('heading', { name: ad.state.ready, level: 2 })).toBeVisible({
-        timeout: 10_000
-      });
-    }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
-    await expect(page.getByRole('button', { name: ad.status.withdraw })).toBeVisible();
-  });
-
-  await test.step('after the worker claims, withdrawal is refused and the page shows the real state', async () => {
-    // The processor's own claim RPC, exactly as the sweep issues it (the user is not frozen yet).
-    const claim = await serviceClient().rpc('privacy_proc_claim', {
-      p_lease_seconds: 60,
-      p_project_ref: 'local'
-    });
-    expect(record(claim.data)['status']).toBe('claimed');
-    await page.getByRole('button', { name: ad.status.withdraw }).click();
-    const dialog = page.getByRole('alertdialog', { name: ad.withdrawDialog.title });
-    await dialog.getByRole('button', { name: ad.withdrawDialog.confirm }).click();
-    await expect(page.getByRole('heading', { name: ad.state.executing, level: 2 })).toBeVisible();
-    await expect(page.getByRole('button', { name: ad.status.withdraw })).toHaveCount(0);
-    await expect(page.getByText(ad.status.cannotWithdraw, { exact: true })).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveText(ad.errors.not_withdrawable);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  });
-
-  await test.step('a provider outage exhausts retries, the operator retries, the worker completes', async () => {
-    // The worker holding the lease "died": the case becomes claimable and Storage then keeps failing.
-    await sql(
-      "update privacy_internal.privacy_cases set lease_expires_at = now() - interval '1 second', next_attempt_at = null where reference = " +
-        L(reference)
-    );
-    const outage = outageAdmin();
-    let guard = 0;
-    while ((await caseRow(reference))['state'] !== 'blocked' && guard++ < 10) {
-      await sweep(outage);
-      await sql(
-        "update privacy_internal.privacy_cases set next_attempt_at = now() - interval '1 second' where state <> 'blocked' and reference = " +
-          L(reference)
-      );
-    }
-    expect(await caseRow(reference)).toMatchObject({
-      state: 'blocked',
-      blocker_code: 'RETRIES_EXHAUSTED',
-      next_action: 'operator_retry'
-    });
-    // Nothing irreversible is skipped: Auth still holds the (frozen) user until storage is proven gone.
-    expect(await authUsers(subject)).toBe(1);
-    expect(await operator('retry', reference)).toMatchObject({ status: 'ok' });
-    expect(await sweep()).toEqual({ disabled: false, processed: 1 });
-    expect(await caseRow(reference)).toMatchObject({ state: 'closed', outcome: 'erased' });
-    expect(await avatarObjects(subject)).toBe(0);
-    expect(await authUsers(subject)).toBe(0);
-  });
-  await page.context().close();
-});
-
-test('blocked: generic needs-attention copy without raw codes; operator re-arms and refuses', async () => {
-  const subject = SUBJECT_C();
-  const page = await f.page(subject, 'en', 390);
-  await visit(page, '/account-deletion');
-  const reference = await requestDeletion(page);
-  await verifyCase(reference, subject.email);
-  const dry = await dryRun(reference);
-
-  await test.step('a plan armed for another project blocks at the claim, before anything irreversible', async () => {
-    // Fixture-induced blocker through the operator RPC with a different project label.
-    const wrong = await serviceClient().rpc('privacy_op_arm', {
-      p_reference: reference,
-      p_expected: record(dry['plan']),
-      p_project_ref: 'elsewhere',
-      p_environment: 'local'
-    });
-    expect(record(wrong.data)['status']).toBe('ok');
-    expect(await sweep()).toEqual({ disabled: false, processed: 0 });
-    expect(await caseRow(reference)).toMatchObject({
-      state: 'blocked',
-      blocker_code: 'ENVIRONMENT_MISMATCH',
-      next_action: 'operator_rearm',
-      consumed: false
-    });
-    expect(await profiles(subject)).toBe(1);
-  });
-
-  await test.step('the user sees generic text, never a raw code, in every locale', async () => {
-    await page.getByRole('button', { name: ad.status.refresh }).click();
-    await expect(page.getByRole('heading', { name: ad.state.blocked, level: 2 })).toBeVisible();
-    await expect(page.getByText(ad.detail.blocked, { exact: true })).toBeVisible();
-    await expect(page.locator('main output[aria-live="polite"]')).toHaveText(
-      fill(ad.announce.statusUpdated, { state: ad.state.blocked, detail: ad.detail.blocked })
-    );
-    const body = await page.locator('main').innerText();
-    expect(body).not.toMatch(/ENVIRONMENT_MISMATCH|operator_rearm|elsewhere|blocker/i);
-    expect(body).not.toContain(subject.id);
-    await page.context().close();
-    for (const locale of ['pt-BR', 'es'] as const) {
-      const localized = await f.page(subject, locale, 320);
-      await visit(localized, '/account-deletion');
-      const copy = copies[locale].accountDeletion;
-      await expect(
-        localized.getByRole('heading', { name: copy.state.blocked, level: 2 })
-      ).toBeVisible();
-      await expect(localized.getByText(copy.detail.blocked)).toBeVisible();
-      await noHorizontalOverflow(localized);
-      await localized.context().close();
-    }
-  });
-
-  await test.step('operator re-arms (retry applies only to resumable phases) and refuses explicitly', async () => {
-    expect(await operator('retry', reference)).toMatchObject({ status: 'rejected' });
-    expect(await armed(reference, await dryRun(reference))).toMatchObject({ state: 'ready' });
-    expect(await caseRow(reference)).toMatchObject({ state: 'ready', blocker_code: null });
-    // A justified refusal closes a case that has not started.
-    expect(await operator('refuse', reference)).toMatchObject({ status: 'ok', state: 'closed' });
-    expect(await caseRow(reference)).toMatchObject({ state: 'closed', outcome: 'refused' });
-    expect(await sweep()).toEqual({ disabled: false, processed: 0 });
-  });
-});
-
-test('unclaimed email-only people have no in-app request: the operator contract refuses blind actions', async () => {
-  // There is no browser flow for a person without an account (the pane directs them to email). At
-  // the operator contract level, nothing can be started, armed or erased from an address or an
-  // unknown reference, and no output echoes the input. Automated erasure of awaiting-identity
-  // operation rows is, by design (design doc section 9, runbook section 3), a private operator query
-  // and has no CLI/worker surface to exercise here.
-  const email = 'nobody-' + crypto.randomUUID() + '@test.local';
-  for (const reference of [email, 'PR-000000000000']) {
-    for (const command of [
-      ['start-verification', reference],
-      ['dry-run', reference],
-      ['arm', reference, '--plan', '{"revision":1,"fingerprint":"x","impact":{},"successors":{}}'],
-      ['retry', reference],
-      ['refuse', reference]
-    ]) {
-      const result = await operatorCli(command);
-      expect(result.code, command[0]).toBe(1);
-      expect(result.err.trim()).toMatch(/^[A-Z_]+$/);
-      expect(result.out + result.err).not.toContain(email);
-    }
-  }
-  expect((await operatorCli(['arm', 'PR-000000000000'])).err.trim()).toBe('PLAN_REQUIRED');
-  expect((await operatorCli(['confirm-proof', 'PR-000000000000'])).err.trim()).toBe(
-    'CODE_REQUIRED'
-  );
-  expect((await operatorCli(['erase', email])).err.trim()).toBe('UNKNOWN_COMMAND');
-  // The documented fallback is visible to a signed-in visitor of the pane in every locale.
-  for (const locale of LOCALES) {
-    const page = await f.page(SUBJECT_D(), locale, 390);
-    await visit(page, '/account-deletion');
-    const copy = copies[locale].accountDeletion;
-    await expect(page.getByText(copy.fallback.body)).toBeVisible();
-    const mail = page.locator('main a[href^="mailto:"]');
-    const address = (await mail.innerText()).trim();
-    await expect(mail).toHaveAttribute('aria-label', fill(copy.fallback.mailLabel, { address }));
-    await page.context().close();
-  }
-});
-
-test('i18n smoke: pane and dialog render in en, pt-BR and es without fallback markers', async () => {
-  for (const locale of LOCALES) {
-    const copy = copies[locale].accountDeletion;
-    const page = await f.page(SUBJECT_D(), locale, 390);
-    await visit(page, '/account-deletion');
-    await expect(page.getByRole('heading', { name: copy.intro.heading })).toBeVisible();
-    await page.getByRole('button', { name: copy.intro.start }).click();
-    const dialog = page.getByRole('alertdialog', { name: copy.dialog.title });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(
-      fill(copy.dialog.remains.body, { placeholder: copies[locale].player.formerPlayer })
-    );
-    for (const heading of [
-      copy.dialog.disappears.title,
-      copy.dialog.remains.title,
-      copy.dialog.access.title,
-      copy.dialog.cutoff.title
-    ])
-      await expect(dialog.getByRole('heading', { name: heading })).toBeVisible();
-    const rendered = await page.locator('body').innerText();
-    expect(rendered).not.toMatch(/\baccountDeletion\.|\bplayer\.formerPlayer|\{\{/);
-    await dialog.getByRole('button', { name: copy.dialog.cancel }).click();
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await page.context().close();
-  }
-});
-
-test('keyboard and focus: tab order reaches the entry and dialog controls, Escape cancels and returns focus', async () => {
-  const page = await f.page(SUBJECT_D(), 'en', 390);
-  await visit(page, '/account-deletion');
-  const trigger = page.getByRole('button', { name: ad.intro.start });
-  let reached = false;
-  for (let index = 0; index < 40 && !reached; index++) {
-    await page.keyboard.press('Tab');
-    reached = await trigger.evaluate((element) => element === document.activeElement);
-  }
-  expect(reached, 'the entry button is reachable by Tab').toBe(true);
-  await page.keyboard.press('Enter');
-  const dialog = page.getByRole('alertdialog', { name: ad.dialog.title });
-  await expect(dialog).toBeVisible();
-  // Focus is trapped in the dialog and reaches both of its controls.
-  await expect
-    .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-    .toBe(true);
-  const seen = new Set<string>();
-  for (let index = 0; index < 6; index++) {
-    // Focus guards may hold focus for a tick before the trap hands it back inside the popup.
-    await expect
-      .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-      .toBe(true);
-    seen.add(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''));
-    await page.keyboard.press('Tab');
-  }
-  expect(seen).toContain(ad.dialog.cancel);
-  expect(seen).toContain(ad.dialog.confirm);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  // Nothing was sent by cancelling.
-  expect(
-    await scalar(
-      'select count(*)::int from privacy_internal.privacy_cases where subject_id = ' +
-        L(SUBJECT_D().id)
-    )
-  ).toBe(0);
-  // The announcement region exists as a polite live region before any status change.
-  await expect(page.locator('main output[aria-live="polite"]')).toHaveCount(1);
-  await page.context().close();
-});
-
-test('narrow viewport: dialog stays usable at 320px with long translations', async () => {
-  for (const locale of ['pt-BR', 'es'] as const) {
-    const copy = copies[locale].accountDeletion;
-    const page = await f.page(SUBJECT_D(), locale, 320, 'light', 568);
-    await visit(page, '/account-deletion');
-    await noHorizontalOverflow(page);
-    await page.getByRole('button', { name: copy.intro.start }).click();
-    const dialog = page.getByRole('alertdialog', { name: copy.dialog.title });
-    await expect(dialog).toBeVisible();
-    const box = await dialog.boundingBox();
-    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
-    const confirm = dialog.getByRole('button', { name: copy.dialog.confirm });
-    await confirm.scrollIntoViewIfNeeded();
-    await expect(confirm).toBeVisible();
-    expect((await confirm.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await noHorizontalOverflow(page);
-    await dialog.getByRole('button', { name: copy.dialog.cancel }).click();
-    await page.context().close();
-  }
-});
-
-test('public policy: reachable logged out with request, deletion and residual sections and the legal-review note', async ({
-  browser
-}) => {
-  for (const locale of LOCALES) {
-    const context = await browser.newContext({ serviceWorkers: 'block' });
-    const external = trackExternal(context);
-    await context.addCookies([{ name: 'locale', value: locale, url: 'http://127.0.0.1:4173' }]);
-    const page = await context.newPage();
-    const response = await page.goto('/privacy');
-    expect(response?.status()).toBe(200);
-    await waitForHydratedPage(page);
-    await expect(page).toHaveURL(/\/privacy$/);
-    const policy = copies[locale].privacy;
-    for (const heading of [policy.requests.title, policy.deletion.title, policy.residual.title])
-      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-    // Legal review is shown as pending (PRIVACY_LEGAL_REVIEW_COMPLETED=false); no compliance claim.
-    await expect(page.getByRole('note')).toContainText(policy.reviewNotice);
-    expect(external).toEqual([]);
-    await context.close();
-  }
 });

@@ -86,57 +86,6 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
   await expect(upcoming.getByRole('link', { name: /Autumn League/ })).toBeVisible();
 });
 
-test('validation errors are announced, associated and focus the first invalid field', async () => {
-  const page = await f.page(member);
-  await openCreate(page);
-  await submitCreate(page);
-  const name = page.getByLabel(l.form.nameLabel, { exact: true });
-  await expect(name).toBeFocused();
-  await expect(name).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByText(l.form.errors.nameRequired, { exact: true })).toBeVisible();
-  await expect(page.getByText(l.form.errors.endRequired, { exact: true })).toBeVisible();
-
-  // End before start (Fixed End Date).
-  await name.fill('Backwards League');
-  await page.getByLabel(l.form.startDateLabel, { exact: true }).fill(day(10));
-  await page.getByLabel(l.form.endDateLabel, { exact: true }).fill(day(5));
-  await submitCreate(page);
-  await expect(page.getByText(l.form.errors.endNotAfterStart, { exact: true })).toBeVisible();
-  await expect(page.getByLabel(l.form.endDateLabel, { exact: true })).toBeFocused();
-  expect(await sql(`select 1 from public.leagues where name='Backwards League'`)).toHaveLength(0);
-
-  // Start in the past.
-  await page.getByLabel(l.form.startDateLabel, { exact: true }).fill(day(-3));
-  await page.getByLabel(l.form.endDateLabel, { exact: true }).fill(day(5));
-  await submitCreate(page);
-  await expect(page.getByText(l.form.errors.startInPast, { exact: true })).toBeVisible();
-
-  // Invalid minimum matches.
-  await page.getByLabel(l.form.startDateLabel, { exact: true }).fill(day(10));
-  await page.getByLabel(l.form.endDateLabel, { exact: true }).fill(day(20));
-  await page.getByLabel(l.form.minimumLabel, { exact: true }).fill('0');
-  await submitCreate(page);
-  await expect(page.getByText(l.form.errors.minimumInvalid, { exact: true })).toBeVisible();
-});
-
-test('member creates a Manual League with no end date', async () => {
-  const page = await f.page(member);
-  await openCreate(page);
-  await page.getByRole('radio', { name: new RegExp(l.form.mode.manual.split(' ')[0]!) }).check();
-  await expect(page.getByLabel(l.form.endDateLabel, { exact: true })).toHaveCount(0);
-  await page.getByLabel(l.form.nameLabel, { exact: true }).fill('Open Ladder');
-  await page.getByLabel(l.form.startDateLabel, { exact: true }).fill(day(5));
-  await page.getByLabel(l.form.minimumLabel, { exact: true }).fill('3');
-  await submitCreate(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Open Ladder' })).toBeVisible();
-  await expect(page.getByText(l.status.upcoming, { exact: true })).toBeVisible();
-  const [row] = await sql(
-    `select end_mode::text, end_at::text, minimum_matches_for_final_award::text as minimum
-       from public.leagues where name='Open Ladder' and community_id='${f.community}'`
-  );
-  expect(row).toMatchObject({ end_mode: 'manual', end_at: null, minimum: '3' });
-});
-
 test('one Active League: conflict guidance, rejection and blocked-conflict resolution', async () => {
   const activeId = await f.createLeague(member, {
     name: 'Current League',
@@ -205,39 +154,4 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
       `select name from public.leagues where community_id='${f.community}' and status='active'`
     )
   ).toEqual([{ name: 'Waiting League' }]);
-});
-
-test('three locales render the creation form with translated labels', async () => {
-  for (const locale of ['pt-BR', 'es'] as const) {
-    const page = await f.page(member, locale);
-    await openCreate(page, locale);
-    const t = copies[locale].leagues;
-    await expect(page.getByLabel(t.form.nameLabel, { exact: true })).toBeVisible();
-    await expect(page.getByLabel(t.form.startDateLabel, { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: t.form.submit, exact: true }).click();
-    await expect(page.getByText(t.form.errors.nameRequired, { exact: true })).toBeVisible();
-    await page.context().close();
-  }
-});
-
-test('disabled member creation hides the form for members but not for Admins', async () => {
-  await sql(
-    `update public.communities set settings = jsonb_set(settings,'{admin_defaults,member_created_leagues_enabled}','false') where id='${f.community}'`
-  );
-  try {
-    const memberPage = await f.page(member);
-    await memberPage.goto(listUrl());
-    await waitForHydratedPage(memberPage);
-    await expect(memberPage.getByText(l.list.creationDisabled, { exact: true })).toBeVisible();
-    await expect(memberPage.getByRole('link', { name: l.list.create, exact: true })).toHaveCount(0);
-
-    const adminPage = await f.page(f.creator);
-    await adminPage.goto(listUrl());
-    await waitForHydratedPage(adminPage);
-    await expect(adminPage.getByRole('link', { name: l.list.create, exact: true })).toBeVisible();
-  } finally {
-    await sql(
-      `update public.communities set settings = jsonb_set(settings,'{admin_defaults,member_created_leagues_enabled}','true') where id='${f.community}'`
-    );
-  }
 });

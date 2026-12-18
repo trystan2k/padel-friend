@@ -24,7 +24,9 @@ linear issue create --title "…" --description-file "$TMPDIR/desc.md" --team Pa
 
 ## Branch
 
-Branch name depends on the issue title, so fetch the issue first. Create from the remote base without touching local `main` (worktree-safe):
+**One branch and one PR per top-level parent issue (epic or standalone issue), named after the parent's ID and title. Never create a branch, PR or plan file for a sub-issue**: sub-issues are commits on the parent's branch, and the plan is `docs/plan/Plan <parent ID> <title>.md`. Before branching, run `linear issue view <ID>` and walk up to the parent; if a branch for the parent already exists (`git branch -a | grep <parent ID>`), continue on it.
+
+Branch name depends on the parent's title, so fetch the issue first. Create from the remote base without touching local `main` (worktree-safe):
 
 ```bash
 git fetch origin main
@@ -42,6 +44,8 @@ Reopened work continues on its existing branch instead of creating a duplicate.
 - Let hooks finish, even when slow; never `--no-verify`.
 
 ## Push and PR
+
+One PR per top-level parent, covering all its sub-issues; the PR body links the parent and lists its sub-issues. Move sub-issues to `In Review` with the parent when the PR opens.
 
 Push needs the user's approval for the delivery (one approval covers the PR lifecycle, including later fix-round pushes). Push once per round: after the initial commits, then once per review/Copilot fix round, never per commit.
 
