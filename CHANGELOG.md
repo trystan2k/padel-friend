@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/trystan2k/padel-friend/compare/v0.10.0...v0.10.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* isolate release preview deployments ([#84](https://github.com/trystan2k/padel-friend/issues/84)) ([0bac3f0](https://github.com/trystan2k/padel-friend/commit/0bac3f00f0bda1abbaaa73ede5a81ea9e9bf279e))
+
 ## [0.10.0](https://github.com/trystan2k/padel-friend/compare/v0.9.0...v0.10.0) (2026-12-18)
 
 
