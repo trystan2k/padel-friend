@@ -153,7 +153,6 @@ export function testQueryCommand(sql) {
       activeTestStack().workdir,
       'db',
       'query',
-      '--local',
       '--output-format',
       'json',
       sql

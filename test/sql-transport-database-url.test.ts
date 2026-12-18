@@ -91,7 +91,6 @@ describe('sql-transport local database URL discovery', () => {
         TEST_WORKDIR,
         'db',
         'query',
-        '--local',
         '--output-format',
         'json',
         'select 1'

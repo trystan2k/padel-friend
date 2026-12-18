@@ -55,7 +55,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--version',
       '20261028140423',
       '--no-seed'
@@ -82,7 +81,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--no-seed'
     ]);
   });
@@ -105,7 +103,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--version',
       '20261031160000',
       '--no-seed'
@@ -132,7 +129,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--no-seed'
     ]);
   });
@@ -155,7 +151,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--version',
       '20261101194000',
       '--no-seed'
@@ -182,7 +177,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--no-seed'
     ]);
   });
@@ -225,7 +219,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--no-seed'
     ]);
   });
@@ -326,7 +319,7 @@ describe('populated migration-up harness safety and ordering', () => {
     };
     expect(() =>
       runHarness({ env: { CI: 'true', POPULATED_UPGRADE_OPT_IN: '1' }, run, log: quiet })
-    ).toThrow('migration up --local failed');
+    ).toThrow('migration up failed');
     for (const call of calls)
       expect(call.slice(0, 5)).toEqual(['pnpm', 'exec', 'supabase', '--workdir', TEST_WORKDIR]);
     expect(calls.at(-1)).toContain('reset');
@@ -368,7 +361,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--version',
       '20261016120300',
       '--no-seed'
@@ -415,7 +407,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--version',
       '20261021200000',
       '--no-seed'
@@ -442,7 +433,6 @@ describe('populated migration-up harness safety and ordering', () => {
       TEST_WORKDIR,
       'db',
       'reset',
-      '--local',
       '--no-seed'
     ]);
   });
@@ -470,7 +460,7 @@ describe('populated migration-up harness safety and ordering', () => {
     };
     expect(() =>
       runHarness({ env: { CI: 'true', POPULATED_UPGRADE_OPT_IN: '1' }, run, log: quiet })
-    ).toThrow('migration up --local failed (1)');
+    ).toThrow('migration up failed (1)');
     expect(calls.at(-1)).toEqual([
       'pnpm',
       'exec',
@@ -478,8 +468,7 @@ describe('populated migration-up harness safety and ordering', () => {
       '--workdir',
       TEST_WORKDIR,
       'db',
-      'reset',
-      '--local'
+      'reset'
     ]);
   });
 

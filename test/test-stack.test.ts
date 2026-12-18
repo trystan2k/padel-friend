@@ -205,12 +205,28 @@ describe('test stack lifecycle', () => {
     expect(runner.calls).toEqual([{ command: 'pnpm', args: cliArgs('stop'), cwd: root }]);
   });
 
+  it('never selects a non-local target: every CLI call pins the workdir and passes no target flag', async () => {
+    // CLI 3.x defaults to the local stack, so no call may carry --remote/--linked/--db-url (or the
+    // deprecated --local); the pinned --workdir is the only target selector.
+    for (const verb of ['up', 'reset', 'down']) {
+      const runner = fakeRunner();
+      await runTestStack([verb], options(runner));
+      expect(runner.calls.length).toBeGreaterThan(0);
+      for (const call of runner.calls) {
+        expect(call.args.slice(0, 4)).toEqual(['exec', 'supabase', '--workdir', TEST_WORKDIR]);
+        expect(call.args.filter((arg) => /^--(remote|linked|db-url|local)\b/.test(arg))).toEqual(
+          []
+        );
+      }
+    }
+  });
+
   it('reset requires a running stack, then replays migrations and seed via the CLI only', async () => {
     const runner = fakeRunner();
     await runTestStack(['reset'], options(runner));
     expect(runner.calls.map((call) => call.args.slice(4).join(' '))).toEqual([
       'status -o env',
-      'db reset --local',
+      'db reset',
       'status -o env'
     ]);
     expect(runner.calls.flatMap((call) => call.args)).not.toContain('gen');
@@ -390,7 +406,7 @@ describe('test stack selection', () => {
     const runner = stackRunner();
     const lines: string[] = [];
     await runTestStack(['reset'], bOptions(runner, { log: (line: string) => lines.push(line) }));
-    expect(runner.calls.filter((call) => verbOf(call) === 'db reset --local')).toHaveLength(2);
+    expect(runner.calls.filter((call) => verbOf(call) === 'db reset')).toHaveLength(2);
     expect(lines).toEqual(
       expect.arrayContaining([
         '[A] Test stack reset (padel-friend-test): migrations and seed applied.',
@@ -405,7 +421,7 @@ describe('test stack selection', () => {
     );
     await expect(runTestStack(['reset'], bOptions(aDown))).rejects.toThrow('pnpm test:stack:up');
     const bFails = stackRunner((call) =>
-      workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset --local'
+      workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset'
         ? { code: 4, stderr: 'boom' }
         : { code: 0 }
     );
@@ -471,7 +487,7 @@ describe('test stack selection', () => {
 
   it('--stack=all reset waits for both even when one fails, then reports the failure', async () => {
     const runner = stackRunner((call) =>
-      workdirOf(call) === TEST_WORKDIR && verbOf(call) === 'db reset --local'
+      workdirOf(call) === TEST_WORKDIR && verbOf(call) === 'db reset'
         ? { code: 2, stderr: 'a failed' }
         : { code: 0 }
     );
@@ -479,9 +495,7 @@ describe('test stack selection', () => {
       exitCode: 2
     });
     expect(
-      runner.calls.some(
-        (call) => workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset --local'
-      )
+      runner.calls.some((call) => workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset')
     ).toBe(true);
   });
 

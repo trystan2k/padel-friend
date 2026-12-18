@@ -1044,7 +1044,7 @@ describe('match result proposal schema integration', () => {
       expect(before[0]?.['version']).toBe(MIGRATION_VERSION);
       expect(String(before[0]?.['latest']) >= MIGRATION_VERSION).toBe(true);
 
-      const repeat = await runCli(['migration', 'up', '--local']);
+      const repeat = await runCli(['migration', 'up']);
       expect(repeat.code, `repeat-up failed: ${repeat.stderr}`).toBe(0);
 
       const after = await sqlRows(historySql);
