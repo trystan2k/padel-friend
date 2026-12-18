@@ -74,7 +74,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Assert pinned Supabase CLI
-        run: test "$(pnpm exec supabase --version)" = '2.121.0'
+        run: test "$(pnpm exec supabase --version)" = '3.7.0'
       - name: Check production credential presence
         run: node scripts/production-release-guard.mjs credentials
         env:

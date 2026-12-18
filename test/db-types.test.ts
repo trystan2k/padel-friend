@@ -74,7 +74,7 @@ describe('database type generation', () => {
         rootDir: f.dir,
         destinationPath: f.destination,
         runProcess: async (_cmd, args) =>
-          args.includes('--local')
+          args.includes('gen')
             ? { code: 0, signal: null, stdout: 'export type DB = {}\n', stderr: '' }
             : { code: 2, signal: null, stdout: '', stderr: 'format error' }
       })
@@ -85,7 +85,7 @@ describe('database type generation', () => {
   it('formats then atomically replaces destination; repeated output is stable', async () => {
     const f = await fixture();
     const runProcess = async (_cmd: string, args: string[]) => {
-      if (args.includes('--local'))
+      if (args.includes('gen'))
         return {
           code: 0,
           signal: null,
@@ -112,7 +112,7 @@ describe('database type generation', () => {
       destinationPath: f.destination,
       runProcess: async (_cmd, args, options) => {
         calls.push({ args, cwd: options?.cwd });
-        if (args.includes('--local')) return { code: 0, signal: null, stdout: 'raw', stderr: '' };
+        if (args.includes('gen')) return { code: 0, signal: null, stdout: 'raw', stderr: '' };
         await writeFile(args.at(-1)!, 'original');
         return { code: 0, signal: null, stdout: '', stderr: '' };
       }
@@ -125,10 +125,11 @@ describe('database type generation', () => {
       'gen',
       'types',
       'typescript',
-      '--local',
       '--schema',
       'public,storage,graphql_public'
     ]);
+    // 3.x targets the local stack by default: nothing may select a remote or custom database.
+    expect(calls[0]?.args.some((arg) => /^--(remote|linked|db-url|local)\b/.test(arg))).toBe(false);
     expect(path.isAbsolute(TEST_WORKDIR)).toBe(true);
     expect(calls[0]?.cwd).toBe(f.dir);
   });
@@ -137,7 +138,7 @@ describe('database type generation', () => {
     const f = await fixture();
     await writeFile(f.destination, 'normalized\n');
     const runProcess = async (_cmd: string, args: string[]) => {
-      if (args.includes('--local')) return { code: 0, signal: null, stdout: 'raw', stderr: '' };
+      if (args.includes('gen')) return { code: 0, signal: null, stdout: 'raw', stderr: '' };
       await writeFile(args.at(-1)!, 'normalized\n');
       return { code: 0, signal: null, stdout: '', stderr: '' };
     };

@@ -251,7 +251,7 @@ describe('complete-check stage selection', () => {
     );
     // Bare reset is the TEST stack reset; the dev wipe is the explicit, rooted db:reset:dev.
     expect(pkg.scripts['db:reset']).toBe('pnpm test:stack:reset');
-    expect(pkg.scripts['db:reset:dev']).toBe('supabase --workdir . db reset --local');
+    expect(pkg.scripts['db:reset:dev']).toBe('supabase --workdir . db reset');
     expect(UNIT).toBe('exec vitest run --config vitest.unit.config.ts --coverage');
   });
 

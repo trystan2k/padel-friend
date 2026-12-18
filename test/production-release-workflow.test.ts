@@ -109,7 +109,7 @@ describe('production release workflow safety contract', () => {
       'ref: refs/tags/',
       'node scripts/production-release-guard.mjs verify',
       'pnpm install --frozen-lockfile',
-      'test "$(pnpm exec supabase --version)" = \'2.121.0\'',
+      'test "$(pnpm exec supabase --version)" = \'3.7.0\'',
       'node scripts/production-release-guard.mjs credentials',
       'run: pnpm build',
       'node scripts/production-migrations.mjs',

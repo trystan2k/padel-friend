@@ -62,7 +62,15 @@ function json(value) {
 
 // Applied history must be an exact prefix of local versions: remote-only versions, gaps and
 // reordered rows fail closed. Returns the pending migration names.
-function pendingHistory(result, files) {
+// 3.x announces where a command ran in a top-level `target`; local is the default, so a result that
+// is not the linked preview project fails closed.
+function assertTarget(result, ref) {
+  if (result.target?.kind !== 'linked' || result.target.project_ref !== ref)
+    fail('target mismatch');
+}
+
+function pendingHistory(result, files, ref) {
+  assertTarget(result, ref);
   if (!Array.isArray(result.migrations) || result.migrations.length !== files.length)
     fail('migration history inconsistent');
   let pending = false;
@@ -84,7 +92,8 @@ function pendingHistory(result, files) {
   return names;
 }
 
-function checkPush(result, expected, dryRun) {
+function checkPush(result, expected, dryRun, ref) {
+  assertTarget(result, ref);
   if (result.dryRun !== dryRun || result.upToDate !== (expected.length === 0))
     fail('unexpected migration plan');
   same(result.migrations, expected, 'unexpected migration plan');
@@ -175,7 +184,7 @@ export async function runPreviewMigrations({
         fail('malformed CLI result');
       return result.stdout;
     };
-    if (command(['--version'], 60_000).trim() !== '2.121.0') fail('CLI version mismatch');
+    if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
 
     stage = 'workspace';
     const files = await manifest(path.join(source, 'supabase', 'migrations'), fs);
@@ -220,19 +229,20 @@ export async function runPreviewMigrations({
     if (link.project_ref !== ref || link.branch || link.parent_project_ref)
       fail('linked project mismatch');
     await linkedIdentity(root, ref, fs);
-    const history = () => json(command(cli(['migration', 'list', '--linked'])));
+    // 3.x targets the local stack by default; `--remote` (bare) selects the linked project.
+    const history = () => json(command(cli(['migration', 'list', '--remote'])));
     const push = (dryRun) =>
       json(
         command(
-          cli(['db', 'push', '--linked', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
+          cli(['db', 'push', '--remote', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
           dryRun ? 120_000 : 1_800_000
         )
       );
 
     stage = 'history';
-    const pending = pendingHistory(history(), files);
+    const pending = pendingHistory(history(), files, ref);
     stage = 'dry-run';
-    checkPush(push(true), pending, true);
+    checkPush(push(true), pending, true, ref);
     stage = 'verify-manifest';
     same(await manifest(copied, fs), files, 'copied migration manifest mismatch');
     same(
@@ -253,11 +263,11 @@ export async function runPreviewMigrations({
     for (const version of versions) out.write('Preview migration pending: ' + version + '\n');
     if (pending.length > 0) {
       stage = 'apply';
-      checkPush(push(false), pending, false);
+      checkPush(push(false), pending, false, ref);
     }
     stage = 'post-check';
-    checkPush(push(true), [], true);
-    same(pendingHistory(history(), files), [], 'post-apply history inconsistent');
+    checkPush(push(true), [], true, ref);
+    same(pendingHistory(history(), files, ref), [], 'post-apply history inconsistent');
     out.write(
       'Preview migrations verified: applied=' + pending.length + ' total=' + files.length + '\n'
     );

@@ -152,7 +152,6 @@ export function runHarness({ env = process.env, run = spawnSync, log = console }
     must('reset to predecessor without seed', [
       'db',
       'reset',
-      '--local',
       '--version',
       predecessor,
       '--no-seed'
@@ -199,7 +198,6 @@ export function runHarness({ env = process.env, run = spawnSync, log = console }
     const preflight = must('predecessor schema/history and legacy trigger; new columns absent', [
       'db',
       'query',
-      '--local',
       `do $check$ begin
       if (select version from supabase_migrations.schema_migrations order by version desc limit 1) is distinct from '${predecessor}' then raise exception 'history does not end at predecessor'; end if;
        if not exists (select 1 from pg_catalog.pg_trigger where tgname='${predecessorTrigger}' and not tgisinternal) then raise exception 'legacy trigger missing'; end if;
@@ -208,38 +206,23 @@ export function runHarness({ env = process.env, run = spawnSync, log = console }
     ]);
     void preflight;
     log.log('[assert] predecessor history, legacy trigger, and absent new columns verified');
-    must('apply committed predecessor fixture', [
-      'db',
-      'query',
-      '--local',
-      '--file',
-      path.join(ROOT, seed)
-    ]);
-    must('apply repository migrations using migration up', ['migration', 'up', '--local']);
+    must('apply committed predecessor fixture', ['db', 'query', '--file', path.join(ROOT, seed)]);
+    must('apply repository migrations using migration up', ['migration', 'up']);
     must('all repository migrations including final roster migration are recorded', [
       'db',
       'query',
-      '--local',
       fullHistorySql()
     ]);
-    must('assert upgraded fixture', [
-      'db',
-      'query',
-      '--local',
-      '--file',
-      path.join(ROOT, assertions)
-    ]);
-    must('second migration up is a no-op', ['migration', 'up', '--local']);
+    must('assert upgraded fixture', ['db', 'query', '--file', path.join(ROOT, assertions)]);
+    must('second migration up is a no-op', ['migration', 'up']);
     must('second run leaves complete history with no pending repository migrations', [
       'db',
       'query',
-      '--local',
       fullHistorySql()
     ]);
     must('repeated migration up preserves fixture snapshot', [
       'db',
       'query',
-      '--local',
       ...(departures ||
       ownership ||
       edits ||
@@ -258,7 +241,6 @@ export function runHarness({ env = process.env, run = spawnSync, log = console }
       const restore = execute([
         'db',
         'reset',
-        '--local',
         ...(departures ||
         ownership ||
         edits ||
@@ -270,7 +252,7 @@ export function runHarness({ env = process.env, run = spawnSync, log = console }
           ? ['--no-seed']
           : [])
       ]);
-      log.log('[restore] pnpm exec supabase --workdir test/stack db reset --local');
+      log.log('[restore] pnpm exec supabase --workdir test/stack db reset');
       log.log(restore.stdout);
       if (restore.stderr) log.log(restore.stderr);
       if (restore.status !== 0) {

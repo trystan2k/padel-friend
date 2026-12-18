@@ -75,7 +75,6 @@ describe('test stack environment resolution', () => {
         TEST_WORKDIR,
         'db',
         'query',
-        '--local',
         '--output-format',
         'json',
         "select 'a b'; select 2"

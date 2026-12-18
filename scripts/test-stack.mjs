@@ -303,7 +303,7 @@ async function resetStack({ stack, runProcess, log, readConfig, sleep, ensureWor
   const identity = await prepareStack({ stack, readConfig, ensureWorkdir });
   const status = await readStatus(runProcess, stack);
   if (status.signal || status.code !== 0) throw notRunning(stack);
-  assertSucceeded(await cli(runProcess, stack, ['db', 'reset', '--local']), 'reset', stack);
+  assertSucceeded(await cli(runProcess, stack, ['db', 'reset']), 'reset', stack);
   await validateHealthy(runProcess, sleep, stack);
   log(stackNoun(stack) + ' reset (' + identity.projectId + '): migrations and seed applied.');
 }

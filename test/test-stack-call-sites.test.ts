@@ -122,7 +122,7 @@ describe('test backend call sites route through the shared TEST resolver', () =>
     expect(Object.fromEntries(direct)).toEqual({
       'db:start': 'supabase --workdir . start',
       'db:stop': 'supabase --workdir . stop',
-      'db:reset:dev': 'supabase --workdir . db reset --local'
+      'db:reset:dev': 'supabase --workdir . db reset'
     });
     for (const name of ['test', 'test:e2e', 'test:e2e:fast', 'test:integration', 'db:reset'])
       expect(pkg.scripts[name]).not.toMatch(/\bsupabase\b(?!:)/);

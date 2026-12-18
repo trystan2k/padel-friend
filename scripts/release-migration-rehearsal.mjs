@@ -220,7 +220,7 @@ export function runMigrationRehearsal({
         '--db-url',
         `postgresql://postgres:postgres@127.0.0.1:${port}/${destination}?sslmode=disable`
       ]);
-      const live = generate(['--local']);
+      const live = generate([]);
       if (upgraded !== live)
         throw new Error('Disposable public types differ from live migrated schema');
       step('live disposable public-schema generated types match live migrated source');

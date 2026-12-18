@@ -35,15 +35,7 @@ export async function generateTypes({
       'pnpm',
       // Always stack A's schema (pinned workdir, whatever TEST_STACK says); the dev stack is never
       // a dependency.
-      stackCliArgs(
-        'a',
-        'gen',
-        'types',
-        'typescript',
-        '--local',
-        '--schema',
-        'public,storage,graphql_public'
-      ),
+      stackCliArgs('a', 'gen', 'types', 'typescript', '--schema', 'public,storage,graphql_public'),
       { cwd: rootDir, stdio: ['ignore', 'pipe', 'pipe'] }
     );
     if (generated.signal || generated.code !== 0)
