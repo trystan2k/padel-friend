@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/trystan2k/padel-friend/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* run local integration on two concurrent test stacks ([#90](https://github.com/trystan2k/padel-friend/issues/90)) ([7121ad0](https://github.com/trystan2k/padel-friend/commit/7121ad04ab671c161b978a70dc86d21cd398531f))
+
 ## [0.9.0](https://github.com/trystan2k/padel-friend/compare/v0.8.0...v0.9.0) (2026-11-29)
 
 
