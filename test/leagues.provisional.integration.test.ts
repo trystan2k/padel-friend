@@ -22,6 +22,7 @@ import {
   confirmAuto,
   finalizeSql,
   nextTailPlayedAt,
+  parkUnconfirmedGroup,
   submitPendingGroup,
   type PendingGroup
 } from './helpers/rating-fixtures';
@@ -215,6 +216,8 @@ describe.skipIf(!environment.env)(
         )
       ).toEqual([{ n: 0 }]);
       expect((await entry(removedBefore.id))?.matches ?? 0).toBe(0);
+      // Never confirmed on purpose: it must not stay due in the shared database afterwards.
+      expect(await parkUnconfirmedGroup(before.group, scenario.communityId)).toBe(0);
 
       const removedAfter = await invitedPlayer('Removed After');
       const after = await rankedGroup(removedAfter);
