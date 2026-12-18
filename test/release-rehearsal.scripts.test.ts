@@ -56,6 +56,10 @@ describe('destructive-target guards', () => {
       'supabase_db_padel-friend-test'
     );
     expect(DEFAULT_CONTAINER).toBe('supabase_db_padel-friend-test');
+    // Only the active stack's container: the other indexed test stack is refused too.
+    expect(() => assertLocalContainer('supabase_db_padel-friend-test-b')).toThrow(
+      /Refusing database container/
+    );
     // The developer stack's container is protected by the strict allowlist.
     expect(() => assertLocalContainer('supabase_db_padel-friend')).toThrow(
       /Refusing database container/

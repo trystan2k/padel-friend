@@ -1,7 +1,7 @@
 import { lstat, readFile, readlink, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   START_PROFILES,
   TEST_CONFIG,
@@ -17,8 +17,10 @@ import {
   readTestConfig,
   runTestStack,
   sanitize,
+  stackCliArgs,
   startArgs
 } from '../scripts/test-stack.mjs';
+import { stackIdentity } from '../scripts/test-stacks.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const testSupabase = path.join(TEST_WORKDIR, 'supabase');
@@ -53,10 +55,17 @@ function fakeRunner(
   return { calls, runProcess };
 }
 
+// Stack B is "never set up" and its workdir is never rendered unless a test says otherwise, so the
+// suite does not depend on whether this machine has test/stack-b.
 const options = (runner: ReturnType<typeof fakeRunner>) => ({
   env: {},
   runProcess: runner.runProcess,
-  log: () => {}
+  log: () => {},
+  ensureWorkdir: (stack: string) => stackIdentity(stack),
+  // The contract of whichever stack the workdir belongs to; the real files are checked below.
+  readConfig: async (workdir?: string) =>
+    stackIdentity(workdir === stackIdentity('b').workdir ? 'b' : 'a').config,
+  stackSetUp: () => false
 });
 
 describe('test stack lifecycle', () => {
@@ -64,6 +73,29 @@ describe('test stack lifecycle', () => {
     expect(path.isAbsolute(TEST_WORKDIR)).toBe(true);
     expect(TEST_WORKDIR).toBe(path.join(root, 'test/stack'));
     expect(cliArgs('start')).toEqual(['exec', 'supabase', '--workdir', TEST_WORKDIR, 'start']);
+  });
+
+  it('pins any indexed stack workdir through stackCliArgs and refuses unknown stacks', () => {
+    expect(stackCliArgs('a', 'start')).toEqual(cliArgs('start'));
+    expect(stackCliArgs('b', 'status')).toEqual([
+      'exec',
+      'supabase',
+      '--workdir',
+      path.join(root, 'test/stack-b'),
+      'status'
+    ]);
+    expect(() => stackCliArgs('dev', 'status')).toThrow(/Unknown test stack/);
+  });
+
+  it('checks a config against the named stack contract', () => {
+    expect(() => assertTestConfig({ ...stackIdentity('b').config }, 'b')).not.toThrow();
+    // Stack A's contract does not accept stack B's config and names the stack's own file to restore.
+    expect(() => assertTestConfig({ ...stackIdentity('b').config })).toThrow(
+      /project_id[\s\S]*test\/stack\/supabase\/config\.toml/
+    );
+    expect(() => assertTestConfig({ ...stackIdentity('a').config }, 'b')).toThrow(
+      /test\/stack-b\/supabase\/config\.toml/
+    );
   });
 
   it('up starts the test project then validates healthy status', async () => {
@@ -189,7 +221,24 @@ describe('test stack lifecycle', () => {
 
   it('accepts only the documented verbs', () => {
     expect(VERBS).toEqual(['up', 'down', 'reset']);
-    for (const verb of VERBS) expect(parseArgs([verb], {})).toBe(verb);
+    for (const verb of VERBS) expect(parseArgs([verb], {})).toEqual({ verb, stack: undefined });
+  });
+
+  it.each(['a', 'b', 'all'])('accepts one --stack=%s selector', (stack) => {
+    expect(parseArgs(['reset', '--stack=' + stack], {})).toEqual({ verb: 'reset', stack });
+  });
+
+  it.each([
+    [['up', '--stack=c'], 'Unknown --stack value'],
+    [['up', '--stack='], 'Unknown --stack value'],
+    [['up', '--stack=dev'], 'Unknown --stack value'],
+    [['up', '--stack=a', '--stack=b'], 'Refusing extra arguments'],
+    [['up', '--stack'], 'Refusing extra arguments'],
+    [['up', '--stack=b', '--no-seed'], 'Refusing extra arguments']
+  ])('refuses selector %j without spawning', async (argv, message) => {
+    const runner = fakeRunner();
+    await expect(runTestStack(argv, options(runner))).rejects.toThrow(message);
+    expect(runner.calls).toHaveLength(0);
   });
 
   it.each([[[]], [['start']], [['stop']], [['db', 'reset']], [['status']]])(
@@ -268,6 +317,219 @@ describe('test stack lifecycle', () => {
     for (const leaked of [jwt, 'hunter2', 'sb_secret_abcDEF123'])
       expect(error.message).not.toContain(leaked);
     expect(sanitize('a\n\n b')).toBe('a\n b');
+  });
+});
+
+const B_WORKDIR = stackIdentity('b').workdir;
+const B_STATUS = [
+  'API_URL="http://127.0.0.1:55521"',
+  'DB_URL="postgresql://postgres:secret-pw@127.0.0.1:55522/postgres"'
+].join('\n');
+const workdirOf = (call: Call) => call.args[3] ?? '';
+const verbOf = (call: Call) => call.args.slice(4).join(' ');
+
+// Answers status per stack so a B call never sees A's endpoints (and vice versa).
+function stackRunner(
+  responder: (call: Call) => { code: number | null; stderr?: string } = () => ({ code: 0 })
+) {
+  return fakeRunner((call) => {
+    const result = responder(call);
+    return {
+      ...result,
+      stdout: call.args.includes('status')
+        ? workdirOf(call) === B_WORKDIR
+          ? B_STATUS
+          : STATUS
+        : ''
+    };
+  });
+}
+
+describe('test stack selection', () => {
+  const bOptions = (runner: ReturnType<typeof fakeRunner>, extra = {}) => ({
+    ...options(runner),
+    stackSetUp: () => true,
+    ...extra
+  });
+
+  it('defaults up/down to stack A only, never touching B', async () => {
+    const runner = stackRunner();
+    await runTestStack(['up'], bOptions(runner));
+    await runTestStack(['down'], bOptions(runner));
+    expect(new Set(runner.calls.map(workdirOf))).toEqual(new Set([TEST_WORKDIR]));
+  });
+
+  it('default reset with B never set up runs only A and logs nothing about B', async () => {
+    const runner = stackRunner();
+    const lines: string[] = [];
+    await runTestStack(['reset'], { ...options(runner), log: (line: string) => lines.push(line) });
+    expect(new Set(runner.calls.map(workdirOf))).toEqual(new Set([TEST_WORKDIR]));
+    expect(lines).toEqual(['Test stack reset (padel-friend-test): migrations and seed applied.']);
+  });
+
+  it('default reset with B set up but down resets A and prints one skip line', async () => {
+    const runner = stackRunner((call) =>
+      workdirOf(call) === B_WORKDIR ? { code: 1, stderr: 'not running' } : { code: 0 }
+    );
+    const lines: string[] = [];
+    await runTestStack(['reset'], bOptions(runner, { log: (line: string) => lines.push(line) }));
+    expect(runner.calls.filter((call) => workdirOf(call) === B_WORKDIR).map(verbOf)).toEqual([
+      'status -o env'
+    ]);
+    expect(lines.filter((line) => line.includes('B skipped'))).toEqual([
+      '[test-stack] stack B skipped: not running (pnpm test:stack:up --stack=b).'
+    ]);
+    expect(lines.some((line) => line.includes('reset (padel-friend-test)'))).toBe(true);
+  });
+
+  it('default reset with B healthy resets both, prefixed by stack', async () => {
+    const runner = stackRunner();
+    const lines: string[] = [];
+    await runTestStack(['reset'], bOptions(runner, { log: (line: string) => lines.push(line) }));
+    expect(runner.calls.filter((call) => verbOf(call) === 'db reset --local')).toHaveLength(2);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        '[A] Test stack reset (padel-friend-test): migrations and seed applied.',
+        '[B] Test stack B reset (padel-friend-test-b): migrations and seed applied.'
+      ])
+    );
+  });
+
+  it('default reset fails when A fails even though B succeeds, and when B fails after being healthy', async () => {
+    const aDown = stackRunner((call) =>
+      workdirOf(call) === TEST_WORKDIR ? { code: 1, stderr: 'not running' } : { code: 0 }
+    );
+    await expect(runTestStack(['reset'], bOptions(aDown))).rejects.toThrow('pnpm test:stack:up');
+    const bFails = stackRunner((call) =>
+      workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset --local'
+        ? { code: 4, stderr: 'boom' }
+        : { code: 0 }
+    );
+    await expect(runTestStack(['reset'], bOptions(bFails))).rejects.toMatchObject({
+      exitCode: 4,
+      message: expect.stringContaining('Test stack B reset failed')
+    });
+  });
+
+  it('--stack=b acts on B only: renders its workdir first, lean start, names B in messages', async () => {
+    const runner = stackRunner();
+    const order: string[] = [];
+    const lines: string[] = [];
+    await runTestStack(['up', '--stack=b'], {
+      ...bOptions(runner),
+      env: { TEST_STACK_PROFILE: 'ignored-for-b' },
+      log: (line: string) => lines.push(line),
+      ensureWorkdir: (stack: string) => {
+        order.push('ensure:' + stack + ':' + runner.calls.length);
+        return stackIdentity(stack);
+      }
+    });
+    expect(order).toEqual(['ensure:b:0']);
+    expect(new Set(runner.calls.map(workdirOf))).toEqual(new Set([B_WORKDIR]));
+    expect(runner.calls[0]).toMatchObject({
+      args: stackCliArgs('b', 'start', '--exclude', 'studio,postgres-meta,logflare,vector')
+    });
+    expect(lines).toEqual(['Test stack B up (padel-friend-test-b, API http://127.0.0.1:55521).']);
+  });
+
+  it('--stack=b reset with B down fails and names how to start it', async () => {
+    const runner = stackRunner(() => ({ code: 1, stderr: 'not running' }));
+    await expect(runTestStack(['reset', '--stack=b'], bOptions(runner))).rejects.toThrow(
+      'pnpm test:stack:up --stack=b'
+    );
+  });
+
+  it('--stack=all reset has both resets in flight before either resolves', async () => {
+    const started: string[] = [];
+    const releases: Array<() => void> = [];
+    const runProcess = async (_command: string, args: string[]) => {
+      const call = { command: 'pnpm', args, cwd: root };
+      if (args.includes('status'))
+        return {
+          code: 0,
+          signal: null,
+          stdout: workdirOf(call) === B_WORKDIR ? B_STATUS : STATUS,
+          stderr: ''
+        };
+      started.push(workdirOf(call));
+      await new Promise<void>((resolve) => releases.push(resolve));
+      return { code: 0, signal: null, stdout: '', stderr: '' };
+    };
+    const done = runTestStack(['reset', '--stack=all'], {
+      ...options(stackRunner()),
+      runProcess
+    });
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    expect(new Set(started)).toEqual(new Set([TEST_WORKDIR, B_WORKDIR]));
+    releases.forEach((release) => release());
+    await done;
+  });
+
+  it('--stack=all reset waits for both even when one fails, then reports the failure', async () => {
+    const runner = stackRunner((call) =>
+      workdirOf(call) === TEST_WORKDIR && verbOf(call) === 'db reset --local'
+        ? { code: 2, stderr: 'a failed' }
+        : { code: 0 }
+    );
+    await expect(runTestStack(['reset', '--stack=all'], options(runner))).rejects.toMatchObject({
+      exitCode: 2
+    });
+    expect(
+      runner.calls.some(
+        (call) => workdirOf(call) === B_WORKDIR && verbOf(call) === 'db reset --local'
+      )
+    ).toBe(true);
+  });
+
+  it('--stack=all up starts A fully, then B; a failing A never starts B', async () => {
+    const runner = stackRunner();
+    await runTestStack(['up', '--stack=all'], options(runner));
+    const stacks = runner.calls.map((call) => (workdirOf(call) === B_WORKDIR ? 'b' : 'a'));
+    expect(stacks).toEqual(['a', 'a', 'b', 'b']);
+    const failing = stackRunner((call) =>
+      verbOf(call).startsWith('start') ? { code: 1, stderr: 'x' } : { code: 0 }
+    );
+    await expect(runTestStack(['up', '--stack=all'], options(failing))).rejects.toThrow(
+      'start failed'
+    );
+    expect(failing.calls.some((call) => workdirOf(call) === B_WORKDIR)).toBe(false);
+  });
+
+  it('--stack=all down still stops B when stopping A fails', async () => {
+    const runner = stackRunner((call) =>
+      workdirOf(call) === TEST_WORKDIR ? { code: 1, stderr: 'x' } : { code: 0 }
+    );
+    await expect(runTestStack(['down', '--stack=all'], options(runner))).rejects.toThrow(
+      'stop failed'
+    );
+    expect(runner.calls.filter((call) => workdirOf(call) === B_WORKDIR).map(verbOf)).toEqual([
+      'stop'
+    ]);
+  });
+
+  it('start profile: B is always lean; TEST_STACK_PROFILE still applies to A only', () => {
+    const lean = ['start', '--exclude', 'studio,postgres-meta,logflare,vector'];
+    expect(startArgs({}, 'b')).toEqual(lean);
+    expect(startArgs({ TEST_STACK_PROFILE: 'bogus' }, 'b')).toEqual(lean);
+    expect(startArgs({}, 'a')).toEqual(['start']);
+    expect(startArgs({ TEST_STACK_PROFILE: 'ci-lean' }, 'a')).toEqual(lean);
+  });
+
+  it('validates B status against B endpoints and refuses A endpoints', () => {
+    expect(() => assertHealthyStatus(B_STATUS, 'b')).not.toThrow();
+    expect(() => assertHealthyStatus(STATUS, 'b')).toThrow('Test stack B status reports');
+    expect(() => assertHealthyStatus(B_STATUS)).toThrow('API endpoint');
+  });
+
+  it('checks the rendered B config against its own contract before any CLI call', async () => {
+    const runner = stackRunner();
+    await expect(
+      runTestStack(['down', '--stack=b'], {
+        ...bOptions(runner),
+        readConfig: async () => ({ ...stackIdentity('a').config })
+      })
+    ).rejects.toThrow('stack-b/supabase/config.toml');
+    expect(runner.calls).toHaveLength(0);
   });
 });
 

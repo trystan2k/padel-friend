@@ -19,7 +19,7 @@ import {
   resolveTestBuildEnv,
   writeE2ePreviewVars
 } from '../scripts/e2e-build-env.mjs';
-import { TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
+import { TEST_TUPLE, testStatusOutput, testStatusOutputFor } from './helpers/test-stack-status';
 import {
   INTEGRATION_DB_URL_ENV,
   LOCAL_DB_NAME,
@@ -517,6 +517,18 @@ describe('integration DB URL handoff', () => {
     expect(message).not.toContain(value || '\0');
   });
 
+  it('accepts a stack-B handoff only when TEST_STACK=b and vice versa', () => {
+    const B_URL = 'postgresql://postgres:s3cr3t-pw@127.0.0.1:55522/postgres';
+    expect(assertHandoffDatabaseUrl(B_URL, { TEST_STACK: 'b' })).toBe(B_URL);
+    expect(() => assertHandoffDatabaseUrl(B_URL, {})).toThrow(/test Supabase database port/);
+    expect(() => assertHandoffDatabaseUrl(LOCAL_URL, { TEST_STACK: 'b' })).toThrow(
+      /test Supabase database port/
+    );
+    expect(handoffDatabaseUrl({ [INTEGRATION_DB_URL_ENV]: B_URL, TEST_STACK: 'b' })).toBe(B_URL);
+    const exec = vi.fn<() => string>(() => testStatusOutputFor('b', { DB_URL: B_URL }));
+    expect(discoverTestDatabaseUrl({ TEST_STACK: 'b' }, exec)).toBe(B_URL);
+  });
+
   it('reads the variable, treats absence as standalone and an empty value as invalid', () => {
     expect(handoffDatabaseUrl({ [INTEGRATION_DB_URL_ENV]: LOCAL_URL })).toBe(LOCAL_URL);
     expect(handoffDatabaseUrl({})).toBeUndefined();
@@ -653,5 +665,23 @@ describe('integration DB URL handoff', () => {
     runIntegration({ args: [], env: {}, run, resolveTestEnv });
     expect(resolveTestEnv).toHaveBeenCalledOnce();
     expect(JSON.stringify(calls.map((call) => call.args))).not.toContain('fake-db-pw');
+  });
+
+  it('resolves the stack TEST_STACK selects (default A) and passes TEST_STACK to its children', () => {
+    const stacks: unknown[] = [];
+    const resolveTestEnv = (_exec: unknown, stack: unknown) => {
+      stacks.push(stack);
+      return TEST_TUPLE;
+    };
+    const { calls, run } = recorder();
+    runIntegration({ args: [], env: {}, run, resolveTestEnv });
+    runIntegration({ args: [], env: { TEST_STACK: 'b' }, run, resolveTestEnv });
+    expect(stacks).toEqual(['a', 'b']);
+    expect(calls.at(-1)?.env.TEST_STACK).toBe('b');
+    const rejected = recorder();
+    expect(
+      runIntegration({ args: [], env: { TEST_STACK: 'z' }, run: rejected.run, resolveTestEnv })
+    ).toBe(2);
+    expect(rejected.calls).toHaveLength(0);
   });
 });

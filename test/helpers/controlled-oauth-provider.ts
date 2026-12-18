@@ -1,15 +1,17 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { createClient, type Session } from '@supabase/supabase-js';
+import { activeTestStack } from '../../scripts/test-stacks.mjs';
 import type { LocalSupabaseEnv } from './local-supabase-env';
 
 /**
  * Controlled stand-in for Google: a tiny OAuth2 provider the test process serves on the
- * port test/stack/supabase/config.toml points the local `keycloak` provider at. Auth runs its real
+ * port the active stack's config.toml points the local `keycloak` provider at (stack A:
+ * test/stack/supabase/config.toml; stack B's is generated from it). Auth runs its real
  * authorize -> callback -> token -> userinfo -> identity-linking code against it, so the
  * tests prove how this stack links a provider identity to an existing Auth user. It
  * does NOT prove anything about Google itself (no external Google client is used).
  */
-export const CONTROLLED_PROVIDER_PORT = 55499;
+export const CONTROLLED_PROVIDER_PORT = activeTestStack().controlledOAuthPort;
 const REALM = '/realms/controlled/protocol/openid-connect';
 
 export type ProviderIdentity = { sub: string; email: string; emailVerified: boolean };

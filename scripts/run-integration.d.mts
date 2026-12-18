@@ -23,5 +23,5 @@ export function runIntegration(options?: {
     phaseEnv: Record<string, string | undefined>,
     filters: string[]
   ) => number | undefined;
-  resolveTestEnv?: () => Record<string, string>;
+  resolveTestEnv?: (exec?: undefined, stack?: string) => Record<string, string>;
 }): number;

@@ -23,7 +23,7 @@
     "test:integration": "node scripts/run-integration.mjs",
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:changed": "vitest run --changed HEAD --passWithNoTests --config vitest.unit.config.ts && vitest run --changed HEAD --passWithNoTests --config vitest.integration.config.ts",
-    "test:e2e": "pnpm db:reset && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test",
+    "test:e2e": "pnpm test:stack:reset --stack=a && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test",
     "test:e2e:fast": "node scripts/e2e-fast.mjs",
     "knip": "knip",
     "deps:audit": "pnpm audit",

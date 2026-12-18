@@ -35,6 +35,7 @@
     "scripts/release-performance.d.mts",
     "scripts/test-stack.d.mts",
     "scripts/test-stack-env.d.mts",
+    "scripts/test-stacks.d.mts",
     "scripts/source-fingerprint.d.mts",
     "scripts/with-test-stack.d.mts",
     "scripts/ci-test-env.d.mts",

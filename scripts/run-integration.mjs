@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TEST_ENV_NAMES, resolveTestStackEnv } from './test-stack-env.mjs';
+import { activeTestStack } from './test-stacks.mjs';
 
 // Runs the integration suite as non-overlapping vitest invocations (see vitest.integration.config.ts):
 // audited parallel-safe files first, then every other file serially. INTEGRATION_SERIAL=1 runs
@@ -118,7 +119,8 @@ export function runIntegration({
   const baseEnv = { ...env };
   for (const name of TEST_ENV_NAMES) delete baseEnv[name];
   try {
-    Object.assign(baseEnv, resolveTestEnv());
+    // The stack TEST_STACK selects (unset = A); children inherit TEST_STACK, so workers address it too.
+    Object.assign(baseEnv, resolveTestEnv(undefined, activeTestStack(env).id));
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'invalid test Supabase environment';
     process.stderr.write(`[run-integration] aborting: ${reason}\n`);

@@ -13,7 +13,8 @@ import { TEST_ENV_NAMES, resolveTestStackEnv } from './test-stack-env.mjs';
 export function runWithTestStack({
   argv,
   env = process.env,
-  resolveEnv = resolveTestStackEnv,
+  // E2E and `test:changed` run on stack A only, whatever TEST_STACK says.
+  resolveEnv = () => resolveTestStackEnv(undefined, 'a'),
   run = spawnSync
 }) {
   const [command, ...args] = argv;
@@ -31,7 +32,10 @@ export function runWithTestStack({
   }
   const childEnv = { ...env };
   for (const name of TEST_ENV_NAMES) delete childEnv[name];
-  const result = run(command, args, { stdio: 'inherit', env: { ...childEnv, ...tuple } });
+  const result = run(command, args, {
+    stdio: 'inherit',
+    env: { ...childEnv, ...tuple, TEST_STACK: 'a' }
+  });
   if (result.error) {
     process.stderr.write('[with-test-stack] could not start ' + command + '\n');
     return 127;

@@ -1,31 +1,24 @@
 import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { STACK_IDS, ensureStackWorkdir, stackIdentity } from './test-stacks.mjs';
 
 // Lifecycle for the isolated TEST Supabase stack (second CLI project, see test/stack/supabase).
 // Every CLI call pins the absolute test workdir and runs without a shell; target overrides are
 // refused so a lifecycle command can never address the dev stack (root supabase/ project).
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export const TEST_WORKDIR = path.join(repoRoot, 'test/stack');
-export const TEST_PROJECT_ID = 'padel-friend-test';
-export const TEST_API_URL = 'http://127.0.0.1:55421';
-// Config values the stack contract fixes. Auth/PostgREST/Storage route through the API port.
-export const TEST_CONFIG = {
-  project_id: TEST_PROJECT_ID,
-  'api.port': 55421,
-  'db.port': 55422,
-  'db.shadow_port': 55420,
-  'db.pooler.enabled': false,
-  'db.pooler.port': 55429,
-  'studio.port': 55423,
-  'local_smtp.port': 55424,
-  'analytics.port': 55427,
-  'edge_runtime.inspector_port': 55483
-};
+// Stack identities live in scripts/test-stacks.mjs. These exports are the stack-A aliases (the CI,
+// E2E and release callers' stack); active-stack callers use activeTestStack()/stackIdentity().
+const stackA = stackIdentity('a');
+export const TEST_WORKDIR = stackA.workdir;
+export const TEST_PROJECT_ID = stackA.projectId;
+export const TEST_API_URL = stackA.apiUrl;
+export const TEST_CONFIG = stackA.config;
 export const VERBS = ['up', 'down', 'reset'];
 // Opt-in start profiles, selected only through TEST_STACK_PROFILE (unset = full local stack). ci-lean
 // skips the containers no test path uses: Studio and its postgres-meta backend (gen types queries
@@ -94,15 +87,18 @@ export async function readTestConfig(workdir = TEST_WORKDIR) {
   return parseSimpleToml(await readFile(path.join(workdir, 'supabase/config.toml'), 'utf8'));
 }
 
-export function assertTestConfig(config) {
-  const drifted = Object.entries(TEST_CONFIG)
+export function assertTestConfig(config, stack = 'a') {
+  const identity = stackIdentity(stack);
+  const drifted = Object.entries(identity.config)
     .filter(([key, expected]) => config[key] !== expected)
     .map(([key]) => key);
   if (drifted.length)
     throw new TestStackError(
       'Test stack config drifted from the fixed contract (' +
         drifted.join(', ') +
-        '). Restore test/stack/supabase/config.toml.'
+        '). Restore ' +
+        path.relative(repoRoot, identity.workdir) +
+        '/supabase/config.toml.'
     );
 }
 
@@ -119,29 +115,52 @@ export function sanitize(text) {
     .join('\n');
 }
 
-export function cliArgs(...command) {
-  return ['exec', 'supabase', '--workdir', TEST_WORKDIR, ...command];
+/** Args (after `pnpm`) of a Supabase CLI call pinned to one indexed stack's absolute workdir. */
+export function stackCliArgs(stack, ...command) {
+  return ['exec', 'supabase', '--workdir', stackIdentity(stack).workdir, ...command];
 }
 
+export function cliArgs(...command) {
+  return stackCliArgs('a', ...command);
+}
+
+const STACK_SELECTOR = /^--stack=(.*)$/;
+const SELECTOR_VALUES = [...STACK_IDS, 'all'];
+
+// `<verb> [--stack=a|b|all]`. Nothing else is accepted: the target is one of the indexed stacks and
+// the flags are fixed. `stack` is undefined when no selector was given (per-verb default applies).
 export function parseArgs(argv, env = process.env) {
   const [verb, ...rest] = argv;
   if (!VERBS.includes(verb))
-    throw new TestStackError('Usage: node scripts/test-stack.mjs <' + VERBS.join('|') + '>', 2);
-  if (rest.length)
     throw new TestStackError(
-      'Refusing extra arguments (' + rest.length + '): the test stack target and flags are fixed.',
+      'Usage: node scripts/test-stack.mjs <' + VERBS.join('|') + '> [--stack=a|b|all]',
+      2
+    );
+  const selectors = rest.filter((arg) => STACK_SELECTOR.test(arg));
+  const extra = rest.length - selectors.length + Math.max(0, selectors.length - 1);
+  if (extra)
+    throw new TestStackError(
+      'Refusing extra arguments (' + extra + '): the test stack target and flags are fixed.',
       2
     );
   const ambient = FORBIDDEN_ENV.find((name) => env[name]);
   if (ambient)
     throw new TestStackError('Refusing ambient ' + ambient + ': the test workdir is fixed.', 2);
-  return verb;
+  const stack = selectors.length ? STACK_SELECTOR.exec(selectors[0])[1] : undefined;
+  if (stack !== undefined && !SELECTOR_VALUES.includes(stack))
+    throw new TestStackError(
+      'Unknown --stack value (expected one of: ' + SELECTOR_VALUES.join(', ') + ').',
+      2
+    );
+  return { verb, stack };
 }
 
-// `start` args for the requested profile. An unknown profile fails closed instead of silently
-// starting the full stack.
-export function startArgs(env = process.env) {
-  const profile = env.TEST_STACK_PROFILE;
+// `start` args for the stack's profile. Stack A takes the opt-in TEST_STACK_PROFILE (unset = full
+// local stack); an indexed stack with its own profile (B: ci-lean) always uses it. An unknown
+// profile fails closed instead of silently starting the full stack.
+export function startArgs(env = process.env, stack = 'a') {
+  const identity = stackIdentity(stack);
+  const profile = identity.profile ?? env.TEST_STACK_PROFILE;
   if (!profile) return ['start'];
   if (!Object.hasOwn(START_PROFILES, profile))
     throw new TestStackError(
@@ -179,15 +198,20 @@ function exitCodeOf(result) {
   return result.signal ? 128 + (constants.signals[result.signal] ?? 1) : (result.code ?? 1);
 }
 
-async function cli(runProcess, command) {
-  return runProcess('pnpm', cliArgs(...command), { cwd: repoRoot });
+async function cli(runProcess, stack, command) {
+  return runProcess('pnpm', stackCliArgs(stack, ...command), { cwd: repoRoot });
 }
 
-function assertSucceeded(result, action) {
+// "Test stack" names stack A (the long-standing default); other stacks say which one failed.
+const stackNoun = (stack) =>
+  stack === 'a' ? 'Test stack' : 'Test stack ' + stackIdentity(stack).label;
+
+function assertSucceeded(result, action, stack = 'a') {
   if (result.signal || result.code !== 0) {
     const detail = sanitize(result.stderr || result.stdout);
     throw new TestStackError(
-      'Test stack ' +
+      stackNoun(stack) +
+        ' ' +
         action +
         ' failed (' +
         (result.signal ? 'signal ' + result.signal : 'exit ' + result.code) +
@@ -199,7 +223,8 @@ function assertSucceeded(result, action) {
 }
 
 // Healthy = CLI status succeeds and reports the fixed test API/DB endpoints. Reason-only errors.
-export function assertHealthyStatus(stdout) {
+export function assertHealthyStatus(stdout, stack = 'a') {
+  const identity = stackIdentity(stack);
   const status = parseEnv(stdout);
   let dbUrl;
   try {
@@ -207,34 +232,97 @@ export function assertHealthyStatus(stdout) {
   } catch {
     dbUrl = null;
   }
-  if (status.API_URL !== TEST_API_URL)
-    throw new TestStackError('Test stack status reports an unexpected API endpoint.');
+  if (status.API_URL !== identity.apiUrl)
+    throw new TestStackError(stackNoun(stack) + ' status reports an unexpected API endpoint.');
   if (
     !dbUrl ||
     dbUrl.hostname !== '127.0.0.1' ||
-    dbUrl.port !== String(TEST_CONFIG['db.port']) ||
+    dbUrl.port !== String(identity.ports.db) ||
     dbUrl.pathname !== '/postgres'
   )
-    throw new TestStackError('Test stack status reports an unexpected database endpoint.');
+    throw new TestStackError(stackNoun(stack) + ' status reports an unexpected database endpoint.');
 }
 
-async function readStatus(runProcess) {
-  return cli(runProcess, ['status', '-o', 'env']);
+async function readStatus(runProcess, stack) {
+  return cli(runProcess, stack, ['status', '-o', 'env']);
 }
 
-async function validateHealthy(runProcess, sleep, attempts = 15) {
+async function validateHealthy(runProcess, sleep, stack, attempts = 15) {
   for (let attempt = 1; ; attempt += 1) {
-    const result = await readStatus(runProcess);
+    const result = await readStatus(runProcess, stack);
     if (!result.signal && result.code === 0) {
       // Endpoint drift is not a startup race: fail closed immediately.
-      assertHealthyStatus(result.stdout);
+      assertHealthyStatus(result.stdout, stack);
       return;
     }
-    if (result.signal || attempt >= attempts) assertSucceeded(result, 'status check');
+    if (result.signal || attempt >= attempts) assertSucceeded(result, 'status check', stack);
     await sleep(1000);
   }
 }
 
+const notRunning = (stack) =>
+  new TestStackError(
+    stack === 'a'
+      ? 'Test stack is not running. Run pnpm test:stack:up first.'
+      : stackNoun(stack) +
+          ' (' +
+          stackIdentity(stack).projectId +
+          ') is not running. Run pnpm test:stack:up --stack=' +
+          stack +
+          ' first.'
+  );
+
+// Whether stack B was ever set up on this machine: its generated workdir exists.
+const defaultStackSetUp = (stack) =>
+  existsSync(path.join(stackIdentity(stack).workdir, 'supabase/config.toml'));
+
+async function upStack({ stack, runProcess, log, readConfig, sleep, env, ensureWorkdir }) {
+  const identity = await prepareStack({ stack, readConfig, ensureWorkdir });
+  const start = startArgs(env, stack);
+  const started = await cli(runProcess, stack, start);
+  if (!started.signal && started.code !== 0) {
+    // A killed reset can leave a partial project (missing DB, live gateway/realtime).
+    // CLI start cannot always reconcile those containers. Stop THIS project only,
+    // retaining its volumes, then give the normal start path one recovery attempt.
+    log(stackNoun(stack) + ' start incomplete; recovering test project only (volumes kept).');
+    assertSucceeded(await cli(runProcess, stack, ['stop']), 'recovery stop', stack);
+    assertSucceeded(await cli(runProcess, stack, start), 'recovery start', stack);
+  } else assertSucceeded(started, 'start', stack);
+  await validateHealthy(runProcess, sleep, stack);
+  log(stackNoun(stack) + ' up (' + identity.projectId + ', API ' + identity.apiUrl + ').');
+}
+
+async function downStack({ stack, runProcess, log, readConfig, ensureWorkdir }) {
+  const identity = await prepareStack({ stack, readConfig, ensureWorkdir });
+  assertSucceeded(await cli(runProcess, stack, ['stop']), 'stop', stack);
+  log(stackNoun(stack) + ' stopped (' + identity.projectId + '); data volumes kept.');
+}
+
+async function resetStack({ stack, runProcess, log, readConfig, sleep, ensureWorkdir }) {
+  const identity = await prepareStack({ stack, readConfig, ensureWorkdir });
+  const status = await readStatus(runProcess, stack);
+  if (status.signal || status.code !== 0) throw notRunning(stack);
+  assertSucceeded(await cli(runProcess, stack, ['db', 'reset', '--local']), 'reset', stack);
+  await validateHealthy(runProcess, sleep, stack);
+  log(stackNoun(stack) + ' reset (' + identity.projectId + '): migrations and seed applied.');
+}
+
+// Generated stacks get their workdir rendered first; then the on-disk config must match the contract.
+async function prepareStack({ stack, readConfig, ensureWorkdir }) {
+  const identity = ensureWorkdir(stack);
+  assertTestConfig(await readConfig(identity.workdir), stack);
+  return identity;
+}
+
+const OPERATIONS = { up: upStack, down: downStack, reset: resetStack };
+
+/**
+ * `up|down|reset [--stack=a|b|all]`. Defaults: `up`/`down` act on A; `reset` resets A (required)
+ * and, best-effort and concurrently, B when B was set up and is running: B never set up is skipped
+ * silently (CI and single-stack developers see no change), B set up but down is skipped with one
+ * line. Explicit `--stack=b|all` fails on any B problem. `up --stack=all` starts A then B
+ * sequentially (no doubled start spike); `reset --stack=all` runs both resets concurrently.
+ */
 export async function runTestStack(
   argv,
   {
@@ -242,35 +330,60 @@ export async function runTestStack(
     runProcess = run,
     log = console.log,
     readConfig = readTestConfig,
+    ensureWorkdir = ensureStackWorkdir,
+    stackSetUp = defaultStackSetUp,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   } = {}
 ) {
-  const verb = parseArgs(argv, env);
-  assertTestConfig(await readConfig());
-  if (verb === 'up') {
-    const start = startArgs(env);
-    const started = await cli(runProcess, start);
-    if (!started.signal && started.code !== 0) {
-      // A killed reset can leave a partial project (missing DB, live gateway/realtime).
-      // CLI start cannot always reconcile those containers. Stop THIS project only,
-      // retaining its volumes, then give the normal start path one recovery attempt.
-      log('Test stack start incomplete; recovering test project only (volumes kept).');
-      assertSucceeded(await cli(runProcess, ['stop']), 'recovery stop');
-      assertSucceeded(await cli(runProcess, start), 'recovery start');
-    } else assertSucceeded(started, 'start');
-    await validateHealthy(runProcess, sleep);
-    log('Test stack up (' + TEST_PROJECT_ID + ', API ' + TEST_API_URL + ').');
-  } else if (verb === 'down') {
-    assertSucceeded(await cli(runProcess, ['stop']), 'stop');
-    log('Test stack stopped (' + TEST_PROJECT_ID + '); data volumes kept.');
-  } else {
-    const status = await readStatus(runProcess);
-    if (status.signal || status.code !== 0)
-      throw new TestStackError('Test stack is not running. Run pnpm test:stack:up first.');
-    assertSucceeded(await cli(runProcess, ['db', 'reset', '--local']), 'reset');
-    await validateHealthy(runProcess, sleep);
-    log('Test stack reset (' + TEST_PROJECT_ID + '): migrations and seed applied.');
+  const { verb, stack: selector } = parseArgs(argv, env);
+  const operation = OPERATIONS[verb];
+  const context = { runProcess, readConfig, sleep, env, ensureWorkdir };
+  const run1 = (stack, logger = log) => operation({ ...context, stack, log: logger });
+  const prefixed = (stack) => (line) => log('[' + stackIdentity(stack).label + '] ' + line);
+
+  if (selector === undefined && verb === 'reset') {
+    if (!stackSetUp('b')) {
+      await run1('a');
+      return;
+    }
+    const bReady = async () => {
+      const status = await readStatus(runProcess, 'b');
+      if (status.signal || status.code !== 0) {
+        log('[test-stack] stack B skipped: not running (pnpm test:stack:up --stack=b).');
+        return false;
+      }
+      return true;
+    };
+    const results = await Promise.allSettled([
+      run1('a', prefixed('a')),
+      bReady().then((ready) => (ready ? run1('b', prefixed('b')) : undefined))
+    ]);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    return;
   }
+  const targets = selector === 'all' ? STACK_IDS : [selector ?? 'a'];
+  if (targets.length === 1) {
+    await run1(targets[0]);
+    return;
+  }
+  if (verb === 'reset') {
+    const results = await Promise.allSettled(targets.map((stack) => run1(stack, prefixed(stack))));
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    return;
+  }
+  // up/down: one stack at a time. `up` stops at the first failure; `down` still tries every stack.
+  let firstError;
+  for (const stack of targets) {
+    try {
+      await run1(stack, prefixed(stack));
+    } catch (error) {
+      if (verb === 'up') throw error;
+      firstError ??= error;
+    }
+  }
+  if (firstError) throw firstError;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

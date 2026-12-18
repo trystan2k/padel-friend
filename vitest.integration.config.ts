@@ -6,14 +6,19 @@ import {
   heavyMode
 } from './integration-partition.ts';
 import baseConfig from './vitest.config.ts';
-import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
+import { ensureTestStackEnv, testStackOfEnv } from './scripts/test-stack-env.mjs';
+import { activeTestStack } from './scripts/test-stacks.mjs';
 
 // Every integration entrypoint (launcher worker, `vitest run`, `test:changed`) loads this config in
 // the main process BEFORE any test file is collected, so module-scope fixture resolution already sees
 // the validated TEST tuple. A launcher-provided valid tuple is kept; anything else (including inherited
 // dev VITE_*/DATABASE_URL) is replaced as one unit by the pinned test workdir's status, and a missing
 // or wrong test stack throws here, before collection and workers. The unit config never imports this.
+// The active stack is A unless TEST_STACK=b (a launcher shard); workers get TEST_STACK in their env.
 const testEnv = ensureTestStackEnv();
+const stackId = activeTestStack().id;
+if (testStackOfEnv({ ...testEnv, TEST_STACK: stackId }) !== stackId)
+  throw new Error('The integration tuple does not belong to the selected test stack.');
 
 // Integration files share one local database, so concurrency is opt-in per audited file
 // (see integration-partition.ts) and phases never overlap: scripts/run-integration.mjs runs
@@ -70,6 +75,6 @@ export default defineConfig({
     retry: 0,
     repeats: 0,
     ...phaseTest,
-    env: { ...testEnv, ...phaseTest.env }
+    env: { ...testEnv, TEST_STACK: stackId, ...phaseTest.env }
   }
 });

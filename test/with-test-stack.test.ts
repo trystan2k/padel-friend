@@ -22,7 +22,21 @@ describe('with-test-stack wrapper', () => {
     expect(code).toBe(0);
     expect(run).toHaveBeenCalledWith('pnpm', ['exec', 'playwright', 'test', 'e2e/a.spec.ts'], {
       stdio: 'inherit',
-      env: { ...TEST_TUPLE, KEEP: 'yes' }
+      env: { ...TEST_TUPLE, TEST_STACK: 'a', KEEP: 'yes' }
+    });
+  });
+
+  it('pins stack A for the child even when TEST_STACK=b is inherited', () => {
+    const run = vi.fn<(...args: unknown[]) => { status: number }>(() => ({ status: 0 }));
+    runWithTestStack({
+      argv: ['x'],
+      env: { ...dev, TEST_STACK: 'b' },
+      resolveEnv: () => TEST_TUPLE,
+      run: run
+    });
+    expect(run).toHaveBeenCalledWith('x', [], {
+      stdio: 'inherit',
+      env: { ...TEST_TUPLE, TEST_STACK: 'a', KEEP: 'yes' }
     });
   });
 

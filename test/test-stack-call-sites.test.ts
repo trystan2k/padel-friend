@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { stackIdentity } from '../scripts/test-stacks.mjs';
 
 // Narrow inventory guard for the test backend transports. It does NOT grep the whole repo (mock
 // literals in unit tests are legitimate): it inspects an explicit, centrally maintained list of the
@@ -12,8 +13,9 @@ const read = (file: string) => readFileSync(file, 'utf8');
 const CALL_SITES: Array<{ file: string; routedThrough: RegExp }> = [
   { file: 'scripts/integration-db-url.mjs', routedThrough: /test-stack-env\.mjs/ },
   { file: 'scripts/run-integration.mjs', routedThrough: /test-stack-env\.mjs/ },
-  { file: 'scripts/db-types.mjs', routedThrough: /testCliArgs/ },
-  { file: 'scripts/release-rehearsal-lib.mjs', routedThrough: /TEST_DB_CONTAINER/ },
+  // db:types is pinned to stack A (one schema oracle); release rehearsals follow the active stack.
+  { file: 'scripts/db-types.mjs', routedThrough: /stackCliArgs\(\s*'a'/ },
+  { file: 'scripts/release-rehearsal-lib.mjs', routedThrough: /activeTestStack\(\)\.dbContainer/ },
   { file: 'scripts/release-migration-rehearsal.mjs', routedThrough: /testCliArgs/ },
   { file: 'scripts/test-populated-migration-up.mjs', routedThrough: /testCliArgs/ },
   { file: 'scripts/e2e-build-env.mjs', routedThrough: /resolveTestStackEnv/ },
@@ -126,11 +128,12 @@ describe('test backend call sites route through the shared TEST resolver', () =>
   it('installs the validated tuple in both configs before any file is collected', () => {
     const vitest = read('vitest.integration.config.ts');
     const playwright = read('playwright.config.ts');
+    // Integration follows the active stack (TEST_STACK, default A); E2E is pinned to stack A.
     expect(vitest).toMatch(
       /const testEnv = ensureTestStackEnv\(\);[\s\S]*export default defineConfig/
     );
     expect(playwright).toMatch(
-      /const testEnv = ensureTestStackEnv\(\);[\s\S]*export default defineConfig/
+      /const testEnv = ensureTestStackEnv\(process\.env, undefined, \{ stack: 'a' \}\);[\s\S]*export default defineConfig/
     );
     // The unit config stays DB-free: it never resolves the test stack.
     expect(read('vitest.unit.config.ts')).not.toMatch(/test-stack|ensureTestStackEnv/);
@@ -138,12 +141,30 @@ describe('test backend call sites route through the shared TEST resolver', () =>
   });
 
   it('keeps the controlled OAuth stub and Keycloak URL on the same test port', () => {
-    const port = /CONTROLLED_PROVIDER_PORT = (\d+)/.exec(
-      read('test/helpers/controlled-oauth-provider.ts')
-    )?.[1];
-    expect(port).toBe('55499');
+    // The stub port is the active stack's index value (A: 55499), not a literal.
+    expect(read('test/helpers/controlled-oauth-provider.ts')).toMatch(
+      /CONTROLLED_PROVIDER_PORT = activeTestStack\(\)\.controlledOAuthPort/
+    );
+    const a = stackIdentity('a');
     const config = read(path.join('test/stack/supabase/config.toml'));
-    expect(config).toContain('host.docker.internal:' + port + '/realms/controlled');
-    expect(config).toContain('http://127.0.0.1:55421/auth/v1/callback');
+    expect(config).toContain(
+      'host.docker.internal:' + a.controlledOAuthPort + '/realms/controlled'
+    );
+    expect(config).toContain(a.apiUrl + '/auth/v1/callback');
+  });
+
+  it('classifies every stack-A literal in scripts and test helpers: none outside the index', () => {
+    // Identity literals (stack A/B ports, project ids) belong in scripts/test-stacks.mjs only.
+    const files = [
+      ...readdirSync('scripts')
+        .filter((name) => /\.(mjs|mts)$/.test(name) && name !== 'test-stacks.mjs')
+        .map((name) => 'scripts/' + name),
+      ...readdirSync('test/helpers')
+        .filter((name) => /\.ts$/.test(name) && name !== 'test-stack-status.ts')
+        .map((name) => 'test/helpers/' + name)
+    ].filter((file) => !/\.d\.mts$/.test(file));
+    const literal = /\b55[45]\d{2}\b|padel-friend-test/;
+    const offenders = files.filter((file) => literal.test(read(file).replace(/\/\/.*$/gm, '')));
+    expect(offenders).toEqual([]);
   });
 });

@@ -14,7 +14,8 @@ import { TestStackEnvError, resolveTestStackEnv } from './test-stack-env.mjs';
  */
 export function resolveTestBuildEnv(env = process.env, exec = execFileSync) {
   try {
-    const tuple = resolveTestStackEnv(exec);
+    // E2E and its builds run on stack A only, whatever TEST_STACK says.
+    const tuple = resolveTestStackEnv(exec, 'a');
     Object.assign(env, tuple);
     return { tuple };
   } catch (error) {

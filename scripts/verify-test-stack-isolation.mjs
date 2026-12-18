@@ -22,6 +22,7 @@ import {
   resolveTestStackEnv
 } from './test-stack-env.mjs';
 import { parseSimpleToml, sanitize } from './test-stack.mjs';
+import { stackIdentity } from './test-stacks.mjs';
 
 // Opt-in proof that the TEST stack is isolated from the developer stack:
 //   node scripts/verify-test-stack-isolation.mjs pnpm complete-check
@@ -95,9 +96,10 @@ export function devEnvFromStatus(stdout) {
 export function assertProjectIdentities(devConfig, testConfig) {
   if (devConfig.project_id !== DEV_PROJECT_ID || devConfig['api.port'] !== Number(DEV_PORTS.api))
     throw new IsolationProofError('dev project identity is not the expected padel-friend stack');
-  if (testConfig.project_id !== 'padel-friend-test' || testConfig['api.port'] !== 55421)
+  const test = stackIdentity('a');
+  if (testConfig.project_id !== test.projectId || testConfig['api.port'] !== test.ports.api)
     throw new IsolationProofError(
-      'test project identity is not the expected padel-friend-test stack'
+      'test project identity is not the expected ' + test.projectId + ' stack'
     );
 }
 
@@ -798,7 +800,8 @@ export async function runIsolationProof({
   const configs = readConfigs();
   assertProjectIdentities(configs.dev, configs.test);
   const dev = resolveDev(exec);
-  const test = resolveTestStackEnv(exec);
+  // Stack A only; the proof covers stack B in a later step.
+  const test = resolveTestStackEnv(exec, 'a');
   const token = randomBytes(12).toString('hex');
   const checks = [];
   const record = (name, ok, evidence = {}) => checks.push({ name, ok, evidence });

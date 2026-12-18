@@ -234,7 +234,7 @@ describe('complete-check stage selection', () => {
       'vitest run --config vitest.unit.config.ts --coverage && pnpm db:reset && pnpm test:integration'
     );
     expect(pkg.scripts['test:e2e']).toBe(
-      'pnpm db:reset && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test'
+      'pnpm test:stack:reset --stack=a && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test'
     );
     // Bare reset is the TEST stack reset; the dev wipe is the explicit, rooted db:reset:dev.
     expect(pkg.scripts['db:reset']).toBe('pnpm test:stack:reset');
