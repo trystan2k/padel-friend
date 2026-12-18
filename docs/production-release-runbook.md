@@ -11,7 +11,7 @@ No value in this document is a secret. Never paste tokens, passwords, keys, raw 
 3. The `deploy` job (display name `Production <tag> @ <release_sha>`) targets the `production` environment, so GitHub pauses it for the **single manual approval**. Nothing in the job (including checkout) runs before approval. The approval is required for every release, whether or not it contains migrations.
 4. After approval, in order:
    1. Checkout of exactly `refs/tags/<tag>` and `verify` (identity and freshness, see §6).
-   2. `pnpm install --frozen-lockfile`, assertion that the Supabase CLI is exactly **2.121.0**, nonprinting credential presence check (all four private names), then `pnpm build` with only the public `VITE_` variables. No private credential reaches install or build.
+   2. `pnpm install --frozen-lockfile`, assertion that the Supabase CLI is exactly **3.7.0**, nonprinting credential presence check (all four private names), then `pnpm build` with only the public `VITE_` variables. No private credential reaches install or build.
    3. Migration step: `verify` again, then `production-migrations.mjs` (pending migrations, or a checked no-op when nothing is pending).
    4. `verify` a third time, then `wrangler deploy` with only the Cloudflare credentials.
 5. A fixed, non-cancelling concurrency group (`padel-friend-production-release`) spans the whole deploy job. Preview deployments are outside it.
@@ -33,7 +33,7 @@ the §5 preflight and records the §2 marker after explicit approval; the checkl
 contract it follows. In the pending run, check:
 
 - [ ] The job label shows tag `vX.Y.Z` and `release_sha`. The SHA equals the CI run's head commit and the current tip of `main`. If `main` has advanced the run will be rejected anyway (§6); reject it instead of approving.
-- [ ] **True pending set (read-only production-history comparison, required before approving).** The tag diff (`git diff <previous-tag>..<tag> -- supabase/migrations`) is **not** the pending set. The helper applies **everything production history reports as pending among the files in this tag**, which can include older files that are absent from the diff: for example when an earlier release was never fully applied or a manual recovery left production behind. Run the owner preflight in §5 (hosted, read-only: `link`, `migration list --linked`, `db push --linked --dry-run --skip-vault`; never the apply form) against project `nojecmdknaebczpfnfwa` from a checkout of this tag, and record the pending file names it reports. Read the **full SQL of every one of those files**, not just the tag diff. No pending files means a no-op release; it still needs approval.
+- [ ] **True pending set (read-only production-history comparison, required before approving).** The tag diff (`git diff <previous-tag>..<tag> -- supabase/migrations`) is **not** the pending set. The helper applies **everything production history reports as pending among the files in this tag**, which can include older files that are absent from the diff: for example when an earlier release was never fully applied or a manual recovery left production behind. Run the owner preflight in §5 (hosted, read-only: `link`, `migration list --remote`, `db push --remote --dry-run --skip-vault`; never the apply form) against project `nojecmdknaebczpfnfwa` from a checkout of this tag, and record the pending file names it reports. Read the **full SQL of every one of those files**, not just the tag diff. No pending files means a no-op release; it still needs approval.
 - [ ] Production history is a strict prefix of this tag's files. If the comparison shows remote-only versions or an applied file after a missing one, do not approve; the job would fail closed (§8).
 - [ ] **Record the reviewed pending set in the release body before approving.** Edit the GitHub release for this tag and add exactly one line `Approved-pending: <v1>,<v2>,…` listing the 14-digit versions of the files you reviewed, comma-separated (order does not matter), or exactly `Approved-pending: none` when the comparison reports nothing pending. The marker must reflect the reviewed set exactly. No marker means the release will fail closed (the environment approval remains the gate; the marker is the pending-set binding).
 - [ ] Compatibility with the **currently running production Worker** and with the **six active pg_cron jobs** (§4). The old Worker keeps serving until the new one deploys.
@@ -42,7 +42,7 @@ contract it follows. In the pending run, check:
 - [ ] No secrets, `.env`, seed, roles or local config are being introduced into the release that you would expect the deploy to ship. The deploy copies **only** `supabase/migrations/*.sql`.
 - [ ] Production credentials are valid and the `production` environment still has the intended protection (§ INITIAL_SETUP). The workflow only checks that credential names are non-empty, not that values work.
 
-**Everything production history reports as pending will be applied, but only if it equals the set you recorded.** After approval the helper re-derives the pending set from `migration list --linked`, requires its dry-run plan to equal it exactly (same files, same order, no seeds or roles, no file outside the checked-out manifest), then fetches the release for the deployed tag from the GitHub API (read-only, `contents: read` job token) and requires the `Approved-pending:` marker to be present, well formed, with every version in the tag's manifest, and **equal as a set** to the derived pending set. A missing, ambiguous, malformed, mismatching, or unreadable marker or release (stage `approval`) fails the job **before any apply**, with only counts in the message (for example `reviewed=1 derived=2`). So if production history changed between your preflight and the run, the release fails closed instead of applying a different set; re-run the preflight, correct the marker and re-run the failed job (with its fresh approval, §6).
+**Everything production history reports as pending will be applied, but only if it equals the set you recorded.** After approval the helper re-derives the pending set from `migration list --remote`, requires its dry-run plan to equal it exactly (same files, same order, no seeds or roles, no file outside the checked-out manifest), then fetches the release for the deployed tag from the GitHub API (read-only, `contents: read` job token) and requires the `Approved-pending:` marker to be present, well formed, with every version in the tag's manifest, and **equal as a set** to the derived pending set. A missing, ambiguous, malformed, mismatching, or unreadable marker or release (stage `approval`) fails the job **before any apply**, with only counts in the message (for example `reviewed=1 derived=2`). So if production history changed between your preflight and the run, the release fails closed instead of applying a different set; re-run the preflight, correct the marker and re-run the failed job (with its fresh approval, §6).
 
 Trust boundary: editing a release body requires repository write access (`contents: write`), so the marker is only as trustworthy as the maintainers who hold it. A body edit **after** approval is not detected by the helper; that is covered by the policy of no concurrent manual production writers (§6), not by code. After the run, compare the `Migration pending: <version>` lines and the final `applied=<n>` with your marker; any difference is an incident to investigate before the next release.
 
@@ -68,21 +68,21 @@ Do not seed them away or recreate them manually as part of a release.
 
 ## 5. CLI, commands and sanitized output
 
-The CLI is the lock-resolved `supabase@2.121.0` (`pnpm exec supabase`), asserted at runtime. There is no `latest`, no separate installer and no v3 migration in this flow. Flags below were verified against `--help` of 2.121.0, not v3 documentation.
+The CLI is the lock-resolved `supabase@3.7.0` (`pnpm exec supabase`), asserted at runtime. There is no `latest` and no separate installer in this flow. Flags below were verified against `--help` of 3.7.0. In 3.x, `migration list` and `db push` target the local stack by default; the hosted project is selected with a bare `--remote` (the old `--linked` still works but is deprecated and prints a warning). The JSON result shapes the helper parses are unchanged from 2.x (3.x only adds `message` and `target` keys, which are ignored).
 
 The helper builds a fresh temporary workdir containing a minimal `supabase/config.toml` (seed disabled, no schema paths) and byte-identical copies of `supabase/migrations/*.sql` only, runs the CLI with an isolated empty `HOME` and no ambient `SUPABASE_PROJECT_ID`, `PG*`, Cloudflare or release-token values, and always deletes the workdir. In order it:
 
-1. Requires credentials/public inputs (`VITE_SUPABASE_URL` must be exactly `https://nojecmdknaebczpfnfwa.supabase.co`; `VITE_SUPABASE_PUBLISHABLE_KEY` must match `sb_publishable_…`) and CLI version `2.121.0`, before any remote call.
+1. Requires credentials/public inputs (`VITE_SUPABASE_URL` must be exactly `https://nojecmdknaebczpfnfwa.supabase.co`; `VITE_SUPABASE_PUBLISHABLE_KEY` must match `sb_publishable_…`) and CLI version `3.7.0`, before any remote call.
 2. Builds the manifest (sorted versions + SHA-256), copies, and re-reads the copy.
 3. Reads the project through the Management API (`GET /v1/projects/nojecmdknaebczpfnfwa`: ref, `ACTIVE_HEALTHY`, database host) with redirects disabled.
 4. `supabase link --project-ref nojecmdknaebczpfnfwa`, then independently checks the linked metadata (`project-ref`, `linked-project.json`, pooler routing if present).
-5. `supabase migration list --linked`: applied history must be an exact prefix of the local files. Remote-only versions, gaps or reordering stop the run.
-6. `supabase db push --linked --skip-vault --dry-run`: the plan must equal the pending files, with no seeds or roles.
+5. `supabase migration list --remote`: applied history must be an exact prefix of the local files. Remote-only versions, gaps or reordering stop the run.
+6. `supabase db push --remote --skip-vault --dry-run`: the plan must equal the pending files, with no seeds or roles.
 7. Fetches the release for the deployed tag and requires its `Approved-pending:` marker to equal the derived pending set (stage `approval`, before anything is applied).
-8. Re-verifies the workdir (no extra files, unchanged bytes and config), prints the manifest, then `supabase db push --linked --skip-vault`.
+8. Re-verifies the workdir (no extra files, unchanged bytes and config), prints the manifest, then `supabase db push --remote --skip-vault`.
 9. Post-check: another dry-run reporting nothing pending and a history listing with nothing pending.
 
-All commands add `--workdir <temp> --output-format json --yes`. `--skip-vault` is mandatory because, without it, 2.121.0 updates Vault secrets from `config.toml` before migrations. The helper never uses `--include-all`, `--include-seed`, `--include-roles`, `--debug`, `reset`, `repair`, `pull` or `config push`. Timeouts: 60 s for the version check, 120 s for other commands, 30 min for apply, 30 s for the API call.
+All commands add `--workdir <temp> --output-format json --yes`. `--skip-vault` is mandatory because, without it, `db push` updates Vault secrets from `config.toml` before migrations. The helper never uses `--include-all`, `--include-seed`, `--include-roles`, `--debug`, `reset`, `repair`, `pull` or `config push`. Timeouts: 60 s for the version check, 120 s for other commands, 30 min for apply, 30 s for the API call.
 
 Job logs carry only: `Migration manifest: <14-digit version> <sha256>` per file in the tag, `Migration pending: <14-digit version>` per file about to be applied, `Production migrations verified: applied=<n> total=<m>`, and on failure one line `<stage>: <fixed reason>` (stages: `preflight`, `workspace`, `project`, `link`, `history`, `dry-run`, `approval`, `verify-manifest`, `apply`, `post-check`, `cleanup`; CLI failures show only the exit code). Raw CLI output, SQL, connection strings and API bodies are never logged. The guard prints `Release identity verified: <tag> <sha>` or a fixed reason (for example `stale release: main advanced`).
 
@@ -97,10 +97,10 @@ read -rs SUPABASE_DB_PASSWORD && export SUPABASE_DB_PASSWORD
 WORK="$(mktemp -d)" && mkdir -p "$WORK/supabase/migrations"
 cp supabase/migrations/*.sql "$WORK/supabase/migrations/"
 printf '%s\n' 'project_id = "production-release"' '[db.migrations]' 'enabled = true' 'schema_paths = []' '[db.seed]' 'enabled = false' 'sql_paths = []' > "$WORK/supabase/config.toml"
-pnpm exec supabase --version   # must print 2.121.0
+pnpm exec supabase --version   # must print 3.7.0
 pnpm exec supabase link --project-ref nojecmdknaebczpfnfwa --workdir "$WORK" --yes
-pnpm exec supabase migration list --linked --workdir "$WORK"
-pnpm exec supabase db push --linked --dry-run --skip-vault --workdir "$WORK"
+pnpm exec supabase migration list --remote --workdir "$WORK"
+pnpm exec supabase db push --remote --dry-run --skip-vault --workdir "$WORK"
 rm -rf "$WORK"; unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
 ```
 
@@ -159,7 +159,7 @@ Secret names are in INITIAL_SETUP §4. Rotation order: create the new credential
 
 For each release, retain a redacted record (no secrets, tokens, endpoints, user data):
 
-- Run ID and attempt, tag, `release_sha`, CLI version (2.121.0).
+- Run ID and attempt, tag, `release_sha`, CLI version (3.7.0).
 - Approval actor and time (from the environment review).
 - Target project ref (`nojecmdknaebczpfnfwa`).
 - Migration manifest (version + SHA-256 lines from the log) and the final `applied=<n> total=<m>` line; final no-pending status.
@@ -210,7 +210,7 @@ Release Please must not be able to overwrite the correction silently: the correc
 
 The owner (not the workflow, not a tag diff) owns the production preflight:
 
-- Recompute the **true pending set** from production history per §2 and §5 (`link`, `migration list --linked`, `db push --linked --dry-run --skip-vault`, from a checkout of the tag). It can include older files the tag diff against `padel-friend-v0.2.0` does not show.
+- Recompute the **true pending set** from production history per §2 and §5 (`link`, `migration list --remote`, `db push --remote --dry-run --skip-vault`, from a checkout of the tag). It can include older files the tag diff against `padel-friend-v0.2.0` does not show.
 - Review the **full SQL of every truly pending file**, including the two new remediation migrations `20261116090000_onboarding_non_anonymous_actor.sql` and `20261116091000_statistics_activity_window.sql` if they are pending.
 - Review compatibility with the currently running production Worker and the six active pg_cron jobs (§3, §4). Additive JSON alone does not prove semantic compatibility: assess how the old Worker UI presents the bounded statistics series, and document any mitigation before approval.
 - Record exactly **one** line in the published release body **before** environment approval: `Approved-pending: <v1>,<v2>,…` (14-digit versions of the reviewed files) or `Approved-pending: none`. Never guess the set and never publish a placeholder marker; a missing or mismatching marker fails the job closed (§2).

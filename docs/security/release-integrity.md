@@ -6,7 +6,7 @@
 
 U4 local implementation/rehearsals verified. **Not production release approval.** Binding scope leaves production backup configuration and real external alert receipt as operator findings. §57 permits honest unmet/unmeasured performance findings; numbers below are not a benchmark pass.
 
-Operator: implementation agent. Date: 2026-11-09. Base: `18c778c`, uncommitted U4 work. Environment: local Docker Unix socket, `supabase_db_padel-friend`, Supabase CLI 2.121.0, repository local DB port **55322**. Initial handoff incorrectly said no U4 files existed; existing changes were preserved. No commit, push, Linear change, full suite or E2E lane run.
+Operator: implementation agent. Date: 2026-11-09. Base: `18c778c`, uncommitted U4 work. Environment: local Docker Unix socket, `supabase_db_padel-friend`, Supabase CLI 2.x (the pin at the time), repository local DB port **55322**. Initial handoff incorrectly said no U4 files existed; existing changes were preserved. No commit, push, Linear change, full suite or E2E lane run.
 
 **Data-loss warning:** caller explicitly authorized standard `pnpm db:reset` for stale-schema diagnosis. It was run during migration development/reconciliation and wiped shared local dev data. One initial reset failed on SQL dollar quoting before corrected rerun. Later resets verified final migration/body changes through the normal migration path. Rehearsals themselves never reset or mutate source DB; they create/drop separate disposable databases.
 

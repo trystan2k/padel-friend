@@ -175,7 +175,7 @@ export async function runPreviewMigrations({
         fail('malformed CLI result');
       return result.stdout;
     };
-    if (command(['--version'], 60_000).trim() !== '2.121.0') fail('CLI version mismatch');
+    if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
 
     stage = 'workspace';
     const files = await manifest(path.join(source, 'supabase', 'migrations'), fs);
@@ -220,11 +220,12 @@ export async function runPreviewMigrations({
     if (link.project_ref !== ref || link.branch || link.parent_project_ref)
       fail('linked project mismatch');
     await linkedIdentity(root, ref, fs);
-    const history = () => json(command(cli(['migration', 'list', '--linked'])));
+    // 3.x targets the local stack by default; `--remote` (bare) selects the linked project.
+    const history = () => json(command(cli(['migration', 'list', '--remote'])));
     const push = (dryRun) =>
       json(
         command(
-          cli(['db', 'push', '--linked', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
+          cli(['db', 'push', '--remote', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
           dryRun ? 120_000 : 1_800_000
         )
       );

@@ -58,14 +58,14 @@ From a checkout of the exact tag: `git worktree add --detach "$TMPDIR/preflight-
 (never touch the main working tree; remove the worktree when done). Then run the runbook §5
 block verbatim, adapted to that worktree:
 
-- `pnpm exec supabase --version` must print `2.121.0` — stop and report otherwise.
+- `pnpm exec supabase --version` must print `3.7.0` — stop and report otherwise.
 - Build the manifest: sorted `supabase/migrations/*.sql` (14-digit versions + SHA-256).
 - `supabase link --project-ref nojecmdknaebczpfnfwa` (from the worktree, isolated workdir
   per §5: minimal `config.toml`, migrations copied, no ambient `SUPABASE_PROJECT_ID`/`PG*`).
-- `supabase migration list --linked` — applied history must be an exact strict prefix of the
+- `supabase migration list --remote` — applied history must be an exact strict prefix of the
   manifest. Remote-only versions, gaps, or reordering = **stop**, report, recommend §8 row
   "Dry-run or history conflict".
-- `supabase db push --linked --dry-run --skip-vault` — plan must equal the pending files,
+- `supabase db push --remote --dry-run --skip-vault` — plan must equal the pending files,
   no seeds or roles.
 - Derive the pending set (files in manifest, not in applied history, appearing in the plan).
 

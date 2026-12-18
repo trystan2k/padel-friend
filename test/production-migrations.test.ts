@@ -39,7 +39,7 @@ const sql = bytes('select 1;\r\n-- exact bytes\n');
 const failure = CANARIES.join(' ') + ' postgres://private SQL';
 const encoded = (value: object) => ({ status: 0, stdout: JSON.stringify(value), stderr: failure });
 
-// Shapes verified against the v2.121.0 JSON output layer, db-push-core and list.format source.
+// Shapes verified against the 3.7.0 CLI JSON output (migration list, db push --dry-run).
 function pushResult(names: string[], dryRun: boolean) {
   return {
     upToDate: names.length === 0,
@@ -116,7 +116,7 @@ function fixture(initiallyApplied = 1) {
     afterLink: () => {},
     failCommand: '',
     throwCommand: '',
-    version: '2.121.0',
+    version: '3.7.0',
     project: PROJECT,
     linked: PROJECT,
     pooler: `postgresql://postgres.${PROJECT}@aws-0-us-east-1.pooler.supabase.com:5432/postgres`,
@@ -142,9 +142,9 @@ function fixture(initiallyApplied = 1) {
     const allowed = [
       '--version',
       `link --project-ref ${PROJECT}`,
-      'migration list --linked',
-      'db push --linked --skip-vault --dry-run',
-      'db push --linked --skip-vault'
+      'migration list --remote',
+      'db push --remote --skip-vault --dry-run',
+      'db push --remote --skip-vault'
     ];
     const suffix = args.slice(args.indexOf('--workdir'));
     if (
@@ -167,7 +167,7 @@ function fixture(initiallyApplied = 1) {
       return encoded({ project_ref: state.linked, message: '' });
     }
     if (command === state.malformed) return { status: 0, stdout: failure, stderr: failure };
-    if (command === 'migration list --linked') {
+    if (command === 'migration list --remote') {
       const result = history(state.applied, state.names);
       if (state.badHistory)
         result.migrations.push({ local: '', remote: '20261103090000', time: '' });
@@ -240,7 +240,7 @@ function fixture(initiallyApplied = 1) {
 type Fixture = ReturnType<typeof fixture>;
 const RELEASE_SHA = 'a'.repeat(40);
 const NEWER_SHA = 'b'.repeat(40);
-const APPLY = 'db push --linked --skip-vault';
+const APPLY = 'db push --remote --skip-vault';
 const DRY = APPLY + ' --dry-run';
 
 function replaceResult(
@@ -337,12 +337,12 @@ describe('production migration operation', () => {
       '--version',
       `GET https://api.supabase.com/v1/projects/${PROJECT}`,
       `link --project-ref ${PROJECT}`,
-      'migration list --linked',
-      'db push --linked --skip-vault --dry-run',
+      'migration list --remote',
+      'db push --remote --skip-vault --dry-run',
       `GET ${RELEASE_URL}`,
-      'db push --linked --skip-vault',
-      'db push --linked --skip-vault --dry-run',
-      'migration list --linked'
+      'db push --remote --skip-vault',
+      'db push --remote --skip-vault --dry-run',
+      'migration list --remote'
     ]);
     expect(
       f.exec.mock.calls.slice(1).map(([, args]) => args.slice(args.indexOf('--workdir')))
@@ -434,7 +434,7 @@ describe('production migration operation', () => {
     }
   );
 
-  it.each(['db push --linked --skip-vault --dry-run', 'db push --linked --skip-vault'])(
+  it.each(['db push --remote --skip-vault --dry-run', 'db push --remote --skip-vault'])(
     'stops on %s failure; sanitizes status and cleans up',
     async (command) => {
       const f = fixture();
@@ -451,7 +451,7 @@ describe('production migration operation', () => {
     'fails closed on invalid CLI result/post-check: %s',
     async (field) => {
       const f = fixture();
-      if (field === 'malformed') f.state.malformed = 'db push --linked --skip-vault --dry-run';
+      if (field === 'malformed') f.state.malformed = 'db push --remote --skip-vault --dry-run';
       else f.state[field] = true;
       await expect(runMigrations(f.options)).rejects.toThrow(
         /malformed CLI result|unexpected migration plan/
@@ -502,14 +502,14 @@ describe('production migration operation', () => {
         else f.put(ROOT + '/supabase/seed.sql', 'injected seed');
       };
       await expect(runMigrations(f.options)).rejects.toThrow(/^verify-manifest:/);
-      expect(f.trace).not.toContain('db push --linked --skip-vault');
+      expect(f.trace).not.toContain('db push --remote --skip-vault');
       expect(f.entries.has(ROOT)).toBe(false);
     }
   );
 
   it('keeps secrets out of argv, output and errors; strips ambient routing/Cloudflare env', async () => {
     const f = fixture();
-    f.state.throwCommand = 'db push --linked --skip-vault';
+    f.state.throwCommand = 'db push --remote --skip-vault';
     let message = '';
     try {
       await runMigrations(f.options);
@@ -703,11 +703,11 @@ describe('production migration operation', () => {
 
   it.each([
     ['link', `link --project-ref ${PROJECT}`, 1],
-    ['history', 'migration list --linked', 1],
+    ['history', 'migration list --remote', 1],
     ['dry-run', DRY, 1],
     ['apply', APPLY, 1],
     ['post-check', DRY, 2],
-    ['post-check', 'migration list --linked', 2]
+    ['post-check', 'migration list --remote', 2]
   ] as const)('blocks downstream Worker on %s CLI failure', async (stage, command, occurrence) => {
     const f = fixture();
     replaceResult(f, command, () => ({ status: 17, stdout: failure, stderr: failure }), occurrence);
@@ -752,7 +752,7 @@ describe('production migration operation', () => {
     JSON.stringify({ migrations: [null, null] })
   ])('rejects malformed history output without apply: %s', async (stdout) => {
     const f = fixture();
-    replaceResult(f, 'migration list --linked', () => ({ status: 0, stdout, stderr: failure }));
+    replaceResult(f, 'migration list --remote', () => ({ status: 0, stdout, stderr: failure }));
     await expect(runMigrations(f.options)).rejects.toThrow(/^history:/);
     expect(f.trace).not.toContain(APPLY);
     expect(f.entries.has(ROOT)).toBe(false);
@@ -775,7 +775,7 @@ describe('production migration operation', () => {
 
   it('rejects inconsistent post-apply history even when post-dry-run claims no pending', async () => {
     const f = fixture();
-    replaceResult(f, 'migration list --linked', () => encoded(history(1)), 2);
+    replaceResult(f, 'migration list --remote', () => encoded(history(1)), 2);
     const worker = vi.fn<() => Promise<void>>(async () => {});
     await expect(approvedAttempt(f, releaseRefs(), worker)).rejects.toThrow(
       'post-check: post-apply history inconsistent'
@@ -832,7 +832,7 @@ describe('production migration operation', () => {
     const f = fixture();
     f.state.pooler = pooler;
     await expect(runMigrations(f.options)).rejects.toThrow('linked routing invalid');
-    expect(f.trace).not.toContain('migration list --linked');
+    expect(f.trace).not.toContain('migration list --remote');
   });
 
   it.each(['roles.sql', '.env', 'templates'] as const)(

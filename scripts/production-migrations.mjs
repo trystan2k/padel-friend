@@ -60,7 +60,7 @@ function json(value) {
   return parsed;
 }
 
-// v2.121.0 source: commands/migration/list/list.format.ts. Applied history must be
+// Verified against the 3.7.0 CLI JSON output (rows: local, remote, time). Applied history must be
 // an exact prefix; remote-only versions, gaps, duplicates and reordered rows fail closed.
 function pendingHistory(result, files) {
   if (!Array.isArray(result.migrations) || result.migrations.length !== files.length)
@@ -84,8 +84,8 @@ function pendingHistory(result, files) {
   return names;
 }
 
-// v2.121.0 source: command-internal/db-push-core.ts + shared/output/output.layer.ts.
-// JSON success is a flat object. Human stdout/stderr is never parsed as success.
+// Verified against the 3.7.0 CLI JSON output. JSON success is a flat object (extra keys such as
+// `message` and `target` are ignored). Human stdout/stderr is never parsed as success.
 function checkPush(result, expected, dryRun) {
   if (result.dryRun !== dryRun || result.upToDate !== (expected.length === 0))
     fail('unexpected migration plan');
@@ -243,7 +243,7 @@ export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch
         fail('malformed CLI result');
       return result.stdout;
     };
-    if (command(['--version'], 60_000).trim() !== '2.121.0') fail('CLI version mismatch');
+    if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
 
     stage = 'workspace';
     if ((await fs.type(path.join(checkout, 'supabase'))) !== 'directory')
@@ -291,11 +291,13 @@ export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch
     if (link.project_ref !== PROJECT || link.branch || link.parent_project_ref)
       fail('linked project mismatch');
     await linkedIdentity(root, fs);
-    const history = () => json(command(cli(['migration', 'list', '--linked'])));
+    // 3.x targets the local stack by default; `--remote` (bare) selects the linked project.
+    // `--linked` still works but is deprecated and prints a warning.
+    const history = () => json(command(cli(['migration', 'list', '--remote'])));
     const push = (dryRun) =>
       json(
         command(
-          cli(['db', 'push', '--linked', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
+          cli(['db', 'push', '--remote', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
           dryRun ? 120_000 : 1_800_000
         )
       );

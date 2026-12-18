@@ -6,14 +6,14 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@cloudflare/vite-plugin@1.64.0'
   - '@playwright/test@1.64.1'
-  - '@supabase/cli-darwin-arm64@2.121.0'
-  - '@supabase/cli-darwin-x64@2.121.0'
-  - '@supabase/cli-linux-arm64-musl@2.121.0'
-  - '@supabase/cli-linux-arm64@2.121.0'
-  - '@supabase/cli-linux-x64-musl@2.121.0'
-  - '@supabase/cli-linux-x64@2.121.0'
-  - '@supabase/cli-windows-arm64@2.121.0'
-  - '@supabase/cli-windows-x64@2.121.0'
+  - '@supabase/cli-darwin-arm64@3.7.0'
+  - '@supabase/cli-darwin-x64@3.7.0'
+  - '@supabase/cli-linux-arm64-musl@3.7.0'
+  - '@supabase/cli-linux-arm64@3.7.0'
+  - '@supabase/cli-linux-x64-musl@3.7.0'
+  - '@supabase/cli-linux-x64@3.7.0'
+  - '@supabase/cli-windows-arm64@3.7.0'
+  - '@supabase/cli-windows-x64@3.7.0'
   - '@tanstack/react-start-rsc@0.1.63'
   - '@tanstack/react-start-server@1.167.50'
   - '@tanstack/react-start@1.169.2'
@@ -28,7 +28,7 @@ minimumReleaseAgeExclude:
   - playwright@1.64.1
   - react-dom@19.3.1
   - react@19.3.1
-  - supabase@2.121.0
+  - supabase@3.7.0
   - wrangler@4.175.0
 overrides:
   'sharp@<0.35.5': '0.35.5'

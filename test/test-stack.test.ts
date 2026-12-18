@@ -161,7 +161,7 @@ describe('test stack lifecycle', () => {
   });
 
   it('ci-lean excludes only unused services on start and recovery start', async () => {
-    // Container keys of the pinned CLI (supabase start --help, v2.121.0). The CLI only warns on an
+    // Container keys of the pinned CLI (supabase start --help, v3.7.0). The CLI only warns on an
     // unknown key, so a rename would silently start the full stack.
     expect(START_PROFILES).toEqual({
       'ci-lean': ['studio', 'postgres-meta', 'logflare', 'vector']
@@ -257,6 +257,7 @@ describe('test stack lifecycle', () => {
     ['--workdir'],
     ['--workdir=.'],
     ['--linked'],
+    ['--remote'],
     ['--db-url'],
     ['--project-id'],
     ['--project-ref'],
