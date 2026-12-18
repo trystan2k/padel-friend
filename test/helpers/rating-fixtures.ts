@@ -1,5 +1,6 @@
 import type { LocalSupabaseEnv } from './local-supabase-env';
 import { fixtureSql, sqlRows } from './match-registration-sql';
+import { setResultReviewDeadlineOffset } from './match-result-processing-fixtures';
 import {
   insertFixtureCommunity,
   insertFixtureEvent,
@@ -243,6 +244,28 @@ export async function confirmAuto(group: PendingGroup): Promise<string> {
   const [row] = await sqlRows(finalizeSql(group.proposalId, 'AUTO_48H'));
   if (typeof row?.['id'] !== 'string') throw new Error('Auto confirmation did not confirm');
   return row['id'];
+}
+
+/**
+ * For a group a test deliberately never confirms (the finalizer is expected to refuse it): moves its
+ * review deadline into the future and returns how many pending proposals of the event's community are
+ * still due. submitPendingGroup backdates the deadline, and a pending, due proposal left in the shared
+ * database is picked up by the next `process_due_match_event_results` run, which suites that assert an
+ * empty due queue (matches.results.auto-confirm) then trip over, depending only on file order and on
+ * which stack was reset last.
+ */
+export async function parkUnconfirmedGroup(
+  group: PendingGroup,
+  communityId: string
+): Promise<number> {
+  await setResultReviewDeadlineOffset(group.proposalId, 1, 3600);
+  const [row] = await sqlRows(
+    `select count(*)::int as due from public.match_event_result_proposals p
+       join public.match_events e on e.id = p.match_event_id
+      where e.community_id = '${communityId}'
+        and p.status = 'pending' and p.review_deadline_at <= now()`
+  );
+  return Number(row?.['due']);
 }
 
 /** MANUAL confirmation: approval coverage from one reviewer per team, inside the open window. */

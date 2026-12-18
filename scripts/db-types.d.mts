@@ -26,3 +26,13 @@ export function generateTypes(options?: {
   rootDir?: string;
   destinationPath?: string;
 }): Promise<void>;
+
+export function generateTypesLocked(
+  options?: Parameters<typeof generateTypes>[0] & {
+    acquireLocks?: (
+      stacks: string[],
+      options: { env: Record<string, string | undefined>; command: string }
+    ) => { release: () => void };
+    env?: Record<string, string | undefined>;
+  }
+): Promise<void>;

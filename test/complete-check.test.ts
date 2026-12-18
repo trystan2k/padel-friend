@@ -12,9 +12,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SERIAL_SPECS, gateLanes } from '../scripts/e2e-shards.mjs';
+import { acquireStackLock } from '../scripts/test-stack-lock.mjs';
 
 const repoRoot = process.cwd();
 const UNIT = 'exec vitest run --config vitest.unit.config.ts --coverage';
+// The gate resets the stacks its integration stage uses; without stack B (always the case here: the
+// fake pnpm never reports a healthy B) that is stack A only, and E2E resets stack A.
+const RESET = 'test:stack:reset --stack=a';
 const STATIC = ['build', 'knip', 'typecheck', 'lint', 'format:check', 'check:server-errors'];
 const lanes = gateLanes();
 // Free the port once, then the main sweep and the serial specs as separate Playwright invocations.
@@ -26,10 +30,10 @@ const E2E_AFTER_RESET = [
 const allCommands = [
   ...STATIC,
   UNIT,
-  'db:reset',
+  RESET,
   'db:types:check',
   'test:integration',
-  'db:reset',
+  RESET,
   ...E2E_AFTER_RESET
 ];
 const allStageCount = 12;
@@ -46,6 +50,8 @@ function runCompleteCheck(
     rekeyOn?: string;
     symlink?: boolean;
     env?: Record<string, string>;
+    // Runs before the gate, with the directory that holds the gate's lock files (TEST_STACK_LOCK_DIR).
+    beforeRun?: (tmpDir: string) => void;
   } = {}
 ) {
   const tempDirectory = mkdtempSync(path.join(os.tmpdir(), 'complete-check-test-'));
@@ -102,6 +108,8 @@ function runCompleteCheck(
       'if [ -n "${COMPLETE_CHECK_CLOBBER:-}" ] && [ "$COMPLETE_CHECK_CLOBBER" = "$*" ]; then : > dist/server/.dev.vars; fi',
       'printf \'%s|%s\\n\' "$*" "${E2E_GATE_PREBUILT:-}" >> "$COMPLETE_CHECK_LOG.env"',
       'printf \'%s|%s\\n\' "$*" "${INTEGRATION_HEAVY:-}" >> "$COMPLETE_CHECK_LOG.heavy"',
+      // Stack selection each stage sees: TEST_STACK|INTEGRATION_STACKS|whether a lock owner token is set.
+      'printf \'%s|%s|%s|%s\\n\' "$*" "${TEST_STACK:-}" "${INTEGRATION_STACKS:-}" "${TEST_STACK_LOCK_OWNER:+owner}" >> "$COMPLETE_CHECK_LOG.stacks"',
       'printf \'%s|%s|%s|%s|%s\\n\' "$*" "${VITE_SUPABASE_URL:-}" "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" "${DATABASE_URL:-}" "${SUPABASE_SERVICE_ROLE_KEY:-}" >> "$COMPLETE_CHECK_LOG.tuple"',
       // Simulates a rebuild that baked a different (stale/dev) key into the server binding.
       'if [ -n "${COMPLETE_CHECK_REKEY:-}" ] && [ "$COMPLETE_CHECK_REKEY" = "$*" ]; then printf \'SUPABASE_SERVICE_ROLE_KEY=other-key\\n\' > dist/server/.dev.vars; fi',
@@ -116,6 +124,7 @@ function runCompleteCheck(
   );
 
   try {
+    options.beforeRun?.(tempDirectory);
     const result = spawnSync(
       process.execPath,
       [path.join(repoRoot, 'scripts/complete-check.mjs'), ...args],
@@ -124,6 +133,9 @@ function runCompleteCheck(
         encoding: 'utf8',
         env: {
           ...process.env,
+          // The gate's per-stack run locks live in one fixed per-user directory: point this suite at
+          // its own, so it never collides with (or releases) a live run's machine-wide locks.
+          TEST_STACK_LOCK_DIR: tempDirectory,
           PATH: `${binDirectory}${path.delimiter}${process.env.PATH ?? ''}`,
           COMPLETE_CHECK_LOG: logPath,
           COMPLETE_CHECK_FAIL: failingCommand ?? '',
@@ -160,7 +172,8 @@ function runCompleteCheck(
       buildEnv,
       tuples: readLog('tuple'),
       heavy: readLog('heavy'),
-      statusCalls: readLog('status')
+      statusCalls: readLog('status'),
+      stacks: readLog('stacks')
     };
   } finally {
     rmSync(tempDirectory, { recursive: true, force: true });
@@ -191,21 +204,21 @@ const selectionCases: Array<{
   {
     label: 'tests only',
     args: ['--only=test'],
-    expected: [UNIT, 'db:reset', 'test:integration'],
+    expected: [UNIT, RESET, 'test:integration'],
     stageCount: 3,
     successMessage: '[complete-check] all selected stages passed'
   },
   {
     label: 'comma-separated groups',
     args: ['--only=static,test'],
-    expected: [...STATIC, UNIT, 'db:reset', 'test:integration'],
+    expected: [...STATIC, UNIT, RESET, 'test:integration'],
     stageCount: 9,
     successMessage: '[complete-check] all selected stages passed'
   },
   {
     label: 'E2E only',
     args: ['--only=e2e'],
-    expected: ['db:reset', ...E2E_AFTER_RESET],
+    expected: [RESET, ...E2E_AFTER_RESET],
     stageCount: 2,
     successMessage: '[complete-check] all selected stages passed'
   }
@@ -234,7 +247,7 @@ describe('complete-check stage selection', () => {
       'vitest run --config vitest.unit.config.ts --coverage && pnpm db:reset && pnpm test:integration'
     );
     expect(pkg.scripts['test:e2e']).toBe(
-      'pnpm db:reset && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test'
+      'pnpm test:stack:reset --stack=a && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test'
     );
     // Bare reset is the TEST stack reset; the dev wipe is the explicit, rooted db:reset:dev.
     expect(pkg.scripts['db:reset']).toBe('pnpm test:stack:reset');
@@ -246,15 +259,15 @@ describe('complete-check stage selection', () => {
     const { result, commands, prebuilt } = runCompleteCheck([]);
 
     expect(result.status).toBe(0);
-    expect(commands.filter((command) => command === 'db:reset')).toHaveLength(2);
+    expect(commands.filter((command) => command === RESET)).toHaveLength(2);
     expect(commands.filter((command) => command === 'build')).toHaveLength(1);
     // reset -> db:types:check -> integration, then a second reset immediately before e2e
     expect(commands.slice(commands.indexOf(UNIT))).toEqual([
       UNIT,
-      'db:reset',
+      RESET,
       'db:types:check',
       'test:integration',
-      'db:reset',
+      RESET,
       ...E2E_AFTER_RESET
     ]);
     expect(commands).not.toContain('test:e2e');
@@ -267,20 +280,14 @@ describe('complete-check stage selection', () => {
   it('resets again between test and e2e without a build', () => {
     const { commands, prebuilt } = runCompleteCheck(['--only=test,e2e']);
 
-    expect(commands).toEqual([
-      UNIT,
-      'db:reset',
-      'test:integration',
-      'db:reset',
-      ...E2E_AFTER_RESET
-    ]);
+    expect(commands).toEqual([UNIT, RESET, 'test:integration', RESET, ...E2E_AFTER_RESET]);
     expect(prebuilt.some((line) => line.endsWith('|1'))).toBe(false);
   });
 
   it('reuses the build for an e2e run that resets itself first', () => {
     const { commands, prebuilt } = runCompleteCheck(['--only=static,e2e']);
 
-    expect(commands).toEqual([...STATIC, 'db:reset', ...E2E_AFTER_RESET]);
+    expect(commands).toEqual([...STATIC, RESET, ...E2E_AFTER_RESET]);
     expect(prebuilt.at(-1)).toBe(`${PLAYWRIGHT}|1`);
   });
 
@@ -314,7 +321,7 @@ describe('complete-check stage selection', () => {
     const { result, commands } = runCompleteCheck(['--only=e2e'], E2E_AFTER_RESET[1]);
 
     expect(result.status).toBe(1);
-    expect(commands).toEqual(['db:reset', E2E_AFTER_RESET[0], E2E_AFTER_RESET[1]]);
+    expect(commands).toEqual([RESET, E2E_AFTER_RESET[0], E2E_AFTER_RESET[1]]);
     expect(result.stderr).toContain('test:e2e FAILED');
   });
 
@@ -395,8 +402,13 @@ describe('complete-check stage selection', () => {
     });
 
     expect(result.status).toBe(0);
-    expect(statusCalls).toHaveLength(1);
-    expect(statusCalls[0]).toMatch(/^exec supabase --workdir .*test\/stack status -o env$/);
+    // Stack A's tuple is resolved once. (Whether the stack B availability probe also asks B for its
+    // status depends on this machine having set B up: only A's calls are pinned here.)
+    const stackA = statusCalls.filter((call) => /test\/stack status -o env$/.test(call));
+    expect(stackA).toHaveLength(1);
+    expect(stackA[0]).toMatch(/^exec supabase --workdir .*test\/stack status -o env$/);
+    for (const call of statusCalls)
+      expect(call).toMatch(/--workdir .*test\/stack(-b)? status -o env$/);
     const wanted = (name: string) => tuples.find((line) => line.startsWith(name + '|'));
     for (const stage of [
       'typecheck',
@@ -474,7 +486,7 @@ describe('complete-check stage selection', () => {
       env: { E2E_GATE_PREBUILT: '1' }
     });
 
-    expect(prebuilt).toEqual(['db:reset|', ...E2E_AFTER_RESET.map((command) => `${command}|`)]);
+    expect(prebuilt).toEqual([RESET + '|', ...E2E_AFTER_RESET.map((command) => `${command}|`)]);
   });
 
   it('ignores an inherited INTEGRATION_HEAVY so the local gate always runs every integration file', () => {
@@ -526,10 +538,10 @@ describe('complete-check stage selection', () => {
   });
 
   it('blocks integration stages when the integration reset fails, still resetting for e2e', () => {
-    const { result, commands } = runCompleteCheck([], 'db:reset', { failNth: 1 });
+    const { result, commands } = runCompleteCheck([], RESET, { failNth: 1 });
 
     expect(result.status).toBe(1);
-    expect(commands).toEqual([...STATIC, UNIT, 'db:reset', 'db:reset', ...E2E_AFTER_RESET]);
+    expect(commands).toEqual([...STATIC, UNIT, RESET, RESET, ...E2E_AFTER_RESET]);
     expect(result.stdout).toMatch(/^BLOCK +db:types:check/m);
     expect(result.stdout).toMatch(/^BLOCK +test:integration/m);
     expect(result.stdout).toMatch(/^PASS +test:e2e/m);
@@ -539,17 +551,10 @@ describe('complete-check stage selection', () => {
   });
 
   it('blocks e2e when the e2e reset fails, after integration ran', () => {
-    const { result, commands } = runCompleteCheck([], 'db:reset', { failNth: 2 });
+    const { result, commands } = runCompleteCheck([], RESET, { failNth: 2 });
 
     expect(result.status).toBe(1);
-    expect(commands).toEqual([
-      ...STATIC,
-      UNIT,
-      'db:reset',
-      'db:types:check',
-      'test:integration',
-      'db:reset'
-    ]);
+    expect(commands).toEqual([...STATIC, UNIT, RESET, 'db:types:check', 'test:integration', RESET]);
     expect(result.stdout).toMatch(/^BLOCK +test:e2e/m);
     expect(result.stderr).toContain('2 stage(s) failed: db:reset:e2e, test:e2e');
   });
@@ -562,7 +567,7 @@ describe('complete-check stage selection', () => {
   });
 
   it('continues remaining selected stages and summarizes failures', () => {
-    const expected = [...STATIC, UNIT, 'db:reset', 'test:integration'];
+    const expected = [...STATIC, UNIT, RESET, 'test:integration'];
     const { result, commands } = runCompleteCheck(['--only=static,test'], 'build');
 
     expect(result.status).toBe(1);
@@ -570,6 +575,80 @@ describe('complete-check stage selection', () => {
     expect(result.stdout).toContain('FAIL  build');
     expect(result.stdout.match(/^(PASS|FAIL)  /gm)).toHaveLength(expected.length);
     expect(result.stderr).toContain('[complete-check] 1 stage(s) failed: build');
+  });
+
+  describe('stack plan', () => {
+    const HINT = 'Set it up: pnpm test:stack:up --stack=b.';
+
+    it('falls back to one run on stack A with a notice naming the reason and how to set B up', () => {
+      const { result, stacks } = runCompleteCheck(['--only=test']);
+
+      expect(result.status).toBe(0);
+      expect(result.stderr).toMatch(
+        /\[complete-check\] stack B unavailable \(stack B is not (set up|running)\); integration falls back to one run on stack A\./
+      );
+      expect(result.stderr).toContain(HINT);
+      expect(result.stdout).toMatch(/^integration mode: single-stack \(stack B is not /m);
+      // The integration stage is forced single; the reset targets A only.
+      expect(stacks).toContain('test:integration||1|owner');
+      expect(stacks).toContain(`${RESET}|||owner`);
+    });
+
+    it('runs e2e and the e2e reset on stack A only, without a B probe or notice', () => {
+      const { result, stacks, statusCalls } = runCompleteCheck(['--only=e2e']);
+
+      expect(result.status).toBe(0);
+      expect(result.stderr).not.toContain('stack B');
+      expect(result.stdout).not.toContain('integration mode');
+      expect(stacks).toContain(`${RESET}|a||owner`);
+      expect(statusCalls.every((call) => /test\/stack status -o env$/.test(call))).toBe(true);
+    });
+
+    it('never inherits TEST_STACK, INTEGRATION_STACKS or a lock owner from the caller', () => {
+      const { result, stacks } = runCompleteCheck([], undefined, {
+        env: {
+          TEST_STACK: 'b',
+          INTEGRATION_STACKS: '2',
+          TEST_STACK_LOCK_OWNER: '1:forged'
+        }
+      });
+
+      expect(result.status).toBe(0);
+      // The fallback decided single-stack whatever the caller exported, and E2E/db:types pin A.
+      expect(stacks).toContain('test:integration||1|owner');
+      expect(stacks).toContain('db:types:check|a||owner');
+      expect(stacks.some((line) => line.includes('|b|'))).toBe(false);
+      expect(stacks.some((line) => line.includes('|2|'))).toBe(false);
+      for (const line of stacks.filter((entry) => entry.endsWith('|owner')))
+        expect(line).not.toContain('forged');
+    });
+
+    it('exits 2 with the holder reason before any stage when stack A is in use', () => {
+      const { result, commands } = runCompleteCheck([], undefined, {
+        beforeRun: (tmpDir) => {
+          acquireStackLock('a', { tmpDir, cleanup: false, command: 'other run' });
+        }
+      });
+
+      expect(result.status).toBe(2);
+      expect(commands).toEqual([]);
+      expect(result.stderr).toContain('aborting before any stage');
+      expect(result.stderr).toContain('Test stack A (padel-friend-test) is in use by pid');
+      expect(result.stderr).toContain('other run');
+    });
+
+    it('--only=static neither locks nor probes: a busy stack does not matter', () => {
+      const { result, commands, statusCalls } = runCompleteCheck(['--only=static'], undefined, {
+        beforeRun: (tmpDir) => {
+          acquireStackLock('a', { tmpDir, cleanup: false, command: 'other run' });
+        }
+      });
+
+      expect(result.status).toBe(0);
+      expect(commands).toEqual(STATIC);
+      expect(statusCalls).toEqual([]);
+      expect(result.stderr).not.toContain('stack B');
+    });
   });
 
   it('rejects unknown selection groups without running stages', () => {

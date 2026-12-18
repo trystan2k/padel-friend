@@ -13,10 +13,19 @@ import {
   testCliArgs,
   testEnvFromStatus,
   testQueryCommand,
+  testStackOfEnv,
   validateTestEnv
 } from '../scripts/test-stack-env.mjs';
 import { TEST_WORKDIR } from '../scripts/test-stack.mjs';
-import { FAKE_DB_URL, TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
+import { stackIdentity } from '../scripts/test-stacks.mjs';
+import {
+  FAKE_DB_URL,
+  FAKE_DB_URL_B,
+  TEST_TUPLE,
+  TEST_TUPLE_B,
+  testStatusOutput,
+  testStatusOutputFor
+} from './helpers/test-stack-status';
 
 const SECRETS = ['fake-service-role-key', 'sb_publishable_fake', 'fake-db-pw'];
 // The installed CLI's own JS launcher: one-shot queries skip the per-call pnpm wrapper.
@@ -114,6 +123,99 @@ describe('test stack environment resolution', () => {
       for (const secret of SECRETS) expect(message).not.toContain(secret);
     }
   );
+
+  describe('two indexed stacks', () => {
+    const B = { ...TEST_TUPLE_B, TEST_STACK: 'b' };
+
+    it('accepts stack B only when TEST_STACK selects it and reports the stack', () => {
+      expect(validateTestEnv(B)).toEqual(TEST_TUPLE_B);
+      expect(testStackOfEnv(B)).toBe('b');
+      expect(testStackOfEnv({ ...TEST_TUPLE, TEST_STACK: 'a' })).toBe('a');
+      expect(testStackOfEnv({ ...TEST_TUPLE })).toBe('a');
+      expect(testEnvFromStatus(testStatusOutputFor('b'), 'b')).toEqual(TEST_TUPLE_B);
+    });
+
+    it('refuses a tuple that belongs to a different stack than TEST_STACK selects', () => {
+      expect(failure(() => validateTestEnv({ ...TEST_TUPLE_B }))).toMatch(
+        /stack B but TEST_STACK selects stack A/
+      );
+      expect(failure(() => validateTestEnv({ ...TEST_TUPLE, TEST_STACK: 'b' }))).toMatch(
+        /stack A but TEST_STACK selects stack B/
+      );
+      expect(failure(() => validateTestEnv({ ...TEST_TUPLE, TEST_STACK: 'c' }))).toContain(
+        'TEST_STACK must be one of'
+      );
+    });
+
+    it.each([
+      [
+        'A API with B database',
+        { ...TEST_TUPLE, DATABASE_URL: FAKE_DB_URL_B, INTEGRATION_SUPABASE_DB_URL: FAKE_DB_URL_B },
+        'DATABASE_URL'
+      ],
+      ['B API with A Mailpit', { ...B, MAILPIT_URL: TEST_TUPLE.MAILPIT_URL }, 'MAILPIT_URL'],
+      [
+        'unknown 556xx API',
+        { ...B, VITE_SUPABASE_URL: 'http://127.0.0.1:55621' },
+        'VITE_SUPABASE_URL'
+      ],
+      ['dev API', { ...B, VITE_SUPABASE_URL: 'http://127.0.0.1:55321' }, 'VITE_SUPABASE_URL']
+    ])('refuses %s with a reason naming the variable', (_label, env, name) => {
+      expect(failure(() => validateTestEnv(env))).toContain(name);
+    });
+
+    it('builds CLI args, query command and status call from the selected stack', () => {
+      const b = stackIdentity('b');
+      const previous = process.env.TEST_STACK;
+      process.env.TEST_STACK = 'b';
+      try {
+        expect(testCliArgs('gen')).toEqual(['exec', 'supabase', '--workdir', b.workdir, 'gen']);
+        expect(testQueryCommand('select 1').args).toContain(b.workdir);
+        const exec = vi.fn<(...args: unknown[]) => string>(() => testStatusOutputFor('b'));
+        expect(resolveTestStackEnv(exec)).toEqual(TEST_TUPLE_B);
+        expect(exec.mock.calls[0]?.[1]).toEqual([
+          'exec',
+          'supabase',
+          '--workdir',
+          b.workdir,
+          'status',
+          '-o',
+          'env'
+        ]);
+      } finally {
+        if (previous === undefined) delete process.env.TEST_STACK;
+        else process.env.TEST_STACK = previous;
+      }
+    });
+
+    it('resolves an explicit stack regardless of the ambient selection and names it when down', () => {
+      const exec = vi.fn<(...args: unknown[]) => string>(() => testStatusOutputFor('b'));
+      expect(resolveTestStackEnv(exec, 'b')).toEqual(TEST_TUPLE_B);
+      expect(() => resolveTestStackEnv(() => testStatusOutputFor('b'), 'a')).toThrow(
+        TestStackEnvError
+      );
+      const down = () => {
+        throw Object.assign(new Error('exit 1'), { stderr: 'not running' });
+      };
+      expect(failure(() => resolveTestStackEnv(down, 'b'))).toContain(
+        'pnpm test:stack:up --stack=b'
+      );
+    });
+
+    it('installs the selected stack tuple and TEST_STACK, replacing a stale one-stack tuple', () => {
+      const exec = vi.fn<(...args: unknown[]) => string>(() => testStatusOutputFor('b'));
+      const env: Record<string, string | undefined> = { ...TEST_TUPLE, TEST_STACK: 'b' };
+      expect(ensureTestStackEnv(env, exec)).toEqual(TEST_TUPLE_B);
+      expect(env).toMatchObject({ ...TEST_TUPLE_B, TEST_STACK: 'b' });
+    });
+
+    it('pins an explicit stack over an inherited TEST_STACK', () => {
+      const exec = vi.fn<(...args: unknown[]) => string>(() => testStatusOutput());
+      const env: Record<string, string | undefined> = { TEST_STACK: 'b' };
+      ensureTestStackEnv(env, exec, { stack: 'a' });
+      expect(env).toMatchObject({ ...TEST_TUPLE, TEST_STACK: 'a' });
+    });
+  });
 
   it('rejects a DATABASE_URL and handoff that disagree', () => {
     expect(() =>

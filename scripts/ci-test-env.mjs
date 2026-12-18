@@ -3,8 +3,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { devVarsContent } from './e2e-build-env.mjs';
-import { TEST_API_URL } from './test-stack.mjs';
 import { resolveTestStackEnv } from './test-stack-env.mjs';
+import { PUBLIC_BUILD_STACK, stackIdentity } from './test-stacks.mjs';
+
+// The descriptor and the CI build belong to the indexed public-build stack (A).
+const PUBLIC_BUILD_API_URL = stackIdentity(PUBLIC_BUILD_STACK).apiUrl;
 
 // CI glue for the test stack's PUBLIC build contract. The service-free static job bakes the
 // descriptor's public pair into the shared build; each E2E lane then proves its live test stack
@@ -26,8 +29,8 @@ export function parsePublicBuild(text, label = 'public build descriptor') {
   } catch {
     throw new Error(label + ' is not valid JSON');
   }
-  if (value?.supabaseUrl !== TEST_API_URL)
-    throw new Error(label + ' must target the test API ' + TEST_API_URL);
+  if (value?.supabaseUrl !== PUBLIC_BUILD_API_URL)
+    throw new Error(label + ' must target the test API ' + PUBLIC_BUILD_API_URL);
   if (typeof value.publishableKey !== 'string' || !PUBLISHABLE_KEY.test(value.publishableKey))
     throw new Error(label + ' needs a local publishable key');
   return { supabaseUrl: value.supabaseUrl, publishableKey: value.publishableKey };
@@ -90,7 +93,7 @@ export function provisionE2e({
     manifest.publishableKey !== descriptor.publishableKey
   )
     throw new Error('Build manifest public config differs from the checked-in test descriptor');
-  const tuple = resolveTestStackEnv(exec);
+  const tuple = resolveTestStackEnv(exec, PUBLIC_BUILD_STACK);
   assertTupleMatchesBuild(tuple, manifest);
   out.write('::add-mask::' + tuple.SUPABASE_SERVICE_ROLE_KEY + '\n');
   write(devVarsFile, devVarsContent(tuple));

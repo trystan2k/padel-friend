@@ -19,6 +19,8 @@ supabase/.temp/
 test/stack/supabase/.branches/
 test/stack/supabase/.temp/
 test/stack/supabase/volumes/
+# Stack B's workdir is generated from the stack A config (scripts/test-stacks.mjs)
+test/stack-b/
 src/routeTree.gen.ts
 # Delivery scratch artifacts (the plan and findings ledger are committed; these are not)
 docs/plan/*-bundle.md

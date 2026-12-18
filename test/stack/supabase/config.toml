@@ -4,6 +4,8 @@
 # migrations/ and seed.sql are relative symlinks to the canonical supabase/ files. templates/ is a
 # tracked copy: the CLI rejects template paths that resolve outside the project root (symlinks
 # included); test/test-stack.test.ts keeps it byte-identical to supabase/templates.
+# The optional second local stack (B, test/stack-b) is GENERATED from this file by
+# scripts/test-stacks.mjs: only the identity keys (project_id, host ports, controlled OAuth URL) differ.
 project_id = "padel-friend-test"
 
 [api]

@@ -19,7 +19,7 @@ import {
   resolveTestBuildEnv,
   writeE2ePreviewVars
 } from '../scripts/e2e-build-env.mjs';
-import { TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
+import { TEST_TUPLE, testStatusOutput, testStatusOutputFor } from './helpers/test-stack-status';
 import {
   INTEGRATION_DB_URL_ENV,
   LOCAL_DB_NAME,
@@ -33,8 +33,12 @@ import { testEnvFromStatus } from '../scripts/test-stack-env.mjs';
 import {
   excludeArgs,
   fileFilters,
+  mainIntegration,
   phaseArgs,
-  runIntegration
+  planIntegrationRun,
+  probeStackB,
+  runIntegration,
+  runLockedIntegration
 } from '../scripts/run-integration.mjs';
 
 const stubTestEnv = () => TEST_TUPLE;
@@ -517,6 +521,18 @@ describe('integration DB URL handoff', () => {
     expect(message).not.toContain(value || '\0');
   });
 
+  it('accepts a stack-B handoff only when TEST_STACK=b and vice versa', () => {
+    const B_URL = 'postgresql://postgres:s3cr3t-pw@127.0.0.1:55522/postgres';
+    expect(assertHandoffDatabaseUrl(B_URL, { TEST_STACK: 'b' })).toBe(B_URL);
+    expect(() => assertHandoffDatabaseUrl(B_URL, {})).toThrow(/test Supabase database port/);
+    expect(() => assertHandoffDatabaseUrl(LOCAL_URL, { TEST_STACK: 'b' })).toThrow(
+      /test Supabase database port/
+    );
+    expect(handoffDatabaseUrl({ [INTEGRATION_DB_URL_ENV]: B_URL, TEST_STACK: 'b' })).toBe(B_URL);
+    const exec = vi.fn<() => string>(() => testStatusOutputFor('b', { DB_URL: B_URL }));
+    expect(discoverTestDatabaseUrl({ TEST_STACK: 'b' }, exec)).toBe(B_URL);
+  });
+
   it('reads the variable, treats absence as standalone and an empty value as invalid', () => {
     expect(handoffDatabaseUrl({ [INTEGRATION_DB_URL_ENV]: LOCAL_URL })).toBe(LOCAL_URL);
     expect(handoffDatabaseUrl({})).toBeUndefined();
@@ -653,5 +669,230 @@ describe('integration DB URL handoff', () => {
     runIntegration({ args: [], env: {}, run, resolveTestEnv });
     expect(resolveTestEnv).toHaveBeenCalledOnce();
     expect(JSON.stringify(calls.map((call) => call.args))).not.toContain('fake-db-pw');
+  });
+
+  it('resolves the stack TEST_STACK selects (default A) and passes TEST_STACK to its children', () => {
+    const stacks: unknown[] = [];
+    const resolveTestEnv = (_exec: unknown, stack: unknown) => {
+      stacks.push(stack);
+      return TEST_TUPLE;
+    };
+    const { calls, run } = recorder();
+    runIntegration({ args: [], env: {}, run, resolveTestEnv });
+    runIntegration({ args: [], env: { TEST_STACK: 'b' }, run, resolveTestEnv });
+    expect(stacks).toEqual(['a', 'b']);
+    expect(calls.at(-1)?.env.TEST_STACK).toBe('b');
+    const rejected = recorder();
+    expect(
+      runIntegration({ args: [], env: { TEST_STACK: 'z' }, run: rejected.run, resolveTestEnv })
+    ).toBe(2);
+    expect(rejected.calls).toHaveLength(0);
+  });
+
+  describe('mode selection', () => {
+    const up = () => ({ available: true, reason: '' });
+    const down =
+      (reason = 'stack B is not running') =>
+      () => ({ available: false, reason });
+    const plan = (
+      args: string[],
+      env: Record<string, string | undefined>,
+      probeB: () => { available: boolean; reason: string }
+    ) => {
+      const probe = vi.fn<() => { available: boolean; reason: string }>(probeB);
+      return { result: planIntegrationRun({ args, env, probeB: probe }), probe };
+    };
+
+    it('local, no args, B healthy: two stacks', () => {
+      expect(plan([], {}, up).result).toEqual({ mode: 'two' });
+    });
+
+    it.each([
+      ['not set up', 'stack B is not set up'],
+      ['down', 'stack B is not running'],
+      ['locked', 'Test stack B (padel-friend-test-b) is in use by pid 9']
+    ])('local, B %s: single on A with the exact notice', (_label, reason) => {
+      expect(plan([], {}, down(reason)).result).toEqual({
+        mode: 'single',
+        notice: `stack B unavailable (${reason}); running integration on stack A only. Set up stack B: pnpm test:stack:up --stack=b (INITIAL_SETUP.md).`
+      });
+    });
+
+    it('any argument keeps the single path and never probes (CI --shard + reporter args included)', () => {
+      for (const args of [
+        ['--shard=2/4', '--reporter=default', '--reporter=json', '--outputFile.json=r.json'],
+        ['test/matches.integration.test.ts']
+      ]) {
+        const { result, probe } = plan(args, { CI: 'true', INTEGRATION_HEAVY: 'skip' }, up);
+        expect(result).toEqual({ mode: 'single' });
+        expect(probe).not.toHaveBeenCalled();
+        expect(plan(args, {}, up).result).toEqual({ mode: 'single' });
+      }
+    });
+
+    it('CI without arguments is single, silent and never probes', () => {
+      const { result, probe } = plan([], { CI: 'true' }, up);
+      expect(result).toEqual({ mode: 'single' });
+      expect(probe).not.toHaveBeenCalled();
+    });
+
+    it('INTEGRATION_STACKS=1 forces single without probing', () => {
+      const { result, probe } = plan([], { INTEGRATION_STACKS: '1' }, up);
+      expect(result).toEqual({ mode: 'single' });
+      expect(probe).not.toHaveBeenCalled();
+    });
+
+    it('INTEGRATION_STACKS=2 requires two stacks: refuses arguments, an unavailable B and bad values', () => {
+      expect(plan([], { INTEGRATION_STACKS: '2' }, up).result).toEqual({ mode: 'two' });
+      expect(plan([], { INTEGRATION_STACKS: '2', CI: 'true' }, up).result).toEqual({
+        mode: 'two'
+      });
+      const withArgs = plan(['x.test.ts'], { INTEGRATION_STACKS: '2' }, up).result;
+      expect(withArgs).toMatchObject({ mode: 'error', exitCode: 2 });
+      expect(withArgs.message).toContain('drop the arguments');
+      const unavailable = plan([], { INTEGRATION_STACKS: '2' }, down()).result;
+      expect(unavailable).toMatchObject({ mode: 'error', exitCode: 2 });
+      expect(unavailable.message).toContain('stack B is not running');
+      expect(plan([], { INTEGRATION_STACKS: 'bogus' }, up).result).toMatchObject({
+        mode: 'error',
+        exitCode: 2
+      });
+    });
+
+    it('a pinned phase or an explicit TEST_STACK is a partial run: single, silent', () => {
+      expect(plan([], { INTEGRATION_PHASE: 'serial' }, up).result).toEqual({ mode: 'single' });
+      expect(plan([], { TEST_STACK: 'b' }, up).result).toEqual({ mode: 'single' });
+      // The serial rollback still covers the whole suite.
+      expect(plan([], { INTEGRATION_SERIAL: '1', INTEGRATION_PHASE: 'serial' }, up).result).toEqual(
+        {
+          mode: 'two'
+        }
+      );
+    });
+
+    it('probes B: set up, healthy and unlocked', () => {
+      const ok = {
+        stackSetUp: () => true,
+        resolve: () => ({}),
+        acquireLocks: () => ({ release: () => {} })
+      };
+      expect(probeStackB(ok)).toEqual({ available: true, reason: '' });
+      expect(probeStackB({ ...ok, stackSetUp: () => false })).toEqual({
+        available: false,
+        reason: 'stack B is not set up'
+      });
+      expect(
+        probeStackB({
+          ...ok,
+          resolve: () => {
+            throw new Error('down');
+          }
+        })
+      ).toEqual({ available: false, reason: 'stack B is not running' });
+      expect(
+        probeStackB({
+          ...ok,
+          acquireLocks: () => {
+            throw new Error('Test stack B is in use by pid 1');
+          }
+        })
+      ).toEqual({ available: false, reason: 'Test stack B is in use by pid 1' });
+    });
+
+    it('mainIntegration dispatches: single keeps args, two launches the two-stack runner', async () => {
+      const runSingle = vi.fn<(options: unknown) => number>(() => 0);
+      const runTwoStack = vi.fn<(options: unknown) => Promise<number>>(async () => 7);
+      expect(
+        await mainIntegration({
+          args: ['--shard=1/4'],
+          env: {},
+          probeB: up,
+          runSingle,
+          runTwoStack
+        })
+      ).toBe(0);
+      expect(runSingle).toHaveBeenCalledWith({ args: ['--shard=1/4'], env: {} });
+      expect(runTwoStack).not.toHaveBeenCalled();
+      expect(await mainIntegration({ args: [], env: {}, probeB: up, runSingle, runTwoStack })).toBe(
+        7
+      );
+      expect(runTwoStack).toHaveBeenCalledOnce();
+    });
+
+    it('mainIntegration exits with the plan error and prints the fallback notice once', async () => {
+      const written: string[] = [];
+      const write = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+        written.push(String(chunk));
+        return true;
+      });
+      try {
+        const runSingle = vi.fn<(options: unknown) => number>(() => 0);
+        expect(await mainIntegration({ args: [], env: {}, probeB: down(), runSingle })).toBe(0);
+        expect(
+          await mainIntegration({ args: [], env: { INTEGRATION_STACKS: 'x' }, runSingle })
+        ).toBe(2);
+      } finally {
+        write.mockRestore();
+      }
+      expect(written.filter((line) => line.includes('stack B unavailable'))).toHaveLength(1);
+      expect(written.join('')).toContain('INTEGRATION_STACKS must be 1 or 2');
+    });
+  });
+
+  describe('run lock', () => {
+    const lock = (release = vi.fn<() => void>()) => ({
+      release,
+      acquireLocks: vi.fn<
+        (
+          stacks: string[],
+          options: unknown
+        ) => { release: () => void; childEnv: Record<string, string> }
+      >(() => ({
+        release,
+        childEnv: { TEST_STACK_LOCK_OWNER: '1:owner' }
+      }))
+    });
+
+    it('locks the selected stack, hands the owner token to the vitest children, then releases', () => {
+      const { calls, run } = recorder();
+      const { acquireLocks, release } = lock();
+      expect(
+        runLockedIntegration({
+          args: [],
+          env: { TEST_STACK: 'b' },
+          run,
+          acquireLocks,
+          resolveTestEnv: stubTestEnv
+        })
+      ).toBe(0);
+      expect(acquireLocks.mock.calls[0]?.[0]).toEqual(['b']);
+      for (const call of calls) expect(call.env.TEST_STACK_LOCK_OWNER).toBe('1:owner');
+      expect(release).toHaveBeenCalledOnce();
+    });
+
+    it('exits 2 with the holder reason and starts nothing when the stack is busy', () => {
+      const { calls, run } = recorder();
+      const written: string[] = [];
+      const write = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+        written.push(String(chunk));
+        return true;
+      });
+      try {
+        const code = runLockedIntegration({
+          args: [],
+          env: {},
+          run,
+          resolveTestEnv: stubTestEnv,
+          acquireLocks: () => {
+            throw Object.assign(new Error('Test stack A is in use by pid 9'), { exitCode: 2 });
+          }
+        });
+        expect(code).toBe(2);
+      } finally {
+        write.mockRestore();
+      }
+      expect(calls).toHaveLength(0);
+      expect(written.join('')).toContain('in use by pid 9');
+    });
   });
 });

@@ -31,7 +31,7 @@ describe('e2e fast lane', () => {
 
     expect(status).toBe(0);
     expect(calls).toEqual([
-      ['pnpm', 'db:reset'],
+      ['pnpm', 'test:stack:reset', '--stack=a'],
       ['node', 'scripts/free-port.mjs', '4173'],
       [
         'node',
@@ -73,6 +73,6 @@ describe('e2e fast lane', () => {
     });
 
     expect(status).toBe(3);
-    expect(calls).toEqual([['pnpm', 'db:reset']]);
+    expect(calls).toEqual([['pnpm', 'test:stack:reset', '--stack=a']]);
   });
 });

@@ -21,12 +21,16 @@ export function parseSimpleToml(text: string): Record<string, string | number | 
 export function readTestConfig(
   workdir?: string
 ): Promise<Record<string, string | number | boolean | string[]>>;
-export function assertTestConfig(config: Record<string, unknown>): void;
+export function assertTestConfig(config: Record<string, unknown>, stack?: string): void;
 export function sanitize(text: string): string;
+export function stackCliArgs(stack: string, ...command: string[]): string[];
 export function cliArgs(...command: string[]): string[];
-export function parseArgs(argv: string[], env?: Record<string, string | undefined>): string;
-export function startArgs(env?: Record<string, string | undefined>): string[];
-export function assertHealthyStatus(stdout: string): void;
+export function parseArgs(
+  argv: string[],
+  env?: Record<string, string | undefined>
+): { verb: string; stack: string | undefined };
+export function startArgs(env?: Record<string, string | undefined>, stack?: string): string[];
+export function assertHealthyStatus(stdout: string, stack?: string): void;
 export function runTestStack(
   argv: string[],
   options?: {
@@ -38,6 +42,12 @@ export function runTestStack(
     ) => Promise<ProcessResult>;
     log?: (message: string) => void;
     sleep?: (ms: number) => Promise<void>;
-    readConfig?: () => Promise<Record<string, unknown>>;
+    readConfig?: (workdir?: string) => Promise<Record<string, unknown>>;
+    ensureWorkdir?: (stack: string) => { workdir: string };
+    stackSetUp?: (stack: string) => boolean;
+    acquireLocks?: (
+      stacks: string[],
+      options: { env: Record<string, string | undefined>; command: string; owner?: string }
+    ) => { release: () => void; owner: string };
   }
 ): Promise<void>;

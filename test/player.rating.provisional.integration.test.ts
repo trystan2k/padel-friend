@@ -25,6 +25,7 @@ import {
   nextTailPlayedAt,
   oracleReplay,
   ratingStates,
+  parkUnconfirmedGroup,
   ratingWorld,
   stripRevision,
   submitPendingGroup,
@@ -194,6 +195,9 @@ describe('rating projection with provisional players', { timeout: 240_000 }, () 
       await expect(confirmAuto(blocked)).rejects.toThrow(/MATCH_RESULT_RANKED_MEMBERSHIP/);
       expect(await eventCountFor([blocked.proposalId])).toBe(0);
       expect((await ratingStates(ids))[ids[0]!]!.groups).toBe(2);
+
+      // Never confirmed on purpose: it must not stay due in the shared database afterwards.
+      expect(await parkUnconfirmedGroup(blocked, world.communityId)).toBe(0);
     }
   );
 

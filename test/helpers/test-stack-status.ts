@@ -24,6 +24,43 @@ export function testStatusOutput(overrides: Record<string, string | null> = {}):
     .join('\n');
 }
 
+// Stack B (padel-friend-test-b, ports 5552x): same synthetic keys, B endpoints.
+export const FAKE_DB_URL_B = 'postgresql://postgres:fake-db-pw@127.0.0.1:55522/postgres';
+
+export const TEST_STATUS_VALUES_B: Record<string, string> = {
+  ...TEST_STATUS_VALUES,
+  API_URL: 'http://127.0.0.1:55521',
+  DB_URL: FAKE_DB_URL_B,
+  STUDIO_URL: 'http://127.0.0.1:55523',
+  MAILPIT_URL: 'http://127.0.0.1:55524',
+  INBUCKET_URL: 'http://127.0.0.1:55524'
+};
+
+/** Status stdout of stack A (default) or B, with optional per-key overrides. */
+export function testStatusOutputFor(
+  stack: 'a' | 'b',
+  overrides: Record<string, string | null> = {}
+): string {
+  const merged: Record<string, string | null> = {
+    ...(stack === 'b' ? TEST_STATUS_VALUES_B : TEST_STATUS_VALUES),
+    ...overrides
+  };
+  return Object.entries(merged)
+    .filter(([, value]) => value !== null)
+    .map(([key, value]) => `${key}="${value}"`)
+    .join('\n');
+}
+
+/** The validated tuple stack B's status must produce. */
+export const TEST_TUPLE_B = {
+  VITE_SUPABASE_URL: 'http://127.0.0.1:55521',
+  VITE_SUPABASE_PUBLISHABLE_KEY: FAKE_PUBLISHABLE_KEY,
+  DATABASE_URL: FAKE_DB_URL_B,
+  INTEGRATION_SUPABASE_DB_URL: FAKE_DB_URL_B,
+  SUPABASE_SERVICE_ROLE_KEY: FAKE_SERVICE_KEY,
+  MAILPIT_URL: 'http://127.0.0.1:55524'
+};
+
 /** The validated tuple the mapping above must produce. */
 export const TEST_TUPLE = {
   VITE_SUPABASE_URL: 'http://127.0.0.1:55421',

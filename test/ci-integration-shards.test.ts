@@ -10,6 +10,7 @@ import {
 import {
   DISCOVERY_FILE,
   INTEGRATION_SHARDS,
+  assertShardCoverage,
   discover,
   main,
   phasesFor,
@@ -188,6 +189,41 @@ describe('integration discovery', () => {
       /vitest list failed/
     );
     expect(() => discover({ env: {}, root: ROOT, run: lister({}) })).toThrow(/no test files/);
+  });
+});
+
+describe('assertShardCoverage (shared with the local two-stack launcher)', () => {
+  const expected = { parallel: ['a.ts', 'b.ts'], serial: ['c.ts'] };
+  const shard = (label: string, parallel: string[], serial: string[]) => ({
+    label,
+    reports: { parallel, serial }
+  });
+
+  it('returns phase counts when every file ran exactly once across the shards', () => {
+    expect(
+      assertShardCoverage({
+        expected,
+        shards: [shard('one', ['a.ts'], []), shard('two', ['b.ts'], ['c.ts'])]
+      })
+    ).toEqual(['parallel=2', 'serial=1']);
+  });
+
+  it('names a duplicated file and both shards', () => {
+    expect(() =>
+      assertShardCoverage({
+        expected,
+        shards: [shard('one', ['a.ts', 'b.ts'], ['c.ts']), shard('two', ['b.ts'], [])]
+      })
+    ).toThrow('b.ts ran in one and two (phase parallel)');
+  });
+
+  it('names missing and unexpected files', () => {
+    expect(() =>
+      assertShardCoverage({
+        expected,
+        shards: [shard('one', ['a.ts', 'z.ts'], ['c.ts']), shard('two', [], [])]
+      })
+    ).toThrow('missing: b.ts; unexpected: z.ts');
   });
 });
 

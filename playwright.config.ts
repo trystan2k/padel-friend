@@ -8,7 +8,8 @@ import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 // workdir's status, and a missing test stack throws here. This covers direct gate lanes too.
 // scripts/e2e-build-env.mjs is shared with the complete-check build stage so every build e2e
 // previews carries the same tuple.
-const testEnv = ensureTestStackEnv();
+// E2E runs on stack A only, whatever TEST_STACK says (the second stack serves integration shards).
+const testEnv = ensureTestStackEnv(process.env, undefined, { stack: 'a' });
 
 export default defineConfig({
   testDir: './e2e',

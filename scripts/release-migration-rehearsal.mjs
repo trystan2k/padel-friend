@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TEST_DB_PORT, testCliArgs } from './test-stack-env.mjs';
+import { testCliArgs } from './test-stack-env.mjs';
+import { activeTestStack } from './test-stacks.mjs';
 import {
   DEFAULT_CONTAINER,
   MIGRATION_PREFIX,
@@ -214,7 +215,7 @@ export function runMigrationRehearsal({
       };
       // The test stack's fixed database port only; never assume Supabase's default (another project
       // can own it) or the dev stack's. URL accepts neither a hosted server nor an arbitrary caller target.
-      const port = TEST_DB_PORT;
+      const port = activeTestStack().ports.db;
       const upgraded = generate([
         '--db-url',
         `postgresql://postgres:postgres@127.0.0.1:${port}/${destination}?sslmode=disable`

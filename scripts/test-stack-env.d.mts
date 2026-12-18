@@ -1,7 +1,7 @@
+import type { StackId } from './test-stacks.mjs';
+
 export const TEST_REPO_ROOT: string;
-export const TEST_API_PORT: string;
 export const TEST_DB_PORT: string;
-export const TEST_MAIL_PORT: string;
 export const TEST_DB_NAME: string;
 export const TEST_DB_CONTAINER: string;
 export const TEST_ENV_MAP: Record<string, string[]>;
@@ -31,13 +31,15 @@ export type StatusExec = (
 export class TestStackEnvError extends Error {}
 
 export function validateTestEnv(env: Record<string, string | undefined>): TestStackEnv;
-export function testEnvFromStatus(stdout: string): TestStackEnv;
+export function testStackOfEnv(env: Record<string, string | undefined>): StackId;
+export function testEnvFromStatus(stdout: string, stack?: string): TestStackEnv;
 export function testCliArgs(...command: string[]): string[];
 export function testQueryCommand(sql: string): { command: string; args: string[] };
-export function resolveTestStackEnv(exec?: StatusExec): TestStackEnv;
+export function resolveTestStackEnv(exec?: StatusExec, stack?: string): TestStackEnv;
 export function ensureTestStackEnv(
   env?: Record<string, string | undefined>,
-  exec?: StatusExec
+  exec?: StatusExec,
+  options?: { stack?: string }
 ): TestStackEnv;
 export function requireTestEnv(env?: Record<string, string | undefined>): TestStackEnv;
 export function readDevVarsValue(text: string, name: string): string | undefined;
