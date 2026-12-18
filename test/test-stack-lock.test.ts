@@ -1,24 +1,40 @@
 import {
-  closeSync,
   existsSync,
+  linkSync,
+  mkdirSync,
   mkdtempSync,
-  openSync,
   readFileSync,
+  readdirSync,
+  renameSync,
   rmSync,
+  statSync,
   unlinkSync,
-  writeFileSync,
-  writeSync
+  utimesSync,
+  writeFileSync
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import os, { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  LOCK_DIR_ENV,
   LOCK_OWNER_ENV,
   StackLockError,
   acquireStackLock,
   acquireStackLocks,
+  handleStackLockSignal,
+  lockDir,
   lockPath
 } from '../scripts/test-stack-lock.mjs';
+
+const realFs = {
+  writeFileSync,
+  readFileSync,
+  unlinkSync,
+  linkSync,
+  renameSync,
+  statSync,
+  mkdirSync
+};
 
 let tmpDir: string;
 beforeEach(() => {
@@ -97,27 +113,78 @@ describe('per-stack run lock', () => {
     lock.release();
   });
 
-  it('treats an unreadable lock file as stale', () => {
+  it('treats an old unreadable lock file as stale', () => {
     writeFileSync(fileA(), 'not json');
+    const old = new Date('2020-01-01T00:00:00Z');
+    utimesSync(fileA(), old, old);
     const logs: string[] = [];
     acquireStackLock('a', { ...base(), log: (line: string) => logs.push(line) }).release();
     expect(logs).toEqual(['[test-stack] removed stale lock of stack A (unreadable)']);
   });
 
-  it('retries when a concurrent cleaner wins the race after the unlink', () => {
-    holderFile({ pid: 1, owner: 'x' });
-    let opens = 0;
+  it('never calls a young unreadable lock file stale (a writer may still be producing it)', () => {
+    writeFileSync(fileA(), '');
+    const fresh = new Date('2026-12-18T10:00:00.000Z');
+    utimesSync(fileA(), fresh, fresh);
+    expect(() => acquireStackLock('a', base())).toThrow('cannot be read yet');
+    expect(readFileSync(fileA(), 'utf8')).toBe('');
+  });
+
+  it('publishes the lock with its content in one step: it is never observable empty', () => {
+    const seen: string[] = [];
+    const watching = {
+      ...realFs,
+      linkSync: (existing: string, created: string) => {
+        // What becomes the lock file is complete before it is linked into place.
+        seen.push(readFileSync(existing, 'utf8'));
+        linkSync(existing, created);
+        seen.push(readFileSync(created, 'utf8'));
+      }
+    };
+    const lock = acquireStackLock('a', { ...base(), fs: watching });
+    expect(seen).toHaveLength(2);
+    for (const content of seen) expect(JSON.parse(content)).toMatchObject({ owner: lock.owner });
+    lock.release();
+    // No temp or stale leftovers.
+    expect(readdirSync(tmpDir)).toEqual([]);
+  });
+
+  it('puts back a lock a racer took while the stale one was being moved aside', () => {
+    holderFile({ pid: 1, owner: 'dead' });
+    let swapped = false;
     const racing = {
-      openSync: (file: string, flags: string) => {
-        opens += 1;
-        // Another cleaner re-created a (dead) holder between our unlink and our retry.
-        if (opens === 2) writeFileSync(file, JSON.stringify({ pid: 2, owner: 'y' }));
-        return openSync(file, flags);
-      },
-      closeSync,
-      writeSync,
-      readFileSync,
-      unlinkSync
+      ...realFs,
+      renameSync: (from: string, to: string) => {
+        if (!swapped) {
+          swapped = true;
+          // Between our read and our rename another run replaced the dead lock with a live one.
+          writeFileSync(from, JSON.stringify({ pid: 4242, owner: 'live', command: 'racer' }));
+        }
+        renameSync(from, to);
+      }
+    };
+    expect(() =>
+      acquireStackLock('a', {
+        ...base(),
+        fs: racing,
+        isAlive: (pid: number) => pid === 4242
+      })
+    ).toThrow('in use by pid 4242');
+    expect(JSON.parse(readFileSync(fileA(), 'utf8')).owner).toBe('live');
+    expect(readdirSync(tmpDir)).toEqual([path.basename(fileA())]);
+  });
+
+  it('retries when a concurrent cleaner wins the race after the removal', () => {
+    holderFile({ pid: 1, owner: 'x' });
+    let links = 0;
+    const racing = {
+      ...realFs,
+      linkSync: (existing: string, created: string) => {
+        links += 1;
+        // Another run re-created a (dead) holder between our removal and our retry.
+        if (links === 2) writeFileSync(created, JSON.stringify({ pid: 2, owner: 'y' }));
+        linkSync(existing, created);
+      }
     };
     const logs: string[] = [];
     const lock = acquireStackLock('a', {
@@ -126,7 +193,7 @@ describe('per-stack run lock', () => {
       isAlive: () => false,
       log: (line: string) => logs.push(line)
     });
-    expect(opens).toBe(3);
+    expect(links).toBe(3);
     expect(logs).toHaveLength(2);
     expect(lock.reused).toBe(false);
     lock.release();
@@ -134,15 +201,72 @@ describe('per-stack run lock', () => {
 
   it('gives up after a few attempts when the file keeps changing', () => {
     const fs = {
-      openSync: () => {
+      ...realFs,
+      linkSync: () => {
         throw Object.assign(new Error('exists'), { code: 'EEXIST' });
       },
-      closeSync: () => {},
-      writeSync: () => 0,
-      readFileSync: () => 'garbage',
+      readFileSync: (file: string) =>
+        file.endsWith('.lock') || file.includes('.stale.')
+          ? JSON.stringify({ pid: 5, owner: 'z' })
+          : readFileSync(file, 'utf8'),
+      renameSync: () => {},
       unlinkSync: () => {}
     };
-    expect(() => acquireStackLock('a', { ...base(), fs })).toThrow('could not be acquired');
+    expect(() => acquireStackLock('a', { ...base(), fs, isAlive: () => false })).toThrow(
+      'could not be acquired'
+    );
+  });
+
+  it('creates the lock directory when it does not exist yet', () => {
+    const nested = path.join(tmpDir, 'a', 'b');
+    acquireStackLock('a', { ...base(), tmpDir: nested }).release();
+    expect(existsSync(nested)).toBe(true);
+  });
+
+  describe('lock directory', () => {
+    it('is one fixed per-user directory that ignores TMPDIR', () => {
+      const expected = path.join(os.homedir(), '.cache', 'padel-friend', 'locks');
+      expect(lockDir({})).toBe(expected);
+      expect(lockDir({ TMPDIR: '/somewhere/else', TEMP: '/x', TMP: '/y' })).toBe(expected);
+      expect(lockPath('a', lockDir({ TMPDIR: '/tmp/other' }))).toBe(
+        path.join(expected, 'test-stack-lock-padel-friend-test.lock')
+      );
+    });
+
+    it('honors only an absolute test override', () => {
+      expect(lockDir({ [LOCK_DIR_ENV]: '/tmp/gate-locks' })).toBe('/tmp/gate-locks');
+      expect(lockDir({ [LOCK_DIR_ENV]: 'relative/dir' })).toBe(lockDir({}));
+      expect(lockDir({ [LOCK_DIR_ENV]: '' })).toBe(lockDir({}));
+    });
+  });
+
+  describe('termination signals', () => {
+    const proc = (listeners: number) => ({
+      pid: 77,
+      listenerCount: () => listeners,
+      off: vi.fn<(signal: string, listener: () => void) => unknown>(),
+      kill: vi.fn<(pid: number, signal: string) => unknown>()
+    });
+
+    it('yields to a caller that installed its own listener: no re-raise, locks stay for the exit hook', () => {
+      const lock = acquireStackLock('a', { ...base(), cleanup: true });
+      const fake = proc(2);
+      expect(handleStackLockSignal('SIGINT', () => {}, fake)).toBe(false);
+      expect(fake.kill).not.toHaveBeenCalled();
+      expect(existsSync(fileA())).toBe(true);
+      lock.release();
+    });
+
+    it('with no other listener releases every lock and re-raises the signal', () => {
+      const lock = acquireStackLock('a', { ...base(), cleanup: true });
+      const fake = proc(1);
+      const listener = () => {};
+      expect(handleStackLockSignal('SIGTERM', listener, fake)).toBe(true);
+      expect(existsSync(fileA())).toBe(false);
+      expect(fake.off).toHaveBeenCalledWith('SIGTERM', listener);
+      expect(fake.kill).toHaveBeenCalledWith(77, 'SIGTERM');
+      lock.release();
+    });
   });
 
   it('is reentrant for a child carrying the holder owner token, and never releases it', () => {
@@ -187,6 +311,27 @@ describe('per-stack run lock', () => {
     expect(() => acquireStackLocks(['a', 'b'], base())).toThrow('Test stack B');
     expect(existsSync(fileA())).toBe(false);
     busyB.release();
+  });
+
+  it('adopts the parent token for every stack, whichever order they are taken in', () => {
+    const owner = '1:parent';
+    const parent = acquireStackLock('a', { ...base(), owner });
+    const ownerOf = (stack: 'a' | 'b') =>
+      JSON.parse(readFileSync(lockPath(stack, tmpDir), 'utf8')).owner;
+    for (const order of [
+      ['b', 'a'],
+      ['a', 'b']
+    ]) {
+      const child = acquireStackLocks(order, { ...base(), env: { [LOCK_OWNER_ENV]: owner } });
+      // One token in the children's env must match B's lock file too, not just the reused A one.
+      expect(child.childEnv).toEqual({ [LOCK_OWNER_ENV]: owner });
+      expect(ownerOf('b')).toBe(owner);
+      expect(ownerOf('a')).toBe(owner);
+      child.release();
+      expect(existsSync(lockPath('b', tmpDir))).toBe(false);
+      expect(existsSync(fileA())).toBe(true);
+    }
+    parent.release();
   });
 
   it('passes a reused holder token on to its own children', () => {

@@ -7,6 +7,7 @@ import { sourceFingerprint } from './source-fingerprint.mjs';
 import {
   RESET_A_COMMAND,
   integrationPlan,
+  lockGateStacks,
   stageStackEnv,
   stripGateStackEnv
 } from './complete-check-plan.mjs';
@@ -128,16 +129,18 @@ if (needsTestStack) ({ tuple: testTuple, reason: testTupleReason } = resolveTest
 const baseEnv = stripGateStackEnv(process.env);
 const integrationSelected = selectedStages.some((stage) => stage.name === 'test:integration');
 const resetSelected = selectedStages.some((stage) => stage.name.startsWith('db:reset'));
-const plan = integrationSelected
+let plan = integrationSelected
   ? integrationPlan({ probe: () => probeStackB({ env: baseEnv }) })
   : undefined;
 let stackLocks;
 if (needsTestStack || resetSelected) {
   try {
-    stackLocks = acquireStackLocks(plan?.stacks ?? ['a'], {
-      env: baseEnv,
-      command: 'complete-check ' + args.join(' ')
-    });
+    // The probe only peeked at B's lock: if B was taken since, the gate degrades to single-stack.
+    ({ plan, locks: stackLocks } = lockGateStacks({
+      plan,
+      acquire: (stacks) =>
+        acquireStackLocks(stacks, { env: baseEnv, command: 'complete-check ' + args.join(' ') })
+    }));
   } catch (error) {
     process.stderr.write(
       `\n[complete-check] aborting before any stage: ${error instanceof Error ? error.message : String(error)}\n`

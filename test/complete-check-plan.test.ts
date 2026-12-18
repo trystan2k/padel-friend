@@ -3,6 +3,7 @@ import {
   RESET_ALL_COMMAND,
   RESET_A_COMMAND,
   integrationPlan,
+  lockGateStacks,
   stageStackEnv,
   stripGateStackEnv
 } from '../scripts/complete-check-plan.mjs';
@@ -35,6 +36,54 @@ describe('complete-check stack plan', () => {
     expect(plan.notice).toBe(
       '[complete-check] stack B unavailable (stack B is not running); integration falls back to one run on stack A. Set it up: pnpm test:stack:up --stack=b.'
     );
+  });
+
+  describe('locking the planned stacks', () => {
+    const lockError = (stack: string) =>
+      new Error(`Test stack ${stack} is in use by pid 9 (other run)`);
+
+    it('takes every planned stack when free', () => {
+      const plan = integrationPlan({ probe: available });
+      const acquire = vi.fn<(stacks: string[]) => string>(() => 'locks');
+      expect(lockGateStacks({ plan, acquire })).toEqual({ plan, locks: 'locks' });
+      expect(acquire.mock.calls).toEqual([[['a', 'b']]]);
+    });
+
+    it('degrades to the single-stack plan when B was taken after the probe, naming why', () => {
+      const plan = integrationPlan({ probe: available });
+      const acquire = vi.fn<(stacks: string[]) => string>((stacks) => {
+        if (stacks.includes('b')) throw lockError('B');
+        return 'a-only';
+      });
+      const result = lockGateStacks({ plan, acquire });
+      expect(acquire.mock.calls).toEqual([[['a', 'b']], [['a']]]);
+      expect(result.locks).toBe('a-only');
+      expect(result.plan).toMatchObject({
+        mode: 'single',
+        stacks: ['a'],
+        resetCommand: RESET_A_COMMAND,
+        integrationEnv: { INTEGRATION_STACKS: '1' }
+      });
+      expect(result.plan?.notice).toContain('stack B unavailable (Test stack B is in use by pid 9');
+      expect(result.plan?.notice).toContain('pnpm test:stack:up --stack=b');
+    });
+
+    it('still aborts when stack A itself is busy', () => {
+      const plan = integrationPlan({ probe: available });
+      const acquire = () => {
+        throw lockError('A');
+      };
+      expect(() => lockGateStacks({ plan, acquire })).toThrow('Test stack A is in use');
+    });
+
+    it('never degrades a single-stack or e2e-only gate', () => {
+      const single = integrationPlan({ probe: unavailable('stack B is not set up') });
+      const busy = () => {
+        throw lockError('A');
+      };
+      expect(() => lockGateStacks({ plan: single, acquire: busy })).toThrow('in use');
+      expect(() => lockGateStacks({ plan: undefined, acquire: busy })).toThrow('in use');
+    });
   });
 
   it('probes exactly once', () => {

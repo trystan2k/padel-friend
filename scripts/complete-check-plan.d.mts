@@ -17,6 +17,10 @@ export function stripGateStackEnv(
 export function integrationPlan(input: {
   probe: () => { available: boolean; reason: string };
 }): IntegrationGatePlan;
+export function lockGateStacks<L>(input: {
+  plan: IntegrationGatePlan | undefined;
+  acquire: (stacks: string[]) => L;
+}): { plan: IntegrationGatePlan | undefined; locks: L };
 export function stageStackEnv(
   stageName: string,
   plan: IntegrationGatePlan | undefined

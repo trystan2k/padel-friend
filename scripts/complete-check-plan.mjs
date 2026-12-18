@@ -42,6 +42,24 @@ export function integrationPlan({ probe }) {
   };
 }
 
+/**
+ * Locks the stacks the plan needs. The B availability probe takes and drops B's lock, so B can still
+ * be taken by someone else before the gate locks it: then (two-stack plan only) the gate degrades to
+ * the single-stack plan, with the lock error as the reason in its notice, instead of aborting. A busy
+ * stack A is never degraded: it throws. `acquire(stacks)` returns the locks or throws.
+ */
+export function lockGateStacks({ plan, acquire }) {
+  try {
+    return { plan, locks: acquire(plan?.stacks ?? ['a']) };
+  } catch (error) {
+    if (plan?.mode !== 'two') throw error;
+    // Throws the A-busy error when A is the problem; otherwise B was the one taken.
+    const locks = acquire(['a']);
+    const reason = error instanceof Error ? error.message : 'stack B is busy';
+    return { plan: integrationPlan({ probe: () => ({ available: false, reason }) }), locks };
+  }
+}
+
 /** Stack env a stage adds on top of the stripped gate env. */
 export function stageStackEnv(stageName, plan) {
   if (stageName === 'test:integration') return plan?.integrationEnv ?? {};

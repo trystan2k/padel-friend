@@ -50,7 +50,7 @@ function runCompleteCheck(
     rekeyOn?: string;
     symlink?: boolean;
     env?: Record<string, string>;
-    // Runs before the gate, with the temp dir that holds the gate's lock files (TMPDIR).
+    // Runs before the gate, with the directory that holds the gate's lock files (TEST_STACK_LOCK_DIR).
     beforeRun?: (tmpDir: string) => void;
   } = {}
 ) {
@@ -133,9 +133,9 @@ function runCompleteCheck(
         encoding: 'utf8',
         env: {
           ...process.env,
-          // The gate's per-stack run locks live in the OS temp dir: keep them off the real machine-wide
-          // files, so this suite never collides with (or releases) a live run.
-          TMPDIR: tempDirectory,
+          // The gate's per-stack run locks live in one fixed per-user directory: point this suite at
+          // its own, so it never collides with (or releases) a live run's machine-wide locks.
+          TEST_STACK_LOCK_DIR: tempDirectory,
           PATH: `${binDirectory}${path.delimiter}${process.env.PATH ?? ''}`,
           COMPLETE_CHECK_LOG: logPath,
           COMPLETE_CHECK_FAIL: failingCommand ?? '',
