@@ -12,7 +12,8 @@ import {
 } from '../scripts/verify-test-stack-isolation.mjs';
 import { TEST_ENV_NAMES } from '../scripts/test-stack-env.mjs';
 import { TEST_WORKDIR } from '../scripts/test-stack.mjs';
-import { testStatusOutput } from './helpers/test-stack-status';
+import { stackIdentity } from '../scripts/test-stacks.mjs';
+import { testStatusOutput, testStatusOutputFor } from './helpers/test-stack-status';
 import { productWorld } from './helpers/isolation-product-world';
 
 const DEV_KEY = 'fake-dev-service-key';
@@ -25,6 +26,8 @@ const devStatus = [
 ].join('\n');
 const devConfig = { project_id: 'padel-friend', 'api.port': 55321 };
 const testConfig = { project_id: 'padel-friend-test', 'api.port': 55421 };
+const testBConfig = { project_id: 'padel-friend-test-b', 'api.port': 55521 };
+const B_WORKDIR = stackIdentity('b').workdir;
 
 type Stack = {
   sid: string;
@@ -60,10 +63,14 @@ const newStack = (sid: string): Stack => ({
 function world() {
   const dev = newStack('111');
   const test = newStack('222');
+  // Stack B (ports 5552x): only reached when a test passes a stack-B config to the proof.
+  const testB = newStack('333');
+  const bStatus = { mode: 'up' as 'up' | 'down' | 'wrong' };
   const sqlLog: string[] = [];
   const clients: Array<EventEmitter & ProofDb & { closed: boolean }> = [];
   const execCalls: string[][] = [];
-  const stackOf = (url: string) => (url.includes(':55322') ? dev : test);
+  const stackOf = (url: string) =>
+    url.includes(':55322') ? dev : url.includes(':55522') ? testB : test;
   const connectDb = vi.fn<(url: string) => Promise<ProofDb>>(async (url) => {
     const stack = stackOf(url);
     const schemaOf = (sql: string) => /"(isolation_proof_[0-9a-f]{8})"/.exec(sql)?.[1] ?? '';
@@ -142,7 +149,12 @@ function world() {
     const url = new URL(
       typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     );
-    const stack = url.port === '55321' || url.port === '55324' ? dev : test;
+    const stack =
+      url.port === '55321' || url.port === '55324'
+        ? dev
+        : url.port === '55521' || url.port === '55524'
+          ? testB
+          : test;
     const method = init?.method ?? 'GET';
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), {
@@ -248,10 +260,17 @@ function world() {
   const exec = vi.fn<(command: string, args: string[], options: Record<string, unknown>) => string>(
     (_command, args) => {
       execCalls.push(args);
+      if (args.includes(B_WORKDIR)) {
+        if (bStatus.mode === 'down') throw new Error('supabase is not running');
+        return testStatusOutputFor(
+          'b',
+          bStatus.mode === 'wrong' ? { API_URL: 'http://127.0.0.1:55621' } : {}
+        );
+      }
       return args.includes(TEST_WORKDIR) ? testStatusOutput() : devStatus;
     }
   );
-  return { dev, test, sqlLog, execCalls, connectDb, fetchImpl, exec, clients };
+  return { dev, test, testB, bStatus, sqlLog, execCalls, connectDb, fetchImpl, exec, clients };
 }
 
 const goodLive = () => ({
@@ -1304,6 +1323,229 @@ describe('isolation proof', () => {
       'fake-db-pw',
       'sb_publishable_fake'
     ])
+      expect(output).not.toContain(secret);
+  });
+});
+
+describe('isolation proof with stack B', () => {
+  const withB = (
+    w: ReturnType<typeof world>,
+    extra: Record<string, unknown> = {},
+    overrides: Record<string, unknown> = {}
+  ) =>
+    options(w, {
+      readConfigs: () => ({ dev: devConfig, test: testConfig, testB: testBConfig, ...extra }),
+      ...overrides
+    });
+  const check = (
+    report: { checks: Array<{ name: string; ok: boolean; evidence: object }> },
+    n: string
+  ) => report.checks.find((c) => c.name === n);
+
+  it('accepts exactly the expected stack-B identity and only when it is configured', () => {
+    expect(() => assertProjectIdentities(devConfig, testConfig, testBConfig)).not.toThrow();
+    expect(() => assertProjectIdentities(devConfig, testConfig, undefined)).not.toThrow();
+    expect(() =>
+      assertProjectIdentities(devConfig, testConfig, {
+        ...testBConfig,
+        project_id: 'padel-friend-test'
+      })
+    ).toThrow(/padel-friend-test-b/);
+    expect(() =>
+      assertProjectIdentities(devConfig, testConfig, { ...testBConfig, 'api.port': 55421 })
+    ).toThrow(/test project/);
+  });
+
+  it('covers B when it runs: three distinct clusters, B fixtures absent, users and mail isolated', async () => {
+    const w = world();
+    const { report, exitCode } = await runIsolationProof(withB(w));
+    expect(report.checks.filter((c) => !c.ok)).toEqual([]);
+    expect(exitCode).toBe(0);
+    expect(check(report, 'stack-b-covered')?.evidence).toEqual({ state: 'running' });
+    expect(check(report, 'distinct-database-clusters')?.evidence).toMatchObject({
+      testBEndpoint: '127.0.0.1:55522'
+    });
+    const names = report.checks.map((c) => c.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'dev-fixtures-absent-from-test-b-before',
+        'dev-fixtures-absent-from-test-b-after',
+        'test-users-absent-from-other-stacks',
+        'test-mail-isolated',
+        'test-b-mail-isolated'
+      ])
+    );
+    expect(report.targets).toMatchObject({
+      testBApi: '127.0.0.1:55521',
+      testBDatabase: '127.0.0.1:55522',
+      testBMailpit: '127.0.0.1:55524'
+    });
+    // The invite on B reached only B's Mailpit; everything created was removed again.
+    expect(w.testB.users.size).toBe(0);
+    expect(w.test.users.size).toBe(0);
+    expect(w.dev.users.size).toBe(0);
+  });
+
+  it('closes B SQL before the wrapped command and reopens it afterwards', async () => {
+    const w = world();
+    await runIsolationProof(
+      withB(
+        w,
+        {},
+        {
+          spawnCommand: async () => {
+            const open = w.clients.filter((client) => !client.closed);
+            // Only the dev connection stays open across the command.
+            expect(open).toHaveLength(1);
+            return { code: 0, signal: null };
+          }
+        }
+      )
+    );
+    expect(w.connectDb).toHaveBeenCalledTimes(5);
+  });
+
+  it('fails when two of the three clusters are the same', async () => {
+    const w = world();
+    w.testB.sid = w.test.sid;
+    const { report, exitCode } = await runIsolationProof(withB(w));
+    expect(check(report, 'distinct-database-clusters')?.ok).toBe(false);
+    expect(exitCode).toBe(3);
+  });
+
+  it('fails when a user created on stack A is visible on stack B', async () => {
+    const w = world();
+    const original = w.fetchImpl.getMockImplementation()!;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const response = await original(input, init);
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.port === '55421' && url.pathname === '/auth/v1/admin/generate_link')
+        for (const [id, email] of w.test.users) w.testB.users.set(id, email);
+      return response;
+    };
+    const { report, exitCode } = await runIsolationProof(withB(w, {}, { fetchImpl }));
+    expect(check(report, 'test-users-absent-from-other-stacks')?.ok).toBe(false);
+    expect(exitCode).toBe(3);
+  });
+
+  it("fails when stack A's invite mail is also found in stack B's Mailpit", async () => {
+    const w = world();
+    const original = w.fetchImpl.getMockImplementation()!;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const response = await original(input, init);
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.port === '55421' && url.pathname === '/auth/v1/invite')
+        w.testB.mail.push(...w.test.mail);
+      return response;
+    };
+    const { report } = await runIsolationProof(withB(w, {}, { fetchImpl }));
+    expect(check(report, 'test-mail-isolated')?.ok).toBe(false);
+    expect(check(report, 'test-mail-isolated')?.evidence).toMatchObject({ messagesInTestB: 1 });
+  });
+
+  it("fails when stack B's invite mail lands in A's or dev's Mailpit", async () => {
+    const w = world();
+    const original = w.fetchImpl.getMockImplementation()!;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const response = await original(input, init);
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.port === '55521' && url.pathname === '/auth/v1/invite')
+        w.test.mail.push(...w.testB.mail);
+      return response;
+    };
+    const { report } = await runIsolationProof(withB(w, {}, { fetchImpl }));
+    expect(check(report, 'test-b-mail-isolated')?.ok).toBe(false);
+  });
+
+  it('fails when stack B can see dev fixtures', async () => {
+    const w = world();
+    const original = w.connectDb.getMockImplementation()!;
+    w.connectDb.mockImplementation(async (url) => {
+      const client = await original(url);
+      if (url.includes(':55522')) {
+        const query = client.query.bind(client);
+        client.query = async (sql: string, params?: unknown[]) =>
+          sql.startsWith('select to_regnamespace') || sql.includes('to_regnamespace')
+            ? { rows: [{ present: true, gone: false }] }
+            : query(sql, params);
+      }
+      return client;
+    });
+    const { report, exitCode } = await runIsolationProof(withB(w));
+    expect(check(report, 'dev-fixtures-absent-from-test-b-before')?.ok).toBe(false);
+    expect(exitCode).toBe(3);
+  });
+
+  it.each([
+    ['not set up', undefined, 'not-set-up'],
+    ['set up but not running', testBConfig, 'not-running']
+  ])('records stack B as %s without failing the proof', async (_label, config, state) => {
+    const w = world();
+    w.bStatus.mode = 'down';
+    const { report, exitCode } = await runIsolationProof(
+      options(w, { readConfigs: () => ({ dev: devConfig, test: testConfig, testB: config }) })
+    );
+    expect(report.checks.filter((c) => !c.ok)).toEqual([]);
+    expect(exitCode).toBe(0);
+    expect(check(report, 'stack-b-covered')?.evidence).toEqual({
+      state: config ? state : 'not-set-up'
+    });
+    expect(report.targets).not.toHaveProperty('testBApi');
+    expect(report.checks.map((c) => c.name)).not.toContain('test-b-mail-isolated');
+    // Without B the proof touches only dev and A (3 connections incl. the reopen).
+    expect(w.connectDb).toHaveBeenCalledTimes(3);
+  });
+
+  it('refuses a drifted generated B config before any connection or fixture', async () => {
+    const w = world();
+    await expect(runIsolationProof(withB(w, { testBDrift: true }))).rejects.toThrow(
+      /stack B config drifted/
+    );
+    expect(w.connectDb).not.toHaveBeenCalled();
+  });
+
+  it('refuses a wrong B project identity before any connection or fixture', async () => {
+    const w = world();
+    await expect(
+      runIsolationProof(withB(w, { testB: { ...testBConfig, project_id: 'padel-friend' } }))
+    ).rejects.toThrow(/test project identity/);
+    expect(w.connectDb).not.toHaveBeenCalled();
+  });
+
+  it('refuses a B status on an unpinned port instead of calling it not running', async () => {
+    const w = world();
+    w.bStatus.mode = 'wrong';
+    await expect(runIsolationProof(withB(w))).rejects.toThrow(/not the pinned stack B/);
+    expect(w.connectDb).not.toHaveBeenCalled();
+    expect(w.dev.users.size).toBe(0);
+  });
+
+  it('only creates proof users whose password meets the stack policy (lower, upper, digit, symbol)', async () => {
+    const w = world();
+    await runIsolationProof(withB(w));
+    const passwords = w.fetchImpl.mock.calls
+      .filter(
+        ([input, init]) =>
+          init?.method === 'POST' &&
+          new URL(input instanceof Request ? input.url : String(input)).pathname ===
+            '/auth/v1/admin/users'
+      )
+      .map(([, init]) => JSON.parse(typeof init?.body === 'string' ? init.body : '{}').password);
+    expect(passwords.length).toBeGreaterThan(0);
+    for (const password of passwords) {
+      expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[A-Z]/);
+      expect(password).toMatch(/\d/);
+      expect(password).toMatch(/[^A-Za-z0-9]/);
+      expect(password.length).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it('keeps B credentials and tokens out of the report', async () => {
+    const w = world();
+    const { report } = await runIsolationProof(withB(w));
+    const output = JSON.stringify(report);
+    for (const secret of ['fake-service-role-key', 'fake-db-pw', 'sb_publishable_fake'])
       expect(output).not.toContain(secret);
   });
 });

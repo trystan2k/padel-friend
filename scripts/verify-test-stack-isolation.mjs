@@ -22,7 +22,7 @@ import {
   resolveTestStackEnv
 } from './test-stack-env.mjs';
 import { parseSimpleToml, sanitize } from './test-stack.mjs';
-import { stackIdentity } from './test-stacks.mjs';
+import { renderStackConfig, stackIdentity } from './test-stacks.mjs';
 
 // Opt-in proof that the TEST stack is isolated from the developer stack:
 //   node scripts/verify-test-stack-isolation.mjs pnpm complete-check
@@ -50,6 +50,11 @@ const PROOF_ID = /^[0-9a-f]{8}$/;
 const HEARTBEAT_MS = 5000;
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+
+// Random proof credentials must satisfy the stack's password policy (lower, upper, digit, symbol,
+// length >= 10, test/stack/supabase/config.toml); a bare base64url string only sometimes does, which
+// made the proof flake with an Auth 422. Fixed-class suffix, random body.
+const proofPassword = () => randomBytes(18).toString('base64url') + 'aA1_';
 
 export class IsolationProofError extends Error {
   constructor(message) {
@@ -93,14 +98,33 @@ export function devEnvFromStatus(stdout) {
 }
 
 /** Both expected local project identities must be configured as documented before anything is touched. */
-export function assertProjectIdentities(devConfig, testConfig) {
+export function assertProjectIdentities(devConfig, testConfig, testBConfig) {
   if (devConfig.project_id !== DEV_PROJECT_ID || devConfig['api.port'] !== Number(DEV_PORTS.api))
     throw new IsolationProofError('dev project identity is not the expected padel-friend stack');
-  const test = stackIdentity('a');
-  if (testConfig.project_id !== test.projectId || testConfig['api.port'] !== test.ports.api)
-    throw new IsolationProofError(
-      'test project identity is not the expected ' + test.projectId + ' stack'
-    );
+  for (const [config, id] of [
+    [testConfig, 'a'],
+    [testBConfig, 'b']
+  ]) {
+    // Stack B is optional: only a stack that is set up is checked, and then it must be exactly its own.
+    if (config === undefined && id === 'b') continue;
+    const test = stackIdentity(id);
+    if (config?.project_id !== test.projectId || config['api.port'] !== test.ports.api)
+      throw new IsolationProofError(
+        'test project identity is not the expected ' + test.projectId + ' stack'
+      );
+  }
+}
+
+// Stack B's workdir is generated: on disk it must equal a fresh render of stack A's tracked config, so
+// a hand-edited or stale B config can never be the thing the proof calls "stack B".
+function readStackB(testAText) {
+  const file = path.join(stackIdentity('b').workdir, 'supabase/config.toml');
+  if (!existsSync(file)) return {};
+  const text = readFileSync(file, 'utf8');
+  return {
+    testB: parseSimpleToml(text),
+    testBDrift: text !== renderStackConfig(testAText, 'b')
+  };
 }
 
 function resolveDev(exec) {
@@ -199,7 +223,7 @@ function api(base, serviceKey, fetchImpl, secrets) {
       // Token-qualified identity registered BEFORE HTTP: reconcile even a lost response.
       ownedUsers.add(email);
     },
-    async createUser(email, password = randomBytes(18).toString('base64url')) {
+    async createUser(email, password = proofPassword()) {
       secrets.add(password);
       await this.registerUser(email);
       const response = await call('POST', '/auth/v1/admin/users', {
@@ -779,12 +803,17 @@ export async function runIsolationProof({
   fetchImpl = fetch,
   connectDb = connect,
   spawnCommand = defaultSpawn,
-  readConfigs = () => ({
-    dev: parseSimpleToml(readFileSync(path.join(TEST_REPO_ROOT, 'supabase/config.toml'), 'utf8')),
-    test: parseSimpleToml(
-      readFileSync(path.join(TEST_REPO_ROOT, 'test/stack/supabase/config.toml'), 'utf8')
-    )
-  }),
+  readConfigs = () => {
+    const testAText = readFileSync(
+      path.join(TEST_REPO_ROOT, 'test/stack/supabase/config.toml'),
+      'utf8'
+    );
+    return {
+      dev: parseSimpleToml(readFileSync(path.join(TEST_REPO_ROOT, 'supabase/config.toml'), 'utf8')),
+      test: parseSimpleToml(testAText),
+      ...readStackB(testAText)
+    };
+  },
   artifacts = artifactEvidence,
   liveProbe = defaultLiveProbe,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -798,14 +827,39 @@ export async function runIsolationProof({
     );
   validateProofId(proofId);
   const configs = readConfigs();
-  assertProjectIdentities(configs.dev, configs.test);
+  assertProjectIdentities(configs.dev, configs.test, configs.testB);
+  if (configs.testB && configs.testBDrift)
+    throw new IsolationProofError(
+      'stack B config drifted from its generated render of the stack A config; run pnpm test:stack:up --stack=b (or down/up) to regenerate it'
+    );
   const dev = resolveDev(exec);
-  // Stack A only; the proof covers stack B in a later step.
   const test = resolveTestStackEnv(exec, 'a');
-  const token = randomBytes(12).toString('hex');
   const checks = [];
   const record = (name, ok, evidence = {}) => checks.push({ name, ok, evidence });
-  const secrets = new Set([dev.serviceKey, test.SUPABASE_SERVICE_ROLE_KEY, token]);
+  // Stack B is optional: covered when set up and running, recorded (not failed) otherwise. A B that
+  // answers but is not the pinned stack B (unpinned port, wrong tuple) is refused before any fixture.
+  let testB;
+  let stackBState = 'not-set-up';
+  if (configs.testB) {
+    try {
+      testB = resolveTestStackEnv(exec, 'b');
+      stackBState = 'running';
+    } catch (error) {
+      if (!String(error?.message).startsWith('Test Supabase stack is unavailable'))
+        throw new IsolationProofError(
+          'stack B status is not the pinned stack B (' + sanitize(error?.message ?? '') + ')'
+        );
+      stackBState = 'not-running';
+    }
+  }
+  record('stack-b-covered', true, { state: stackBState });
+  const token = randomBytes(12).toString('hex');
+  const secrets = new Set([
+    dev.serviceKey,
+    test.SUPABASE_SERVICE_ROLE_KEY,
+    ...(testB ? [testB.SUPABASE_SERVICE_ROLE_KEY] : []),
+    token
+  ]);
   const safeReason = (error) => {
     let text = error instanceof Error ? error.message : String(error);
     for (const secret of [...secrets].sort((a, b) => b.length - a.length))
@@ -814,9 +868,13 @@ export async function runIsolationProof({
   };
   const devApi = api(dev.apiUrl, dev.serviceKey, fetchImpl, secrets);
   const testApi = api(test.VITE_SUPABASE_URL, test.SUPABASE_SERVICE_ROLE_KEY, fetchImpl, secrets);
+  const testBApi = testB
+    ? api(testB.VITE_SUPABASE_URL, testB.SUPABASE_SERVICE_ROLE_KEY, fetchImpl, secrets)
+    : undefined;
   const proofKey = PRODUCT_EVENT_KEY(proofId);
   let devDb;
   let testDb;
+  let testBDb;
   const failedConnections = new WeakSet();
   const connectionErrors = [];
   const openDb = async (url, side) => {
@@ -858,14 +916,26 @@ export async function runIsolationProof({
           'select (select system_identifier::text from pg_control_system()) as sid, current_database() as db, inet_server_port() as port'
         )
       ).rows[0];
+    if (testB) testBDb = await openDb(testB.DATABASE_URL, 'test-b');
     const [devIdentity, testIdentity] = [await identity(devDb), await identity(testDb)];
+    const testBIdentity = testBDb ? await identity(testBDb) : undefined;
+    // Pairwise distinct Postgres clusters: dev, stack A and (when covered) stack B.
+    const sids = [devIdentity.sid, testIdentity.sid, ...(testBIdentity ? [testBIdentity.sid] : [])];
     record(
       'distinct-database-clusters',
-      devIdentity.sid !== testIdentity.sid && testIdentity.db === 'postgres',
+      new Set(sids).size === sids.length &&
+        testIdentity.db === 'postgres' &&
+        (testBIdentity ? testBIdentity.db === 'postgres' : true),
       {
         devEndpoint: '127.0.0.1:' + DEV_PORTS.db,
         testEndpoint: '127.0.0.1:' + new URL(test.DATABASE_URL).port,
-        testServerPort: testIdentity.port
+        testServerPort: testIdentity.port,
+        ...(testB
+          ? {
+              testBEndpoint: '127.0.0.1:' + new URL(testB.DATABASE_URL).port,
+              testBServerPort: testBIdentity.port
+            }
+          : {})
       }
     );
     await createDevFixtures({ db: devDb, devApi, id: proofId, token, fixtures });
@@ -896,6 +966,19 @@ export async function runIsolationProof({
       Object.values(presentBefore).every(Boolean),
       presentBefore
     );
+    if (testB) {
+      const presentBeforeB = await absentFromTest({
+        testDb: testBDb,
+        testApi: testBApi,
+        fixtures,
+        proofKey
+      });
+      record(
+        'dev-fixtures-absent-from-test-b-before',
+        Object.values(presentBeforeB).every(Boolean),
+        presentBeforeB
+      );
+    }
 
     log('[isolation] running: ' + argv[0] + ' (' + (argv.length - 1) + ' args)');
     const childEnv = { ...env };
@@ -913,6 +996,10 @@ export async function runIsolationProof({
     // The wrapped command legitimately recreates the test DB. Never retain a socket across it.
     await testDb.end();
     testDb = undefined;
+    if (testBDb) {
+      await testBDb.end();
+      testBDb = undefined;
+    }
     const running = spawnCommand(argv, childEnv);
     const state = { settled: false };
     const finished = running.then((result) => {
@@ -957,6 +1044,20 @@ export async function runIsolationProof({
       Object.values(presentAfter).every(Boolean),
       presentAfter
     );
+    if (testB) {
+      testBDb = await openDb(testB.DATABASE_URL, 'test-b');
+      const presentAfterB = await absentFromTest({
+        testDb: testBDb,
+        testApi: testBApi,
+        fixtures,
+        proofKey
+      });
+      record(
+        'dev-fixtures-absent-from-test-b-after',
+        Object.values(presentAfterB).every(Boolean),
+        presentAfterB
+      );
+    }
 
     // An invite creates the test user AND sends mail through the test stack's SMTP (Mailpit).
     const testEmail = emailFor(proofId, 'test', token);
@@ -965,7 +1066,7 @@ export async function runIsolationProof({
     // Two more proof-owned test users feed the live probes: one signs in through the browser, the other
     // supplies a one-time invite token that only the test backend can verify.
     const loginEmail = emailFor(proofId, 'login', token);
-    const login = { email: loginEmail, password: randomBytes(18).toString('base64url') };
+    const login = { email: loginEmail, password: proofPassword() };
     await testApi.createUser(login.email, login.password);
     const inviteEmail = emailFor(proofId, 'ssr', token);
     const invite = await testApi.generateInviteLink(inviteEmail);
@@ -974,17 +1075,51 @@ export async function runIsolationProof({
     for (const email of [testEmail, loginEmail, inviteEmail])
       absentFromDev.push(!(await devApi.userExists(email)));
     record('test-user-absent-from-dev', absentFromDev.every(Boolean), {});
+    // Stack B (when covered): one invite on B; users never leak across any pair of stacks.
+    let testBUser;
+    if (testB) {
+      const testBEmail = emailFor(proofId, 'test-b', token);
+      await testBApi.invite(testBEmail);
+      testBUser = { email: testBEmail };
+      const aUsers = [testEmail, loginEmail, inviteEmail];
+      const aOnB = await Promise.all(aUsers.map((email) => testBApi.userExists(email)));
+      const bOnA = await testApi.userExists(testBEmail);
+      const bOnDev = await devApi.userExists(testBEmail);
+      record('test-users-absent-from-other-stacks', !aOnB.some(Boolean) && !bOnA && !bOnDev, {
+        stackAUsersOnB: aOnB.filter(Boolean).length,
+        stackBUserOnA: bOnA,
+        stackBUserOnDev: bOnDev
+      });
+    }
     let inTestMail = 0;
     for (let attempt = 0; attempt < 10 && inTestMail === 0; attempt += 1) {
       inTestMail = await mailCount(test.MAILPIT_URL, testUser.email, fetchImpl);
       if (inTestMail === 0) await sleep(500);
     }
     const inDevMail = await mailCount(dev.mailUrl, testUser.email, fetchImpl);
-    record('test-mail-isolated', inTestMail > 0 && inDevMail === 0, {
+    // A's invite mail must not reach B's Mailpit either.
+    const inTestBMail = testB ? await mailCount(testB.MAILPIT_URL, testUser.email, fetchImpl) : 0;
+    record('test-mail-isolated', inTestMail > 0 && inDevMail === 0 && inTestBMail === 0, {
       testMailpit: '127.0.0.1:' + new URL(test.MAILPIT_URL).port,
       messagesInTest: inTestMail,
-      messagesInDev: inDevMail
+      messagesInDev: inDevMail,
+      ...(testB ? { messagesInTestB: inTestBMail } : {})
     });
+    if (testB) {
+      let inOwnMail = 0;
+      for (let attempt = 0; attempt < 10 && inOwnMail === 0; attempt += 1) {
+        inOwnMail = await mailCount(testB.MAILPIT_URL, testBUser.email, fetchImpl);
+        if (inOwnMail === 0) await sleep(500);
+      }
+      const inDev = await mailCount(dev.mailUrl, testBUser.email, fetchImpl);
+      const inA = await mailCount(test.MAILPIT_URL, testBUser.email, fetchImpl);
+      record('test-b-mail-isolated', inOwnMail > 0 && inDev === 0 && inA === 0, {
+        testBMailpit: '127.0.0.1:' + new URL(testB.MAILPIT_URL).port,
+        messagesInTestB: inOwnMail,
+        messagesInDev: inDev,
+        messagesInTest: inA
+      });
+    }
     const evidence = artifacts({
       testApiUrl: test.VITE_SUPABASE_URL,
       devApiUrl: dev.apiUrl,
@@ -1043,6 +1178,7 @@ export async function runIsolationProof({
       }
     };
     await attempt('test users cleanup', () => removeUsers('test user', testApi));
+    if (testBApi) await attempt('test B users cleanup', () => removeUsers('test B user', testBApi));
     if (devDb && failedConnections.has(devDb))
       await attempt('dev reconnect for cleanup', async () => {
         await devDb.end().catch(() => undefined);
@@ -1136,7 +1272,11 @@ export async function runIsolationProof({
           remainingResources.push({ kind, id, status: 'unverified' });
         }
       };
-      for (const [side, client] of Object.entries({ dev: devApi, test: testApi }))
+      for (const [side, client] of Object.entries({
+        dev: devApi,
+        test: testApi,
+        ...(testBApi ? { 'test-b': testBApi } : {})
+      }))
         for (const email of client.ownedUsers)
           await inspect(side + ' user', email, () => client.userExists(email));
       const bucket = fixtures.bucket ?? fixtures.bucketCandidate;
@@ -1201,6 +1341,7 @@ export async function runIsolationProof({
     }
     if (devDb) await attempt('dev connection', () => devDb.end());
     if (testDb) await attempt('test connection', () => testDb.end());
+    if (testBDb) await attempt('test B connection', () => testBDb.end());
   }
   record('cleanup-of-owned-fixtures', cleanupErrors.length === 0, {
     errors: cleanupErrors,
@@ -1226,7 +1367,14 @@ export async function runIsolationProof({
     targets: {
       testApi: new URL(test.VITE_SUPABASE_URL).host,
       testDatabase: new URL(test.DATABASE_URL).host,
-      testMailpit: new URL(test.MAILPIT_URL).host
+      testMailpit: new URL(test.MAILPIT_URL).host,
+      ...(testB
+        ? {
+            testBApi: new URL(testB.VITE_SUPABASE_URL).host,
+            testBDatabase: new URL(testB.DATABASE_URL).host,
+            testBMailpit: new URL(testB.MAILPIT_URL).host
+          }
+        : {})
     },
     checks
   };

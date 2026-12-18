@@ -7,7 +7,14 @@ export type ProofCheck = { name: string; ok: boolean; evidence: Record<string, u
 export type ProofReport = {
   commandExit: number | null;
   isolationOk: boolean;
-  targets: { testApi: string; testDatabase: string; testMailpit: string };
+  targets: {
+    testApi: string;
+    testDatabase: string;
+    testMailpit: string;
+    testBApi?: string;
+    testBDatabase?: string;
+    testBMailpit?: string;
+  };
   checks: ProofCheck[];
 };
 export type ProofDb = {
@@ -48,7 +55,8 @@ export function devEnvFromStatus(stdout: string): {
 };
 export function assertProjectIdentities(
   devConfig: Record<string, unknown>,
-  testConfig: Record<string, unknown>
+  testConfig: Record<string, unknown>,
+  testBConfig?: Record<string, unknown>
 ): void;
 export function runIsolationProof(options: {
   argv: string[];
@@ -60,7 +68,14 @@ export function runIsolationProof(options: {
     argv: string[],
     env: Record<string, string | undefined>
   ) => Promise<{ code: number | null; signal: string | null }>;
-  readConfigs?: () => { dev: Record<string, unknown>; test: Record<string, unknown> };
+  readConfigs?: () => {
+    dev: Record<string, unknown>;
+    test: Record<string, unknown>;
+    /** Parsed stack B config; absent when stack B was never set up. */
+    testB?: Record<string, unknown>;
+    /** True when the on-disk B config differs from a fresh render of the stack A config. */
+    testBDrift?: boolean;
+  };
   artifacts?: (options: {
     testApiUrl: string;
     devApiUrl: string;
