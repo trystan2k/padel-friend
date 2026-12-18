@@ -4,7 +4,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { e2eBuildEnv, resolveTestBuildEnv } from './e2e-build-env.mjs';
 import { gateLanes } from './e2e-shards.mjs';
 import { sourceFingerprint } from './source-fingerprint.mjs';
+import {
+  RESET_A_COMMAND,
+  integrationPlan,
+  stageStackEnv,
+  stripGateStackEnv
+} from './complete-check-plan.mjs';
+import { probeStackB } from './run-integration.mjs';
 import { TEST_ENV_NAMES, readDevVarsValue } from './test-stack-env.mjs';
+import { acquireStackLocks } from './test-stack-lock.mjs';
 
 // Mirrors the `test` package script (unit coverage, db:reset, integration) so the gate can own the
 // reset before integration; test/complete-check.test.ts pins the two together. `db:reset` is the
@@ -36,11 +44,14 @@ const stages = [
   { name: 'format:check', command: 'pnpm format:check' },
   { name: 'check:server-errors', command: 'pnpm check:server-errors' },
   { name: 'test:unit', command: UNIT_COVERAGE },
-  { name: 'db:reset', command: 'pnpm db:reset' },
+  // Resets exactly the stacks the integration stage will use (RESET_ALL_COMMAND when stack B joins,
+  // chosen below); the bare `pnpm db:reset` would silently reset B whenever it happens to be up.
+  { name: 'db:reset', command: RESET_A_COMMAND },
   // db:types:check requires the live latest schema, so it runs right after the gate's reset.
   { name: 'db:types:check', command: 'pnpm db:types:check', needsReset: 'db:reset' },
   { name: 'test:integration', command: 'pnpm test:integration', needsReset: 'db:reset' },
-  { name: 'db:reset:e2e', command: 'pnpm db:reset' },
+  // E2E runs on stack A only, like `pnpm test:e2e`.
+  { name: 'db:reset:e2e', command: RESET_A_COMMAND },
   { name: 'test:e2e', command: e2eAfterReset(), needsReset: 'db:reset:e2e' }
 ];
 
@@ -110,6 +121,32 @@ let testTuple;
 let testTupleReason;
 if (needsTestStack) ({ tuple: testTuple, reason: testTupleReason } = resolveTestBuildEnv({}));
 
+// The gate owns the stack choice: nothing is inherited from the caller's shell. Integration runs on two
+// stacks when stack B is available, else falls back to one run on A (with a notice). The stacks it uses
+// are locked for the whole run (fail fast when another run holds one), before any stage starts;
+// children reuse the locks through the exported owner token. --only=static touches none of this.
+const baseEnv = stripGateStackEnv(process.env);
+const integrationSelected = selectedStages.some((stage) => stage.name === 'test:integration');
+const resetSelected = selectedStages.some((stage) => stage.name.startsWith('db:reset'));
+const plan = integrationSelected
+  ? integrationPlan({ probe: () => probeStackB({ env: baseEnv }) })
+  : undefined;
+let stackLocks;
+if (needsTestStack || resetSelected) {
+  try {
+    stackLocks = acquireStackLocks(plan?.stacks ?? ['a'], {
+      env: baseEnv,
+      command: 'complete-check ' + args.join(' ')
+    });
+  } catch (error) {
+    process.stderr.write(
+      `\n[complete-check] aborting before any stage: ${error instanceof Error ? error.message : String(error)}\n`
+    );
+    process.exit(2);
+  }
+}
+if (plan) process.stderr.write(`\n${plan.notice}\n`);
+
 const results = [];
 const failedResets = new Set();
 let builtFingerprint;
@@ -120,8 +157,8 @@ for (const stage of selectedStages) {
     continue;
   }
 
-  const command = stage.command;
-  const env = { ...process.env };
+  const command = stage.name === 'db:reset' && plan ? plan.resetCommand : stage.command;
+  const env = { ...baseEnv, ...stackLocks?.childEnv, ...stageStackEnv(stage.name, plan) };
   // Never inherit prebuilt/reset context from the caller's shell; only this run grants it.
   delete env.E2E_GATE_PREBUILT;
   // The local gate always runs every integration file; the heavy filter is CI-only (per-PR / nightly).
@@ -188,6 +225,8 @@ process.stdout.write('\n=== complete-check summary ===\n');
 for (const stage of results) {
   process.stdout.write(`${stage.label.padEnd(5)} ${stage.name.padEnd(17)} ${stage.seconds}s\n`);
 }
+if (plan) process.stdout.write(`integration mode: ${plan.summary}\n`);
+stackLocks?.release();
 
 const failed = results.filter((stage) => !stage.ok);
 if (failed.length > 0) {

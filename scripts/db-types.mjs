@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stackCliArgs } from './test-stack.mjs';
+import { acquireStackLocks } from './test-stack-lock.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const destination = path.join(root, 'src/lib/supabase/database.types.ts');
@@ -86,8 +87,22 @@ export async function generateTypes({
   }
 }
 
+// CLI entry: holds stack A's run lock while the schema is read (fail fast when A is busy).
+export async function generateTypesLocked({
+  acquireLocks = acquireStackLocks,
+  env = process.env,
+  ...options
+} = {}) {
+  const locks = acquireLocks(['a'], { env, command: 'db-types' });
+  try {
+    await generateTypes(options);
+  } finally {
+    locks.release();
+  }
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  generateTypes({ check: process.argv.includes('--check') }).catch((error) => {
+  generateTypesLocked({ check: process.argv.includes('--check') }).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });

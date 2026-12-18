@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { generateTypes } from '../scripts/db-types.mjs';
+import { generateTypes, generateTypesLocked } from '../scripts/db-types.mjs';
 import { TEST_WORKDIR } from '../scripts/test-stack.mjs';
 import type { generateTypes as GenerateTypes } from '../scripts/db-types.d.mts';
 
@@ -151,5 +151,34 @@ describe('database type generation', () => {
     await writeFile(f.destination, 'different');
     await expect(generateTypes(options)).rejects.toThrow('Run pnpm db:types');
     expect(await readFile(f.destination, 'utf8')).toBe('different');
+  });
+
+  it('holds the stack A lock around type generation and releases it even on failure', async () => {
+    const f = await fixture();
+    const events: string[] = [];
+    const acquireLocks = (stacks: string[]) => {
+      events.push('lock:' + stacks.join(','));
+      return { release: () => events.push('release') };
+    };
+    const runProcess = async () => {
+      events.push('run');
+      return { code: 1, signal: null, stdout: '', stderr: 'boom' };
+    };
+    await expect(
+      generateTypesLocked({
+        acquireLocks,
+        rootDir: f.dir,
+        destinationPath: f.destination,
+        runProcess
+      })
+    ).rejects.toThrow('Type generation failed');
+    expect(events).toEqual(['lock:a', 'run', 'release']);
+    const busy = () => {
+      throw new Error('Test stack A is in use');
+    };
+    await expect(
+      generateTypesLocked({ acquireLocks: busy, rootDir: f.dir, runProcess })
+    ).rejects.toThrow('in use');
+    expect(events).toHaveLength(3);
   });
 });

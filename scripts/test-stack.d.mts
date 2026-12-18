@@ -45,5 +45,9 @@ export function runTestStack(
     readConfig?: (workdir?: string) => Promise<Record<string, unknown>>;
     ensureWorkdir?: (stack: string) => { workdir: string };
     stackSetUp?: (stack: string) => boolean;
+    acquireLocks?: (
+      stacks: string[],
+      options: { env: Record<string, string | undefined>; command: string; owner?: string }
+    ) => { release: () => void; owner: string };
   }
 ): Promise<void>;

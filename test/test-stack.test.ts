@@ -20,6 +20,7 @@ import {
   stackCliArgs,
   startArgs
 } from '../scripts/test-stack.mjs';
+import { StackLockError } from '../scripts/test-stack-lock.mjs';
 import { stackIdentity } from '../scripts/test-stacks.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,7 +66,9 @@ const options = (runner: ReturnType<typeof fakeRunner>) => ({
   // The contract of whichever stack the workdir belongs to; the real files are checked below.
   readConfig: async (workdir?: string) =>
     stackIdentity(workdir === stackIdentity('b').workdir ? 'b' : 'a').config,
-  stackSetUp: () => false
+  stackSetUp: () => false,
+  // The suite never touches the real machine-wide lock files.
+  acquireLocks: () => ({ release: () => {}, owner: 'test-owner' })
 });
 
 describe('test stack lifecycle', () => {
@@ -505,6 +508,103 @@ describe('test stack selection', () => {
     expect(runner.calls.filter((call) => workdirOf(call) === B_WORKDIR).map(verbOf)).toEqual([
       'stop'
     ]);
+  });
+
+  describe('run locks', () => {
+    type Take = { stacks: string[]; released: boolean };
+    const lockSpy = (busy: string[] = []) => {
+      const taken: Take[] = [];
+      const acquireLocks = (stacks: string[]) => {
+        const busyStack = stacks.find((stack) => busy.includes(stack));
+        if (busyStack)
+          throw new StackLockError(
+            'Test stack ' +
+              busyStack.toUpperCase() +
+              ' is in use by pid 4242 (pnpm test:integration)'
+          );
+        const take = { stacks, released: false };
+        taken.push(take);
+        return {
+          owner: 'o',
+          release: () => {
+            take.released = true;
+          }
+        };
+      };
+      return { taken, acquireLocks };
+    };
+
+    it('locks each target for the whole run and releases afterwards, also on failure', async () => {
+      const spy = lockSpy();
+      await runTestStack(['up', '--stack=all'], { ...options(stackRunner()), ...spy });
+      expect(spy.taken).toEqual([{ stacks: ['a', 'b'], released: true }]);
+      const failing = lockSpy();
+      await expect(
+        runTestStack(['down'], {
+          ...options(stackRunner(() => ({ code: 1, stderr: 'x' }))),
+          ...failing
+        })
+      ).rejects.toThrow('stop failed');
+      expect(failing.taken).toEqual([{ stacks: ['a'], released: true }]);
+    });
+
+    it('refuses a busy stack before any CLI call (db:reset during an active run)', async () => {
+      const runner = stackRunner();
+      const error = await runTestStack(['reset'], {
+        ...options(runner),
+        ...lockSpy(['a'])
+      }).catch((caught) => caught);
+      expect(error).toBeInstanceOf(TestStackError);
+      expect(error).toMatchObject({ exitCode: 2 });
+      expect(error.message).toContain('pid 4242');
+      expect(runner.calls).toHaveLength(0);
+    });
+
+    it('explicit --stack=b with B busy fails and starts nothing', async () => {
+      const runner = stackRunner();
+      await expect(
+        runTestStack(['reset', '--stack=b'], { ...options(runner), ...lockSpy(['b']) })
+      ).rejects.toThrow('Test stack B is in use');
+      expect(runner.calls).toHaveLength(0);
+    });
+
+    it('all-or-nothing for --stack=all: a busy B starts nothing on A either', async () => {
+      const runner = stackRunner();
+      await expect(
+        runTestStack(['up', '--stack=all'], { ...options(runner), ...lockSpy(['b']) })
+      ).rejects.toThrow('in use');
+      expect(runner.calls).toHaveLength(0);
+    });
+
+    it('default reset skips a busy B with the holder reason and still resets A', async () => {
+      const spy = lockSpy(['b']);
+      const lines: string[] = [];
+      const runner = stackRunner();
+      await runTestStack(['reset'], {
+        ...options(runner),
+        ...spy,
+        stackSetUp: () => true,
+        log: (line: string) => lines.push(line)
+      });
+      expect(lines.filter((line) => line.includes('B skipped'))).toEqual([
+        '[test-stack] stack B skipped: Test stack B is in use by pid 4242 (pnpm test:integration)'
+      ]);
+      expect(new Set(runner.calls.map(workdirOf))).toEqual(new Set([TEST_WORKDIR]));
+      expect(spy.taken).toEqual([{ stacks: ['a'], released: true }]);
+    });
+
+    it('default reset holds B too while resetting it, releasing both', async () => {
+      const spy = lockSpy();
+      await runTestStack(['reset'], {
+        ...options(stackRunner()),
+        ...spy,
+        stackSetUp: () => true
+      });
+      expect(spy.taken).toEqual([
+        { stacks: ['a'], released: true },
+        { stacks: ['b'], released: true }
+      ]);
+    });
   });
 
   it('start profile: B is always lean; TEST_STACK_PROFILE still applies to A only', () => {

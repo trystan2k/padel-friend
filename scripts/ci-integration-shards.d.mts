@@ -20,5 +20,9 @@ export function discover(options?: {
     options: { stdio: 'inherit'; env: Record<string, string | undefined> }
   ) => { status: number | null };
 }): IntegrationDiscovery;
+export function assertShardCoverage(input: {
+  expected: Record<string, string[]>;
+  shards: Array<{ label: string; reports: Record<string, string[]> }>;
+}): string[];
 export function verify(dir: string, shards?: number): string;
 export function main(argv?: readonly string[]): void;

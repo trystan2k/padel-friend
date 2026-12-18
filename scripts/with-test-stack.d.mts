@@ -9,4 +9,8 @@ export function runWithTestStack(options: {
     args: string[],
     options: { stdio: 'inherit'; env: Record<string, string | undefined> }
   ) => { status: number | null; signal?: NodeJS.Signals | null; error?: Error };
+  acquireLocks?: (
+    stacks: string[],
+    options: { env: Record<string, string | undefined>; command: string }
+  ) => { release: () => void; childEnv: Record<string, string> };
 }): number;

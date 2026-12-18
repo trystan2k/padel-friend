@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { StackLockError, acquireStackLocks } from './test-stack-lock.mjs';
 import { STACK_IDS, ensureStackWorkdir, stackIdentity } from './test-stacks.mjs';
 
 // Lifecycle for the isolated TEST Supabase stack (second CLI project, see test/stack/supabase).
@@ -332,6 +333,7 @@ export async function runTestStack(
     readConfig = readTestConfig,
     ensureWorkdir = ensureStackWorkdir,
     stackSetUp = defaultStackSetUp,
+    acquireLocks = acquireStackLocks,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   } = {}
 ) {
@@ -340,50 +342,66 @@ export async function runTestStack(
   const context = { runProcess, readConfig, sleep, env, ensureWorkdir };
   const run1 = (stack, logger = log) => operation({ ...context, stack, log: logger });
   const prefixed = (stack) => (line) => log('[' + stackIdentity(stack).label + '] ' + line);
+  const lockOptions = { env, command: 'test-stack ' + argv.join(' ') };
+  const settle = async (jobs) => {
+    const results = await Promise.allSettled(jobs);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  };
 
-  if (selector === undefined && verb === 'reset') {
-    if (!stackSetUp('b')) {
-      await run1('a');
-      return;
-    }
-    const bReady = async () => {
-      const status = await readStatus(runProcess, 'b');
-      if (status.signal || status.code !== 0) {
-        log('[test-stack] stack B skipped: not running (pnpm test:stack:up --stack=b).');
-        return false;
-      }
-      return true;
-    };
-    const results = await Promise.allSettled([
-      run1('a', prefixed('a')),
-      bReady().then((ready) => (ready ? run1('b', prefixed('b')) : undefined))
-    ]);
-    const failed = results.find((result) => result.status === 'rejected');
-    if (failed) throw failed.reason;
-    return;
-  }
+  // Every stack the command acts on is locked for its whole duration (fail fast when busy).
   const targets = selector === 'all' ? STACK_IDS : [selector ?? 'a'];
-  if (targets.length === 1) {
-    await run1(targets[0]);
-    return;
+  let locks;
+  try {
+    locks = acquireLocks(targets, lockOptions);
+  } catch (error) {
+    if (error instanceof StackLockError) throw new TestStackError(error.message, error.exitCode);
+    throw error;
   }
-  if (verb === 'reset') {
-    const results = await Promise.allSettled(targets.map((stack) => run1(stack, prefixed(stack))));
-    const failed = results.find((result) => result.status === 'rejected');
-    if (failed) throw failed.reason;
-    return;
-  }
-  // up/down: one stack at a time. `up` stops at the first failure; `down` still tries every stack.
-  let firstError;
-  for (const stack of targets) {
-    try {
-      await run1(stack, prefixed(stack));
-    } catch (error) {
-      if (verb === 'up') throw error;
-      firstError ??= error;
+  try {
+    if (selector === undefined && verb === 'reset') {
+      // Default reset: A required, B best-effort. Never set up: silent. Set up but busy or down: skip.
+      if (!stackSetUp('b')) return await run1('a');
+      let bLock;
+      try {
+        bLock = acquireLocks(['b'], { ...lockOptions, owner: locks.owner });
+      } catch (error) {
+        if (!(error instanceof StackLockError)) throw error;
+        log('[test-stack] stack B skipped: ' + error.message);
+        return await run1('a');
+      }
+      try {
+        await settle([
+          run1('a', prefixed('a')),
+          readStatus(runProcess, 'b').then((status) => {
+            if (!status.signal && status.code === 0) return run1('b', prefixed('b'));
+            log('[test-stack] stack B skipped: not running (pnpm test:stack:up --stack=b).');
+            return undefined;
+          })
+        ]);
+      } finally {
+        bLock.release();
+      }
+      return undefined;
     }
+    if (targets.length === 1) return await run1(targets[0]);
+    // reset --stack=all: both at once. up/down: one stack at a time; `up` stops at the first
+    // failure, `down` still tries every stack.
+    if (verb === 'reset') return await settle(targets.map((stack) => run1(stack, prefixed(stack))));
+    let firstError;
+    for (const stack of targets) {
+      try {
+        await run1(stack, prefixed(stack));
+      } catch (error) {
+        if (verb === 'up') throw error;
+        firstError ??= error;
+      }
+    }
+    if (firstError) throw firstError;
+    return undefined;
+  } finally {
+    locks.release();
   }
-  if (firstError) throw firstError;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

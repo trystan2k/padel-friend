@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PHASES, phaseArgs } from './run-integration.mjs';
+import { PHASES, phaseArgs } from './integration-phases.mjs';
 
 // CI-only integration sharding (see the integration and integration-coverage jobs in
 // .github/workflows/ci.yml). Each shard is an independent runner with its own disposable test stack and
@@ -118,15 +118,28 @@ export function verify(dir, shards = INTEGRATION_SHARDS) {
       throw new Error(`${shardDir} discovered a different integration file set than shard 1`);
     }
   }
+  const counts = assertShardCoverage({
+    expected,
+    shards: evidence.map(({ shardDir, reports }) => ({ label: shardDir, reports }))
+  });
+  return `Integration shards cover every discovered file exactly once (${shards} shards, ${counts.join(', ')})`;
+}
+
+/**
+ * Exactly-once proof: per phase, the shards' reported files (repo-relative, `reports[phase]`) equal the
+ * discovered `expected[phase]` with no file reported by two shards. Throws on any gap or overlap;
+ * returns the `phase=count` entries. Shared by the CI coverage job and the local two-stack launcher.
+ */
+export function assertShardCoverage({ expected, shards }) {
   const counts = [];
   for (const [phase, files] of Object.entries(expected)) {
     const seen = new Map();
-    for (const { shardDir, reports } of evidence) {
+    for (const { label, reports } of shards) {
       for (const file of reports[phase]) {
         if (seen.has(file)) {
-          throw new Error(`${file} ran in ${seen.get(file)} and ${shardDir} (phase ${phase})`);
+          throw new Error(`${file} ran in ${seen.get(file)} and ${label} (phase ${phase})`);
         }
-        seen.set(file, shardDir);
+        seen.set(file, label);
       }
     }
     const missing = files.filter((file) => !seen.has(file));
@@ -138,7 +151,7 @@ export function verify(dir, shards = INTEGRATION_SHARDS) {
     }
     counts.push(`${phase}=${files.length}`);
   }
-  return `Integration shards cover every discovered file exactly once (${shards} shards, ${counts.join(', ')})`;
+  return counts;
 }
 
 export function main(argv = process.argv.slice(2)) {
