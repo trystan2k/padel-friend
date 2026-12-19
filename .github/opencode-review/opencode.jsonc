@@ -1,0 +1,25 @@
+{
+  // CI-only OpenCode config for .github/workflows/opencode-review.yml.
+  // Copied from the default branch into a clean working dir, so nothing the PR
+  // changes (config, plugins, MCP servers, agents) is ever loaded.
+  "$schema": "https://opencode.ai/config.json",
+  "model": "zai-coding-plan/glm-5.4",
+  "default_agent": "pr-reviewer",
+  "instructions": ["AGENTS.md"],
+  "providers": {
+    "zai-coding-plan": {
+      "models": {
+        "glm-5.4": {
+          "settings": { "reasoningEffort": "high" },
+          "capabilities": {
+            "reasoning": { "supported": true, "effort": ["low", "high", "max"] }
+          }
+        }
+      }
+    }
+  },
+  // No MCP servers, no plugins: the repo's local config targets macOS tools.
+  // Deny by default; `--auto` approves only what is not explicitly denied.
+  "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
+  "tool_output": { "max_lines": 5000, "max_bytes": 204800 }
+}

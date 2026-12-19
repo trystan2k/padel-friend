@@ -4,7 +4,7 @@
   "model": "zai-coding-plan/glm-5.4",
   "default_agent": "delivery-orchestrator",
   "providers": {
-    "zai": {
+    "zai-coding-plan": {
       "models": {
         "glm-5.4": {
           "settings": {
