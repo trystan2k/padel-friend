@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.2](https://github.com/trystan2k/padel-friend/compare/v0.10.1...v0.10.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* harden opencode pr review workflow ([#95](https://github.com/trystan2k/padel-friend/issues/95)) ([74ae51b](https://github.com/trystan2k/padel-friend/commit/74ae51b192cfabdecf1cf3b5f447b4457d72a16a))
+* **privacy:** remove pending external legal review notice ([70e0319](https://github.com/trystan2k/padel-friend/commit/70e0319d5734629fd2f31af3e3560208dc9bcc25))
+
 ## [0.10.1](https://github.com/trystan2k/padel-friend/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 
