@@ -1,0 +1,8 @@
+# PAF-254 findings ledger
+
+| id  | severity | scope    | location                                                | title                                                         | status | owner        | iteration | disposition evidence                                                                 |
+| --- | -------- | -------- | ------------------------------------------------------- | ------------------------------------------------------------- | ------ | ------------ | --------- | ------------------------------------------------------------------------------------ |
+| F1  | major    | required | .github/opencode-review/pr-reviewer.md:31               | git allowlist permits --no-index/--output/--contents          | fixed  | orchestrator | 1         | Introduced here. Shell removed; git precomputed in secret-free step; symlinks removed |
+| F2  | minor    | required | .github/workflows/opencode-review.yml:25                | workflow-level concurrency lets unrelated comments cancel run | fixed  | orchestrator | 1         | Introduced here. `concurrency` moved to job level                                     |
+| F3  | minor    | related  | .github/workflows/opencode-review.yml:133               | incremental range includes base merges                        | fixed  | orchestrator | 1         | Introduced here. Full review when BASE_SHA is not an ancestor of LAST; simulated      |
+| F4  | nit      | optional | docs/plan/Plan PAF-254 …md:21                           | plan claimed marker stripping not implemented                 | fixed  | orchestrator | 1         | Plan wording corrected                                                                |
