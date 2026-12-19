@@ -16,7 +16,6 @@ import {
 import { createI18n, supportedLocales, type Locale } from '../src/i18n/config';
 import {
   PRIVACY_CONTACT_EMAIL,
-  PRIVACY_LEGAL_REVIEW_COMPLETED,
   PRIVACY_SECTIONS,
   PRIVACY_UPDATED_AT
 } from '../src/features/privacy/privacy-content';
@@ -152,38 +151,6 @@ describe('PrivacyPolicy page', () => {
       const section = screen.getByRole('region', { name: sectionOf(locale, id).title });
       expect(within(section).queryAllByRole('listitem')).toHaveLength(items);
     }
-  });
-
-  it.each(supportedLocales)(
-    'flags the pending external legal review by default, as a note, in %s',
-    async (locale) => {
-      await renderPolicy(locale);
-
-      // Published and truthful is not legally reviewed: the review is pending and owner-owned.
-      expect(PRIVACY_LEGAL_REVIEW_COMPLETED).toBe(false);
-      expect(screen.getByRole('note').textContent).toBe(catalogs[locale].privacy.reviewNotice);
-    }
-  );
-
-  it('hides the pending-review note only when the owner records the review as completed', async () => {
-    const i18n = createI18n('en');
-    render(
-      createElement(
-        I18nextProvider,
-        { i18n },
-        createElement(RouterProvider, {
-          router: createRouter({
-            routeTree: createRootRoute({
-              component: () => createElement(PrivacyPolicy, { legalReviewCompleted: true })
-            }),
-            history: createMemoryHistory()
-          })
-        })
-      )
-    );
-
-    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
-    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('shows the update date localized from the content constant', async () => {

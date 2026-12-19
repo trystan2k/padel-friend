@@ -59,15 +59,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  notice: {
-    margin: 0,
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
   sectionTitle: {
     margin: 0,

@@ -4,7 +4,7 @@
 
 Date of evidence: **2026-11-27**. Branch `feature/PAF-199-account-deletion-privacy-request-workflow`.
 
-This document is operational design guidance. It makes no compliance assertion: nothing here certifies GDPR (or any other regime) compliance, and legal review of the published privacy policy is **pending, external and owner-owned**. GDPR Articles are cited only as operational guidance for the operator.
+This document is operational design guidance. It makes no compliance assertion: nothing here certifies GDPR (or any other regime) compliance. GDPR Articles are cited only as operational guidance for the operator.
 
 | Evidence class                         | Meaning                                                                                                                                                                                                                                                                                                                                                             | What it covers here                                                                                                                                                                                      |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Recorded as approved by the owner. Later units implement them; changing any requ
 3. **Disclosure threshold.** Retained history shows a generic localized placeholder ("Former player"-class). No stable cross-match identifier, no profile/directory/search presence, no photo.
 4. **Case retention.** Operator case records are purged down to non-identifying outcome counts **90 days after the final response**.
 5. **Third parties.** Supabase erasure is automated. Cloudflare, Resend, Google and browser Push providers are documented manual runbook steps (runbook is unit E).
-6. **Privacy policy.** Truthful update now; legal review flagged pending (external, owner-owned); no compliance assertions.
+6. **Privacy policy.** Truthful update now; no compliance assertions.
 
 ## 2. Effective schema evidence
 
@@ -254,11 +254,10 @@ Escalate to the owner and, where appropriate, qualified legal advice: legal unce
 
 ## 10. Open items and owners
 
-| Item                                                                                                                 | Owner                                    | Proof needed                               |
-| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
-| PO-1 hosted metadata comparison                                                                                      | Owner                                    | Dated sanitized metadata; no rows          |
-| Retention for `match_player_add_operations.email/display_name`, request message bodies, notifications, throttle hits | Owner decision, implemented in units B/C | Disposition per section 3                  |
-| Auth managed tables after `deleteUser` (`refresh_tokens`, `audit_log_entries`, `flow_state`)                         | Unit C                                   | Local integration result per table         |
-| Provider settings (Cloudflare logs/cache, Resend, Google grants, Supabase logs/backups)                              | Owner                                    | Dashboard evidence for runbook (unit E)    |
-| Operator mailbox controls (MFA, forwarding, retention, absence cover)                                                | Owner                                    | Owner confirmation                         |
-| Legal review of the privacy policy                                                                                   | Owner (external)                         | Shown as pending; not a delivery sub-issue |
+| Item                                                                                                                 | Owner                                    | Proof needed                            |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------- |
+| PO-1 hosted metadata comparison                                                                                      | Owner                                    | Dated sanitized metadata; no rows       |
+| Retention for `match_player_add_operations.email/display_name`, request message bodies, notifications, throttle hits | Owner decision, implemented in units B/C | Disposition per section 3               |
+| Auth managed tables after `deleteUser` (`refresh_tokens`, `audit_log_entries`, `flow_state`)                         | Unit C                                   | Local integration result per table      |
+| Provider settings (Cloudflare logs/cache, Resend, Google grants, Supabase logs/backups)                              | Owner                                    | Dashboard evidence for runbook (unit E) |
+| Operator mailbox controls (MFA, forwarding, retention, absence cover)                                                | Owner                                    | Owner confirmation                      |

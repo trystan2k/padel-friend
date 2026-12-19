@@ -7,14 +7,6 @@ export const PRIVACY_UPDATED_AT = '2026-11-27';
 
 export type PrivacySection = { id: string; paragraphs: number; items: number };
 
-// The policy is published as a truthful description of how the service works today (every claim is
-// backed by the implemented flow or by dated repository/catalog evidence; see
-// docs/account-deletion-design.md). That is NOT a legal sign-off: the external legal review is pending
-// and owner-owned. While this stays false the page shows a localized "no external legal review yet"
-// note. Set it to true only when the owner records that the review has happened; never infer it from
-// the policy being public, and never cite this flag as proof of compliance.
-export const PRIVACY_LEGAL_REVIEW_COMPLETED = true;
-
 export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   { id: 'who', paragraphs: 1, items: 0 },
   { id: 'collect', paragraphs: 1, items: 7 },

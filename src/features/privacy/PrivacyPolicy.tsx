@@ -2,21 +2,12 @@ import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
 import { TextLink } from '../../components/ui/TextLink';
-import {
-  PRIVACY_CONTACT_EMAIL,
-  PRIVACY_LEGAL_REVIEW_COMPLETED,
-  PRIVACY_SECTIONS,
-  PRIVACY_UPDATED_AT
-} from './privacy-content';
+import { PRIVACY_CONTACT_EMAIL, PRIVACY_SECTIONS, PRIVACY_UPDATED_AT } from './privacy-content';
 import { styles } from './privacy-policy.styles';
 
 const range = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
-export function PrivacyPolicy({
-  legalReviewCompleted = PRIVACY_LEGAL_REVIEW_COMPLETED
-}: {
-  legalReviewCompleted?: boolean;
-}) {
+export function PrivacyPolicy() {
   const { t, i18n } = useTranslation();
   const updated = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'long',
@@ -48,12 +39,6 @@ export function PrivacyPolicy({
         <h1 {...stylex.props(styles.title)}>{t('privacy.title')}</h1>
         <p {...stylex.props(styles.updated)}>{t('privacy.updated', { date: updated })}</p>
       </header>
-
-      {!legalReviewCompleted && (
-        <p role="note" {...stylex.props(styles.notice)}>
-          {t('privacy.reviewNotice')}
-        </p>
-      )}
 
       {PRIVACY_SECTIONS.map(({ id, paragraphs, items }) => (
         <section key={id} aria-labelledby={`privacy-${id}`} {...stylex.props(styles.section)}>

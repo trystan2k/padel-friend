@@ -2,7 +2,7 @@
 
 Operational runbook for privacy requests (PAF-199). Operator: Thiago Mendonça (Spain), controller of the application data. Design basis: [account-deletion-design.md](account-deletion-design.md). Related: [INITIAL_SETUP.md](../INITIAL_SETUP.md) §8 (added-player invitations, SMTP) and §9 (Web Push operations), [production-backup-plan.md](production-backup-plan.md).
 
-This is operational guidance. It makes no compliance assertion and is not legal advice. GDPR articles are cited only as operating guidance; the external legal review of the published policy is **pending and owner-owned**.
+This is operational guidance. It makes no compliance assertion and is not legal advice. GDPR articles are cited only as operating guidance.
 
 ## 0. Evidence status
 
@@ -17,7 +17,6 @@ Date of evidence: **2026-11-27**. Evidence classes follow the design doc: **MS**
 | Resend retention, suppression behavior and mailbox retention                                            | **PO pending.**                                                                               |
 | Operator mailbox controls (MFA, forwarding, retention, absence cover)                                   | **PO pending.** Owner confirms.                                                               |
 | Auth artifacts with no FK to users (`auth.refresh_tokens`, `auth.audit_log_entries`, `auth.flow_state`) | Not controllable through the admin API. **Known residual**; record the local result per case. |
-| External legal review of the published policy                                                           | **Pending, owner-owned.** Policy shows a visible "no external legal review yet" note.         |
 
 ## 1. Intake and response
 

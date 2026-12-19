@@ -2495,7 +2495,7 @@
                       "fontFamily": "Figtree",
                       "fontSize": 28,
                       "fontWeight": "800",
-                      "content": "Captcha (Cloudflare Turnstile)"
+                      "content": "Captcha (Cloudflare Turnstile) - External"
                     },
                     {
                       "type": "text",
