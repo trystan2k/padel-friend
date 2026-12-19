@@ -349,6 +349,10 @@ it). Existing passwords stay valid after tightening the setting. Hosted projects
   credentials. Production never accepts a fixed bypass token. To try the widget locally, set
   `enabled = true` in `supabase/config.toml`, export Cloudflare's dummy secret as
   `SUPABASE_AUTH_CAPTCHA_SECRET` and use a Cloudflare test site key.
+- **Hostname allowlist:** in Cloudflare → Turnstile → the widget → **Hostname Management**, list every
+  hostname that serves the build (e.g. `app.padelfriend.es`; the parent `padelfriend.es` also covers
+  subdomains). A missing hostname makes the widget show "Unable to connect to website" (error 110200)
+  and blocks sign-in. The fix is on Cloudflare's side; no redeploy is needed.
 - Deployment order: enable captcha in Supabase **after** the build with the site key is live
   (otherwise sign-in requests without a token are rejected).
 

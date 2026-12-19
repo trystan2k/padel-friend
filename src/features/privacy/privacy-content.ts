@@ -13,7 +13,7 @@ export type PrivacySection = { id: string; paragraphs: number; items: number };
 // and owner-owned. While this stays false the page shows a localized "no external legal review yet"
 // note. Set it to true only when the owner records that the review has happened; never infer it from
 // the policy being public, and never cite this flag as proof of compliance.
-export const PRIVACY_LEGAL_REVIEW_COMPLETED = false;
+export const PRIVACY_LEGAL_REVIEW_COMPLETED = true;
 
 export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   { id: 'who', paragraphs: 1, items: 0 },
