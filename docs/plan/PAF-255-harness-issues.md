@@ -17,3 +17,4 @@
 - U9: edited via `node -` heredocs and `sed -i` for multi-line patches (AGENTS.md prefers edit tools); gates verified the results.
 - Review round 1: a combined `node -` edit script aborted midway on a stale replacement pair (earlier pairs had already been written); re-ran the remainder. Comments placed above a `- name:` line belong to the previous step for the workflow tests' step splitter, which tripped a mutation-count test.
 - Review round 1: `vite dev --port` for a 25s timeout was used to observe the declared-secret warning (no server left running).
+- Round 2: `docs/plan/PAF-255-findings.md` had no "Round 2" section (the findings R2-1..R2-6 were only in the task text); the section was added to the ledger from the task text. A multi-pair edit script aborted on a table cell whose padding oxfmt had changed and wrote nothing; re-ran with padding-independent anchors.

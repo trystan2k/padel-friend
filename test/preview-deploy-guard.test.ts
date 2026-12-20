@@ -27,6 +27,8 @@ vi.mock('node:child_process', () => ({
 const REF = 'abcdefghijklmnopqrst';
 const SUPABASE_URL = 'https://' + REF + '.supabase.co';
 const ORIGIN = 'https://release-padel-friend.example-ci.workers.dev';
+// The new deployment's own URL: one label under the same account subdomain (pattern unverified).
+const DEPLOY_URL = 'https://a1b2c3d4-release-padel-friend.example-ci.workers.dev';
 const ROOT = '/release';
 const TOOL = '/trusted';
 const TEMP = '/runner';
@@ -716,7 +718,7 @@ const previewReceiptJson = (overrides: Record<string, unknown> = {}) =>
     preview_slug: 'release',
     preview_urls: [ORIGIN],
     deployment_id: 'dep-9',
-    deployment_urls: [ORIGIN],
+    deployment_urls: [DEPLOY_URL],
     ...overrides
   }) + '\n';
 // Independent form of the stored production snapshot: ids and version splits, sorted by id.
@@ -794,7 +796,12 @@ describe('guarded deploy', () => {
   it('deploys the validated Build Output as the release Worker Preview with only the service key as a secret', async () => {
     const h = deployHarness();
     const receipt = await deployPreview(await h.io());
-    expect(receipt).toEqual({ deploymentId: 'dep-9', version: 'v-7', ref: REF });
+    expect(receipt).toEqual({
+      deploymentId: 'dep-9',
+      version: 'v-7',
+      deploymentUrl: DEPLOY_URL,
+      ref: REF
+    });
     // Production deployments are read before and after the deploy, in that order.
     expect(h.order).toEqual(['list', 'deploy', 'list']);
     const [before, deploy, after] = h.spawns;
@@ -845,7 +852,8 @@ describe('guarded deploy', () => {
       preview_name: 'release',
       preview_urls: [ORIGIN],
       deployment_id: 'dep-9',
-      version: 'v-7'
+      version: 'v-7',
+      deployment_urls: [DEPLOY_URL]
     });
     expect(Buffer.from(h.f.entries.get(BEFORE)!.data).toString()).toBe(
       snapshotOf([prodDeployment()])
@@ -936,6 +944,19 @@ describe('guarded deploy', () => {
       'cf execution failed'
     );
     expect(secretFiles(spawnFails.f)).toEqual([]);
+    // The production check still ran after the failed spawn.
+    expect(spawnFails.order).toEqual(['list', 'deploy', 'list']);
+
+    // A spawn that threw may still have started the deploy: a moved production outranks it.
+    const spawnFailsProduction = deployHarness({
+      cfThrows: true,
+      after: { stdout: deploymentsList([prodDeployment('prod-dep-2')]) }
+    });
+    await expect(deployPreview(await spawnFailsProduction.io())).rejects.toHaveProperty(
+      'message',
+      'production deployment changed'
+    );
+    expect(secretFiles(spawnFailsProduction.f)).toEqual([]);
 
     const unavailable = deployHarness({ status: null });
     await expect(deployPreview(await unavailable.io())).rejects.toHaveProperty(
@@ -963,6 +984,39 @@ describe('guarded deploy', () => {
         { preview_urls: ['https://app.padelfriend.es'] },
         'deploy target mismatch'
       ],
+      ['no deployment URLs field', { deployment_urls: undefined }, 'deploy deployment url missing'],
+      ['empty deployment URLs', { deployment_urls: [] }, 'deploy deployment url missing'],
+      [
+        'an extra deployment URL',
+        { deployment_urls: [DEPLOY_URL, ORIGIN] },
+        'deploy deployment url count invalid'
+      ],
+      [
+        'a foreign-account deployment URL',
+        { deployment_urls: ['https://a1b2c3d4-release-padel-friend.other-account.workers.dev'] },
+        'deploy deployment url mismatch'
+      ],
+      [
+        'a non-workers.dev deployment URL',
+        { deployment_urls: ['https://a1b2c3d4.example-ci.example.com'] },
+        'deploy deployment url mismatch'
+      ],
+      [
+        'an http deployment URL',
+        { deployment_urls: ['http://a1b2c3d4-release-padel-friend.example-ci.workers.dev'] },
+        'deploy deployment url mismatch'
+      ],
+      [
+        'a nested-label deployment URL',
+        { deployment_urls: ['https://a.b.example-ci.workers.dev'] },
+        'deploy deployment url mismatch'
+      ],
+      [
+        'a deployment URL with a path',
+        { deployment_urls: [DEPLOY_URL + '/login'] },
+        'deploy deployment url mismatch'
+      ],
+      ['a non-string deployment URL', { deployment_urls: [42] }, 'deploy deployment url mismatch'],
       ['a missing deployment', { deployment_id: undefined }, 'deploy deployment missing'],
       ['an empty deployment id', { deployment_id: ' ' }, 'deploy deployment missing'],
       ['a missing version', { version: undefined }, 'deploy version missing'],
@@ -981,6 +1035,7 @@ describe('guarded deploy', () => {
           preview_urls: [ORIGIN],
           deployment_id: 'dep-9',
           version: 'v-7',
+          deployment_urls: [DEPLOY_URL],
           ...override
         })
       );
@@ -1097,6 +1152,8 @@ function verifyHarness(
     deployments?: unknown;
     success?: boolean;
     csp?: string | null;
+    // CSP served only by the new deployment's own URL (the alias keeps the good one).
+    deploymentCsp?: string | null;
     cspHeader?: string;
     apiOk?: boolean;
     pageOk?: boolean;
@@ -1109,7 +1166,8 @@ function verifyHarness(
       preview_name: 'release',
       preview_urls: [ORIGIN],
       deployment_id: 'dep-9',
-      version: 'v-7'
+      version: 'v-7',
+      deployment_urls: [DEPLOY_URL]
     })
   );
   f.put(BEFORE, snapshotOf([prodDeployment()]));
@@ -1133,14 +1191,16 @@ function verifyHarness(
           result: { deployments: options.deployments ?? [prodDeployment()] }
         })
       };
+    const own = url.startsWith(DEPLOY_URL) ? options.deploymentCsp : undefined;
+    const chosen = own !== undefined ? own : options.csp;
     return {
       ok: options.pageOk ?? true,
       headers: {
         get: (name) =>
           name === (options.cspHeader ?? 'content-security-policy')
-            ? options.csp === undefined
+            ? chosen === undefined
               ? goodCsp
-              : options.csp
+              : chosen
             : null
       },
       json: async () => ({})
@@ -1164,10 +1224,12 @@ describe('post-deploy verification', () => {
       'https://api.cloudflare.com/client/v4/accounts/' +
         ACCOUNT +
         '/workers/scripts/padel-friend/deployments',
-      ORIGIN + '/login'
+      ORIGIN + '/login',
+      DEPLOY_URL + '/login'
     ]);
     expect(h.inits.every((init) => init.redirect === 'error')).toBe(true);
     expect(h.inits[1]!.headers).toEqual({ Accept: 'text/html' });
+    expect(h.inits[2]!.headers).toEqual({ Accept: 'text/html' });
   });
 
   it('accepts the report-only CSP form', async () => {
@@ -1195,6 +1257,19 @@ describe('post-deploy verification', () => {
     ['an unsuccessful API answer', { success: false }, /deployment response malformed/],
     ['API failure', { apiOk: false }, /production deployment lookup failed/],
     ['app failure', { pageOk: false }, /app unavailable/],
+    ['a missing CSP on the new deployment URL only', { deploymentCsp: null }, /CSP missing/],
+    [
+      'a production project in the CSP of the new deployment URL only',
+      {
+        deploymentCsp:
+          "connect-src 'self' https://" +
+          PRODUCTION_PROJECT_REF +
+          '.supabase.co wss://' +
+          PRODUCTION_PROJECT_REF +
+          '.supabase.co'
+      },
+      /project mismatch/
+    ],
     ['missing CSP', { csp: null }, /CSP missing/],
     ['CSP without connect-src', { csp: "default-src 'self'" }, /CSP missing/],
     [

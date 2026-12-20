@@ -344,7 +344,27 @@ function previewReceipt(raw, { origin, ref }) {
     (typeof value === 'number' && Number.isFinite(value));
   if (!named(entry.deployment_id)) fail('deploy deployment missing');
   if (!named(entry.version)) fail('deploy version missing');
-  return { deploymentId: String(entry.deployment_id), version: String(entry.version), ref };
+  // The deployment URL proves the new deployment itself answers: exactly one, https, one label under
+  // the same account subdomain as the alias origin. Its exact pattern is unverified (PAF-255).
+  if (!Array.isArray(entry.deployment_urls) || entry.deployment_urls.length === 0)
+    fail('deploy deployment url missing');
+  if (entry.deployment_urls.length !== 1) fail('deploy deployment url count invalid');
+  const subdomain = /^https:\/\/release-padel-friend\.([^.]+)\.workers\.dev$/.exec(origin)?.[1];
+  const deploymentUrl = entry.deployment_urls[0];
+  if (
+    subdomain === undefined ||
+    typeof deploymentUrl !== 'string' ||
+    !new RegExp(
+      '^https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.' + subdomain + '\\.workers\\.dev$'
+    ).test(deploymentUrl)
+  )
+    fail('deploy deployment url mismatch');
+  return {
+    deploymentId: String(entry.deployment_id),
+    version: String(entry.version),
+    deploymentUrl,
+    ref
+  };
 }
 
 /** Receipt as the guard stores it for `verify`: the validated subset of the command's JSON. */
@@ -353,7 +373,8 @@ const storedReceipt = (receipt, origin) =>
     preview_name: PREVIEW_NAME,
     preview_urls: [origin],
     deployment_id: receipt.deploymentId,
-    version: receipt.version
+    version: receipt.version,
+    deployment_urls: [receipt.deploymentUrl]
   }) + '\n';
 
 /**
@@ -459,21 +480,30 @@ export async function deployPreview(io) {
       secretsFile,
       JSON.stringify({ SUPABASE_SERVICE_ROLE_KEY: env.PREVIEW_SUPABASE_SERVICE_ROLE_KEY })
     );
-    const deployed = run(
-      [
-        'previews',
-        'deploy',
-        '--prebuilt',
-        '--preview-name',
-        PREVIEW_NAME,
-        '--secrets-file',
-        secretsFile
-      ],
-      1_800_000,
-      'cf execution failed'
-    );
-    // Whatever the deploy did, production must not have moved; that failure outranks the exit code.
+    let deployed;
+    let spawnFailed = false;
+    try {
+      deployed = run(
+        [
+          'previews',
+          'deploy',
+          '--prebuilt',
+          '--preview-name',
+          PREVIEW_NAME,
+          '--secrets-file',
+          secretsFile
+        ],
+        1_800_000,
+        'cf execution failed'
+      );
+    } catch (error) {
+      if (!(error instanceof PreviewError)) throw error;
+      spawnFailed = true;
+    }
+    // Whatever the deploy did (even a spawn that threw after starting), production must not have
+    // moved; that failure outranks the exit code.
     if (productionDeployments() !== before) fail('production deployment changed');
+    if (spawnFailed) fail('cf execution failed');
     if (deployed.status !== 0)
       fail('cf exit ' + (Number.isInteger(deployed.status) ? deployed.status : 'unavailable'));
     const receipt = previewReceipt(
@@ -548,18 +578,21 @@ export async function verifyPreview({ env, fs, fetch, runnerTemp }) {
   if (!Array.isArray(list)) fail('deployment response malformed');
   if (deploymentsSummary(list) !== before) fail('production deployment changed');
 
-  const page = await request(fetch, target.origin + '/login', {
-    headers: { Accept: 'text/html' },
-    cache: 'no-store'
-  });
-  if (!page.ok) fail('preview app unavailable');
-  const csp =
-    page.headers.get('content-security-policy') ??
-    page.headers.get('content-security-policy-report-only');
-  if (!csp) fail('preview CSP missing');
-  const connect = /(?:^|;)\s*connect-src\s+([^;]*)/i.exec(csp)?.[1];
-  if (!connect) fail('preview CSP missing');
-  if (!cspNamesOnlyProject(connect, target.ref)) fail('preview CSP project mismatch');
+  // The alias origin and the new deployment's own URL must both serve the preview project only.
+  for (const base of new Set([target.origin, receipt.deploymentUrl])) {
+    const page = await request(fetch, base + '/login', {
+      headers: { Accept: 'text/html' },
+      cache: 'no-store'
+    });
+    if (!page.ok) fail('preview app unavailable');
+    const csp =
+      page.headers.get('content-security-policy') ??
+      page.headers.get('content-security-policy-report-only');
+    if (!csp) fail('preview CSP missing');
+    const connect = /(?:^|;)\s*connect-src\s+([^;]*)/i.exec(csp)?.[1];
+    if (!connect) fail('preview CSP missing');
+    if (!cspNamesOnlyProject(connect, target.ref)) fail('preview CSP project mismatch');
+  }
   return { deploymentId: receipt.deploymentId, version: receipt.version, ref: target.ref };
 }
 
@@ -595,7 +628,7 @@ export async function main(argv, io) {
         'Deployment: ' + verified.deploymentId + ' version ' + verified.version,
         'Production deployments: unchanged',
         'Supabase project ref: ' + verified.ref,
-        'Live CSP project: matches'
+        'Live CSP project (alias and deployment URL): matches'
       ]);
     }
   } catch (error) {
