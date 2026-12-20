@@ -2,9 +2,65 @@
 import { createServer } from 'node:http';
 import { createECDH, createPublicKey, hkdfSync, createDecipheriv, verify } from 'node:crypto';
 import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { builtinModules } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import webPush from 'web-push';
-import { unstable_dev } from 'wrangler';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { build } from 'vite';
 import { expect, it } from 'vitest';
+
+// Isolated workerd: the fixture is bundled with Vite into a throwaway outDir and run in Miniflare
+// with the production compatibility date and nodejs_compat, so outbound HTTP and node crypto cross
+// the real Workers runtime. Nothing is shared with the app build or its Build Output.
+const FIXTURE = path.resolve(import.meta.dirname, 'fixtures/push-worker/worker.ts');
+
+async function startFixtureWorker() {
+  const outDir = await mkdtemp(path.join(tmpdir(), 'pf-push-worker-'));
+  try {
+    await build({
+      root: path.resolve(import.meta.dirname, '..'),
+      configFile: false,
+      logLevel: 'error',
+      publicDir: false,
+      resolve: {
+        tsconfigPaths: true,
+        // Bare builtins (`url`, `buffer`, `punycode`...) must reach the runtime, not the npm
+        // polyfill packages of the same name that web-push's dependencies would otherwise resolve.
+        alias: builtinModules
+          .filter((name) => !name.startsWith('_'))
+          .map((name) => ({ find: new RegExp('^' + name + '$'), replacement: 'node:' + name }))
+      },
+      ssr: { noExternal: true, target: 'webworker' },
+      build: {
+        ssr: FIXTURE,
+        outDir,
+        target: 'es2022',
+        rolldownOptions: {
+          external: [/^node:/],
+          output: {
+            entryFileNames: 'worker.js',
+            // CommonJS dependencies (web-push) require() node builtins; give them a require.
+            banner:
+              'import { createRequire } from "node:module"; const require = createRequire("file:///worker.mjs");'
+          }
+        }
+      }
+    });
+    const script = await readFile(path.join(outDir, 'worker.js'), 'utf8');
+    return new Miniflare(
+      convertV4MiniflareOptions({
+        modules: true,
+        script,
+        compatibilityDate: '2026-09-25',
+        compatibilityFlags: ['nodejs_compat']
+      })
+    );
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+}
 
 function decryptPush(body: Buffer, receiver: ReturnType<typeof createECDH>, auth: Buffer) {
   const salt = body.subarray(0, 16);
@@ -73,15 +129,9 @@ it('Workers nodejs_compat sends encrypted RFC8291 payload and valid RFC8292 VAPI
   await once(provider, 'listening');
   const address = provider.address();
   if (!address || typeof address === 'string') throw new Error('Missing provider port');
-  const worker = await unstable_dev('test/fixtures/push-worker/worker.ts', {
-    config: 'test/fixtures/push-worker/wrangler.jsonc',
-    port: 0,
-    inspectorPort: 0,
-    logLevel: 'error',
-    experimental: { disableExperimentalWarning: true, disableDevRegistry: true, watch: false }
-  });
+  const worker = await startFixtureWorker();
   try {
-    const response = await worker.fetch('/', {
+    const response = await worker.dispatchFetch('http://localhost/', {
       method: 'POST',
       body: JSON.stringify({
         device: {
@@ -128,7 +178,7 @@ it('Workers nodejs_compat sends encrypted RFC8291 payload and valid RFC8292 VAPI
     ).toBe(true);
     expect(authorization).toContain(`k=${vapid.publicKey}`);
   } finally {
-    await worker.stop();
+    await worker.dispose();
     provider.close();
     await once(provider, 'close');
   }
