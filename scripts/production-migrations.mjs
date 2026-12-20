@@ -145,7 +145,7 @@ const MARKER = /^Approved-pending:[ \t]*(.*?)[ \t]*\r?$/gm;
 
 // Reviewer binding: the pre-approval review records the reviewed pending versions in the release
 // body as one `Approved-pending: <v1>,<v2>` line (or `none`). Only versions and counts are surfaced.
-function approvedPending(body, files) {
+export function approvedPending(body, files) {
   if (typeof body !== 'string') fail('approved pending marker missing');
   const markers = [...body.matchAll(MARKER)];
   if (markers.length === 0) fail('approved pending marker missing');
@@ -203,119 +203,162 @@ async function cleanup(root, fs) {
   }
 }
 
-/** All external boundaries required, not defaulted: tests cannot accidentally reach real IO. */
-export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch, out }) {
-  let stage = 'preflight';
-  let root;
-  try {
+/**
+ * Shared inspection for the deploy path and the read-only preflight report, so both run the same
+ * checks and cannot drift. `session` carries the current stage and the workdir (for cleanup) back to
+ * the caller; `validate` runs the caller's own input checks first. Stops after the dry-run: it
+ * never reaches approval or apply.
+ */
+async function inspect({ env, checkout, runnerTemp, fs, exec, fetch }, session, validate) {
+  session.stage = 'preflight';
+  validate();
+  if (!path.isAbsolute(checkout) || !path.isAbsolute(runnerTemp)) fail('workspace path invalid');
+  // Never inherit PG*, SUPABASE_PROJECT_ID/profile/host overrides, release PAT, or Cloudflare
+  // values. CLI reads only the fresh explicit workdir and an isolated, empty home.
+  const childEnv = { PATH: env.PATH ?? '', CI: 'true', NO_COLOR: '1' };
+  const command = (args, timeout = 120_000) => {
+    let result;
     try {
-      assertCredentials(env);
+      result = exec('pnpm', ['exec', 'supabase', ...args], {
+        cwd: checkout,
+        env: { ...childEnv },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout,
+        maxBuffer: 4 * 1024 * 1024
+      });
     } catch {
-      fail('required credential missing');
+      fail('CLI execution failed');
     }
-    if (env.VITE_SUPABASE_URL !== PUBLIC_URL) fail('public project URL mismatch');
-    if (!/^sb_publishable_[\w-]+$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''))
-      fail('publishable key invalid');
-    if (
-      typeof env.GITHUB_TOKEN !== 'string' ||
-      env.GITHUB_TOKEN.trim() === '' ||
-      !REPOSITORY.test(env.GITHUB_REPOSITORY ?? '') ||
-      !RELEASE_TAG.test(env.RELEASE_TAG ?? '')
-    )
-      fail('release context invalid');
-    if (!path.isAbsolute(checkout) || !path.isAbsolute(runnerTemp)) fail('workspace path invalid');
-    // Never inherit PG*, SUPABASE_PROJECT_ID/profile/host overrides, release PAT, or Cloudflare
-    // values. CLI reads only the fresh explicit workdir and an isolated, empty home.
-    const childEnv = { PATH: env.PATH ?? '', CI: 'true', NO_COLOR: '1' };
-    const command = (args, timeout = 120_000) => {
-      let result;
-      try {
-        result = exec('pnpm', ['exec', 'supabase', ...args], {
-          cwd: checkout,
-          env: { ...childEnv },
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'pipe'],
-          timeout,
-          maxBuffer: 4 * 1024 * 1024
-        });
-      } catch {
-        fail('CLI execution failed');
-      }
-      if (result.status !== 0) {
-        const code =
-          Number.isInteger(result.status) && result.status > 0 && result.status < 256
-            ? result.status
-            : 'unavailable';
-        fail('CLI exit ' + code);
-      }
-      if (typeof result.stdout !== 'string' || typeof result.stderr !== 'string')
-        fail('malformed CLI result');
-      return result.stdout;
-    };
-    if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
+    if (result.status !== 0) {
+      const code =
+        Number.isInteger(result.status) && result.status > 0 && result.status < 256
+          ? result.status
+          : 'unavailable';
+      fail('CLI exit ' + code);
+    }
+    if (typeof result.stdout !== 'string' || typeof result.stderr !== 'string')
+      fail('malformed CLI result');
+    return result.stdout;
+  };
+  if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
 
-    stage = 'workspace';
-    if ((await fs.type(path.join(checkout, 'supabase'))) !== 'directory')
-      fail('source directory invalid');
-    const source = path.join(checkout, 'supabase', 'migrations');
-    const files = await manifest(source, fs);
-    root = await fs.mkdtemp(path.join(runnerTemp, 'production-migrations-'));
-    if (
-      path.dirname(root) !== runnerTemp ||
-      !path.basename(root).startsWith('production-migrations-')
-    )
-      fail('workspace path invalid');
-    const supabase = path.join(root, 'supabase');
-    const copied = path.join(supabase, 'migrations');
-    await fs.mkdir(copied);
-    await fs.mkdir(path.join(root, 'home'));
-    await fs.write(path.join(supabase, 'config.toml'), CONFIG);
-    for (const file of files)
-      await fs.write(path.join(copied, file.name), await fs.read(path.join(source, file.name)));
-    same(await manifest(copied, fs), files, 'copied migration manifest mismatch');
-    childEnv.HOME = path.join(root, 'home');
-    childEnv.XDG_CONFIG_HOME = path.join(root, 'home', '.config');
-    childEnv.SUPABASE_ACCESS_TOKEN = env.SUPABASE_ACCESS_TOKEN;
-    childEnv.SUPABASE_DB_PASSWORD = env.SUPABASE_DB_PASSWORD;
+  session.stage = 'workspace';
+  if ((await fs.type(path.join(checkout, 'supabase'))) !== 'directory')
+    fail('source directory invalid');
+  const source = path.join(checkout, 'supabase', 'migrations');
+  const files = await manifest(source, fs);
+  const root = (session.root = await fs.mkdtemp(path.join(runnerTemp, 'production-migrations-')));
+  if (
+    path.dirname(root) !== runnerTemp ||
+    !path.basename(root).startsWith('production-migrations-')
+  )
+    fail('workspace path invalid');
+  const supabase = path.join(root, 'supabase');
+  const copied = path.join(supabase, 'migrations');
+  await fs.mkdir(copied);
+  await fs.mkdir(path.join(root, 'home'));
+  await fs.write(path.join(supabase, 'config.toml'), CONFIG);
+  for (const file of files)
+    await fs.write(path.join(copied, file.name), await fs.read(path.join(source, file.name)));
+  same(await manifest(copied, fs), files, 'copied migration manifest mismatch');
+  childEnv.HOME = path.join(root, 'home');
+  childEnv.XDG_CONFIG_HOME = path.join(root, 'home', '.config');
+  childEnv.SUPABASE_ACCESS_TOKEN = env.SUPABASE_ACCESS_TOKEN;
+  childEnv.SUPABASE_DB_PASSWORD = env.SUPABASE_DB_PASSWORD;
 
-    stage = 'project';
-    const response = await fetch('https://api.supabase.com/v1/projects/' + PROJECT, {
-      headers: { Authorization: 'Bearer ' + env.SUPABASE_ACCESS_TOKEN },
-      signal: AbortSignal.timeout(30_000),
-      redirect: 'error'
+  session.stage = 'project';
+  const response = await fetch('https://api.supabase.com/v1/projects/' + PROJECT, {
+    headers: { Authorization: 'Bearer ' + env.SUPABASE_ACCESS_TOKEN },
+    signal: AbortSignal.timeout(30_000),
+    redirect: 'error'
+  });
+  if (!response.ok) fail('project lookup failed');
+  const project = await response.json();
+  if (
+    !project ||
+    project.ref !== PROJECT ||
+    project.status !== 'ACTIVE_HEALTHY' ||
+    project.database?.host !== 'db.' + PROJECT + '.supabase.co'
+  )
+    fail('project identity mismatch');
+
+  const cli = (args) => [...args, '--workdir', root, '--output-format', 'json', '--yes'];
+  session.stage = 'link';
+  const link = json(command(cli(['link', '--project-ref', PROJECT])));
+  if (link.project_ref !== PROJECT || link.branch || link.parent_project_ref)
+    fail('linked project mismatch');
+  await linkedIdentity(root, fs);
+  // 3.x targets the local stack by default; `--remote` (bare) selects the linked project.
+  // `--linked` still works but is deprecated and prints a warning.
+  const history = () => json(command(cli(['migration', 'list', '--remote'])));
+  const push = (dryRun) =>
+    json(
+      command(
+        cli(['db', 'push', '--remote', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
+        dryRun ? 120_000 : 1_800_000
+      )
+    );
+
+  session.stage = 'history';
+  const pending = pendingHistory(history(), files);
+  session.stage = 'dry-run';
+  checkPush(push(true), pending, true);
+  return { root, supabase, copied, files, pending, history, push };
+}
+
+/** Exposed for the preflight report; same checks as the deploy path, dry-run only. */
+export async function runPreflightInspection(options) {
+  const { env } = options;
+  const session = { stage: 'preflight', root: undefined };
+  try {
+    const { files, pending } = await inspect(options, session, () => {
+      for (const name of ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_PASSWORD'])
+        if (typeof env[name] !== 'string' || env[name].trim() === '')
+          fail('required credential missing');
     });
-    if (!response.ok) fail('project lookup failed');
-    const project = await response.json();
-    if (
-      !project ||
-      project.ref !== PROJECT ||
-      project.status !== 'ACTIVE_HEALTHY' ||
-      project.database?.host !== 'db.' + PROJECT + '.supabase.co'
-    )
-      fail('project identity mismatch');
+    return {
+      files: files.map((file) => ({ name: file.name, version: file.version })),
+      pending: pending.map((name) => ({ name, version: name.slice(0, 14) })),
+      applied: files.length - pending.length,
+      total: files.length
+    };
+  } catch (error) {
+    throw new MigrationError(
+      session.stage + ': ' + (error instanceof MigrationError ? error.message : 'operation failed')
+    );
+  } finally {
+    if (session.root) await cleanup(session.root, options.fs);
+  }
+}
 
-    const cli = (args) => [...args, '--workdir', root, '--output-format', 'json', '--yes'];
-    stage = 'link';
-    const link = json(command(cli(['link', '--project-ref', PROJECT])));
-    if (link.project_ref !== PROJECT || link.branch || link.parent_project_ref)
-      fail('linked project mismatch');
-    await linkedIdentity(root, fs);
-    // 3.x targets the local stack by default; `--remote` (bare) selects the linked project.
-    // `--linked` still works but is deprecated and prints a warning.
-    const history = () => json(command(cli(['migration', 'list', '--remote'])));
-    const push = (dryRun) =>
-      json(
-        command(
-          cli(['db', 'push', '--remote', '--skip-vault', ...(dryRun ? ['--dry-run'] : [])]),
-          dryRun ? 120_000 : 1_800_000
+/** All external boundaries required, not defaulted: tests cannot accidentally reach real IO. */
+export async function runMigrations(options) {
+  const { env, fs, fetch, out } = options;
+  const session = { stage: 'preflight', root: undefined };
+  try {
+    const { root, supabase, copied, files, pending, history, push } = await inspect(
+      options,
+      session,
+      () => {
+        try {
+          assertCredentials(env);
+        } catch {
+          fail('required credential missing');
+        }
+        if (env.VITE_SUPABASE_URL !== PUBLIC_URL) fail('public project URL mismatch');
+        if (!/^sb_publishable_[\w-]+$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''))
+          fail('publishable key invalid');
+        if (
+          typeof env.GITHUB_TOKEN !== 'string' ||
+          env.GITHUB_TOKEN.trim() === '' ||
+          !REPOSITORY.test(env.GITHUB_REPOSITORY ?? '') ||
+          !RELEASE_TAG.test(env.RELEASE_TAG ?? '')
         )
-      );
-
-    stage = 'history';
-    const pending = pendingHistory(history(), files);
-    stage = 'dry-run';
-    checkPush(push(true), pending, true);
-    stage = 'approval';
+          fail('release context invalid');
+      }
+    );
+    session.stage = 'approval';
     const reviewed = approvedPending(await releaseBody({ env, fetch }), files);
     const derived = pending.map((name) => files.find((file) => file.name === name).version).sort();
     if (JSON.stringify(reviewed) !== JSON.stringify(derived))
@@ -326,7 +369,7 @@ export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch
           derived.length +
           ')'
       );
-    stage = 'verify-manifest';
+    session.stage = 'verify-manifest';
     same(await manifest(copied, fs), files, 'copied migration manifest mismatch');
     same(
       text(await fs.read(path.join(supabase, 'config.toml'))),
@@ -344,9 +387,9 @@ export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch
       out.write('Migration manifest: ' + file.version + ' ' + file.hash + '\n');
     for (const file of files.filter((candidate) => pending.includes(candidate.name)))
       out.write('Migration pending: ' + file.version + '\n');
-    stage = 'apply';
+    session.stage = 'apply';
     checkPush(push(false), pending, false);
-    stage = 'post-check';
+    session.stage = 'post-check';
     checkPush(push(true), [], true);
     same(pendingHistory(history(), files), [], 'post-apply history inconsistent');
     out.write(
@@ -355,10 +398,10 @@ export async function runMigrations({ env, checkout, runnerTemp, fs, exec, fetch
     return { applied: pending.length, total: files.length };
   } catch (error) {
     throw new MigrationError(
-      stage + ': ' + (error instanceof MigrationError ? error.message : 'operation failed')
+      session.stage + ': ' + (error instanceof MigrationError ? error.message : 'operation failed')
     );
   } finally {
-    if (root) await cleanup(root, fs);
+    if (session.root) await cleanup(session.root, fs);
   }
 }
 
@@ -367,41 +410,43 @@ export async function main(argv, options) {
   await runMigrations(options);
 }
 
+/** Real filesystem boundary; shared with the preflight CLI. Never follows symlinks on read. */
+export const nodeFS = {
+  type: async (file) => {
+    const stat = await nativeFS.lstat(file);
+    return stat.isSymbolicLink()
+      ? 'symlink'
+      : stat.isFile()
+        ? 'file'
+        : stat.isDirectory()
+          ? 'directory'
+          : 'other';
+  },
+  exists: async (file) => {
+    try {
+      await nativeFS.lstat(file);
+      return true;
+    } catch (error) {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    }
+  },
+  list: (dir) => nativeFS.readdir(dir),
+  read: (file) => nativeFS.readFile(file, { flag: constants.O_RDONLY | constants.O_NOFOLLOW }),
+  write: (file, bytes) => nativeFS.writeFile(file, bytes, { mode: 0o600 }),
+  mkdir: async (dir) => {
+    await nativeFS.mkdir(dir, { recursive: true, mode: 0o700 });
+  },
+  mkdtemp: (prefix) => nativeFS.mkdtemp(prefix),
+  remove: (dir) => nativeFS.rm(dir, { recursive: true, force: true })
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const fs = {
-    type: async (file) => {
-      const stat = await nativeFS.lstat(file);
-      return stat.isSymbolicLink()
-        ? 'symlink'
-        : stat.isFile()
-          ? 'file'
-          : stat.isDirectory()
-            ? 'directory'
-            : 'other';
-    },
-    exists: async (file) => {
-      try {
-        await nativeFS.lstat(file);
-        return true;
-      } catch (error) {
-        if (error.code === 'ENOENT') return false;
-        throw error;
-      }
-    },
-    list: (dir) => nativeFS.readdir(dir),
-    read: (file) => nativeFS.readFile(file, { flag: constants.O_RDONLY | constants.O_NOFOLLOW }),
-    write: (file, bytes) => nativeFS.writeFile(file, bytes, { mode: 0o600 }),
-    mkdir: async (dir) => {
-      await nativeFS.mkdir(dir, { recursive: true, mode: 0o700 });
-    },
-    mkdtemp: (prefix) => nativeFS.mkdtemp(prefix),
-    remove: (dir) => nativeFS.rm(dir, { recursive: true, force: true })
-  };
   main(process.argv.slice(2), {
     env: process.env,
     checkout: process.cwd(),
     runnerTemp: process.env.RUNNER_TEMP ?? '',
-    fs,
+    fs: nodeFS,
     exec: spawnSync,
     fetch: globalThis.fetch,
     out: process.stdout

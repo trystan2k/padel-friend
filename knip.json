@@ -19,6 +19,7 @@
     "scripts/check-client-secrets.d.mts",
     "scripts/audit-production.d.mts",
     "scripts/production-release-notice.d.mts",
+    "scripts/production-release-preflight.d.mts",
     "scripts/check-server-function-errors.d.mts",
     "scripts/ci-changes.d.mts",
     "scripts/e2e-shards.d.mts",

@@ -1,0 +1,47 @@
+name: Release preflight
+# Read-only report for the human release approver: true pending migration set and the proposed
+# `Approved-pending:` marker. Never approves, never edits the release, never applies anything.
+# Runs only for published vX.Y.Z releases or a manual dispatch from main (no PR/untrusted triggers).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to inspect (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-preflight-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  preflight:
+    name: Preflight ${{ github.event.release.tag_name || inputs.tag }}
+    if: (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.13.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Assert pinned Supabase CLI
+        run: test "$(pnpm exec supabase --version)" = '3.7.0'
+      # Dedicated least-privilege preflight credentials, never the `production` environment secrets.
+      # Step-scoped; the script reports only allowlisted fields and fixed reasons.
+      - name: Generate preflight report
+        run: node scripts/production-release-preflight.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.PREFLIGHT_SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PREFLIGHT_SUPABASE_DB_PASSWORD }}
