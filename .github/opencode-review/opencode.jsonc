@@ -10,7 +10,7 @@
     "zai-coding-plan": {
       "models": {
         "glm-5.4": {
-          "settings": { "reasoningEffort": "low" },
+          "settings": { "reasoningEffort": "high" },
           "capabilities": {
             "reasoning": {
               "supported": true,
