@@ -259,12 +259,15 @@ describe('unlayered-rule scanner mutation cases', () => {
 // the explicit `@layer` order statement (dedupe), leaving the effective cascade to emission
 // order. Because the cascade priority of a layer is fixed by where it is FIRST established,
 // the built stylesheet must emit the reset layer before any StyleX priority layer.
-// A missing `dist/` means this is a standalone `pnpm test` before any build, so the bundle
+// A missing Build Output (`.cloudflare/output/v1`) means this is a standalone `pnpm test` before any build, so the bundle
 // gate skips. But once build output exists, a missing assets dir or a stylesheet that no
 // longer matches the `index-*.css` naming (an asset-naming change) must FAIL loudly: the
 // alternative is a green suite that never tested the shipped cascade.
-const BUNDLE_ROOT = new URL('../dist/', import.meta.url);
-const BUNDLE_ASSETS_DIR = new URL('../dist/client/assets/', import.meta.url);
+const BUNDLE_ROOT = new URL('../.cloudflare/output/v1/', import.meta.url);
+const BUNDLE_ASSETS_DIR = new URL(
+  '../.cloudflare/output/v1/workers/default/assets/assets/',
+  import.meta.url
+);
 const BUNDLE_STYLESHEET_NAME = /^index-[\w-]+\.css$/;
 const RESET_LAYER = /@layer reset\b/;
 const PRIORITY_LAYER = /@layer priority1\b/;
@@ -272,14 +275,14 @@ const PRIORITY_LAYER = /@layer priority1\b/;
 function collectBundleStylesheets(): string[] {
   if (!existsSync(BUNDLE_ASSETS_DIR)) {
     throw new Error(
-      '[styles.cascade] build output exists (dist/) but dist/client/assets/ is missing: refusing to pass the bundle-order gate without testing the shipped cascade'
+      '[styles.cascade] build output exists (.cloudflare/output/v1) but its client assets/ directory is missing: refusing to pass the bundle-order gate without testing the shipped cascade'
     );
   }
   const entries = readdirSync(BUNDLE_ASSETS_DIR);
   const stylesheets = entries.filter((name) => BUNDLE_STYLESHEET_NAME.test(name)).sort();
   if (stylesheets.length === 0) {
     throw new Error(
-      `[styles.cascade] dist/client/assets/ exists but contains no index-*.css stylesheet (contents: ${
+      `[styles.cascade] client assets/ exists but contains no index-*.css stylesheet (contents: ${
         entries.join(', ') || 'none'
       }): refusing to pass the bundle-order gate without testing the shipped cascade`
     );
@@ -289,7 +292,7 @@ function collectBundleStylesheets(): string[] {
 
 if (!existsSync(BUNDLE_ROOT)) {
   console.warn(
-    '[styles.cascade] no dist/ build output found: bundle-order assertions are skipped here and only run under `pnpm complete-check`, which builds first'
+    '[styles.cascade] no .cloudflare/output/v1 build output found: bundle-order assertions are skipped here and only run under `pnpm complete-check`, which builds first'
   );
 }
 
@@ -299,7 +302,10 @@ describe('production bundle cascade order', () => {
     () => {
       for (const filename of collectBundleStylesheets()) {
         const css = readFileSync(
-          new URL(`../dist/client/assets/${filename}`, import.meta.url),
+          new URL(
+            `../.cloudflare/output/v1/workers/default/assets/assets/${filename}`,
+            import.meta.url
+          ),
           'utf8'
         );
         const resetIndex = css.search(RESET_LAYER);

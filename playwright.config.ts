@@ -73,7 +73,7 @@ export default defineConfig({
     // `pnpm test:e2e` frees port 4173 before Playwright starts.
     reuseExistingServer: false,
     timeout: 120000,
-    // Pin the build env. The preview Worker reads the generated dist/server/.dev.vars,
+    // Pin the build env. The preview Worker (`e2e` mode build) reads the root .dev.vars.e2e,
     // provisioned by pnpm build locally and by CI for its shared build.
     env: e2eBuildEnv(testEnv)
   }

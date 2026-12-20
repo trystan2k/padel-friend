@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { dirname, relative, resolve } from 'node:path';
 import { PARALLEL_INTEGRATION_FILES } from '../integration-partition';
 import {
+  E2E_DEV_VARS_FILE,
   e2eBuildEnv,
   requireTestBuildEnv,
   resolveTestBuildEnv,
@@ -218,14 +219,14 @@ describe('e2e build env contract', () => {
     expect(gate).not.toContain('CLOUDFLARE_INCLUDE_PROCESS_ENV');
   });
 
-  it('adds the process-env bake flag, the public pair and the key only when a tuple exists', () => {
+  it('adds the e2e-mode build flag, the public pair and the key only when a tuple exists', () => {
     expect(e2eBuildEnv(TEST_TUPLE)).toEqual({
-      CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
+      E2E_BUILD: 'true',
       APP_ORIGIN: 'http://127.0.0.1:4173',
       VITE_SUPABASE_URL: 'http://127.0.0.1:55421',
       VITE_SUPABASE_PUBLISHABLE_KEY: TEST_TUPLE.VITE_SUPABASE_PUBLISHABLE_KEY,
       SUPABASE_SERVICE_ROLE_KEY: TEST_TUPLE.SUPABASE_SERVICE_ROLE_KEY,
-      // Blanked so Cloudflare cannot bake the database password into the server bundle vars.
+      // Blanked so the build cannot bake the database password.
       DATABASE_URL: '',
       INTEGRATION_SUPABASE_DB_URL: '',
       WEB_PUSH_ENABLED: 'true',
@@ -235,24 +236,43 @@ describe('e2e build env contract', () => {
     expect(e2eBuildEnv(undefined)).toEqual({});
   });
 
-  it('replaces generated preview vars with only the test Worker bindings for an E2E build', () => {
+  // PAF-202: the preview must use only the test bindings, never a developer's .dev.vars. In plugin v2
+  // the e2e config mode takes its text bindings from this env and its one declared secret from the
+  // root .dev.vars.e2e, which vite preview reads before .dev.vars.
+  it('writes only the test service-role key to the root .dev.vars.e2e for an E2E build', () => {
     const write = vi.fn<(path: string, content: string) => void>();
-    writeE2ePreviewVars({ ...TEST_TUPLE, APP_ORIGIN: 'http://127.0.0.1:3000' }, write);
-    expect(write).not.toHaveBeenCalled();
-
+    const remove = vi.fn<(path: string) => void>();
     const env = e2eBuildEnv(TEST_TUPLE);
-    writeE2ePreviewVars({ ...env, UNRELATED_DEV_SECRET: 'must-not-be-copied' }, write);
+    writeE2ePreviewVars({ ...env, UNRELATED_DEV_SECRET: 'must-not-be-copied' }, write, remove);
+    expect(remove).not.toHaveBeenCalled();
     expect(write).toHaveBeenCalledExactlyOnceWith(
-      'dist/server/.dev.vars',
-      [
-        'SUPABASE_SERVICE_ROLE_KEY=' + TEST_TUPLE.SUPABASE_SERVICE_ROLE_KEY,
-        'APP_ORIGIN=http://127.0.0.1:4173',
-        'WEB_PUSH_ENABLED=true',
-        'WEB_PUSH_VAPID_PUBLIC_KEY=' + env.WEB_PUSH_VAPID_PUBLIC_KEY,
-        'WEB_PUSH_VAPID_KEY_ID=e2e-test',
-        ''
-      ].join('\n')
+      '.dev.vars.e2e',
+      'SUPABASE_SERVICE_ROLE_KEY=' + TEST_TUPLE.SUPABASE_SERVICE_ROLE_KEY + '\n'
     );
+  });
+
+  it('removes a leftover .dev.vars.e2e on any other build instead of vouching for it', () => {
+    const write = vi.fn<(path: string, content: string) => void>();
+    const remove = vi.fn<(path: string) => void>();
+    writeE2ePreviewVars({}, write, remove);
+    writeE2ePreviewVars({ ...TEST_TUPLE, APP_ORIGIN: 'http://127.0.0.1:3000' }, write, remove);
+    writeE2ePreviewVars({ ...e2eBuildEnv(TEST_TUPLE), E2E_BUILD: 'false' }, write, remove);
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(3);
+    expect(remove).toHaveBeenCalledWith('.dev.vars.e2e');
+  });
+
+  it('refuses an E2E build without a test service-role key', () => {
+    const { SUPABASE_SERVICE_ROLE_KEY: _key, ...keyless } = e2eBuildEnv(TEST_TUPLE);
+    expect(() => writeE2ePreviewVars(keyless, vi.fn(), vi.fn())).toThrow(/service-role key/);
+  });
+
+  it('builds e2e through the e2e config mode and keeps the key file out of git', () => {
+    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(
+      /E2E_BUILD === 'true'[\s\S]*mode: 'e2e'/
+    );
+    expect(readFileSync('.gitignore', 'utf8')).toMatch(/^\.dev\.vars\.\*$/m);
+    expect(E2E_DEV_VARS_FILE).toBe('.dev.vars.e2e');
   });
 
   it('resolves the tuple from the pinned test status, replacing a mismatching inherited key', () => {

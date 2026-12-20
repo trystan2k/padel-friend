@@ -208,7 +208,7 @@ describe('playwright config', () => {
       const env = (await configFor(undefined)).webServer;
       expect(env).toMatchObject({
         env: {
-          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
+          E2E_BUILD: 'true',
           VITE_SUPABASE_URL: 'http://127.0.0.1:55421',
           SUPABASE_SERVICE_ROLE_KEY: 'fake-service-role-key',
           DATABASE_URL: ''

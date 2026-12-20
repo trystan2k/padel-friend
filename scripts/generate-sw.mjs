@@ -7,7 +7,7 @@ import { injectPrecacheManifest, parseTokens, renderOfflineDocument } from './pw
 
 // Post-build step: writes the public offline document, bundles the authored service worker
 // (src/features/pwa/service-worker.ts) and injects the allowlisted precache manifest as
-// dist/client/sw.js, keeping the stable /sw.js URL.
+// <Build Output>/workers/default/assets/sw.js, keeping the stable /sw.js URL.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clientDir = path.join(root, '.cloudflare/output/v1/workers/default/assets');
 const readJson = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'));

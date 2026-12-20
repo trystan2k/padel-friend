@@ -64,8 +64,8 @@ function runCompleteCheck(
   const projectDirectory = path.join(tempDirectory, 'project');
   mkdirSync(projectDirectory);
   writeFileSync(path.join(projectDirectory, 'package.json'), '{}\n');
-  // Like the real repo, build output is ignored: the fingerprint must not see dist changes.
-  writeFileSync(path.join(projectDirectory, '.gitignore'), 'dist/\n');
+  // Like the real repo, build output and .dev.vars.* are ignored: the fingerprint must not see them.
+  writeFileSync(path.join(projectDirectory, '.gitignore'), 'dist/\n.cloudflare/\n.dev.vars.*\n');
   if (options.symlink) {
     // Like test/stack/supabase/migrations: a tracked directory symlink git hash-object cannot hash.
     mkdirSync(path.join(projectDirectory, 'real-dir'));
@@ -98,21 +98,22 @@ function runCompleteCheck(
       'esac',
       'printf \'%s\\n\' "$*" >> "$COMPLETE_CHECK_LOG"',
       'if [ "$*" = "build" ]; then',
-      '  printf \'%s|%s|%s|%s\\n\' "${CLOUDFLARE_INCLUDE_PROCESS_ENV:-}" "${SUPABASE_SERVICE_ROLE_KEY:-}" "${VITE_SUPABASE_URL:-}" "${DATABASE_URL:-}" >> "$COMPLETE_CHECK_LOG.build"',
-      // Like the real build, bake the key (single-quoted, as the Cloudflare plugin writes it) into
-      // dist/server/.dev.vars only when the build env has it.
-      '  mkdir -p dist/server; : > dist/server/.dev.vars',
-      '  if [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then printf "SUPABASE_SERVICE_ROLE_KEY=\\047%s\\047\\n" "$SUPABASE_SERVICE_ROLE_KEY" > dist/server/.dev.vars; fi',
+      '  printf \'%s|%s|%s|%s\\n\' "${E2E_BUILD:-}" "${SUPABASE_SERVICE_ROLE_KEY:-}" "${VITE_SUPABASE_URL:-}" "${DATABASE_URL:-}" >> "$COMPLETE_CHECK_LOG.build"',
+      // Like the real build: Build Output records the mode, and scripts/e2e-build-env.mjs writes the
+      // root .dev.vars.e2e only for an E2E build with a key (any other build removes it).
+      '  mkdir -p .cloudflare/output/v1; rm -f .dev.vars.e2e',
+      '  if [ "${E2E_BUILD:-}" = true ]; then printf \'{"buildContext":{"isPreview":false,"mode":"e2e"}}\' > .cloudflare/output/v1/config.json; else printf \'{"buildContext":{"isPreview":false,"mode":"production"}}\' > .cloudflare/output/v1/config.json; fi',
+      '  if [ "${E2E_BUILD:-}" = true ] && [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then printf "SUPABASE_SERVICE_ROLE_KEY=%s\\n" "$SUPABASE_SERVICE_ROLE_KEY" > .dev.vars.e2e; fi',
       'fi',
       // Simulates a later rebuild (e.g. a keyless build inside a test) wiping the baked key.
-      'if [ -n "${COMPLETE_CHECK_CLOBBER:-}" ] && [ "$COMPLETE_CHECK_CLOBBER" = "$*" ]; then : > dist/server/.dev.vars; fi',
+      'if [ -n "${COMPLETE_CHECK_CLOBBER:-}" ] && [ "$COMPLETE_CHECK_CLOBBER" = "$*" ]; then : > .dev.vars.e2e; fi',
       'printf \'%s|%s\\n\' "$*" "${E2E_GATE_PREBUILT:-}" >> "$COMPLETE_CHECK_LOG.env"',
       'printf \'%s|%s\\n\' "$*" "${INTEGRATION_HEAVY:-}" >> "$COMPLETE_CHECK_LOG.heavy"',
       // Stack selection each stage sees: TEST_STACK|INTEGRATION_STACKS|whether a lock owner token is set.
       'printf \'%s|%s|%s|%s\\n\' "$*" "${TEST_STACK:-}" "${INTEGRATION_STACKS:-}" "${TEST_STACK_LOCK_OWNER:+owner}" >> "$COMPLETE_CHECK_LOG.stacks"',
       'printf \'%s|%s|%s|%s|%s\\n\' "$*" "${VITE_SUPABASE_URL:-}" "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" "${DATABASE_URL:-}" "${SUPABASE_SERVICE_ROLE_KEY:-}" >> "$COMPLETE_CHECK_LOG.tuple"',
       // Simulates a rebuild that baked a different (stale/dev) key into the server binding.
-      'if [ -n "${COMPLETE_CHECK_REKEY:-}" ] && [ "$COMPLETE_CHECK_REKEY" = "$*" ]; then printf \'SUPABASE_SERVICE_ROLE_KEY=other-key\\n\' > dist/server/.dev.vars; fi',
+      'if [ -n "${COMPLETE_CHECK_REKEY:-}" ] && [ "$COMPLETE_CHECK_REKEY" = "$*" ]; then printf \'SUPABASE_SERVICE_ROLE_KEY=other-key\\n\' > .dev.vars.e2e; fi',
       'if [ -n "${COMPLETE_CHECK_DRIFT:-}" ] && [ "${COMPLETE_CHECK_DRIFT}" = "$*" ]; then printf drift >> "$COMPLETE_CHECK_DRIFT_FILE"; fi',
       // COMPLETE_CHECK_FAIL_NTH limits the failure to that (1-based) occurrence of the command.
       'if [ "${COMPLETE_CHECK_FAIL:-}" = "$*" ]; then',

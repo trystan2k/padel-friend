@@ -226,8 +226,8 @@ export function ensureTestStackEnv(
 }
 
 /**
- * Value of NAME in a baked dist/server/.dev.vars, or undefined. The Cloudflare plugin writes values
- * single-quoted (double-quoted when they contain a single quote), so both pairs are unwrapped; comparing
+ * Value of NAME in a .dev.vars file (the e2e build writes .dev.vars.e2e), or undefined. Values may be
+ * single- or double-quoted, so both pairs are unwrapped; comparing
  * the raw text would never match the live tuple.
  */
 export function readDevVarsValue(text, name) {
