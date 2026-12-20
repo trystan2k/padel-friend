@@ -350,11 +350,11 @@ describe('wrangler preview environment', () => {
     );
   });
 
-  it('injects the origin only for the preview Worker at build time', () => {
-    const vite = readFileSync('vite.config.ts', 'utf8');
-    expect(vite).toMatch(
-      /worker\.name === 'padel-friend-preview'\s*&&\s*process\.env\.PREVIEW_APP_ORIGIN/
-    );
-    expect(vite).toContain('vars: { APP_ORIGIN: process.env.PREVIEW_APP_ORIGIN }');
+  it('injects the origin only in the preview mode of cloudflare.config.ts at build time', () => {
+    // Behavior is pinned in test/cloudflare-config.test.ts; this guards the wiring.
+    const config = readFileSync('cloudflare.config.ts', 'utf8');
+    expect(config.match(/process\.env\.PREVIEW_APP_ORIGIN/g)).toHaveLength(1);
+    expect(config).toMatch(/mode === 'preview'[\s\S]*process\.env\.PREVIEW_APP_ORIGIN/);
+    expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('PREVIEW_APP_ORIGIN');
   });
 });

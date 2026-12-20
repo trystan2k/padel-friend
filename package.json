@@ -9,8 +9,9 @@
     "prebuild": "pnpm tokens:build",
     "build": "vite build && node scripts/e2e-build-env.mjs && node scripts/generate-sw.mjs && node scripts/check-client-secrets.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "deploy": "pnpm build && wrangler deploy",
-    "cf:typegen": "wrangler types",
+    "build:preview": "vite build --mode preview && node scripts/generate-sw.mjs && node scripts/check-client-secrets.mjs",
+    "deploy": "pnpm build && cf deploy --prebuilt",
+    "cf:typegen": "cf workers types --no-include-runtime",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "tokens:build": "style-dictionary build --config design-tokens/style-dictionary.config.js",
     "prepare": "husky",
@@ -58,7 +59,7 @@
     "web-push": "~3.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "~1.64.0",
+    "@cloudflare/vite-plugin": "~2.2.0",
     "@commitlint/cli": "~21.2.3",
     "@commitlint/config-conventional": "~21.2.3",
     "@playwright/test": "~1.64.1",
@@ -73,6 +74,7 @@
     "@types/web-push": "~3.6.4",
     "@vitejs/plugin-react": "~6.1.2",
     "@vitest/coverage-v8": "~5.0.4",
+    "cf": "~1.2.0",
     "husky": "~9.1.7",
     "jsdom": "~30.1.2",
     "knip": "~6.41.0",

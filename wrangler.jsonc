@@ -1,3 +1,6 @@
+// NOT read by the cf toolchain: cloudflare.config.ts is the source of truth (PAF-255). Kept only
+// for rollback to Wrangler (plugin 1.x) and for the legacy preview guard until the PAF-255 cleanup
+// removes it. test/cloudflare-config.test.ts fails if the production values drift from this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "padel-friend",
