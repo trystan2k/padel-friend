@@ -71,6 +71,7 @@ export const WORKER_NAME: string;
 export const PREVIEW_NAME: string;
 export const OUTPUT_DIR: string;
 export const PRODUCTION_BEFORE_FILE: string;
+export const PRODUCTION_CHANGED: string;
 export const RECEIPT_FILE: string;
 export const PRODUCTION_PROJECT_REF: string;
 export function validatePreviewTarget(env: PreviewEnv): PreviewTarget;

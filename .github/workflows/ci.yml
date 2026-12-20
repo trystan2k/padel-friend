@@ -87,7 +87,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.BUILD_SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm build
       # Credential-free validation of the shared Build Output with the same tool that deploys; the
-      # shared build is the E2E-mode build, so nothing here is deployed or authenticated.
+      # shared build is the E2E-mode build (recorded mode `e2e`, accepted by `cf deploy --dry-run`:
+      # this step is green on every PR run), so nothing here is deployed or authenticated.
       - name: Validate shared build with cf
         env:
           CF_SEND_TELEMETRY: 'false'
@@ -108,6 +109,34 @@ jobs:
           path: ${{ runner.temp }}/app-build/
           retention-days: 1
           if-no-files-found: error
+      # Credential-free: the release preview's guard meets a REAL `pnpm build:preview` on every PR, so a
+      # toolchain or Build Output drift fails the PR instead of the privileged release job. Fake public
+      # values only, no secret. It runs after the shared build is packaged and uploaded, because it
+      # rewrites .cloudflare/output in this workspace; the e2e build in the artifact is already tarred.
+      # The e2e selectors inherited from GITHUB_ENV are cleared defensively (locally `--mode preview`
+      # still won over E2E_BUILD=true, but the guard would fail closed on a wrong recorded mode). The
+      # guard needs a release-root shaped directory (only .cloudflare and supabase), so the output is
+      # copied out.
+      - name: Guard a real preview build
+        env:
+          E2E_BUILD: ''
+          E2E_BUILD_KEYLESS: ''
+          PREVIEW_APP_ORIGIN: https://release-padel-friend.ci-fake.workers.dev
+          PREVIEW_SUPABASE_PROJECT_REF: abcdefghijklmnopqrst
+          PREVIEW_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fake_key
+          VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fake_key
+          VITE_TURNSTILE_SITE_KEY: ''
+        run: |
+          set -euo pipefail
+          pnpm build:preview
+          root="$RUNNER_TEMP/preview-release-root"
+          rm -rf "$root"
+          mkdir -p "$root/.cloudflare" "$root/supabase"
+          cp -R .cloudflare/output "$root/.cloudflare/output"
+          cp -R supabase/migrations "$root/supabase/migrations"
+          RELEASE_ROOT="$root" node scripts/preview-deploy-guard.mjs check
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm lint

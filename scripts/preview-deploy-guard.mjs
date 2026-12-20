@@ -413,6 +413,12 @@ function summary(io, lines) {
 // the Preview deploy. `verify` reads both; neither is ever taken from the release.
 export const RECEIPT_FILE = 'preview-deploy-receipt.json';
 export const PRODUCTION_BEFORE_FILE = 'preview-production-deployments.json';
+// The preview and production release jobs are deliberately NOT mutually exclusive (a shared GitHub
+// concurrency group could replace a pending, approval-gated production release), so a production
+// release that lands during a preview run trips the check. The check stays fail-closed (a token that
+// wrote production looks the same by id); the message names the likely benign cause for the owner.
+export const PRODUCTION_CHANGED =
+  'production deployment changed (a concurrent production release is the likely cause; see the runbook)';
 
 /** Guard + deploy of the exact validated Build Output; every boundary is injected. */
 export async function deployPreview(io) {
@@ -473,6 +479,7 @@ export async function deployPreview(io) {
   const before = productionDeployments();
   const receiptFile = path.join(runnerTemp, RECEIPT_FILE);
   const dir = await fs.mkdtemp(path.join(runnerTemp, 'preview-secrets-'));
+  let pending = false;
   try {
     await fs.write(path.join(runnerTemp, PRODUCTION_BEFORE_FILE), before);
     const secretsFile = path.join(dir, 'secrets.json');
@@ -502,7 +509,7 @@ export async function deployPreview(io) {
     }
     // Whatever the deploy did (even a spawn that threw after starting), production must not have
     // moved; that failure outranks the exit code.
-    if (productionDeployments() !== before) fail('production deployment changed');
+    if (productionDeployments() !== before) fail(PRODUCTION_CHANGED);
     if (spawnFailed) fail('cf execution failed');
     if (deployed.status !== 0)
       fail('cf exit ' + (Number.isInteger(deployed.status) ? deployed.status : 'unavailable'));
@@ -518,11 +525,15 @@ export async function deployPreview(io) {
       'Preview deploy: build output sha256=' + checked.outputSha256
     ]);
     return receipt;
+  } catch (error) {
+    pending = true;
+    throw error;
   } finally {
+    // A cleanup failure never masks the real error; it surfaces only when nothing else is pending.
     try {
       await fs.remove(dir);
     } catch {
-      fail('cleanup: operation failed');
+      if (!pending) fail('cleanup: operation failed');
     }
   }
 }
@@ -576,7 +587,7 @@ export async function verifyPreview({ env, fs, fetch, runnerTemp }) {
   }
   const list = body?.success === true ? body.result?.deployments : undefined;
   if (!Array.isArray(list)) fail('deployment response malformed');
-  if (deploymentsSummary(list) !== before) fail('production deployment changed');
+  if (deploymentsSummary(list) !== before) fail(PRODUCTION_CHANGED);
 
   // The alias origin and the new deployment's own URL must both serve the preview project only.
   for (const base of new Set([target.origin, receipt.deploymentUrl])) {

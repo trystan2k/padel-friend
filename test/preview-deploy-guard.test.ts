@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   PRODUCTION_BEFORE_FILE,
+  PRODUCTION_CHANGED,
   PRODUCTION_PROJECT_REF,
   RECEIPT_FILE,
   checkPreviewArtifact,
@@ -96,6 +97,7 @@ function fixture(
   mutate: (config: Record<string, unknown>) => void = () => {},
   mutateBuild: (config: Record<string, unknown>) => void = () => {}
 ) {
+  const failRemove = { on: false };
   const entries = new Map<string, Entry>();
   const put = (file: string, value: string | Uint8Array, type: Entry['type'] = 'file') => {
     for (let dir = path.dirname(file); dir !== path.dirname(dir); dir = path.dirname(dir))
@@ -125,6 +127,7 @@ function fixture(
       return prefix + 'x';
     },
     remove: async (dir) => {
+      if (failRemove.on) throw new Error(CANARY);
       for (const file of [...entries.keys()])
         if (file === dir || file.startsWith(dir + '/')) entries.delete(file);
     }
@@ -142,7 +145,7 @@ function fixture(
   // The release's migrations travel in the same artifact; they are not part of the Build Output.
   put(ROOT + '/supabase/migrations/20260101000000_init.sql', 'select 1;');
   put(TEMP, '', 'directory');
-  return { fs, entries, put, config };
+  return { fs, entries, put, config, failRemove };
 }
 
 const check = (f: ReturnType<typeof fixture>, env: PreviewEnv = PUBLIC_ENV) =>
@@ -954,7 +957,7 @@ describe('guarded deploy', () => {
     });
     await expect(deployPreview(await spawnFailsProduction.io())).rejects.toHaveProperty(
       'message',
-      'production deployment changed'
+      PRODUCTION_CHANGED
     );
     expect(secretFiles(spawnFailsProduction.f)).toEqual([]);
 
@@ -962,6 +965,45 @@ describe('guarded deploy', () => {
     await expect(deployPreview(await unavailable.io())).rejects.toHaveProperty(
       'message',
       'cf exit unavailable'
+    );
+  });
+
+  describe('cleanup of the secrets directory', () => {
+    it('fails by itself when nothing else is pending', async () => {
+      const h = deployHarness();
+      h.f.failRemove.on = true;
+      await expect(deployPreview(await h.io())).rejects.toHaveProperty(
+        'message',
+        'cleanup: operation failed'
+      );
+    });
+
+    it.each<[string, DeployOptions, string]>([
+      ['a cf failure', { status: 1 }, 'cf exit 1'],
+      ['a spawn failure', { cfThrows: true }, 'cf execution failed'],
+      [
+        'a moved production',
+        { after: { stdout: deploymentsList([prodDeployment('prod-dep-2')]) } },
+        PRODUCTION_CHANGED
+      ],
+      [
+        'a foreign receipt',
+        { stdout: previewReceiptJson({ preview_name: 'staging' }) },
+        'deploy receipt mismatch'
+      ]
+    ])(
+      'keeps the real reason when cleanup also fails after %s',
+      async (_label, options, reason) => {
+        const h = deployHarness(options);
+        h.f.failRemove.on = true;
+        await expect(deployPreview(await h.io())).rejects.toHaveProperty('message', reason);
+      }
+    );
+  });
+
+  it('names a concurrent production release as the likely cause of a moved production', () => {
+    expect(PRODUCTION_CHANGED).toMatch(
+      /^production deployment changed \(.*concurrent production release.*runbook\)$/
     );
   });
 
@@ -1094,7 +1136,7 @@ describe('guarded deploy', () => {
       const h = deployHarness(options);
       await expect(deployPreview(await h.io())).rejects.toHaveProperty(
         'message',
-        'production deployment changed'
+        PRODUCTION_CHANGED
       );
       expect(h.f.entries.has(RECEIPT)).toBe(false);
       expect(secretFiles(h.f)).toEqual([]);
@@ -1104,7 +1146,7 @@ describe('guarded deploy', () => {
       const h = deployHarness({ status: 1, after: { stdout: changed } });
       await expect(deployPreview(await h.io())).rejects.toHaveProperty(
         'message',
-        'production deployment changed'
+        PRODUCTION_CHANGED
       );
     });
 

@@ -36,3 +36,14 @@ Round 2 = review of the U8/U9 Part B diff. The findings were handed over in the 
 | R2-4 | minor | required | docs/release-preview-runbook.md | Previews Base configuration of padel-friend must carry no variables, secrets or bindings | fixed | Setup A6, D6 check, section 5 control bullet and evidence item; pinned by the runbook contract test |
 | R2-5 | nit | required | INITIAL_SETUP.md:245 | Contradictory clause about configuring the development origin | fixed | Clause removed |
 | R2-6 | minor | required | scripts/preview-deploy-guard.mjs deploy | A throwing spawn skipped the production after-check | fixed | Spawn failure still runs the after-check; changed production outranks `cf execution failed`; two guard tests |
+
+## Round 3
+
+Round 3 = automated PR review of PR #96 (b6cafc4a).
+
+| # | Sev | Scope | Location | Finding | Status | Note |
+| - | --- | ----- | -------- | ------- | ------ | ---- |
+| R3-1 | minor | required | .github/workflows/ci.yml | Guard never meets a real preview build before the privileged job | fixed | Static job step "Guard a real preview build" (fake public values, no secret) runs `pnpm build:preview` then the guard `check` on a release-root copy, after the shared build is tarred and uploaded; contract test in test/ci-workflow.test.ts |
+| R3-2 | minor | related | scripts/preview-deploy-guard.mjs | A concurrent production release trips the before/after check | fixed (option c) | Shared concurrency group rejected (a newer pending job replaces an older pending one and could drop an approval-gated production release); check stays fail-closed, message and runbook name the likely cause and how to confirm and rerun; message test. Owner may still want a follow-up (e.g. detect a running release workflow before deploying) |
+| R3-3 | minor | required | scripts/preview-deploy-guard.mjs | `finally` cleanup failure masked the real error | fixed | Cleanup failure surfaces only when no other error is pending; tests for cf failure, spawn failure, moved production and foreign receipt plus cleanup failure, and cleanup failure alone |
+| R3-4 | nit | optional | .github/workflows/ci.yml | `cf deploy --dry-run` on an e2e-mode build | fixed | Evidenced: the step runs green on the PR's CI; a comment records it (no step change) |

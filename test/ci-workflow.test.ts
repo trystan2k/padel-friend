@@ -221,7 +221,16 @@ describe('ci.yml test-stack contract', () => {
     expect(workflow).not.toMatch(/\b5532\d\b/);
     expect(workflow).not.toMatch(/pnpm exec supabase|supabase (start|status|db reset)/);
     expect(workflow).not.toMatch(/>>?\s*\.env\b/);
-    expect(workflow).not.toContain('sb_publishable_');
+    // The only publishable-key literal allowed is the obvious fake of the credential-free preview guard step.
+    const withoutPreviewGuard = workflow.replace(
+      /      - name: Guard a real preview build[\s\S]*?(?=\n      - run: pnpm knip)/,
+      ''
+    );
+    expect(withoutPreviewGuard).not.toContain('sb_publishable_');
+    expect(workflow.match(/sb_publishable_\w*/g)).toEqual([
+      'sb_publishable_ci_fake_key',
+      'sb_publishable_ci_fake_key'
+    ]);
     expect(action).not.toMatch(/pnpm exec supabase/);
   });
 
@@ -352,6 +361,29 @@ describe('ci.yml test-stack contract', () => {
       expect(consumer).toContain('buildContext.mode")" = e2e');
       expect(consumer).not.toMatch(/wrangler|dist\/server|dist\/client/);
     }
+  });
+
+  it('meets a real preview build in the guard on every PR without secrets or touching the shared artifact', () => {
+    const body = job('static');
+    const step = body.slice(body.indexOf('      - name: Guard a real preview build'));
+    const guard = step.slice(0, step.indexOf('\n      - run: pnpm knip'));
+    expect(guard).toContain('pnpm build:preview');
+    expect(guard).toContain('node scripts/preview-deploy-guard.mjs check');
+    expect(guard).toContain('PREVIEW_APP_ORIGIN: https://release-padel-friend.ci-fake.workers.dev');
+    expect(guard).toMatch(/PREVIEW_SUPABASE_PROJECT_REF: [a-z]{20}\n/);
+    expect(guard).toContain('PREVIEW_SUPABASE_PUBLISHABLE_KEY: sb_publishable_');
+    // The e2e selectors from GITHUB_ENV are cleared, and no secret or Cloudflare credential is named.
+    expect(guard).toContain("E2E_BUILD: ''");
+    expect(guard).not.toMatch(/secrets\.|CLOUDFLARE_|SERVICE_ROLE|ACCESS_TOKEN|DB_PASSWORD/);
+    // It rewrites .cloudflare/output, so it must come after the shared build is tarred and uploaded.
+    for (const earlier of [
+      'tar -cf "$RUNNER_TEMP/app-build/app-build.tar"',
+      'name: Upload shared build'
+    ])
+      expect(body.indexOf(earlier)).toBeLessThan(body.indexOf('name: Guard a real preview build'));
+    // The guard checks a release-root shaped copy, never the workspace itself.
+    expect(guard).toContain('RELEASE_ROOT="$root"');
+    expect(guard).toContain('cp -R .cloudflare/output "$root/.cloudflare/output"');
   });
 
   it('verifies the live public pair per lane and writes the key only to the root .dev.vars.e2e', () => {
