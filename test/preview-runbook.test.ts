@@ -45,6 +45,43 @@ describe('release preview guide', () => {
     expect(guide).toContain('## 8. Cleanup and teardown');
   });
 
+  // R2-1/R2-4: the new origin and token are set up before the first run, and the Previews Base
+  // configuration must stay empty.
+  it('sets up the new origin and an empty Previews Base before the first run', () => {
+    const provisioning = guide.slice(
+      guide.indexOf('## 3. Step-by-step provisioning'),
+      guide.indexOf('### D. First run')
+    );
+    expect(provisioning).toContain('before** merging this workflow change');
+    expect(provisioning).toContain('release-padel-friend.<account-subdomain>.workers.dev');
+    expect(provisioning).toMatch(
+      /\| A6 .*no variables, no secrets and no bindings.*import from production/
+    );
+    expect(provisioning).toMatch(/\| B5 .*new `release-padel-friend` origin/);
+    expect(guide).toMatch(/\| D6 .*Previews Base configuration is empty/);
+    expect(guide).toContain(
+      'Previews Base configuration of `padel-friend` carries no variables, secrets or bindings'
+    );
+    expect(guide).toMatch(
+      /- \[ \] Previews Base configuration of `padel-friend`: no variables, secrets or bindings/
+    );
+    const decommission = guide.slice(
+      guide.indexOf('### Decommission the former'),
+      guide.indexOf('## 9.')
+    );
+    expect(decommission).toContain('Delete the old Cloudflare API token');
+    expect(decommission).toContain('Delete the Worker `padel-friend-preview`');
+    expect(decommission).not.toContain('Update `PREVIEW_APP_ORIGIN`');
+  });
+
+  it('lists the unproven deployment URL and production-list assumptions', () => {
+    expect(guide).toContain('the pattern of `deployment_urls`');
+    expect(guide).toContain(
+      'do **not** appear in `cf workers deployments list --worker padel-friend`'
+    );
+    expect(guide).toContain("receipt's `deployment_id`");
+  });
+
   it('contains placeholders only, never real-looking secret values', () => {
     for (const shape of [
       /sb_secret_[A-Za-z0-9]/,

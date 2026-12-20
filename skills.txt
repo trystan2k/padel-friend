@@ -36,5 +36,5 @@ https://github.com/vercel-labs/agent-skills:vercel-react-view-transitions
 https://github.com/antfu/skills:vite
 https://github.com/antfu/skills:vitest
 https://github.com/wondelai/skills:web-typography
-https://github.com/cloudflare/skills:wrangler
+https://github.com/cloudflare/skills:cf-cli
 https://github.com/mattpocock/skills:writing-for-agents

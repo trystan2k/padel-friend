@@ -86,12 +86,20 @@ jobs:
           VITE_SUPABASE_URL: ${{ env.BUILD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.BUILD_SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm build
+      # Credential-free validation of the shared Build Output with the same tool that deploys; the
+      # shared build is the E2E-mode build (recorded mode `e2e`, accepted by `cf deploy --dry-run`:
+      # this step is green on every PR run), so nothing here is deployed or authenticated.
+      - name: Validate shared build with cf
+        env:
+          CF_SEND_TELEMETRY: 'false'
+        run: pnpm exec cf deploy --prebuilt --dry-run
       - name: Package shared build
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/app-build"
-          # Build output, Cloudflare preview metadata and the generated files unit tests import.
-          tar -cf "$RUNNER_TEMP/app-build/app-build.tar" dist .wrangler/deploy/config.json src/routeTree.gen.ts design-tokens/dist
+          # Build Output v1 (client assets, server bundle and Worker config) and the generated files unit tests import.
+          # The root .dev.vars.e2e is never packaged: the artifact stays keyless.
+          tar -cf "$RUNNER_TEMP/app-build/app-build.tar" .cloudflare/output src/routeTree.gen.ts design-tokens/dist
           # Manifest: SHA, run id and the public pair baked into the build; no private values.
           node scripts/ci-test-env.mjs manifest "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/app-build/build-manifest.json"
       - name: Upload shared build
@@ -101,6 +109,34 @@ jobs:
           path: ${{ runner.temp }}/app-build/
           retention-days: 1
           if-no-files-found: error
+      # Credential-free: the release preview's guard meets a REAL `pnpm build:preview` on every PR, so a
+      # toolchain or Build Output drift fails the PR instead of the privileged release job. Fake public
+      # values only, no secret. It runs after the shared build is packaged and uploaded, because it
+      # rewrites .cloudflare/output in this workspace; the e2e build in the artifact is already tarred.
+      # The e2e selectors inherited from GITHUB_ENV are cleared defensively (locally `--mode preview`
+      # still won over E2E_BUILD=true, but the guard would fail closed on a wrong recorded mode). The
+      # guard needs a release-root shaped directory (only .cloudflare and supabase), so the output is
+      # copied out.
+      - name: Guard a real preview build
+        env:
+          E2E_BUILD: ''
+          E2E_BUILD_KEYLESS: ''
+          PREVIEW_APP_ORIGIN: https://release-padel-friend.ci-fake.workers.dev
+          PREVIEW_SUPABASE_PROJECT_REF: abcdefghijklmnopqrst
+          PREVIEW_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          PREVIEW_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fake_key
+          VITE_SUPABASE_URL: https://abcdefghijklmnopqrst.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fake_key
+          VITE_TURNSTILE_SITE_KEY: ''
+        run: |
+          set -euo pipefail
+          pnpm build:preview
+          root="$RUNNER_TEMP/preview-release-root"
+          rm -rf "$root"
+          mkdir -p "$root/.cloudflare" "$root/supabase"
+          cp -R .cloudflare/output "$root/.cloudflare/output"
+          cp -R supabase/migrations "$root/supabase/migrations"
+          RELEASE_ROOT="$root" node scripts/preview-deploy-guard.mjs check
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm lint
@@ -199,7 +235,8 @@ jobs:
             exit 1
           fi
           tar -xf "$RUNNER_TEMP/app-build/app-build.tar"
-          test -f dist/server/wrangler.json && test -f .wrangler/deploy/config.json && test -f src/routeTree.gen.ts && test -f design-tokens/dist/tokens.css
+          test -f .cloudflare/output/v1/config.json && test -f .cloudflare/output/v1/workers/default/worker.config.json && test -f src/routeTree.gen.ts && test -f design-tokens/dist/tokens.css
+          test "$(node -p "require('./.cloudflare/output/v1/config.json').buildContext.mode")" = e2e
       - name: Run unit tests with coverage and JSON report
         run: |
           set -euo pipefail
@@ -415,15 +452,16 @@ jobs:
             exit 1
           fi
           tar -xf "$RUNNER_TEMP/app-build/app-build.tar"
-          test -f dist/server/wrangler.json && test -f .wrangler/deploy/config.json && test -f src/routeTree.gen.ts && test -f design-tokens/dist/tokens.css
+          test -f .cloudflare/output/v1/config.json && test -f .cloudflare/output/v1/workers/default/worker.config.json && test -f src/routeTree.gen.ts && test -f design-tokens/dist/tokens.css
+          test "$(node -p "require('./.cloudflare/output/v1/config.json').buildContext.mode")" = e2e
       - name: Start local Supabase
         uses: ./.github/actions/supabase-start
       # The live test stack must report exactly the public pair baked into the shared build (manifest,
-      # cross-checked against the checked-in descriptor). Only the per-run extracted
-      # dist/server/.dev.vars receives the masked service key; the keyless artifact never does, and no
+      # cross-checked against the checked-in descriptor). Only the per-run
+      # .dev.vars.e2e receives the masked service key; the keyless artifact never does, and no
       # root .env is written (pnpm test:e2e resolves the tuple through the central test launcher).
       - name: Provision local Supabase environment
-        run: node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" dist/server/.dev.vars
+        run: node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" .dev.vars.e2e
       - run: pnpm exec playwright install --with-deps chromium
       # `pnpm test:e2e` resets the database and frees the preview port itself; E2E_GATE_PREBUILT makes
       # the web server preview the verified same-run build instead of rebuilding per lane.

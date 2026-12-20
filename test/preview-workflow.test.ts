@@ -128,13 +128,13 @@ describe('preview workflow safety contract', () => {
       'Install trusted tooling',
       'Download preview artifact',
       'Preflight preview inputs',
-      'Guard generated Worker configuration',
+      'Guard Build Output',
       'Apply pending preview migrations',
       'Deploy guarded preview Worker',
       'Verify deployed Worker and Supabase project',
       'Report incomplete preview release'
     ]);
-    expect(runsOf(buildSteps)).toEqual(['pnpm install --frozen-lockfile', 'pnpm build']);
+    expect(runsOf(buildSteps)).toEqual(['pnpm install --frozen-lockfile', 'pnpm build:preview']);
     expect(runsOf(deploySteps)).toEqual([
       'pnpm install --frozen-lockfile',
       'node scripts/preview-deploy-guard.mjs preflight',
@@ -178,9 +178,7 @@ describe('preview workflow safety contract', () => {
     expect(upload).toContain(ARTIFACT);
     // The least common ancestor of these paths is release/, which preserves the layout.
     expect([...upload.matchAll(/^            (\S+)$/gm)].map((match) => match[1])).toEqual([
-      'release/.wrangler/deploy/config.json',
-      'release/dist/client/',
-      'release/dist/server/',
+      'release/.cloudflare/output/',
       'release/supabase/migrations/'
     ]);
     expect(upload).toContain('include-hidden-files: true');
@@ -216,18 +214,14 @@ describe('preview workflow safety contract', () => {
     expect(buildStep).toContain('working-directory: release');
     expect(envKeys(buildStep).sort(byName)).toEqual(
       [
-        'CLOUDFLARE_ENV',
-        'CLOUDFLARE_INCLUDE_PROCESS_ENV',
-        'CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV',
         'PREVIEW_APP_ORIGIN',
         'VITE_SUPABASE_URL',
         'VITE_SUPABASE_PUBLISHABLE_KEY',
         'VITE_TURNSTILE_SITE_KEY'
       ].sort(byName)
     );
-    expect(buildStep).toContain('CLOUDFLARE_ENV: preview');
-    expect(buildStep).toContain("CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'");
-    expect(buildStep).toContain("CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'");
+    expect(buildStep).toContain('run: pnpm build:preview');
+    expect(buildStep).not.toMatch(/CLOUDFLARE_|--mode (?!preview)/);
     expect(buildStep).toContain("VITE_TURNSTILE_SITE_KEY: ''");
     expect(buildStep).toContain('VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}');
     expect(buildStep).toContain(
@@ -273,14 +267,17 @@ describe('preview workflow safety contract', () => {
   });
 
   it('migrates before deploying and deploys only the validated file via the script', () => {
-    expect(executable).not.toMatch(/wrangler (?:deploy|versions)|--env|--name|--config/);
+    expect(executable).not.toMatch(/wrangler|cf deploy|--env|--name|--config|--mode preview/);
     expect(step(deploySteps, 'Deploy guarded preview Worker')).toContain(
-      'GUARDED_CONFIG_SHA256: ${{ steps.guard.outputs.config_sha256 }}'
+      'GUARDED_OUTPUT_SHA256: ${{ steps.guard.outputs.output_sha256 }}'
     );
     const script = readFileSync('scripts/preview-deploy-guard.mjs', 'utf8');
-    expect(script).toMatch(/'--config',\s*checked\.configPath,\s*'--secrets-file',\s*secretsFile/);
-    expect(script).not.toMatch(/'--env'|'--name'|'-e'|'-n'/);
-    expect(script.indexOf('GUARDED_CONFIG_SHA256')).toBeLessThan(script.indexOf("'wrangler'"));
+    expect(script).toMatch(
+      /'previews',\s*'deploy',\s*'--prebuilt',\s*'--preview-name',\s*PREVIEW_NAME,\s*'--secrets-file',\s*secretsFile/
+    );
+    expect(script).toMatch(/PREVIEW_NAME = 'release'/);
+    expect(script).not.toMatch(/'--env'|'--name'|'--mode'|'--force'|'--no-provision'|'-e'|'-n'/);
+    expect(script.indexOf('GUARDED_OUTPUT_SHA256')).toBeLessThan(script.indexOf("'--prebuilt'"));
   });
 
   it('reports incomplete releases without secrets', () => {
@@ -299,7 +296,7 @@ describe('preview workflow safety contract', () => {
       'scripts/preview-deploy-guard.mjs',
       'scripts/preview-migrations.mjs',
       'test/preview-workflow.test.ts',
-      'wrangler.jsonc',
+      'cloudflare.config.ts',
       'vite.config.ts'
     ])
       expect(classify([file]).mode).toBe('code');
@@ -313,48 +310,12 @@ describe('preview workflow safety contract', () => {
   });
 });
 
-type WranglerConfig = Record<string, unknown> & { env: { preview: Record<string, unknown> } };
-const wrangler: WranglerConfig = JSON.parse(
-  readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')
-);
-
-describe('wrangler preview environment', () => {
-  it('leaves the production top-level values unchanged', () => {
-    expect(wrangler).toMatchObject({
-      name: 'padel-friend',
-      main: 'src/server.ts',
-      triggers: { crons: ['*/5 * * * *'] },
-      vars: { APP_ORIGIN: 'https://app.padelfriend.es', WEB_PUSH_ENABLED: 'true' }
-    });
-    expect(Object.keys(wrangler.env)).toEqual(['preview']);
-  });
-
-  it('states explicit non-production preview values with no routes or domains', () => {
-    const preview = wrangler.env.preview;
-    expect(preview).toEqual({
-      name: 'padel-friend-preview',
-      workers_dev: true,
-      preview_urls: false,
-      observability: { enabled: true },
-      triggers: { crons: [] },
-      vars: {
-        APP_ORIGIN: 'https://preview.invalid',
-        WEB_PUSH_ENABLED: 'false',
-        WEB_PUSH_VAPID_PUBLIC_KEY: '',
-        WEB_PUSH_VAPID_KEY_ID: '',
-        WEB_PUSH_VAPID_SUBJECT: ''
-      }
-    });
-    expect(JSON.stringify(preview)).not.toMatch(
-      /padelfriend\.es|route|custom_domain|zone|BJLwThv|trystan2k/
-    );
-  });
-
-  it('injects the origin only for the preview Worker at build time', () => {
-    const vite = readFileSync('vite.config.ts', 'utf8');
-    expect(vite).toMatch(
-      /worker\.name === 'padel-friend-preview'\s*&&\s*process\.env\.PREVIEW_APP_ORIGIN/
-    );
-    expect(vite).toContain('vars: { APP_ORIGIN: process.env.PREVIEW_APP_ORIGIN }');
+describe('preview build configuration', () => {
+  it('injects the origin only in the isPreview branch of cloudflare.config.ts at build time', () => {
+    // Behavior is pinned in test/cloudflare-config.test.ts; this guards the wiring.
+    const config = readFileSync('cloudflare.config.ts', 'utf8');
+    expect(config.match(/process\.env\.PREVIEW_APP_ORIGIN/g)).toHaveLength(1);
+    expect(config).toMatch(/if \(isPreview\)[\s\S]*process\.env\.PREVIEW_APP_ORIGIN/);
+    expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('PREVIEW_APP_ORIGIN');
   });
 });

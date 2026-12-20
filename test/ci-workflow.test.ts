@@ -14,7 +14,7 @@ import {
   readPublicBuild
 } from '../scripts/ci-test-env.mjs';
 import { INTEGRATION_SHARDS } from '../scripts/ci-integration-shards.mjs';
-import { devVarsContent } from '../scripts/e2e-build-env.mjs';
+import { E2E_WEB_PUSH_ENV, devVarsContent } from '../scripts/e2e-build-env.mjs';
 import { FAKE_SERVICE_KEY, TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
@@ -72,9 +72,21 @@ describe('public test build descriptor', () => {
   });
 
   it('renders GITHUB_ENV lines and a manifest with the public pair only', () => {
+    // The shared build is the keyless e2e-mode build: public pair plus the e2e bindings, no secret.
     expect(buildEnvLines(BUILD)).toBe(
-      'BUILD_SUPABASE_URL=http://127.0.0.1:55421\nBUILD_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fake\n'
+      [
+        'BUILD_SUPABASE_URL=http://127.0.0.1:55421',
+        'BUILD_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fake',
+        'E2E_BUILD=true',
+        'E2E_BUILD_KEYLESS=true',
+        'APP_ORIGIN=http://127.0.0.1:4173',
+        'WEB_PUSH_ENABLED=true',
+        'WEB_PUSH_VAPID_PUBLIC_KEY=' + E2E_WEB_PUSH_ENV.WEB_PUSH_VAPID_PUBLIC_KEY,
+        'WEB_PUSH_VAPID_KEY_ID=e2e-test',
+        ''
+      ].join('\n')
     );
+    expect(buildEnvLines(BUILD)).not.toMatch(/SERVICE_ROLE|postgres/i);
     expect(JSON.parse(manifestJson({ sha: 'abc', runId: '7' }, BUILD))).toEqual({
       sha: 'abc',
       runId: '7',
@@ -110,8 +122,8 @@ describe('E2E lane provisioning', () => {
       const text = readFileSync(devVarsFile, 'utf8');
       expect(text).toBe(devVarsContent(TEST_TUPLE));
       expect(text).toContain(`SUPABASE_SERVICE_ROLE_KEY=${FAKE_SERVICE_KEY}\n`);
-      expect(text).toContain('APP_ORIGIN=http://127.0.0.1:4173\n');
-      expect(text).toContain('WEB_PUSH_ENABLED=true');
+      // The e2e config mode bakes the text bindings; the file carries the one declared secret only.
+      expect(text.trim().split('\n')).toHaveLength(1);
       expect(text).not.toMatch(/postgres|DATABASE_URL/);
     });
   });
@@ -209,7 +221,16 @@ describe('ci.yml test-stack contract', () => {
     expect(workflow).not.toMatch(/\b5532\d\b/);
     expect(workflow).not.toMatch(/pnpm exec supabase|supabase (start|status|db reset)/);
     expect(workflow).not.toMatch(/>>?\s*\.env\b/);
-    expect(workflow).not.toContain('sb_publishable_');
+    // The only publishable-key literal allowed is the obvious fake of the credential-free preview guard step.
+    const withoutPreviewGuard = workflow.replace(
+      /      - name: Guard a real preview build[\s\S]*?(?=\n      - run: pnpm knip)/,
+      ''
+    );
+    expect(withoutPreviewGuard).not.toContain('sb_publishable_');
+    expect(workflow.match(/sb_publishable_\w*/g)).toEqual([
+      'sb_publishable_ci_fake_key',
+      'sb_publishable_ci_fake_key'
+    ]);
     expect(action).not.toMatch(/pnpm exec supabase/);
   });
 
@@ -322,10 +343,53 @@ describe('ci.yml test-stack contract', () => {
       expect(file).toMatch(watched);
   });
 
-  it('verifies the live public pair per lane and writes the key only to the extracted .dev.vars', () => {
+  it('packages Build Output v1 as the shared build and never the key file', () => {
+    const body = job('static');
+    expect(body).toContain(
+      'tar -cf "$RUNNER_TEMP/app-build/app-build.tar" .cloudflare/output src/routeTree.gen.ts design-tokens/dist'
+    );
+    expect(body).not.toMatch(/\.wrangler|dist\/(?:server|client)|tar [^\n]*\.dev\.vars/);
+    expect(body).toContain('pnpm exec cf deploy --prebuilt --dry-run');
+    expect(body).toContain("CF_SEND_TELEMETRY: 'false'");
+    expect(body).not.toMatch(/CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID/);
+    for (const name of ['unit', 'e2e']) {
+      const consumer = job(name);
+      expect(consumer).toContain(
+        'test -f .cloudflare/output/v1/config.json && test -f .cloudflare/output/v1/workers/default/worker.config.json'
+      );
+      // The consumers only run an e2e-mode build; a production-mode artifact must fail here.
+      expect(consumer).toContain('buildContext.mode")" = e2e');
+      expect(consumer).not.toMatch(/wrangler|dist\/server|dist\/client/);
+    }
+  });
+
+  it('meets a real preview build in the guard on every PR without secrets or touching the shared artifact', () => {
+    const body = job('static');
+    const step = body.slice(body.indexOf('      - name: Guard a real preview build'));
+    const guard = step.slice(0, step.indexOf('\n      - run: pnpm knip'));
+    expect(guard).toContain('pnpm build:preview');
+    expect(guard).toContain('node scripts/preview-deploy-guard.mjs check');
+    expect(guard).toContain('PREVIEW_APP_ORIGIN: https://release-padel-friend.ci-fake.workers.dev');
+    expect(guard).toMatch(/PREVIEW_SUPABASE_PROJECT_REF: [a-z]{20}\n/);
+    expect(guard).toContain('PREVIEW_SUPABASE_PUBLISHABLE_KEY: sb_publishable_');
+    // The e2e selectors from GITHUB_ENV are cleared, and no secret or Cloudflare credential is named.
+    expect(guard).toContain("E2E_BUILD: ''");
+    expect(guard).not.toMatch(/secrets\.|CLOUDFLARE_|SERVICE_ROLE|ACCESS_TOKEN|DB_PASSWORD/);
+    // It rewrites .cloudflare/output, so it must come after the shared build is tarred and uploaded.
+    for (const earlier of [
+      'tar -cf "$RUNNER_TEMP/app-build/app-build.tar"',
+      'name: Upload shared build'
+    ])
+      expect(body.indexOf(earlier)).toBeLessThan(body.indexOf('name: Guard a real preview build'));
+    // The guard checks a release-root shaped copy, never the workspace itself.
+    expect(guard).toContain('RELEASE_ROOT="$root"');
+    expect(guard).toContain('cp -R .cloudflare/output "$root/.cloudflare/output"');
+  });
+
+  it('verifies the live public pair per lane and writes the key only to the root .dev.vars.e2e', () => {
     const body = job('e2e');
     expect(body).toContain(
-      'node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" dist/server/.dev.vars'
+      'node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" .dev.vars.e2e'
     );
     expect(body).toContain('pnpm test:e2e');
     expect(body).toContain("E2E_GATE_PREBUILT: '1'");

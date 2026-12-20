@@ -89,6 +89,11 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           # Optional public Turnstile site key (empty = captcha off); see INITIAL_SETUP.md §11.
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      # Fails before any SQL if the build is not the production Worker (the Worker deploy takes both
+      # from the recorded Build Output). No secrets; reads only the build just made.
+      - name: Assert production Build Output
+        run: |
+          node -e "const o='./.cloudflare/output/v1/';const c=require(o+'config.json');const w=require(o+'workers/default/worker.config.json');if(c.buildContext.mode!=='production'||c.buildContext.isPreview!==false||w.name!=='padel-friend'){console.error('Build Output is not the production padel-friend build');process.exit(1)}"
       - name: Apply approved pending production migrations
         id: migrations
         run: |
@@ -106,9 +111,12 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Revalidate identity and freshness before Worker deployment
         run: node scripts/production-release-guard.mjs verify
-      - run: pnpm exec wrangler deploy
+      # Deploys the production build made above (Build Output records mode `production`); no
+      # --mode/--worker override. --no-provision fails instead of creating resources.
+      - run: pnpm exec cf deploy --prebuilt --no-provision
         id: worker
         env:
+          CF_SEND_TELEMETRY: 'false'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Report incomplete production release

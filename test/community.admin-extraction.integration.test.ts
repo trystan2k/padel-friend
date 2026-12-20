@@ -26,11 +26,11 @@ describe('admin server-function extraction (production build)', () => {
   let buildStartedAtMs: number;
 
   beforeAll(async () => {
-    // Never run this production build concurrently with Playwright: both use dist.
+    // Never run this production build concurrently with Playwright: both use the Build Output.
     buildStartedAtMs = Date.now();
     try {
-      // dist is shared with the complete-check gate build that e2e later previews, so build with the
-      // same env (test tuple and service-role key baked into dist/server/.dev.vars) instead of clobbering it keyless.
+      // the Build Output is shared with the complete-check gate build that e2e later previews, so build with the
+      // same env (test tuple and service-role key in .dev.vars.e2e) instead of clobbering it keyless.
       const { stdout, stderr } = await execFileAsync('pnpm', ['build'], {
         env: { ...process.env, ...e2eBuildEnv(requireTestEnv()) },
         timeout: buildTimeoutMs,
@@ -54,11 +54,17 @@ describe('admin server-function extraction (production build)', () => {
   }, buildTimeoutMs);
 
   it('emits six distinct transport identities for module-level membership actions', () => {
-    const assetDirectory = new URL('../dist/server/assets/', import.meta.url);
+    const assetDirectory = new URL(
+      '../.cloudflare/output/v1/workers/default/bundle/assets/',
+      import.meta.url
+    );
     const assets = readdirSync(assetDirectory)
       .filter((file) => /^community-admin\.functions-.*\.js$/.test(file))
       .map((file) => {
-        const path = new URL(`../dist/server/assets/${file}`, import.meta.url);
+        const path = new URL(
+          `../.cloudflare/output/v1/workers/default/bundle/assets/${file}`,
+          import.meta.url
+        );
         expect(
           isFreshArtifact(statSync(path).mtimeMs, buildStartedAtMs),
           `${file} must have been emitted by this build`

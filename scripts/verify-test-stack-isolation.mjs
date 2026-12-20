@@ -21,6 +21,7 @@ import {
   readDevVarsValue,
   resolveTestStackEnv
 } from './test-stack-env.mjs';
+import { E2E_DEV_VARS_FILE } from './e2e-build-env.mjs';
 import { parseSimpleToml, sanitize } from './test-stack.mjs';
 import { renderStackConfig, stackIdentity } from './test-stacks.mjs';
 
@@ -530,10 +531,11 @@ function artifactEvidence({
   testApiUrl,
   devApiUrl,
   testKey,
-  dist = 'dist',
+  output = '.cloudflare/output/v1',
+  devVarsFile = E2E_DEV_VARS_FILE,
   fs = { existsSync, readFileSync, readdirSync }
 }) {
-  const clientDir = path.join(dist, 'client');
+  const clientDir = path.join(output, 'workers/default/assets');
   const files = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -552,9 +554,8 @@ function artifactEvidence({
     if (text.includes(hostOf(testApiUrl))) testHits += 1;
     if (text.includes(hostOf(devApiUrl))) devHits += 1;
   }
-  const devVars = path.join(dist, 'server/.dev.vars');
-  const key = fs.existsSync(devVars)
-    ? readDevVarsValue(fs.readFileSync(devVars, 'utf8'), 'SUPABASE_SERVICE_ROLE_KEY')
+  const key = fs.existsSync(devVarsFile)
+    ? readDevVarsValue(fs.readFileSync(devVarsFile, 'utf8'), 'SUPABASE_SERVICE_ROLE_KEY')
     : undefined;
   return {
     present: true,
@@ -572,7 +573,7 @@ const defaultSpawn = (argv, env) =>
     child.once('close', (code, signal) => resolve({ code, signal }));
   });
 
-// pnpm -> Vite -> Wrangler may own the socket: require every listener to descend from our child.
+// pnpm -> Vite -> workerd may own the socket: require every listener to descend from our child.
 // Missing process inspection tools fail closed, never treating an arbitrary HTTP response as ownership.
 export function previewListenerOwned(port, childPid, exec = execFileSync) {
   if (!Number.isInteger(childPid) || childPid <= 1) return false;
@@ -623,7 +624,7 @@ export function assertPreviewPortAvailable(port, createServerImpl = createServer
 
 /**
  * Live browser + SSR evidence against the built preview (run after the gate command, which leaves the
- * build in dist/). Starts its own preview on a dedicated port, drives a headless Chromium login with a
+ * build in .cloudflare/output/v1). Starts its own preview on a dedicated port, drives a headless Chromium login with a
  * proof-owned test user and records the host:port of every Auth/PostgREST request the browser issued;
  * then presents a one-time invite token minted by the TEST API to the preview's server-side
  * /auth/callback, which only verifies when the server reads the test backend. Stops what it starts and

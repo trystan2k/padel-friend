@@ -8,6 +8,9 @@ export default defineConfig(({ command }) => {
   const isDevServer = command === 'serve';
 
   return {
+    // E2E builds (scripts/e2e-build-env.mjs sets E2E_BUILD) select the `e2e` mode of
+    // cloudflare.config.ts; the Cloudflare plugin honors this user-config `mode`.
+    ...(!isDevServer && process.env.E2E_BUILD === 'true' ? { mode: 'e2e' } : {}),
     server: { port: 3000, strictPort: true },
     resolve: { tsconfigPaths: true },
     // Class 2 (PAF-175): Vite derives `import.meta.env.DEV` and `import.meta.env.PROD` from
@@ -26,15 +29,7 @@ export default defineConfig(({ command }) => {
     // (test/build.dev-style-artifact.test.ts) pins only what this guard guarantees.
     define: isDevServer ? {} : { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
     plugins: [
-      cloudflare({
-        viteEnvironment: { name: 'ssr' },
-        // Release preview only (CLOUDFLARE_ENV=preview): the resolved Worker name is the gate, so
-        // the production build and every other environment keep their wrangler.jsonc values.
-        config: (worker) =>
-          worker.name === 'padel-friend-preview' && process.env.PREVIEW_APP_ORIGIN
-            ? { vars: { APP_ORIGIN: process.env.PREVIEW_APP_ORIGIN } }
-            : undefined
-      }),
+      cloudflare({ viteEnvironment: { name: 'ssr' }, types: { includeRuntime: false } }),
       tanstackStart(),
       stylex.vite({
         useCSSLayers: true,

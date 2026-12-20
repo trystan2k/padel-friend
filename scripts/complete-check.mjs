@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { e2eBuildEnv, resolveTestBuildEnv } from './e2e-build-env.mjs';
+import { E2E_DEV_VARS_FILE, e2eBuildEnv, resolveTestBuildEnv } from './e2e-build-env.mjs';
 import { gateLanes } from './e2e-shards.mjs';
 import { sourceFingerprint } from './source-fingerprint.mjs';
 import {
@@ -82,11 +82,22 @@ function selectStages(args) {
   return stages.filter((stage) => selectedNames.has(stage.name));
 }
 
-// The preview worker reads the service-role key from the build's baked .dev.vars; anything that
-// rebuilds dist without it (a keyless `pnpm build` inside a test) leaves e2e unable to add players.
-const DEV_VARS = 'dist/server/.dev.vars';
+// The preview worker reads the service-role key from the e2e build's root .dev.vars.e2e. A build only
+// counts when Build Output records the e2e mode AND the key file is there: anything that rebuilds
+// without it (a keyless `pnpm build` inside a test) leaves e2e unable to add players.
+const DEV_VARS = E2E_DEV_VARS_FILE;
+const BUILD_CONFIG = '.cloudflare/output/v1/config.json';
+const recordedBuildMode = () => {
+  try {
+    return JSON.parse(readFileSync(BUILD_CONFIG, 'utf8'))?.buildContext?.mode;
+  } catch {
+    return undefined;
+  }
+};
 const distHasServiceRoleKey = () =>
-  existsSync(DEV_VARS) && /^SUPABASE_SERVICE_ROLE_KEY=.+/m.test(readFileSync(DEV_VARS, 'utf8'));
+  recordedBuildMode() === 'e2e' &&
+  existsSync(DEV_VARS) &&
+  /^SUPABASE_SERVICE_ROLE_KEY=.+/m.test(readFileSync(DEV_VARS, 'utf8'));
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 // A key merely being present is not proof it belongs to THIS test stack: compare digests of the baked
@@ -172,7 +183,7 @@ for (const stage of selectedStages) {
     if (testTuple) Object.assign(env, testTuple);
   }
   // The gate build is previewed by e2e, whose add-player server functions read the service-role key
-  // from the preview worker's baked dist/server/.dev.vars. Give the build the same env Playwright's
+  // from the preview worker's .dev.vars.e2e. Give the build the same env Playwright's
   // own webServer build gets, or e2e on the reused build fails with SERVICE_ROLE_UNAVAILABLE. Only
   // resolved when e2e is selected, so service-free runs (pre-commit static) never touch Supabase.
   // Fail closed: an unresolvable test stack fails the build stage instead of silently building keyless

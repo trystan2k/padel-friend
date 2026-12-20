@@ -4,7 +4,7 @@ import {
   type VapidKey
 } from '../../../src/features/notifications/push-transport.server';
 
-// Isolated wrangler fixture, never imported by application/build. Outbound HTTP still crosses workerd.
+// Isolated Miniflare fixture, never imported by application/build. Outbound HTTP still crosses workerd.
 export default {
   async fetch(request: Request) {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- trusted isolated checkpoint request

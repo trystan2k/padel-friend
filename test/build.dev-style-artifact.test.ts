@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,17 +9,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // 'virtual:stylex:runtime'). Those virtual modules only exist behind the dev server, so the preview
 // answered 404 and the browser logged "Failed to load resource". This contract inspects the REAL
 // emitted client and SSR output. Like the bundle cascade gate in styles.cascade.test.ts, a missing
-// dist/ means a standalone unit run before any build and skips; once dist/ exists, every missing
+// Build Output means a standalone unit run before any build and skips; once it exists, every missing
 // piece fails loudly. `pnpm complete-check` builds first, so the gate always executes there.
 //
 // The triggering condition is an AMBIENT non-production NODE_ENV, which a normal prod-env build never
 // reproduces: a prod build passes even with the vite.config.ts guard removed. The hostile-env lane at
-// the bottom therefore builds the app itself under NODE_ENV=development into a throwaway outDir (the
-// E2E-consumed dist/ is never touched) and runs the SAME artifact checks on that output. It also asserts
+// the bottom therefore builds the app itself under NODE_ENV=development from a throwaway project root (the
+// E2E-consumed .cloudflare/output is never touched) and runs the SAME artifact checks on that output. It also asserts
 // the service-worker registration survived, because Vite derives import.meta.env.PROD from the same
 // NODE_ENV and a dev-env build would otherwise fold the production-gated registration away.
 const ROOT = path.resolve(import.meta.dirname, '..');
-const DIST = path.resolve(import.meta.dirname, '../dist');
+// Build Output v1: client assets and the server bundle of a build of this checkout.
+const OUTPUT = path.resolve(import.meta.dirname, '../.cloudflare/output/v1');
 const EXECUTABLE = /\.(?:m?js|html)$/;
 const DEV_STYLE_REFERENCE = /virtual:stylex|virtual_stylex|\/virtual:stylex\.css/;
 const STYLESHEET_MANIFEST = /^_tanstack-start-manifest_v-[\w-]+\.js$/;
@@ -89,7 +90,7 @@ function checkPwaRegistration(clientScripts: EmittedFile[]): string[] {
 }
 
 interface EmittedOutput {
-  /** Executable files (.js/.mjs/.html) under client and server output, relative to the outDir. */
+  /** Executable files (.js/.mjs/.html) under client assets and the server bundle, relative to the Build Output root; client files start with `client/`, server files with `server/`. */
   files: EmittedFile[];
   /** SSR stylesheet manifest chunk sources found in the server output. */
   manifests: string[];
@@ -114,15 +115,24 @@ function checkArtifact({ files, manifests, readClientAsset }: EmittedOutput): st
 }
 
 function readOutput(outDir: string): EmittedOutput {
-  const client = path.join(outDir, 'client');
-  const server = path.join(outDir, 'server');
+  const client = path.join(outDir, 'workers/default/assets');
+  const server = path.join(outDir, 'workers/default/bundle');
   expect(existsSync(client), `${client} is missing`).toBe(true);
   expect(existsSync(server), `${server} is missing`).toBe(true);
   const assets = path.join(server, 'assets');
   return {
-    files: [...walk(client), ...walk(server)]
-      .filter((file) => EXECUTABLE.test(file))
-      .map((file) => ({ file: path.relative(outDir, file), content: readFileSync(file, 'utf8') })),
+    files: [
+      ...walk(client).map((file) => ({
+        file: path.join('client', path.relative(client, file)),
+        source: file
+      })),
+      ...walk(server).map((file) => ({
+        file: path.join('server', path.relative(server, file)),
+        source: file
+      }))
+    ]
+      .filter(({ source }) => EXECUTABLE.test(source))
+      .map(({ file, source }) => ({ file, content: readFileSync(source, 'utf8') })),
     manifests: readdirSync(assets)
       .filter((name) => STYLESHEET_MANIFEST.test(name))
       .map((name) => readFileSync(path.join(assets, name), 'utf8')),
@@ -148,30 +158,30 @@ describe('dev-only StyleX artifact contract', () => {
 
   it('rejects a representative SSR dev stylesheet link', () => {
     const files = [
-      { file: 'dist/server/assets/router-1.js', content: 'href:"/virtual:stylex.css"' },
-      { file: 'dist/server/assets/ok.js', content: 'href:"/assets/index-Yi0DRkAY.css"' }
+      { file: 'server/assets/router-1.js', content: 'href:"/virtual:stylex.css"' },
+      { file: 'server/assets/ok.js', content: 'href:"/assets/index-Yi0DRkAY.css"' }
     ];
-    expect(findDevStyleReferences(files)).toEqual(['dist/server/assets/router-1.js']);
+    expect(findDevStyleReferences(files)).toEqual(['server/assets/router-1.js']);
   });
 
   it('rejects a client runtime import of the dev virtual module', () => {
     const files = [
       {
-        file: 'dist/client/assets/index-1.js',
+        file: 'client/assets/index-1.js',
         content: 'import("./virtual_stylex_runtime-Bb.js")'
       },
-      { file: 'dist/client/assets/index-2.js', content: 'import("virtual:stylex:runtime")' }
+      { file: 'client/assets/index-2.js', content: 'import("virtual:stylex:runtime")' }
     ];
     expect(findDevStyleReferences(files)).toEqual([
-      'dist/client/assets/index-1.js',
-      'dist/client/assets/index-2.js'
+      'client/assets/index-1.js',
+      'client/assets/index-2.js'
     ]);
   });
 
   it('ignores sourcemaps and other non-executable source text', () => {
     const files = [
-      { file: 'dist/server/index.js.map', content: '"virtual:stylex:runtime"' },
-      { file: 'dist/client/notes.txt', content: '/virtual:stylex.css' }
+      { file: 'server/index.js.map', content: '"virtual:stylex:runtime"' },
+      { file: 'client/notes.txt', content: '/virtual:stylex.css' }
     ];
     expect(findDevStyleReferences(files)).toEqual([]);
   });
@@ -246,60 +256,64 @@ describe('dev-only StyleX artifact contract', () => {
     });
   });
 
-  describe.skipIf(!existsSync(DIST))('fresh build output', () => {
+  describe.skipIf(!existsSync(OUTPUT))('fresh build output', () => {
     it('emits no dev-only StyleX reference in client or SSR code', () => {
-      const { files } = readOutput(DIST);
+      const { files } = readOutput(OUTPUT);
       expect(files.length).toBeGreaterThan(0);
       expect(findDevStyleReferences(files)).toEqual([]);
     });
 
     it('serves the SSR-referenced stylesheets as emitted hashed assets with StyleX styles', () => {
-      const { manifests, readClientAsset } = readOutput(DIST);
+      const { manifests, readClientAsset } = readOutput(OUTPUT);
       expect(manifests, 'SSR stylesheet manifest chunk is missing').toHaveLength(1);
       expect(checkStylesheets(manifests[0] ?? '', readClientAsset)).toEqual([]);
     });
 
     it('keeps the service-worker registration in the client code', () => {
-      expect(checkArtifact(readOutput(DIST))).toEqual([]);
+      expect(checkArtifact(readOutput(OUTPUT))).toEqual([]);
     });
   });
 
   // Hostile-env lane: a REAL build under the ambient NODE_ENV that used to bake dev-only code into the
-  // artifact. Isolated outDir; the Cloudflare plugin also rewrites the git-ignored deploy redirect
-  // (.wrangler/deploy/config.json) to point at the build it just made, so that file is restored (or
-  // removed again when it did not exist). Residual: the redirect is briefly repointed while the build
-  // runs, so a concurrent wrangler/preview invocation in the same checkout could read it; gates that
-  // use it (E2E, complete-check) do not run alongside unit tests.
+  // artifact. The Cloudflare plugin 2.x writes Build Output only to `<project root>/.cloudflare/output/v1`
+  // (the output directory cannot be redirected), so the build runs from a throwaway project root whose
+  // sources are symlinks to this checkout. The shared Build Output that E2E consumes is never touched,
+  // and there is nothing to restore.
   describe('build under ambient NODE_ENV=development', () => {
     const VITE_BIN = path.join(ROOT, 'node_modules/vite/bin/vite.js');
-    const REDIRECT = path.join(ROOT, '.wrangler/deploy/config.json');
-    let outDir = '';
+    const LINKED = [
+      'src',
+      'public',
+      'design-tokens',
+      'node_modules',
+      'vite.config.ts',
+      'cloudflare.config.ts',
+      'tsconfig.json',
+      'package.json'
+    ];
+    let buildRoot = '';
     let output: EmittedOutput | undefined;
 
     beforeAll(() => {
-      outDir = mkdtempSync(path.join(tmpdir(), 'pf-hostile-build-'));
-      const redirect = existsSync(REDIRECT) ? readFileSync(REDIRECT, 'utf8') : undefined;
+      buildRoot = mkdtempSync(path.join(tmpdir(), 'pf-hostile-build-'));
+      for (const name of LINKED) symlinkSync(path.join(ROOT, name), path.join(buildRoot, name));
+      // Production mode: no E2E selection or VITEST markers from the surrounding run.
       const env = Object.fromEntries(
-        Object.entries(process.env).filter(([key]) => !key.startsWith('VITEST'))
+        Object.entries(process.env).filter(
+          ([key]) => !key.startsWith('VITEST') && key !== 'E2E_BUILD'
+        )
       );
-      try {
-        execFileSync(process.execPath, [VITE_BIN, 'build', '--outDir', outDir], {
-          cwd: ROOT,
-          env: { ...env, NODE_ENV: 'development' },
-          stdio: 'pipe',
-          timeout: 240_000
-        });
-      } finally {
-        // Restore the exact prior state: contents when the file existed, ABSENCE when it did not (the
-        // build leaves a redirect to the temp outDir that is deleted afterwards).
-        if (redirect !== undefined) writeFileSync(REDIRECT, redirect);
-        else rmSync(REDIRECT, { force: true });
-      }
-      output = readOutput(outDir);
+      execFileSync(process.execPath, [VITE_BIN, 'build'], {
+        cwd: buildRoot,
+        env: { ...env, NODE_ENV: 'development' },
+        stdio: 'pipe',
+        timeout: 240_000
+      });
+      output = readOutput(path.join(buildRoot, '.cloudflare/output/v1'));
     }, 300_000);
 
     afterAll(() => {
-      if (outDir) rmSync(outDir, { recursive: true, force: true });
+      if (buildRoot) rmSync(buildRoot, { recursive: true, force: true });
     });
 
     it('emits no dev-only StyleX reference, hashed StyleX stylesheets and the PWA registration', () => {

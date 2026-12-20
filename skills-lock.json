@@ -28,6 +28,13 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
+    "cf-cli": {
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "computedHash": "8e98793542b60a7c4a12496e90915ef4cf6d55fe8707061429cb4b0d6c6b0f3c",
+      "skillPath": "skills/cf-cli/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceType": "github"
+    },
     "cloudflare": {
       "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
       "computedHash": "1692d872996df256a4895ed5995c87af82d544c1164f6a5aa2a6806bd6da4109",
@@ -276,13 +283,6 @@
       "computedHash": "dec11effdd7686fbbf0efda5e41ce2a5681a2f83b339bcec9ca41bf855b1841f",
       "skillPath": "web-typography/SKILL.md",
       "source": "wondelai/skills",
-      "sourceType": "github"
-    },
-    "wrangler": {
-      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
-      "computedHash": "ad075f3a170f59c24e43a5334d9d29810b73782e213434fc6b1f7924954a8b60",
-      "skillPath": "skills/wrangler/SKILL.md",
-      "source": "cloudflare/skills",
       "sourceType": "github"
     },
     "writing-for-agents": {

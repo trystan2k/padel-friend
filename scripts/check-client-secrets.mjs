@@ -73,7 +73,7 @@ export async function scanClientSecrets({ clientDir, sourceDir, secrets = [] }) 
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   scanClientSecrets({
-    clientDir: path.join(root, 'dist/client'),
+    clientDir: path.join(root, '.cloudflare/output/v1/workers/default/assets'),
     sourceDir: path.join(root, 'src'),
     secrets: [
       process.env.SUPABASE_SERVICE_ROLE_KEY,
