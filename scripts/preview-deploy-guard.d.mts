@@ -14,8 +14,8 @@ export interface PreviewTarget {
 }
 
 export interface PreviewArtifact extends PreviewTarget {
-  configPath: string;
-  configSha256: string;
+  outputPath: string;
+  outputSha256: string;
   worker: string;
 }
 
@@ -33,10 +33,10 @@ export type PreviewExec = (
     cwd: string;
     env: Record<string, string>;
     encoding: 'utf8';
-    stdio: ['ignore', 'ignore', 'ignore'];
+    stdio: ['ignore', 'ignore' | 'pipe', 'ignore'];
     timeout: number;
   }
-) => { status: number | null };
+) => { status: number | null; stdout?: string };
 
 export interface PreviewFetchResponse {
   ok: boolean;
@@ -63,11 +63,15 @@ export interface PreviewIO {
   exec: PreviewExec;
   fetch: PreviewFetch;
   sleep: (ms: number) => Promise<void>;
+  now?: () => number;
   append: (file: string, text: string) => void;
   out: { write(text: string): unknown };
 }
 
 export const PREVIEW_WORKER: string;
+export const OUTPUT_DIR: string;
+export const CF_OUTPUT_FILE: string;
+export const RECEIPT_FILE: string;
 export const PRODUCTION_PROJECT_REF: string;
 export function validatePreviewTarget(env: PreviewEnv): PreviewTarget;
 export function assertPreviewSecrets(env: PreviewEnv, names?: string[]): void;

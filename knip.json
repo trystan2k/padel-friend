@@ -51,6 +51,7 @@
     "scripts/verify-test-stack-isolation.d.mts",
     "scripts/isolation-proof-product-fixtures.d.mts"
   ],
+  "ignoreDependencies": ["wrangler"],
   "vitest": false,
   "playwright": {
     "config": [],
