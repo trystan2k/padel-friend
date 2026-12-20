@@ -285,13 +285,6 @@
       "source": "wondelai/skills",
       "sourceType": "github"
     },
-    "wrangler": {
-      "commit": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
-      "computedHash": "ad075f3a170f59c24e43a5334d9d29810b73782e213434fc6b1f7924954a8b60",
-      "skillPath": "skills/wrangler/SKILL.md",
-      "source": "cloudflare/skills",
-      "sourceType": "github"
-    },
     "writing-for-agents": {
       "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
       "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca",

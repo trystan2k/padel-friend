@@ -2,19 +2,21 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 
 // One complete config per mode (no inheritance between modes):
 // - production (default for `vite build`): the `padel-friend` Worker with the cron sweep.
-// - preview (`vite build --mode preview`): the separate release-preview Worker (PAF-180). Push is
-//   off, there is no cron, route or resource binding. APP_ORIGIN comes from PREVIEW_APP_ORIGIN at
-//   build time; the placeholder is undeployable and scripts/preview-deploy-guard.mjs rejects it.
+// - Worker Preview (`CLOUDFLARE_PREVIEW_BUILD=true vite build --mode preview`, `isPreview`): the
+//   release preview (PAF-180/PAF-255) is a Preview of this same `padel-friend` Worker, deployed
+//   with `cf previews deploy --prebuilt`. Push is off, there is no cron, route, domain or resource
+//   binding. APP_ORIGIN comes from PREVIEW_APP_ORIGIN at build time; the placeholder is undeployable
+//   and scripts/preview-deploy-guard.mjs rejects it. The only secret is the service-role key, which
+//   must be declared to be uploaded from `--secrets-file` (undeclared keys are dropped).
 // - e2e (`E2E_BUILD=true`, see vite.config.ts): throwaway Worker whose bindings come from
 //   scripts/e2e-build-env.mjs through process.env.
 // - development (`vite dev`): local origin and local-only secrets.
 //
 // Secrets: `bindings.secret()` is read from `.dev.vars.<mode>` / `.dev.vars` by vite dev/preview
-// only; local files never override text bindings. Production and preview deliberately do NOT
-// declare SUPABASE_SERVICE_ROLE_KEY or the VAPID private keys: they are set out of band
-// (`secrets update`, or `--secrets-file` for the preview), and it is unverified whether a declared
-// secret without a value would drop an existing one on `cf deploy`. Revisit after the first real
-// production deploy (PAF-255).
+// only; local files never override text bindings. Production deliberately does NOT declare
+// SUPABASE_SERVICE_ROLE_KEY or the VAPID private keys: they are set out of band (`cf workers secrets
+// update`), and it is unverified whether a declared secret without a value would drop an existing
+// one on `cf deploy`. Revisit after the first real production deploy (PAF-255).
 const base = {
   compatibilityDate: '2026-09-25',
   compatibilityFlags: ['nodejs_compat'],
@@ -22,20 +24,19 @@ const base = {
   observability: { enabled: true }
 };
 
-export default defineConfig(({ mode }) => {
-  if (mode === 'preview') {
+export default defineConfig(({ mode, isPreview }) => {
+  if (isPreview) {
     return {
       worker: {
         ...base,
-        name: 'padel-friend-preview',
-        workersDev: true,
-        previewUrls: false,
+        name: 'padel-friend',
         env: {
           APP_ORIGIN: bindings.text(process.env.PREVIEW_APP_ORIGIN || 'https://preview.invalid'),
           WEB_PUSH_ENABLED: bindings.text('false'),
           WEB_PUSH_VAPID_PUBLIC_KEY: bindings.text(''),
           WEB_PUSH_VAPID_KEY_ID: bindings.text(''),
-          WEB_PUSH_VAPID_SUBJECT: bindings.text('')
+          WEB_PUSH_VAPID_SUBJECT: bindings.text(''),
+          SUPABASE_SERVICE_ROLE_KEY: bindings.secret()
         }
       }
     };

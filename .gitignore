@@ -2,7 +2,6 @@
 mise.toml
 node_modules/
 dist/
-.wrangler/
 # cf / @cloudflare/vite-plugin 2.x: Build Output v1, generated types, local state
 .cloudflare/
 .tanstack/

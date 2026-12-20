@@ -11,20 +11,22 @@ import { isDeepStrictEqual } from 'node:util';
 // executes it. Subcommands:
 //   preflight  public tuple and account ID shape, secret presence, no local env files in the release root
 //   check      validate the Build Output (.cloudflare/output/v1) against an exact allowlist; record its digest
-//   deploy     re-check, compare digest, `cf deploy --prebuilt` of that exact directory with the runtime secret
-//   verify     Cloudflare active version == deploy receipt, live CSP names only the preview project
+//   deploy     re-check, compare digest, `cf previews deploy --prebuilt` of that exact directory with the runtime secret
+//   verify     production Worker's deployments unchanged, live CSP names only the preview project
 // Only fixed reasons escape this module; never attach command output, config bodies or values.
 
-export const PREVIEW_WORKER = 'padel-friend-preview';
+// The release preview is a Worker Preview of the production Worker (PAF-255 Part B): same Worker name,
+// one preview called `release`, served at release-padel-friend.<account-subdomain>.workers.dev.
+export const WORKER_NAME = 'padel-friend';
+export const PREVIEW_NAME = 'release';
 // Duplicated from scripts/production-migrations.mjs on purpose (production code is not imported);
 // test/preview-deploy-guard.test.ts pins the two values together.
 export const PRODUCTION_PROJECT_REF = 'nojecmdknaebczpfnfwa';
 const PRODUCTION_ORIGIN_HOST = 'app.padelfriend.es';
-const ORIGIN = /^https:\/\/padel-friend-preview\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.workers\.dev$/;
+const ORIGIN = /^https:\/\/release-padel-friend\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.workers\.dev$/;
 const REF = /^[a-z]{20}$/;
 const PUBLISHABLE_KEY = /^sb_publishable_[\w-]+$/;
 const SHA256 = /^[a-f0-9]{64}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ACCOUNT_ID = /^[a-f0-9]{32}$/;
 const SECRETS = [
   'PREVIEW_SUPABASE_ACCESS_TOKEN',
@@ -48,7 +50,7 @@ const ROUTING_KEYS = new Set([
   'dispatch_namespace'
 ]);
 // Build Output v1 (the `cf` build contract, written by @cloudflare/vite-plugin 2.x for
-// `vite build --mode preview`) is untrusted data, so it is validated against an allowlist of exactly
+// `CLOUDFLARE_PREVIEW_BUILD=true vite build --mode preview`) is untrusted data, so it is validated against an allowlist of exactly
 // what a real preview build emits: a layout, a root config.json and the default Worker's
 // worker.config.json. Anything else (a new binding type, a second Worker, containers, settings with an
 // accountId, ...) fails closed. A toolchain upgrade that changes the output must update this list
@@ -65,23 +67,23 @@ const textBinding = (value) => ({ type: 'text', value });
 const allowedWorker = (origin) => ({
   compatibilityFlags: ['nodejs_compat'],
   observability: { enabled: true },
-  workersDev: true,
-  previewUrls: false,
   env: {
     APP_ORIGIN: textBinding(origin),
     WEB_PUSH_ENABLED: textBinding('false'),
     WEB_PUSH_VAPID_PUBLIC_KEY: textBinding(''),
     WEB_PUSH_VAPID_KEY_ID: textBinding(''),
-    WEB_PUSH_VAPID_SUBJECT: textBinding('')
+    WEB_PUSH_VAPID_SUBJECT: textBinding(''),
+    // Declared so `--secrets-file` uploads it (undeclared keys are dropped); the value is never in the build.
+    SUPABASE_SERVICE_ROLE_KEY: { type: 'secret' }
   },
   manifest: { type: 'partial', mainModule: 'index.js', modules: {} },
-  name: PREVIEW_WORKER
+  name: WORKER_NAME
 });
 // Values that legitimately differ per build.
 const ALLOWED_SHAPES = {
   compatibilityDate: (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 };
-const REQUIRED_KEYS = ['name', 'compatibilityDate', 'workersDev', 'previewUrls', 'env', 'manifest'];
+const REQUIRED_KEYS = ['name', 'compatibilityDate', 'env', 'manifest'];
 const SCRIPT_FILE = /\.(?:js|mjs|cjs)$/;
 const TEXT_FILE = /\.(?:js|mjs|cjs|map|html|json|webmanifest|css|txt)$/;
 
@@ -139,7 +141,7 @@ function assertAllowlisted(config, origin) {
     if (!Object.hasOwn(config, key)) fail('config field missing (' + key + ')');
 }
 
-/** Root config.json: producer plus a plain (non-Preview) build of the `preview` mode, nothing else. */
+/** Root config.json: producer plus a Worker Preview build of the `preview` mode, nothing else. */
 function assertBuildConfig(config) {
   for (const key of Object.keys(config)) {
     const label = /^\w{1,40}$/.test(key) ? key : 'unnamed';
@@ -157,8 +159,8 @@ function assertBuildConfig(config) {
     fail('build producer unexpected');
   if (!isRecord(buildContext) || Object.keys(buildContext).length !== 2)
     fail('build context invalid');
-  // A Worker Preview build is deployed by `cf previews deploy`, never by this driver.
-  if (buildContext.isPreview !== false) fail('build is a Worker Preview build');
+  // Only a Worker Preview build may go to `cf previews deploy`; a plain build is production-shaped.
+  if (buildContext.isPreview !== true) fail('build is not a Worker Preview build');
   if (buildContext.mode !== 'preview') fail('build mode mismatch');
 }
 
@@ -234,7 +236,7 @@ function parseJson(bytes, reason) {
 
 /**
  * Validates the exact Build Output the `cf` toolchain will deploy (.cloudflare/output/v1, written by
- * @cloudflare/vite-plugin 2.x for `vite build --mode preview`). Returns the output path and a SHA-256 of
+ * @cloudflare/vite-plugin 2.x for the Worker Preview build). Returns the output path and a SHA-256 of
  * the whole directory so the deploy step can prove it deploys the same bytes.
  */
 export async function checkPreviewArtifact({ root, env, fs }) {
@@ -267,9 +269,8 @@ export async function checkPreviewArtifact({ root, env, fs }) {
   assertBuildConfig(parseJson(await fs.read(configFile), 'build config malformed'));
   const config = parseJson(await fs.read(workerFile), 'deploy config malformed');
   // Named reasons for the failures an owner can act on; the allowlist below covers everything else.
-  if (config.name !== PREVIEW_WORKER) fail('worker name mismatch');
+  if (config.name !== WORKER_NAME) fail('worker name mismatch');
   if (findKeys(config, ROUTING_KEYS).length > 0) fail('routes or custom domains present');
-  if (config.workersDev !== true || config.previewUrls !== false) fail('workers.dev flags invalid');
   if (Object.hasOwn(config, 'triggers')) fail('cron triggers present');
   const vars = config.env;
   if (!isRecord(vars)) fail('preview vars missing');
@@ -318,39 +319,68 @@ export async function checkPreviewArtifact({ root, env, fs }) {
   return {
     outputPath: output,
     outputSha256: directoryDigest(output, [...contents.keys()], contents),
-    worker: PREVIEW_WORKER,
+    worker: WORKER_NAME,
     ...target
   };
 }
 
-// The receipt's single workers.dev target must be the configured origin: a same-named Worker in
-// another account would otherwise be verified here while a different app answers at that origin.
-function deployReceipt(raw, { origin, ref }) {
-  const deploys = raw
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return fail('deploy receipt malformed');
-      }
-    })
-    .filter((entry) => isRecord(entry) && entry.type === 'deploy');
-  if (deploys.length !== 1) fail('deploy receipt count invalid');
-  const [entry] = deploys;
-  if (
-    entry.worker_name !== PREVIEW_WORKER ||
-    entry.worker_name_overridden !== false ||
-    entry.wrangler_environment !== undefined ||
-    typeof entry.version_id !== 'string' ||
-    !UUID.test(entry.version_id)
-  )
-    fail('deploy receipt mismatch');
-  if (!Array.isArray(entry.targets) || entry.targets.length === 0) fail('deploy target missing');
-  if (entry.targets.length !== 1) fail('deploy target count invalid');
-  if (entry.targets[0] !== origin) fail('deploy target mismatch');
-  return { versionId: entry.version_id, ref };
+// The receipt's single preview URL must be the configured origin: a same-named preview in another
+// account would otherwise be verified here while a different app answers at that origin.
+function previewReceipt(raw, { origin, ref }) {
+  let entry;
+  try {
+    entry = JSON.parse(raw);
+  } catch {
+    return fail('deploy receipt malformed');
+  }
+  if (!isRecord(entry)) fail('deploy receipt malformed');
+  if (entry.preview_name !== PREVIEW_NAME) fail('deploy receipt mismatch');
+  if (!Array.isArray(entry.preview_urls) || entry.preview_urls.length === 0)
+    fail('deploy target missing');
+  if (entry.preview_urls.length !== 1) fail('deploy target count invalid');
+  if (entry.preview_urls[0] !== origin) fail('deploy target mismatch');
+  const named = (value) =>
+    (typeof value === 'string' && value.trim() !== '') ||
+    (typeof value === 'number' && Number.isFinite(value));
+  if (!named(entry.deployment_id)) fail('deploy deployment missing');
+  if (!named(entry.version)) fail('deploy version missing');
+  return { deploymentId: String(entry.deployment_id), version: String(entry.version), ref };
+}
+
+/** Receipt as the guard stores it for `verify`: the validated subset of the command's JSON. */
+const storedReceipt = (receipt, origin) =>
+  JSON.stringify({
+    preview_name: PREVIEW_NAME,
+    preview_urls: [origin],
+    deployment_id: receipt.deploymentId,
+    version: receipt.version
+  }) + '\n';
+
+/**
+ * The production Worker's deployment list, reduced to what identifies the active release (deployment
+ * ids and their version split). The Preview must leave it byte-identical: a Worker Preview is a
+ * sub-resource of the production Worker, so this is the compensating control for the accepted
+ * token-scope risk (PAF-255). Empty or unreadable lists fail closed.
+ */
+function deploymentsSummary(list) {
+  if (!Array.isArray(list) || list.length === 0) return fail('production deployment lookup failed');
+  const reduced = list.map((deployment) => {
+    if (
+      !isRecord(deployment) ||
+      typeof deployment.id !== 'string' ||
+      !Array.isArray(deployment.versions) ||
+      deployment.versions.length === 0
+    )
+      return fail('production deployment lookup failed');
+    return {
+      id: deployment.id,
+      versions: deployment.versions.map((version) => ({
+        version_id: isRecord(version) ? version.version_id : undefined,
+        percentage: isRecord(version) ? version.percentage : undefined
+      }))
+    };
+  });
+  return JSON.stringify(reduced.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
 }
 
 function summary(io, lines) {
@@ -358,39 +388,10 @@ function summary(io, lines) {
   io.out.write(lines.join('\n') + '\n');
 }
 
-// Where `cf deploy` writes its own newline-delimited output record (the embedded deploy core honors
-// WRANGLER_OUTPUT_FILE_PATH; proven only against a fake API, see PAF-255), and the guard-owned
-// normalized receipt that `verify` reads. The latter is the single trusted record of the deploy.
-export const CF_OUTPUT_FILE = 'preview-cf-output.ndjson';
-export const RECEIPT_FILE = 'preview-deploy-receipt.ndjson';
-// A fallback receipt must name a deployment created by this run, not an older active one.
-const DEPLOY_CLOCK_SKEW_MS = 60_000;
-
-/**
- * Fallback when `cf deploy` wrote no output record: the newest deployment of the preview Worker must
- * be exactly one version at 100%, created no earlier than this deploy started.
- */
-function latestDeployment(result, startedAt) {
-  let body;
-  try {
-    body = JSON.parse(typeof result?.stdout === 'string' ? result.stdout : '');
-  } catch {
-    return fail('deployment lookup failed');
-  }
-  const latest =
-    isRecord(body) && Array.isArray(body.deployments) ? body.deployments[0] : undefined;
-  const created = isRecord(latest) ? Date.parse(latest.created_on) : Number.NaN;
-  if (
-    !Array.isArray(latest?.versions) ||
-    latest.versions.length !== 1 ||
-    latest.versions[0]?.percentage !== 100 ||
-    typeof latest.versions[0]?.version_id !== 'string' ||
-    !UUID.test(latest.versions[0].version_id) ||
-    !(created >= startedAt - DEPLOY_CLOCK_SKEW_MS)
-  )
-    fail('deployment lookup failed');
-  return latest.versions[0].version_id;
-}
+// Guard-owned files in RUNNER_TEMP: the validated receipt and the production deployments seen before
+// the Preview deploy. `verify` reads both; neither is ever taken from the release.
+export const RECEIPT_FILE = 'preview-deploy-receipt.json';
+export const PRODUCTION_BEFORE_FILE = 'preview-production-deployments.json';
 
 /** Guard + deploy of the exact validated Build Output; every boundary is injected. */
 export async function deployPreview(io) {
@@ -405,96 +406,85 @@ export async function deployPreview(io) {
   if (!path.isAbsolute(tool) || !path.isAbsolute(runnerTemp)) fail('workspace path invalid');
   const checked = await checkPreviewArtifact({ root, env, fs });
   if (checked.outputSha256 !== env.GUARDED_OUTPUT_SHA256) fail('build output changed since guard');
-  const cfOutputFile = path.join(runnerTemp, CF_OUTPUT_FILE);
+  // `cf` itself comes from the default-branch checkout (an absolute path, never `pnpm exec` from the
+  // release); it runs with the validated release root as cwd because that is where Build Output is
+  // read. No --mode/--worker/--force: the recorded mode and the single default Worker decide the
+  // target. Minimal child env.
+  const cf = path.join(tool, 'node_modules', 'cf', 'bin', 'cf');
+  const childEnv = {
+    PATH: env.PATH ?? '',
+    HOME: env.HOME ?? '',
+    CI: 'true',
+    NO_COLOR: '1',
+    CF_SEND_TELEMETRY: 'false',
+    CLOUDFLARE_ACCOUNT_ID: env.PREVIEW_CLOUDFLARE_ACCOUNT_ID,
+    CLOUDFLARE_API_TOKEN: env.PREVIEW_CLOUDFLARE_API_TOKEN
+  };
+  const run = (args, timeout, reason) => {
+    let result;
+    try {
+      result = exec('node', [cf, ...args], {
+        cwd: root,
+        env: childEnv,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout
+      });
+    } catch {
+      return fail(reason);
+    }
+    return result;
+  };
+  const productionDeployments = () => {
+    const listed = run(
+      ['workers', 'deployments', 'list', '--worker', WORKER_NAME],
+      120_000,
+      'production deployment lookup failed'
+    );
+    if (listed.status !== 0) fail('production deployment lookup failed');
+    try {
+      return deploymentsSummary(JSON.parse(listed.stdout).deployments);
+    } catch (error) {
+      if (error instanceof PreviewError) throw error;
+      return fail('production deployment lookup failed');
+    }
+  };
+  const before = productionDeployments();
   const receiptFile = path.join(runnerTemp, RECEIPT_FILE);
   const dir = await fs.mkdtemp(path.join(runnerTemp, 'preview-secrets-'));
-  const startedAt = (io.now ?? Date.now)();
   try {
+    await fs.write(path.join(runnerTemp, PRODUCTION_BEFORE_FILE), before);
     const secretsFile = path.join(dir, 'secrets.json');
     await fs.write(
       secretsFile,
       JSON.stringify({ SUPABASE_SERVICE_ROLE_KEY: env.PREVIEW_SUPABASE_SERVICE_ROLE_KEY })
     );
-    await fs.write(cfOutputFile, '');
-    // `cf` itself comes from the default-branch checkout (an absolute path, never `pnpm exec` from the
-    // release); it runs with the validated release root as cwd because that is where Build Output is
-    // read. No --mode/--worker/--force: the recorded mode and the single default Worker decide the
-    // target, and an active traffic split fails the deploy instead of being replaced. Minimal child env.
-    const cf = path.join(tool, 'node_modules', 'cf', 'bin', 'cf');
-    const childEnv = {
-      PATH: env.PATH ?? '',
-      HOME: env.HOME ?? '',
-      CI: 'true',
-      NO_COLOR: '1',
-      CF_SEND_TELEMETRY: 'false',
-      CLOUDFLARE_ACCOUNT_ID: env.PREVIEW_CLOUDFLARE_ACCOUNT_ID,
-      CLOUDFLARE_API_TOKEN: env.PREVIEW_CLOUDFLARE_API_TOKEN
-    };
-    let result;
-    try {
-      result = exec(
-        'node',
-        [cf, 'deploy', '--prebuilt', '--no-provision', '--secrets-file', secretsFile],
-        {
-          cwd: root,
-          env: {
-            ...childEnv,
-            WRANGLER_SEND_METRICS: 'false',
-            WRANGLER_OUTPUT_FILE_PATH: cfOutputFile
-          },
-          encoding: 'utf8',
-          stdio: ['ignore', 'ignore', 'ignore'],
-          timeout: 1_800_000
-        }
-      );
-    } catch {
-      fail('cf execution failed');
-    }
-    if (result.status !== 0)
-      fail('cf exit ' + (Number.isInteger(result.status) ? result.status : 'unavailable'));
-    const raw = text(await fs.read(cfOutputFile));
-    let receipt;
-    let via = 'output file';
-    if (raw.trim() === '') {
-      via = 'deployments list';
-      let listed;
-      try {
-        listed = exec('node', [cf, 'workers', 'deployments', 'list', '--worker', PREVIEW_WORKER], {
-          cwd: root,
-          env: childEnv,
-          encoding: 'utf8',
-          stdio: ['ignore', 'pipe', 'ignore'],
-          timeout: 120_000
-        });
-      } catch {
-        fail('deployment lookup failed');
-      }
-      if (listed.status !== 0) fail('deployment lookup failed');
-      // The list carries no targets; the only target of the validated config is its canonical origin.
-      receipt = deployReceipt(
-        JSON.stringify({
-          type: 'deploy',
-          worker_name: PREVIEW_WORKER,
-          worker_name_overridden: false,
-          version_id: latestDeployment(listed, startedAt),
-          targets: [checked.origin]
-        }),
-        checked
-      );
-    } else receipt = deployReceipt(raw, checked);
-    await fs.write(
-      receiptFile,
-      JSON.stringify({
-        type: 'deploy',
-        worker_name: PREVIEW_WORKER,
-        worker_name_overridden: false,
-        version_id: receipt.versionId,
-        targets: [checked.origin]
-      }) + '\n'
+    const deployed = run(
+      [
+        'previews',
+        'deploy',
+        '--prebuilt',
+        '--preview-name',
+        PREVIEW_NAME,
+        '--secrets-file',
+        secretsFile
+      ],
+      1_800_000,
+      'cf execution failed'
     );
+    // Whatever the deploy did, production must not have moved; that failure outranks the exit code.
+    if (productionDeployments() !== before) fail('production deployment changed');
+    if (deployed.status !== 0)
+      fail('cf exit ' + (Number.isInteger(deployed.status) ? deployed.status : 'unavailable'));
+    const receipt = previewReceipt(
+      typeof deployed.stdout === 'string' ? deployed.stdout : '',
+      checked
+    );
+    await fs.write(receiptFile, storedReceipt(receipt, checked.origin));
     summary(io, [
-      'Preview deploy: worker=' + PREVIEW_WORKER + ' version=' + receipt.versionId,
-      'Preview deploy: receipt via ' + via,
+      'Preview deploy: worker=' + WORKER_NAME + ' preview=' + PREVIEW_NAME,
+      'Preview deploy: deployment=' + receipt.deploymentId + ' version=' + receipt.version,
+      'Preview deploy: production deployments unchanged',
       'Preview deploy: build output sha256=' + checked.outputSha256
     ]);
     return receipt;
@@ -531,41 +521,32 @@ function cspNamesOnlyProject(connect, ref) {
   );
 }
 
-/** Receipt version is the active Cloudflare version AND the live app's CSP names only the preview project. */
-export async function verifyPreview({ env, fs, fetch, runnerTemp, sleep }) {
+/** The stored Preview receipt is intact, production is unchanged, and the live app's CSP names only the preview project. */
+export async function verifyPreview({ env, fs, fetch, runnerTemp }) {
   assertPreviewSecrets(env, ['PREVIEW_CLOUDFLARE_ACCOUNT_ID', 'PREVIEW_CLOUDFLARE_API_TOKEN']);
   assertAccountId(env);
   const target = validatePreviewTarget(env);
-  const receipt = deployReceipt(text(await fs.read(path.join(runnerTemp, RECEIPT_FILE))), target);
+  const receipt = previewReceipt(text(await fs.read(path.join(runnerTemp, RECEIPT_FILE))), target);
+  const before = text(await fs.read(path.join(runnerTemp, PRODUCTION_BEFORE_FILE)));
   const api =
     'https://api.cloudflare.com/client/v4/accounts/' +
     env.PREVIEW_CLOUDFLARE_ACCOUNT_ID +
     '/workers/scripts/' +
-    PREVIEW_WORKER +
+    WORKER_NAME +
     '/deployments';
-  let active = false;
-  // Bounded eventual-consistency retries; only a "not yet active" answer is retried.
-  for (let attempt = 0; attempt < 5 && !active; attempt += 1) {
-    if (attempt > 0) await sleep(3000);
-    const response = await request(fetch, api, {
-      headers: { Authorization: 'Bearer ' + env.PREVIEW_CLOUDFLARE_API_TOKEN }
-    });
-    if (!response.ok) fail('deployment lookup failed');
-    let body;
-    try {
-      body = await response.json();
-    } catch {
-      fail('deployment response malformed');
-    }
-    const latest = body?.success === true ? body.result?.deployments?.[0] : undefined;
-    if (!isRecord(latest) || !Array.isArray(latest.versions) || latest.versions.length === 0)
-      fail('deployment response malformed');
-    active =
-      latest.versions.length === 1 &&
-      latest.versions[0]?.percentage === 100 &&
-      latest.versions[0]?.version_id === receipt.versionId;
+  const response = await request(fetch, api, {
+    headers: { Authorization: 'Bearer ' + env.PREVIEW_CLOUDFLARE_API_TOKEN }
+  });
+  if (!response.ok) fail('production deployment lookup failed');
+  let body;
+  try {
+    body = await response.json();
+  } catch {
+    fail('deployment response malformed');
   }
-  if (!active) fail('active version mismatch');
+  const list = body?.success === true ? body.result?.deployments : undefined;
+  if (!Array.isArray(list)) fail('deployment response malformed');
+  if (deploymentsSummary(list) !== before) fail('production deployment changed');
 
   const page = await request(fetch, target.origin + '/login', {
     headers: { Accept: 'text/html' },
@@ -579,7 +560,7 @@ export async function verifyPreview({ env, fs, fetch, runnerTemp, sleep }) {
   const connect = /(?:^|;)\s*connect-src\s+([^;]*)/i.exec(csp)?.[1];
   if (!connect) fail('preview CSP missing');
   if (!cspNamesOnlyProject(connect, target.ref)) fail('preview CSP project mismatch');
-  return { versionId: receipt.versionId, ref: target.ref };
+  return { deploymentId: receipt.deploymentId, version: receipt.version, ref: target.ref };
 }
 
 export async function main(argv, io) {
@@ -599,7 +580,7 @@ export async function main(argv, io) {
         io.append(io.env.GITHUB_OUTPUT, 'output_sha256=' + checked.outputSha256 + '\n');
       summary(io, [
         '## Preview build guard',
-        'Worker: ' + checked.worker,
+        'Worker: ' + checked.worker + ' (Worker Preview ' + PREVIEW_NAME + ')',
         'Supabase project ref: ' + checked.ref,
         'Build Output sha256: ' + checked.outputSha256,
         'Release SHA: ' + (io.env.RELEASE_SHA ?? 'unknown'),
@@ -610,8 +591,9 @@ export async function main(argv, io) {
       const verified = await verifyPreview(io);
       summary(io, [
         '## Preview deployment verified',
-        'Worker: ' + PREVIEW_WORKER,
-        'Active version: ' + verified.versionId,
+        'Worker: ' + WORKER_NAME + ' (Worker Preview ' + PREVIEW_NAME + ')',
+        'Deployment: ' + verified.deploymentId + ' version ' + verified.version,
+        'Production deployments: unchanged',
         'Supabase project ref: ' + verified.ref,
         'Live CSP project: matches'
       ]);
@@ -649,7 +631,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     fs,
     exec: spawnSync,
     fetch: globalThis.fetch,
-    sleep: (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms)),
     append: appendFileSync,
     out: process.stdout
   }).catch((error) => {

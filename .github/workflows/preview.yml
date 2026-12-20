@@ -1,7 +1,10 @@
 name: Preview
 run-name: Preview @ ${{ github.event.workflow_run.head_sha }}
-# Release preview (PAF-180): a successful Release Please PR deploys to the isolated
-# padel-friend-preview Worker and the dedicated preview Supabase project.
+# Release preview (PAF-180, PAF-255 Part B): a successful Release Please PR deploys to the `release`
+# Worker Preview of the `padel-friend` Worker (cf previews deploy) and the dedicated preview Supabase
+# project. A Preview is a sub-resource of the production Worker, so the Cloudflare token is Editor on
+# padel-friend (accepted risk, see the preview runbook); the guard checks the production deployments
+# are unchanged before and after.
 #
 # Trust boundary: the Release Please head arrives through workflow_run, so it is PR code. It runs only
 # in the build job: that job references no secret and only reads public preview variables. The deploy
@@ -53,8 +56,8 @@ jobs:
       - name: Install release dependencies
         working-directory: release
         run: pnpm install --frozen-lockfile
-      # Public values only: no secret. `--mode preview` selects the preview Worker in cloudflare.config.ts
-      # and is recorded in the Build Output, which the deploy job's guard re-checks.
+      # Public values only: no secret. `pnpm build:preview` makes a Worker Preview build (isPreview) in
+      # `--mode preview`; both are recorded in the Build Output, which the deploy job's guard re-checks.
       - name: Build preview artifact
         working-directory: release
         run: pnpm build:preview

@@ -31,7 +31,7 @@ const CANARIES = [
 const failure = CANARIES.join(' ') + ' postgres://private SQL';
 const ENV = {
   PATH: '/bin',
-  PREVIEW_APP_ORIGIN: 'https://padel-friend-preview.example-ci.workers.dev',
+  PREVIEW_APP_ORIGIN: 'https://release-padel-friend.example-ci.workers.dev',
   PREVIEW_SUPABASE_PROJECT_REF: REF,
   PREVIEW_SUPABASE_URL: 'https://' + REF + '.supabase.co',
   PREVIEW_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fake_preview_key',

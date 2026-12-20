@@ -9,7 +9,7 @@
     "prebuild": "pnpm tokens:build",
     "build": "vite build && node scripts/e2e-build-env.mjs && node scripts/generate-sw.mjs && node scripts/check-client-secrets.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "build:preview": "vite build --mode preview && node scripts/generate-sw.mjs && node scripts/check-client-secrets.mjs",
+    "build:preview": "CLOUDFLARE_PREVIEW_BUILD=true vite build --mode preview && node scripts/generate-sw.mjs && node scripts/check-client-secrets.mjs",
     "deploy": "pnpm build && cf deploy --prebuilt",
     "cf:typegen": "cf workers types --no-include-runtime",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
@@ -94,8 +94,7 @@
     "vite": "~8.3.7",
     "vitest": "~5.0.4",
     "workbox-build": "~7.4.1",
-    "workbox-precaching": "~7.4.1",
-    "wrangler": "~4.175.0"
+    "workbox-precaching": "~7.4.1"
   },
   "engines": {
     "node": ">=26",

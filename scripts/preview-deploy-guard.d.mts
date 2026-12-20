@@ -20,7 +20,8 @@ export interface PreviewArtifact extends PreviewTarget {
 }
 
 export interface PreviewDeployReceipt {
-  versionId: string;
+  deploymentId: string;
+  version: string;
   ref: string;
 }
 
@@ -33,7 +34,7 @@ export type PreviewExec = (
     cwd: string;
     env: Record<string, string>;
     encoding: 'utf8';
-    stdio: ['ignore', 'ignore' | 'pipe', 'ignore'];
+    stdio: ['ignore', 'pipe', 'ignore'];
     timeout: number;
   }
 ) => { status: number | null; stdout?: string };
@@ -62,15 +63,14 @@ export interface PreviewIO {
   fs: PreviewFS;
   exec: PreviewExec;
   fetch: PreviewFetch;
-  sleep: (ms: number) => Promise<void>;
-  now?: () => number;
   append: (file: string, text: string) => void;
   out: { write(text: string): unknown };
 }
 
-export const PREVIEW_WORKER: string;
+export const WORKER_NAME: string;
+export const PREVIEW_NAME: string;
 export const OUTPUT_DIR: string;
-export const CF_OUTPUT_FILE: string;
+export const PRODUCTION_BEFORE_FILE: string;
 export const RECEIPT_FILE: string;
 export const PRODUCTION_PROJECT_REF: string;
 export function validatePreviewTarget(env: PreviewEnv): PreviewTarget;
@@ -84,6 +84,6 @@ export function checkPreviewArtifact(options: {
 }): Promise<PreviewArtifact>;
 export function deployPreview(io: PreviewIO): Promise<PreviewDeployReceipt>;
 export function verifyPreview(
-  io: Pick<PreviewIO, 'env' | 'fs' | 'fetch' | 'runnerTemp' | 'sleep'>
-): Promise<{ versionId: string; ref: string }>;
+  io: Pick<PreviewIO, 'env' | 'fs' | 'fetch' | 'runnerTemp'>
+): Promise<PreviewDeployReceipt>;
 export function main(argv: string[], io: PreviewIO): Promise<void>;

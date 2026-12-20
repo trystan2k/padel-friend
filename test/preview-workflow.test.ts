@@ -273,9 +273,10 @@ describe('preview workflow safety contract', () => {
     );
     const script = readFileSync('scripts/preview-deploy-guard.mjs', 'utf8');
     expect(script).toMatch(
-      /'deploy',\s*'--prebuilt',\s*'--no-provision',\s*'--secrets-file',\s*secretsFile/
+      /'previews',\s*'deploy',\s*'--prebuilt',\s*'--preview-name',\s*PREVIEW_NAME,\s*'--secrets-file',\s*secretsFile/
     );
-    expect(script).not.toMatch(/'--env'|'--name'|'--mode'|'--force'|'-e'|'-n'/);
+    expect(script).toMatch(/PREVIEW_NAME = 'release'/);
+    expect(script).not.toMatch(/'--env'|'--name'|'--mode'|'--force'|'--no-provision'|'-e'|'-n'/);
     expect(script.indexOf('GUARDED_OUTPUT_SHA256')).toBeLessThan(script.indexOf("'--prebuilt'"));
   });
 
@@ -295,7 +296,6 @@ describe('preview workflow safety contract', () => {
       'scripts/preview-deploy-guard.mjs',
       'scripts/preview-migrations.mjs',
       'test/preview-workflow.test.ts',
-      'wrangler.jsonc',
       'cloudflare.config.ts',
       'vite.config.ts'
     ])
@@ -310,48 +310,12 @@ describe('preview workflow safety contract', () => {
   });
 });
 
-type WranglerConfig = Record<string, unknown> & { env: { preview: Record<string, unknown> } };
-const wrangler: WranglerConfig = JSON.parse(
-  readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')
-);
-
-describe('wrangler preview environment', () => {
-  it('leaves the production top-level values unchanged', () => {
-    expect(wrangler).toMatchObject({
-      name: 'padel-friend',
-      main: 'src/server.ts',
-      triggers: { crons: ['*/5 * * * *'] },
-      vars: { APP_ORIGIN: 'https://app.padelfriend.es', WEB_PUSH_ENABLED: 'true' }
-    });
-    expect(Object.keys(wrangler.env)).toEqual(['preview']);
-  });
-
-  it('states explicit non-production preview values with no routes or domains', () => {
-    const preview = wrangler.env.preview;
-    expect(preview).toEqual({
-      name: 'padel-friend-preview',
-      workers_dev: true,
-      preview_urls: false,
-      observability: { enabled: true },
-      triggers: { crons: [] },
-      vars: {
-        APP_ORIGIN: 'https://preview.invalid',
-        WEB_PUSH_ENABLED: 'false',
-        WEB_PUSH_VAPID_PUBLIC_KEY: '',
-        WEB_PUSH_VAPID_KEY_ID: '',
-        WEB_PUSH_VAPID_SUBJECT: ''
-      }
-    });
-    expect(JSON.stringify(preview)).not.toMatch(
-      /padelfriend\.es|route|custom_domain|zone|BJLwThv|trystan2k/
-    );
-  });
-
-  it('injects the origin only in the preview mode of cloudflare.config.ts at build time', () => {
+describe('preview build configuration', () => {
+  it('injects the origin only in the isPreview branch of cloudflare.config.ts at build time', () => {
     // Behavior is pinned in test/cloudflare-config.test.ts; this guards the wiring.
     const config = readFileSync('cloudflare.config.ts', 'utf8');
     expect(config.match(/process\.env\.PREVIEW_APP_ORIGIN/g)).toHaveLength(1);
-    expect(config).toMatch(/mode === 'preview'[\s\S]*process\.env\.PREVIEW_APP_ORIGIN/);
+    expect(config).toMatch(/if \(isPreview\)[\s\S]*process\.env\.PREVIEW_APP_ORIGIN/);
     expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('PREVIEW_APP_ORIGIN');
   });
 });

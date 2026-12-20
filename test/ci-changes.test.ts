@@ -33,7 +33,6 @@ const cases: Array<[string, boolean]> = [
   ['package.json', true],
   ['pnpm-lock.yaml', true],
   ['pnpm-workspace.yaml', true],
-  ['wrangler.jsonc', true],
   ['cloudflare.config.ts', true],
   ['vite.config.ts', true],
   ['integration-partition.ts', true],
