@@ -533,7 +533,9 @@ export async function deployPreview(io) {
     try {
       await fs.remove(dir);
     } catch {
-      if (!pending) fail('cleanup: operation failed');
+      // Never leave a silent secret behind: record the leftover directory in the run record.
+      if (pending) summary(io, ['cleanup: secrets directory not removed: ' + dir]);
+      else fail('cleanup: operation failed');
     }
   }
 }

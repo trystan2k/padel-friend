@@ -997,6 +997,8 @@ describe('guarded deploy', () => {
         const h = deployHarness(options);
         h.f.failRemove.on = true;
         await expect(deployPreview(await h.io())).rejects.toHaveProperty('message', reason);
+        // The leftover secrets directory is recorded, not silent.
+        expect(h.summary.join('')).toContain('cleanup: secrets directory not removed:');
       }
     );
   });

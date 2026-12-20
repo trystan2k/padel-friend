@@ -47,3 +47,10 @@ Round 3 = automated PR review of PR #96 (b6cafc4a).
 | R3-2 | minor | related | scripts/preview-deploy-guard.mjs | A concurrent production release trips the before/after check | fixed (option c) | Shared concurrency group rejected (a newer pending job replaces an older pending one and could drop an approval-gated production release); check stays fail-closed, message and runbook name the likely cause and how to confirm and rerun; message test. Owner may still want a follow-up (e.g. detect a running release workflow before deploying) |
 | R3-3 | minor | required | scripts/preview-deploy-guard.mjs | `finally` cleanup failure masked the real error | fixed | Cleanup failure surfaces only when no other error is pending; tests for cf failure, spawn failure, moved production and foreign receipt plus cleanup failure, and cleanup failure alone |
 | R3-4 | nit | optional | .github/workflows/ci.yml | `cf deploy --dry-run` on an e2e-mode build | fixed | Evidenced: the step runs green on the PR's CI; a comment records it (no step change) |
+
+## Round 4 (PR bot review of 69cbf72f)
+
+| # | Sev | Scope | Location | Finding | Status | Note |
+| - | --- | ----- | -------- | ------- | ------ | ---- |
+| R4-1 | minor | related | docs/release-preview-runbook.md:185,201 | Bare `production deployment changed` vs full constant text | fixed | Both places now say the reason starts with that phrase |
+| R4-2 | nit | optional | scripts/preview-deploy-guard.mjs:536 | Silent leftover secrets dir when cleanup fails with another error pending | fixed | Recorded in run summary; test asserts it |
