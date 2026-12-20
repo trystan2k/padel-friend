@@ -184,6 +184,18 @@ describe('cloudflare.config.ts local modes', () => {
     expect(development.env.SUPABASE_SERVICE_ROLE_KEY).toEqual({ type: 'secret' });
   });
 
+  // Documented in INITIAL_SETUP §9: `vite dev` warns about every declared-but-absent secret and push is
+  // off in development, so only the service key (read from .dev.vars) is declared.
+  it('development declares only the service-role key as a secret', async () => {
+    const development = await worker('development');
+    expect(
+      Object.entries(development.env)
+        .filter(([, binding]) => binding.type === 'secret')
+        .map(([name]) => name)
+    ).toEqual(['SUPABASE_SERVICE_ROLE_KEY']);
+    expect(text(development.env).WEB_PUSH_ENABLED).toBe('false');
+  });
+
   it('e2e takes its bindings from the build env and never deploys as padel-friend', async () => {
     vi.stubEnv('APP_ORIGIN', 'http://127.0.0.1:4173');
     vi.stubEnv('WEB_PUSH_ENABLED', 'true');

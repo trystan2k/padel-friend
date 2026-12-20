@@ -1,0 +1,14 @@
+# PAF-255 findings ledger
+
+Policy: docs/agents/completion-first.md. Round 1 = independent review of Part A diff (origin/main...f1d115ed).
+
+| # | Sev | Scope | Location | Finding | Status | Note |
+| - | --- | ----- | -------- | ------- | ------ | ---- |
+| 1 | minor | required | scripts/preview-deploy-guard.mjs:474 | Fallback receipt synthesizes target=origin, so the deploy-target check always passes | superseded | U9 removed the deployments-list fallback and synthesized target; the receipt is the `cf previews deploy` JSON and `preview_urls` must be exactly one URL equal to `PREVIEW_APP_ORIGIN` (guard test receipt cases). The account ID cannot be derived from the workers.dev subdomain offline; the live CSP check plus the production-deployments check tie them in practice (owner confirms on the first run) |
+| 2 | minor | required | INITIAL_SETUP.md:245,254 | Stale `wrangler secret put` / `wrangler dev`; `.dev.vars` cannot set APP_ORIGIN; dev-only push/alert secrets ignored in development mode | fixed | INITIAL_SETUP §8/§9 rewritten: APP_ORIGIN is a per-mode text binding, `.dev.vars` feeds declared secrets only. Dev push/alert secrets not declared: `vite dev` warns "Missing required secrets" for each absent declared secret (verified) and push is off in development; limit documented and pinned by a config test |
+| 3 | nit | required | docs/production-release-runbook.md:225 | Stale `wrangler deploy` | fixed | Already `cf deploy` after U7 (grep confirms no `wrangler` in the runbook table) |
+| 4 | nit | required | INITIAL_SETUP.md:267, runbook:147 | Wrong section refs (§4 -> §8 step 1) | fixed | INITIAL_SETUP §9 and runbook now point to §8 step 1; the other §4 references (GitHub secrets, pg_cron) are correct |
+| 5 | minor | required | docs/production-release-runbook.md:147 | Dry run cannot show remote secret removal; use `cf workers secrets list` before/after | fixed | Runbook first-deploy checklist uses names-only `cf workers secrets list --worker padel-friend` before/after, not the dry run |
+| 6 | minor | related | .github/workflows/release.yml:111 | cf without `--force` may refuse CI deploy after remote edits; document recovery | fixed | Runbook documents the refused-deploy case (no `--force`, migrations already applied, check state then rerun, never force blindly) |
+| 7 | nit | optional | scripts/preview-deploy-guard.mjs:342 | Unverified output-record fields (`wrangler_environment`) | superseded | Receipt is no longer the wrangler-style output record; `wrangler_environment` and the output file are gone from the guard (grep) |
+| 8 | nit | optional | .github/workflows/release.yml:111 | Assert recorded mode=production and name=padel-friend before deploy | fixed | release.yml step "Assert production Build Output" after the build and before migrations; workflow contract test added |

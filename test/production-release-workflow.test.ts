@@ -151,6 +151,18 @@ describe('production release workflow safety contract', () => {
     );
     const worker = stepContaining(deploy, 'pnpm exec cf deploy --prebuilt --no-provision');
     expect(worker).not.toContain('SUPABASE_');
+    // The recorded mode and Worker name are asserted after the build and before any SQL, with no secret.
+    const assertion = stepContaining(deploy, 'name: Assert production Build Output');
+    expect(assertion).toContain("c.buildContext.mode!=='production'");
+    expect(assertion).toContain('c.buildContext.isPreview!==false');
+    expect(assertion).toContain("w.name!=='padel-friend'");
+    expect(assertion).not.toMatch(/secrets\.|vars\.|env:|\${{/);
+    expect(deploy.indexOf('run: pnpm build')).toBeLessThan(
+      deploy.indexOf('Assert production Build Output')
+    );
+    expect(deploy.indexOf('Assert production Build Output')).toBeLessThan(
+      deploy.indexOf('node scripts/production-migrations.mjs')
+    );
     expect(worker).toContain("CF_SEND_TELEMETRY: 'false'");
     expect(worker).not.toMatch(/--mode|--worker|--force|wrangler/);
     for (const name of ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_PASSWORD'])

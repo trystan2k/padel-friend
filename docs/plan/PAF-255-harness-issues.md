@@ -1,0 +1,19 @@
+- Unit 1 spike: `pnpm add -D cf@1.2.0 @cloudflare/vite-plugin@2.2.0` saved exact versions without the `~` from `.npmrc` `save-prefix` (explicit version args bypass it); fixed by hand in package.json.
+- Unit 1 spike: `cf docs search` returns unrelated results (ruleset/WAF docs) for Workers deploy questions; used webfetch on developers.cloudflare.com instead.
+- Unit 1 spike: one `node -` heredoc was used to patch `cloudflare.config.ts` (AGENTS.md says edit tools only); no other shell mutations of source.
+- U2: `docs/plan/Plan PAF-255 ...md` has spaces in its filename; kept as is, quoted in git/shell commands.
+- U3/U4: used ad-hoc `python3 -I -`/`node -` heredocs for multi-line edits (AGENTS.md prefers edit tools); one botched (a `$'` replacement pattern corrupted `test/push.worker-adapter.test.ts`), recovered with `git checkout` and edit-tool re-application.
+- U3: Vite SSR bundles of CJS deps (web-push) for workerd need bare Node builtins aliased to `node:*` (npm `url`/`punycode` polyfills shadow them) plus a `createRequire` banner; documented in the test.
+- U4: plugin 2.x cannot redirect Build Output (no outDir knob), so the hostile-NODE_ENV test builds from a temp project root of symlinks instead of `--outDir` (the old `.wrangler/deploy/config.json` restore dance is gone).
+- U5/U6: used `node -`/`sed -i` heredoc edits for multi-line patches of workflows and tests (AGENTS.md prefers edit tools); all verified by gates.
+- U5: `grep -r` over repo root hangs; used `git grep`.
+- U5: `knip` flags `wrangler` unused once the guard stops invoking it; added `ignoreDependencies: ["wrangler"]` in knip.json until U8 removes the dep.
+- U5: `cf` invoked as `node <trusted>/node_modules/cf/bin/cf` with cwd = release root (not `pnpm exec cf`): `pnpm exec` would run in the trusted dir where no Build Output exists.
+- U7: `cf workers secrets update --help` lists no stdin option; a `--dry-run` with piped input built a body with a redacted `text`, so stdin looks supported but is documented as unverified against a live account.
+- U7: `npx skills add cloudflare/skills --skill cf-cli -y` was used to install the published `cf-cli` skill (writes `.agents/skills/cf-cli` and `skills-lock.json`); `skills.txt` edited by `sed -i` (AGENTS.md prefers edit tools).
+- U7: `docs/ci.md` has no Wrangler/dist references; no change needed.
+- U8/U9: `pnpm install` after removing wrangler printed "Run pnpm approve" (pre-existing build-script approval notice); lockfile updated by pnpm only.
+- U9: `cf previews deploy --dry-run` validates arguments only, so the preview Build Output could not be validated credential-free; `cf deploy --prebuilt --dry-run` on a preview build fails with a hint to use `--mode preview`, so whether `cf previews deploy --prebuilt` needs `--mode` is unverified (the guard passes none, per spec).
+- U9: edited via `node -` heredocs and `sed -i` for multi-line patches (AGENTS.md prefers edit tools); gates verified the results.
+- Review round 1: a combined `node -` edit script aborted midway on a stale replacement pair (earlier pairs had already been written); re-ran the remainder. Comments placed above a `- name:` line belong to the previous step for the workflow tests' step splitter, which tripped a mutation-count test.
+- Review round 1: `vite dev --port` for a 25s timeout was used to observe the declared-secret warning (no server left running).

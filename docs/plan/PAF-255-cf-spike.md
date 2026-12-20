@@ -1,0 +1,78 @@
+# PAF-255 unit 1: cf + @cloudflare/vite-plugin 2.x spike
+
+Versions that worked: `cf@1.2.0` (Node >=22.19, we run 26.11.1), `@cloudflare/vite-plugin@2.2.0` (bundles miniflare 5.20261216.0, workerd 1.20261216.1, no `wrangler`), `@tanstack/react-start@1.169.2`, `vite@8.3.7`. Both installed without `minimumReleaseAgeExclude` entries (old enough). The `@cloudflare/vite-plugin@1.64.0` exclude entry is now stale.
+
+**Verdict: Part A GO. Part B OWNER-INPUT-NEEDED (docs show no preview-only token scope).**
+
+## 1. TanStack Start on plugin v2 + cf
+- Builds, previews, and one E2E spec passes (`pnpm test:e2e e2e/community-onboarding.spec.ts`: 2 passed, built with mode `e2e`). `pnpm typecheck`, `pnpm lint`, `pnpm knip` green after config tweaks below.
+- `cf migrate --dry-run` is useless for us: emits only `name`, compat date (today's, not ours), observability, `entrypoint: '@tanstack/react-start/server-entry'`. Drops vars, cron, preview env, `src/server.ts` (the `scheduled` export). Hand-write the config.
+- `entrypoint: './src/server.ts'` (plain string) works. Build output `worker.config.json` has `triggers:[{type:'scheduled',schedule:'*/5 * * * *'}]`, 5 text vars, observability, compat flags. The `with { type: 'cf-worker' }` import was not tried (string path suffices; the import only adds inferred types).
+- `cloudflare({ viteEnvironment: { name: 'ssr' } })` still valid. No `config`/`configPath` needed. The plugin has an optional `config: (loaded) => CloudflareConfig` hook; unused.
+- Types: default `.cloudflare/types/index.d.ts` includes workerd runtime types and BREAKS `pnpm typecheck` (DOM clash in ~10 test files). Fix: `cloudflare({ ..., types: { includeRuntime: false } })` (file is 14 lines, `Env` only) plus `cf workers types --no-include-runtime` for `cf:typegen`. With that, typecheck passes with or without the generated file present (no need to build before typecheck). `cf workers types` works without credentials.
+- `entrypoint` module typing in the config is `string | WorkerModule`; function form `defineConfig(({ mode, isPreview }) => ...)` confirmed (ctx has exactly `isPreview` and `mode`).
+
+## 2. Build output and local env
+- `dist/` is GONE. Everything is in `.cloudflare/output/v1/`:
+  - `config.json`: `{"producer":{"name":"@cloudflare/vite-plugin","version":"2.2.0"},"buildContext":{"isPreview":false,"mode":"production"}}`. No `accountId` unless set in `cloudflare.config.ts` (`settings`).
+  - `workers/default/worker.config.json` (name, compat, triggers, observability, `env` bindings as `{type:'text',value}` / `{type:'secret'}`, `manifest`)
+  - `workers/default/bundle/{index.js,index.js.map,assets/*}` (server; was `dist/server`)
+  - `workers/default/assets/` (client; was `dist/client`; includes `manifest.webmanifest`, `icons/`, and `.DS_Store` if present in `public/`)
+  - `.cloudflare/types/index.d.ts`
+- Output dir is fixed by the plugin (client `outDir` forced). No knob.
+- Post-build scripts: `generate-sw.mjs` and `check-client-secrets.mjs` hard-code `dist/client`; I changed both to `.cloudflare/output/v1/workers/default/assets` (build then passes; `offline.html`, `sw.js` land in assets). `e2e-build-env.mjs` wrote `dist/server/.dev.vars`: obsolete.
+- Server bundle path for `check-client-secrets`/others: `.cloudflare/output/v1/workers/default/bundle`.
+- `vite preview` reads Build Output only: worker config recorded in the build, local values from `envDir` (repo root): `.env`, `.env.local`, `.env.<recordedMode>`, `.env.<recordedMode>.local`, and `.dev.vars.<recordedMode>` if it exists else `.dev.vars` (first file wins, no merge; `devVars ?? localEnv` where `localEnv` includes `process.env`).
+- **Semantics changed vs wrangler:** local values only feed bindings declared with `bindings.secret()` (miniflare `resolveLocalBindings`). `text` bindings are fixed by the config; `.dev.vars`/env cannot override them. Undeclared keys in `.dev.vars` are not injected at all. A declared secret with no local value only logs a warning. Consequences:
+  - Declare `SUPABASE_SERVICE_ROLE_KEY` (and the VAPID private/alert secrets, `OPS_ALERT_WEBHOOK_URL`, etc.) with `bindings.secret()`, otherwise they vanish locally.
+  - `vite dev` (mode `development`) falls into the production branch: `APP_ORIGIN` would be `https://app.padelfriend.es` and cannot be set via `.dev.vars` any more. Need a `development` branch (APP_ORIGIN as secret or text `http://127.0.0.1:3000`).
+  - **PAF-202 replacement (verified):** E2E builds use a dedicated config mode `e2e` whose text bindings come from `process.env` (APP_ORIGIN, WEB_PUSH_*) and a declared service-role secret; `scripts/e2e-build-env.mjs` writes root `.dev.vars.e2e` (only the test key; found before the dev `.dev.vars`, so "explicit test bindings win" holds). Selected through `E2E_BUILD=true` in `e2eBuildEnv()` and `mode: 'e2e'` in `vite.config.ts` (the plugin honors the user config `mode`). Alternative: `build:e2e` script with `--mode e2e` (needs playwright/complete-check/ci command changes). Prototype is in the working tree; 6 unit tests fail against it (listed below).
+  - Add `.dev.vars.*` to `.gitignore` (done) and keep the guard rejecting local `.dev.vars*`.
+- `.dev.vars.e2e` precedence only proven by code reading + passing E2E; add a unit test for it in unit 4.
+
+## 3. `cf deploy --prebuilt --dry-run` (no credentials)
+- Works for production and for `--mode preview` builds (`CLOUDFLARE_API_TOKEN` unset). Read 230 files, prints binding table (text values shown, secrets "(hidden)") to **stderr**; stdout empty; exit 0.
+- `--secrets-file <json|.env>` in dry-run lists ALL keys in the file as `Secret` (not only declared ones), so the guard must constrain the file it writes. Dotenv values expand `$VAR` from process env (use JSON or `\$`).
+- Mode rule: prebuilt deploy reuses the recorded mode; `--mode production` against a preview build errors (JSON `{"error":{"kind":"command","message":"The Build Output was created with mode \"preview\"..."}}`, exit non-zero). `--mode` is optional on `cf deploy --prebuilt`.
+- `--no-provision`, `--force`, `--message`, `--tag`, `--worker`, `--dispatch-namespace` exist. No accountId is recorded in `config.json` unless we set `accountId` in the config; per-mode `accountId` would give the documented mismatch check (not exercised; docs: `CLOUDFLARE_ACCOUNT_ID` env wins but deploy fails if they differ). Recommend NOT setting it.
+- **Deploy receipt:** no documented stdout JSON for `cf deploy`. The embedded wrangler core in `cf@1.2.0` (`dist/upload-error-*.mjs` + `dist-*.mjs`) still calls `writeOutput({type:'deploy', version:1, worker_name, worker_tag, version_id, targets, ...})` and the writer reads `WRANGLER_OUTPUT_FILE_PATH` / `WRANGLER_OUTPUT_FILE_DIRECTORY`. So the old receipt very likely still works under `cf deploy`, but it is undocumented and unproven (no real deploy possible). **Plan:** keep reading `WRANGLER_OUTPUT_FILE_PATH` as primary only if the owner confirms on the first real deploy; otherwise Option B (`cf workers deployments list --worker <name>`, JSON, API `GET /accounts/{id}/workers/scripts/{name}/deployments`). Build the guard so the receipt reader is isolated.
+
+## 4. Preview mode via Vite
+- `vite build --mode preview` records `buildContext.mode: "preview"`; `process.env.PREVIEW_APP_ORIGIN` is readable inside `cloudflare.config.ts` (config is evaluated at build time): `APP_ORIGIN` baked as expected. The config's `PREVIEW_APP_ORIGIN` fallback `https://preview.invalid` works.
+- Worker config output for preview: name `padel-friend-preview`, `workersDev:true`, `previewUrls:false`, 5 text vars (`""`/`false`), no `triggers` key (no crons), plus `SUPABASE_SERVICE_ROLE_KEY: {type:'secret'}`.
+- Vite env loading with `--mode preview`: loads `.env`, `.env.local`, `.env.preview`, `.env.preview.local`; does NOT load `.env.production*` (the old gitignore entries for `.env.production*` no longer cover the build; add `.env.preview*` to `.gitignore` and the guard's rejected-inputs list). `import.meta.env.MODE` becomes `preview`; source only uses `import.meta.env.DEV/PROD`, which `vite.config.ts` pins. No harmful change. The env files that exist locally (`.env`, `.env.local`, `.env.production.local`, `.dev.vars`) are still read, so CI must keep building from a clean checkout.
+- `CLOUDFLARE_INCLUDE_PROCESS_ENV` and `CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV` do not exist in plugin v2 or cf (grep of both packages). No longer needed: text bindings are fixed in config; only declared secrets read local files, and a deploy ignores local files entirely (secrets only via `--secrets-file`). The only remaining inputs to a build: `process.env` read by the config and `.env*` files for `VITE_*`/`CLOUDFLARE_*`. The plugin copies `CLOUDFLARE_*` values from env files into `process.env`.
+- Added `build:preview` script (spike): `vite build --mode preview && generate-sw && check-client-secrets` (the E2E post-step is not needed).
+
+## 5. Part B inputs
+- Preview build: `CLOUDFLARE_PREVIEW_BUILD=true vite build [--mode X]` (what `cf build`/`cf previews deploy` set internally; plugin `isPreviewBuild()`). Verified: `config.json` = `{"buildContext":{"isPreview":true,"mode":"preview"}}`, and `cf deploy --prebuilt` on it fails with `This build output is for a Preview. Run cf previews deploy --prebuilt --mode preview instead.` (so a mix-up with the production deploy path fails closed). Without `--mode`, a preview build records mode `production`.
+- `cf previews deploy [directory] --prebuilt --preview-name <n> --worker --secrets-file --mode --dry-run`. `--dry-run` only validates arguments (prints `{"command":"cf previews deploy","dryRun":true,"executed":false,"validated":"arguments only"}`), it does NOT validate Build Output. Credential-free artifact validation therefore exists only for `cf deploy --dry-run`; for Previews it must be done by our guard.
+- JSON result (docs): `type, version, preview_id, preview_name, preview_slug, preview_urls, deployment_id, deployment_urls`. Not observed (needs a real deploy). `cf previews delete <name> --worker <w>` exists (API `DELETE /accounts/{id}/workers/workers/{worker_id}/previews/{preview_id}`).
+- Config for Previews: `isPreview` branch in `defineConfig` works (spike config has it): name `padel-friend`, secret declared, no triggers. Output verified.
+- Coexistence with `previewUrls:false` in production: docs treat Version URLs and Previews as separate features ("Compare workflows"); the production `previewUrls` flag is a per-Worker setting and Preview URLs are `workers.dev` hostnames of the Preview. Not provable without a real account: owner check.
+- **Token scope (docs only):** Workers roles are `Metadata Read-Only`, `Content Read-Only`, `Editor`, `Admin` (per-Worker or product scope). No Previews-specific role/permission appears in the Workers authorization page or the previews docs (the permissions reference page has no "preview" entry). Previews are API sub-resources of the production Worker (`/accounts/{id}/workers/workers/{worker_id}/previews/...`), `Editor` on `padel-friend` is "read, update, deploy ... versions, deployments, settings, schedules, observability" and "secrets" for that Worker. So the docs support only: a per-Worker `Editor` token on `padel-friend`, which also has production write. A preview-only scope is **not documented**. Only the owner can verify with a real scoped token (negative test: with a token limited as narrowly as the dashboard allows, run `cf deploy --prebuilt`, `cf workers secrets update`, `cf workers triggers deploy` against `padel-friend` and confirm 403; and `cf previews deploy` success). Likely outcome: no such scope exists, so Part B requires the owner's written risk acceptance (production write for the preview token) or is dropped.
+- Per-secrets: Previews secrets via `--secrets-file` only; other preview secrets are not inherited.
+
+## 6. push worker adapter test (`unstable_dev`)
+- Plugin 2.x and `cf` do not need `wrangler` for any path we use (`cf` docs: plugin 2.0 does not depend on Wrangler; `cf` embeds its own copy).
+- Verified replacement: bundle `test/fixtures/push-worker/worker.ts` with Vite (`build({ configFile:false, ssr: <entry>, ssr:{noExternal:true,target:'webworker'}, resolve:{tsconfigPaths:true}, build:{rolldownOptions:{external:[/^node:/]}} })`) into a temp dir, then `new Miniflare(convertV4MiniflareOptions({ modules:true, script, compatibilityDate:'2026-09-25', compatibilityFlags:['nodejs_compat'] }))` and `dispatchFetch`. The worker ran in workerd (got the expected app-level 500 for an empty body). Miniflare 5 rejects the v4 option shape without `convertV4MiniflareOptions`.
+- Requires adding `miniflare` as a direct devDependency (`~5.20261216.0`, same as the plugin; it is not hoisted today) and a `minimumReleaseAgeExclude` check. `convertV4MiniflareOptions` is exported but semi-internal. The fixture `wrangler.jsonc` and `unstable_dev` can go.
+- Fallback if that proves brittle: keep `wrangler` test-only (it drags a second miniflare 5.20261210.1 and workerd).
+- Recommendation: Miniflare + Vite bundle; keep the full end-to-end assertions unchanged.
+
+## 7. Other breakage
+- `pnpm typecheck`: needs `types.includeRuntime:false` (see 1); `.cloudflare/types` in tsconfig `include` added (works with or without the file).
+- `pnpm lint`: green. `pnpm knip`: needs `cloudflare.config.ts` as an entry (added to `knip.json`); `cf` is detected via the `deploy` script. Remove `wrangler` knip-wise later.
+- `pnpm test:unit` with the spike changes: 5538 passed, 6 failed, 5 skipped, 5 files failed. Failing: `build.dev-style-artifact` (dist paths), `complete-check` x2 + `e2e-shards` + `integration-execution` x2 (`CLOUDFLARE_INCLUDE_PROCESS_ENV` / `dist/server/.dev.vars` contract, now `E2E_BUILD` / `.dev.vars.e2e`), `preview-workflow` (vite.config `config:` callback). All expected; fix in units 4-6. The preview guard tests still pass (they use fixtures of the old wrangler layout: they must be re-ported in unit 5).
+- `.gitignore`: added `.cloudflare/`, `.dev.vars.*` (keeps `.dev.vars.example`). Add `.env.preview*`.
+- `public/.DS_Store` is copied into the Build Output assets (only local macOS; the guard allowlist must not depend on it; CI is clean).
+- `.cloudflare/state` (local state dir) and `.cloudflare/types` live under the ignored `.cloudflare/`.
+- Plugin warns for declared-but-missing secrets only in dev/preview (not fatal).
+- Deploy-time secret behavior with declared `bindings.secret()` on production (existing `wrangler secret put` secrets): unverified without a real deploy. Risk: a version upload with a `secret` binding and no `--secrets-file` may either keep the existing secret or error. Owner to confirm on the first real production deploy (use `cf deploy --prebuilt --dry-run` first; rollback is `wrangler`-compatible since Worker names are unchanged). If it risks dropping secrets, do NOT declare secrets in the production branch (they are not needed for deploy; but then local `vite dev` has no secrets: use a `development` branch that declares them).
+
+## Decisions for the plan
+1. Hand-written `cloudflare.config.ts` with branches: `production`, `preview`, `e2e`, `development`, plus `isPreview` for Part B.
+2. Keep `pnpm build` script chain; update post-steps to the new asset path; drop `e2e-build-env`'s `dist/server/.dev.vars` write for `.dev.vars.e2e`.
+3. Guard: allowlist `config.json` (+ worker.config.json + bundle + assets); digest the whole `.cloudflare/output/v1` tree; deploy `cf deploy --prebuilt --no-provision --secrets-file`.
+4. Receipt: try `WRANGLER_OUTPUT_FILE_PATH` (works in code, undocumented) with the `deployments list` fallback.
+5. Push adapter test: Miniflare + Vite bundle.
