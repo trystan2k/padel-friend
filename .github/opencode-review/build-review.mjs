@@ -98,8 +98,36 @@ function cap(text) {
   return `${buf.subarray(0, MAX_BODY).toString('utf8').replace(/�+$/, '')}\n\n_Truncated: output exceeded the size limit._`;
 }
 
-function reviewBody(parts) {
-  return cap([`### ${HEADER}`, '', ...parts, '', MARKER].join('\n'));
+// Status comes from the findings' severities, never from what the model says.
+function statusOf(findings) {
+  const n = (...s) => findings.filter((f) => s.includes(f.severity)).length;
+  const counts = SEVERITIES.map((s) => [s, n(s)]).filter(([, c]) => c > 0);
+  const detail = counts.map(([s, c]) => `${c} ${s}`).join(', ');
+  if (n('critical', 'major') > 0)
+    return `🔴 **Blocked** — ${detail}. Fix the critical/major findings before merging.`;
+  if (findings.length > 0) return `🟡 **Needs attention** — ${detail}. No blockers.`;
+  return '🟢 **Approved** — no findings.';
+}
+
+function oneLine(text, max = 120) {
+  const t = text.replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+function overview(findings) {
+  if (!findings.length) return [];
+  const rows = findings.map(
+    (f) =>
+      `| ${f.severity} | ${f.path ? `\`${f.path}${f.line ? `:${f.line}` : ''}\`` : '-'} | ${oneLine(f.body)} |`
+  );
+  return ['#### Findings', '', '| Severity | Location | Summary |', '| --- | --- | --- |', ...rows];
+}
+
+function reviewBody(parts, status) {
+  const lines = [`### ${HEADER}`, ''];
+  if (status) lines.push(status, '');
+  lines.push(...parts, '', MARKER);
+  return cap(lines.join('\n'));
 }
 
 function write(name, body, comments) {
@@ -115,7 +143,10 @@ const findings = Array.isArray(data?.findings)
 
 if (!findings) {
   // Not the expected JSON: post the raw text, as the plain-markdown review did.
-  const body = reviewBody([raw.trim() || 'No output from the reviewer.']);
+  const body = reviewBody(
+    [raw.trim() || 'No output from the reviewer.'],
+    '⚪ **Status unknown** — the reviewer output could not be parsed, raw output below.'
+  );
   write('payload.json', body);
   write('fallback.json', body);
   process.exit(0);
@@ -153,14 +184,17 @@ for (const f of findings) {
 }
 
 const head = summary || (findings.length === 0 ? 'No significant findings.' : '');
+const status = statusOf(findings);
+const table = overview(findings);
 const counts = `${comments.length} inline comment${comments.length === 1 ? '' : 's'}`;
 
-const inlineParts = [head, comments.length ? `_${counts} below._` : ''].filter(Boolean);
+const inlineParts = [head, '', ...table];
+if (comments.length) inlineParts.push('', `_Details and suggested fixes: ${counts} on the diff._`);
 if (rest.length) {
   inlineParts.push('', '#### Findings not anchored to the diff', '', ...rest.map(plainText));
 }
-write('payload.json', reviewBody(inlineParts), comments);
+write('payload.json', reviewBody(inlineParts, status), comments);
 
-const allParts = [head].filter(Boolean);
-if (findings.length) allParts.push('', '#### Findings', '', ...findings.map(plainText));
-write('fallback.json', reviewBody(allParts));
+const allParts = [head, '', ...table];
+if (findings.length) allParts.push('', '#### Details', '', ...findings.map(plainText));
+write('fallback.json', reviewBody(allParts, status));
