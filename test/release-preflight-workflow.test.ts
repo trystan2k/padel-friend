@@ -24,14 +24,33 @@ describe('release preflight workflow safety contract', () => {
     expect(condition).toContain("github.ref == 'refs/heads/main'");
   });
 
-  it('is read-only and never touches the production environment, release or approvals', () => {
+  it('is read-only, uses only the release-preflight environment, and never touches production, release or approvals', () => {
     expect(yaml).toMatch(/^permissions:\n {2}contents: read$/m);
     expect(yaml).not.toMatch(/contents: write|pull-requests|deployments|id-token/);
-    expect(yaml).not.toMatch(/environment:|GITHUB_TOKEN|github\.token|gh release|gh api/);
+    expect(yaml).not.toContain('environment: production');
+    expect(yaml.match(/^ {4}environment:/gm)).toHaveLength(1);
+    expect(yaml).toContain('    environment: release-preflight\n');
+    expect(yaml).not.toMatch(/GITHUB_TOKEN|github\.token|gh release|gh api/);
     expect(yaml).not.toMatch(/\bsecrets\.(?:SUPABASE_|CLOUDFLARE_|RELEASE_PLEASE)/);
     expect(yaml).not.toMatch(/wrangler|cf deploy|pnpm build|continue-on-error/);
   });
 
+  it('validates the tag shape from an env var in a shell step before checkout', () => {
+    const step = yaml
+      .split(/^ {6}- /m)
+      .find((text) => text.includes('Validate release tag shape'))!;
+    expect(step).toContain('"$RELEASE_TAG"');
+    expect(step).toContain(String.raw`^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$`);
+    for (const line of step.split('\n').filter((text) => text.trimStart().startsWith('printf')))
+      expect(line).not.toContain('${{');
+    expect(yaml.indexOf('Validate release tag shape')).toBeLessThan(
+      yaml.indexOf('actions/checkout@')
+    );
+  });
+
+  // The "no non-dry-run db push" proof is the exec-allowlist test in
+  // test/production-release-preflight.test.ts ("runs only read-only Supabase commands and every
+  // db push is a dry-run"); this file only checks the workflow text has no mutating command.
   it('checks out the exact tag without persisted credentials and pins the same actions as release.yml', () => {
     expect(yaml).toContain('ref: refs/tags/${{ env.RELEASE_TAG }}');
     expect(yaml).toContain('persist-credentials: false');
