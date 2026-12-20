@@ -128,13 +128,13 @@ describe('preview workflow safety contract', () => {
       'Install trusted tooling',
       'Download preview artifact',
       'Preflight preview inputs',
-      'Guard generated Worker configuration',
+      'Guard Build Output',
       'Apply pending preview migrations',
       'Deploy guarded preview Worker',
       'Verify deployed Worker and Supabase project',
       'Report incomplete preview release'
     ]);
-    expect(runsOf(buildSteps)).toEqual(['pnpm install --frozen-lockfile', 'pnpm build']);
+    expect(runsOf(buildSteps)).toEqual(['pnpm install --frozen-lockfile', 'pnpm build:preview']);
     expect(runsOf(deploySteps)).toEqual([
       'pnpm install --frozen-lockfile',
       'node scripts/preview-deploy-guard.mjs preflight',
@@ -178,9 +178,7 @@ describe('preview workflow safety contract', () => {
     expect(upload).toContain(ARTIFACT);
     // The least common ancestor of these paths is release/, which preserves the layout.
     expect([...upload.matchAll(/^            (\S+)$/gm)].map((match) => match[1])).toEqual([
-      'release/.wrangler/deploy/config.json',
-      'release/dist/client/',
-      'release/dist/server/',
+      'release/.cloudflare/output/',
       'release/supabase/migrations/'
     ]);
     expect(upload).toContain('include-hidden-files: true');
@@ -216,18 +214,14 @@ describe('preview workflow safety contract', () => {
     expect(buildStep).toContain('working-directory: release');
     expect(envKeys(buildStep).sort(byName)).toEqual(
       [
-        'CLOUDFLARE_ENV',
-        'CLOUDFLARE_INCLUDE_PROCESS_ENV',
-        'CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV',
         'PREVIEW_APP_ORIGIN',
         'VITE_SUPABASE_URL',
         'VITE_SUPABASE_PUBLISHABLE_KEY',
         'VITE_TURNSTILE_SITE_KEY'
       ].sort(byName)
     );
-    expect(buildStep).toContain('CLOUDFLARE_ENV: preview');
-    expect(buildStep).toContain("CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'");
-    expect(buildStep).toContain("CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'");
+    expect(buildStep).toContain('run: pnpm build:preview');
+    expect(buildStep).not.toMatch(/CLOUDFLARE_|--mode (?!preview)/);
     expect(buildStep).toContain("VITE_TURNSTILE_SITE_KEY: ''");
     expect(buildStep).toContain('VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}');
     expect(buildStep).toContain(
@@ -273,14 +267,16 @@ describe('preview workflow safety contract', () => {
   });
 
   it('migrates before deploying and deploys only the validated file via the script', () => {
-    expect(executable).not.toMatch(/wrangler (?:deploy|versions)|--env|--name|--config/);
+    expect(executable).not.toMatch(/wrangler|cf deploy|--env|--name|--config|--mode preview/);
     expect(step(deploySteps, 'Deploy guarded preview Worker')).toContain(
-      'GUARDED_CONFIG_SHA256: ${{ steps.guard.outputs.config_sha256 }}'
+      'GUARDED_OUTPUT_SHA256: ${{ steps.guard.outputs.output_sha256 }}'
     );
     const script = readFileSync('scripts/preview-deploy-guard.mjs', 'utf8');
-    expect(script).toMatch(/'--config',\s*checked\.configPath,\s*'--secrets-file',\s*secretsFile/);
-    expect(script).not.toMatch(/'--env'|'--name'|'-e'|'-n'/);
-    expect(script.indexOf('GUARDED_CONFIG_SHA256')).toBeLessThan(script.indexOf("'wrangler'"));
+    expect(script).toMatch(
+      /'deploy',\s*'--prebuilt',\s*'--no-provision',\s*'--secrets-file',\s*secretsFile/
+    );
+    expect(script).not.toMatch(/'--env'|'--name'|'--mode'|'--force'|'-e'|'-n'/);
+    expect(script.indexOf('GUARDED_OUTPUT_SHA256')).toBeLessThan(script.indexOf("'--prebuilt'"));
   });
 
   it('reports incomplete releases without secrets', () => {
@@ -300,6 +296,7 @@ describe('preview workflow safety contract', () => {
       'scripts/preview-migrations.mjs',
       'test/preview-workflow.test.ts',
       'wrangler.jsonc',
+      'cloudflare.config.ts',
       'vite.config.ts'
     ])
       expect(classify([file]).mode).toBe('code');

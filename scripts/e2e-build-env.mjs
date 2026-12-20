@@ -83,8 +83,15 @@ export function writeE2ePreviewVars(
     remove(E2E_DEV_VARS_FILE);
     return;
   }
-  if (!env.SUPABASE_SERVICE_ROLE_KEY)
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+    // CI builds once without any secret (E2E_BUILD_KEYLESS); each E2E lane writes the key file later
+    // (scripts/ci-test-env.mjs provision-e2e). Every other keyless E2E build is an error.
+    if (env.E2E_BUILD_KEYLESS === 'true') {
+      remove(E2E_DEV_VARS_FILE);
+      return;
+    }
     throw new Error('The E2E preview build requires a test service-role key.');
+  }
   write(E2E_DEV_VARS_FILE, devVarsContent(env));
 }
 

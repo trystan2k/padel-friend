@@ -267,6 +267,16 @@ describe('e2e build env contract', () => {
     expect(() => writeE2ePreviewVars(keyless, vi.fn(), vi.fn())).toThrow(/service-role key/);
   });
 
+  // CI builds once with no secret; each E2E lane writes .dev.vars.e2e afterwards (ci-test-env provision-e2e).
+  it('lets only an explicitly keyless E2E build skip the key file, and clears any leftover', () => {
+    const { SUPABASE_SERVICE_ROLE_KEY: _key, ...keyless } = e2eBuildEnv(TEST_TUPLE);
+    const write = vi.fn<(path: string, content: string) => void>();
+    const remove = vi.fn<(path: string) => void>();
+    writeE2ePreviewVars({ ...keyless, E2E_BUILD_KEYLESS: 'true' }, write, remove);
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledExactlyOnceWith('.dev.vars.e2e');
+  });
+
   it('builds e2e through the e2e config mode and keeps the key file out of git', () => {
     expect(readFileSync('vite.config.ts', 'utf8')).toMatch(
       /E2E_BUILD === 'true'[\s\S]*mode: 'e2e'/

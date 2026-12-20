@@ -114,7 +114,7 @@ describe('production release workflow safety contract', () => {
       'run: pnpm build',
       'node scripts/production-migrations.mjs',
       'node scripts/production-release-guard.mjs verify',
-      'run: pnpm exec wrangler deploy'
+      'run: pnpm exec cf deploy --prebuilt --no-provision'
     ];
     let previous = -1;
     for (const text of ordered) {
@@ -126,7 +126,7 @@ describe('production release workflow safety contract', () => {
       (step) => !step.includes('Report incomplete production release')
     );
     expect(allSteps.at(-2)).toContain('node scripts/production-release-guard.mjs verify');
-    expect(allSteps.at(-1)).toContain('run: pnpm exec wrangler deploy');
+    expect(allSteps.at(-1)).toContain('run: pnpm exec cf deploy --prebuilt --no-provision');
     expect(allSteps.join('\n')).not.toMatch(/always\(\)|continue-on-error|\|\|\s*(true|:)|set \+e/);
     expect(allSteps.every((step) => !/^\s+if:/m.test(step))).toBe(true);
     expect(deploy).not.toMatch(/supabase (db|migration|link)|--include-|--debug/);
@@ -139,7 +139,7 @@ describe('production release workflow safety contract', () => {
       const allowed =
         step.includes('production-release-guard.mjs credentials') ||
         step.includes('node scripts/production-migrations.mjs') ||
-        step.includes('pnpm exec wrangler deploy');
+        step.includes('pnpm exec cf deploy --prebuilt --no-provision');
       expect(privateNames.filter((name) => !allowed && step.includes(name))).toEqual([]);
       for (const line of step.split('\n').filter((source) => source.trimStart().startsWith('run:')))
         expect(line).not.toContain('${{');
@@ -149,8 +149,10 @@ describe('production release workflow safety contract', () => {
     expect(build).toContain(
       'VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}'
     );
-    const worker = stepContaining(deploy, 'pnpm exec wrangler deploy');
+    const worker = stepContaining(deploy, 'pnpm exec cf deploy --prebuilt --no-provision');
     expect(worker).not.toContain('SUPABASE_');
+    expect(worker).toContain("CF_SEND_TELEMETRY: 'false'");
+    expect(worker).not.toMatch(/--mode|--worker|--force|wrangler/);
     for (const name of ['SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_PASSWORD'])
       expect(
         steps(deploy).filter((step) => step.includes(name + ': ${{ secrets.' + name + ' }}'))
@@ -178,7 +180,7 @@ describe('production release workflow safety contract', () => {
     // Structural proof only: GitHub enforces review/queue states. Required reviewers,
     // bypass posture and actual rerun approvals require settings/live-run evidence.
     const mutations = steps(deploy).filter((step) =>
-      /production-migrations\.mjs|wrangler deploy/.test(step)
+      /production-migrations\.mjs|wrangler deploy|cf deploy/.test(step)
     );
     expect(mutations).toHaveLength(2);
     expect(release).not.toMatch(/production-migrations|wrangler/);
@@ -187,9 +189,9 @@ describe('production release workflow safety contract', () => {
     expect(deploy).not.toMatch(
       /pending.*==|migration_count|skip.migration|workflow_dispatch|queue:.*fifo/i
     );
-    expect(steps(deploy).filter((step) => step.includes('pnpm exec wrangler deploy'))).toHaveLength(
-      1
-    );
+    expect(
+      steps(deploy).filter((step) => step.includes('pnpm exec cf deploy --prebuilt --no-provision'))
+    ).toHaveLength(1);
   });
 
   it('reports schema-ahead risk after migration or Worker failure without enabling mutation', () => {
@@ -200,10 +202,12 @@ describe('production release workflow safety contract', () => {
     expect(stepContaining(deploy, 'node scripts/production-migrations.mjs')).toContain(
       'id: migrations'
     );
-    expect(stepContaining(deploy, 'pnpm exec wrangler deploy')).toContain('id: worker');
+    expect(stepContaining(deploy, 'pnpm exec cf deploy --prebuilt --no-provision')).toContain(
+      'id: worker'
+    );
     expect(summary).toContain('Schema may be ahead or partially changed.');
     expect(summary).toContain('GITHUB_STEP_SUMMARY');
-    expect(summary).not.toMatch(/secrets\.|node |pnpm |supabase |wrangler |continue-on-error/);
+    expect(summary).not.toMatch(/secrets\.|node |pnpm |supabase |wrangler |cf |continue-on-error/);
     expect(steps(deploy).filter((step) => step.includes('always()'))).toEqual([summary]);
     expect(steps(deploy).at(-1)).toBe(summary);
   });

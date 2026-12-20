@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { devVarsContent } from './e2e-build-env.mjs';
+import { E2E_APP_ORIGIN, E2E_WEB_PUSH_ENV, devVarsContent } from './e2e-build-env.mjs';
 import { resolveTestStackEnv } from './test-stack-env.mjs';
 import { PUBLIC_BUILD_STACK, stackIdentity } from './test-stacks.mjs';
 
@@ -40,14 +40,21 @@ export function readPublicBuild(file = PUBLIC_BUILD_FILE) {
   return parsePublicBuild(readFileSync(file, 'utf8'));
 }
 
-/** GITHUB_ENV lines for the static build step. */
+/**
+ * GITHUB_ENV lines for the static build step: the public pair, and the selection of the `e2e` config
+ * mode (vite.config.ts) with its public bindings. The shared build is keyless on purpose
+ * (E2E_BUILD_KEYLESS): no secret exists in the static job; each E2E lane provisions the key file.
+ */
 export function buildEnvLines(build) {
   return (
-    'BUILD_SUPABASE_URL=' +
-    build.supabaseUrl +
-    '\nBUILD_SUPABASE_PUBLISHABLE_KEY=' +
-    build.publishableKey +
-    '\n'
+    [
+      'BUILD_SUPABASE_URL=' + build.supabaseUrl,
+      'BUILD_SUPABASE_PUBLISHABLE_KEY=' + build.publishableKey,
+      'E2E_BUILD=true',
+      'E2E_BUILD_KEYLESS=true',
+      'APP_ORIGIN=' + E2E_APP_ORIGIN,
+      ...Object.entries(E2E_WEB_PUSH_ENV).map(([name, value]) => name + '=' + value)
+    ].join('\n') + '\n'
   );
 }
 
@@ -76,7 +83,7 @@ export function assertTupleMatchesBuild(tuple, build) {
 
 /**
  * E2E lane provisioning: the manifest and descriptor must agree, the live test stack must report the
- * baked pair, then only the per-run extracted dist/server/.dev.vars receives the masked service key.
+ * baked pair, then only the per-run .dev.vars.e2e receives the masked service key.
  */
 export function provisionE2e({
   manifestFile,

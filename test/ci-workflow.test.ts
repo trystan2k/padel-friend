@@ -14,7 +14,7 @@ import {
   readPublicBuild
 } from '../scripts/ci-test-env.mjs';
 import { INTEGRATION_SHARDS } from '../scripts/ci-integration-shards.mjs';
-import { devVarsContent } from '../scripts/e2e-build-env.mjs';
+import { E2E_WEB_PUSH_ENV, devVarsContent } from '../scripts/e2e-build-env.mjs';
 import { FAKE_SERVICE_KEY, TEST_TUPLE, testStatusOutput } from './helpers/test-stack-status';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
@@ -72,9 +72,21 @@ describe('public test build descriptor', () => {
   });
 
   it('renders GITHUB_ENV lines and a manifest with the public pair only', () => {
+    // The shared build is the keyless e2e-mode build: public pair plus the e2e bindings, no secret.
     expect(buildEnvLines(BUILD)).toBe(
-      'BUILD_SUPABASE_URL=http://127.0.0.1:55421\nBUILD_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fake\n'
+      [
+        'BUILD_SUPABASE_URL=http://127.0.0.1:55421',
+        'BUILD_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fake',
+        'E2E_BUILD=true',
+        'E2E_BUILD_KEYLESS=true',
+        'APP_ORIGIN=http://127.0.0.1:4173',
+        'WEB_PUSH_ENABLED=true',
+        'WEB_PUSH_VAPID_PUBLIC_KEY=' + E2E_WEB_PUSH_ENV.WEB_PUSH_VAPID_PUBLIC_KEY,
+        'WEB_PUSH_VAPID_KEY_ID=e2e-test',
+        ''
+      ].join('\n')
     );
+    expect(buildEnvLines(BUILD)).not.toMatch(/SERVICE_ROLE|postgres/i);
     expect(JSON.parse(manifestJson({ sha: 'abc', runId: '7' }, BUILD))).toEqual({
       sha: 'abc',
       runId: '7',
@@ -322,10 +334,30 @@ describe('ci.yml test-stack contract', () => {
       expect(file).toMatch(watched);
   });
 
-  it('verifies the live public pair per lane and writes the key only to the extracted .dev.vars', () => {
+  it('packages Build Output v1 as the shared build and never the key file', () => {
+    const body = job('static');
+    expect(body).toContain(
+      'tar -cf "$RUNNER_TEMP/app-build/app-build.tar" .cloudflare/output src/routeTree.gen.ts design-tokens/dist'
+    );
+    expect(body).not.toMatch(/\.wrangler|dist\/(?:server|client)|tar [^\n]*\.dev\.vars/);
+    expect(body).toContain('pnpm exec cf deploy --prebuilt --dry-run');
+    expect(body).toContain("CF_SEND_TELEMETRY: 'false'");
+    expect(body).not.toMatch(/CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID/);
+    for (const name of ['unit', 'e2e']) {
+      const consumer = job(name);
+      expect(consumer).toContain(
+        'test -f .cloudflare/output/v1/config.json && test -f .cloudflare/output/v1/workers/default/worker.config.json'
+      );
+      // The consumers only run an e2e-mode build; a production-mode artifact must fail here.
+      expect(consumer).toContain('buildContext.mode")" = e2e');
+      expect(consumer).not.toMatch(/wrangler|dist\/server|dist\/client/);
+    }
+  });
+
+  it('verifies the live public pair per lane and writes the key only to the root .dev.vars.e2e', () => {
     const body = job('e2e');
     expect(body).toContain(
-      'node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" dist/server/.dev.vars'
+      'node scripts/ci-test-env.mjs provision-e2e "$RUNNER_TEMP/app-build/build-manifest.json" .dev.vars.e2e'
     );
     expect(body).toContain('pnpm test:e2e');
     expect(body).toContain("E2E_GATE_PREBUILT: '1'");
