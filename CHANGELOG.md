@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/trystan2k/padel-friend/compare/v0.10.2...v0.11.0) (2026-12-20)
+
+
+### Features
+
+* migrate worker toolchain to cf and vite plugin v2 ([#96](https://github.com/trystan2k/padel-friend/issues/96)) ([532933f](https://github.com/trystan2k/padel-friend/commit/532933f07600c6385343a6709d60292cfc04605f))
+
 ## [0.10.2](https://github.com/trystan2k/padel-friend/compare/v0.10.1...v0.10.2) (2026-12-19)
 
 
