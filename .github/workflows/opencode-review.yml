@@ -124,9 +124,11 @@ jobs:
 
           # Newest SHA recorded by a previous review. The marker must be the last line of
           # the bot's comment, so text inside a review body can never act as one.
-          LAST=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]") | .body
-                  | capture("<!-- oc-review-sha: (?<s>[0-9a-f]{40}) -->\\s*$") | .s' | tail -n1 || true)
+          # Reviews are posted as PR reviews; older ones were plain comments.
+          JQ_SHA='.[] | select(.user.login == "github-actions[bot]") | .body
+                  | capture("<!-- oc-review-sha: (?<s>[0-9a-f]{40}) -->\\s*$") | .s'
+          LAST=$({ gh api --paginate "repos/$REPO/issues/$PR/comments" --jq "$JQ_SHA";
+                   gh api --paginate "repos/$REPO/pulls/$PR/reviews" --jq "$JQ_SHA"; } | tail -n1 || true)
 
           MODE=incremental
           if [ "$BODY" = "/oc-review full" ] || [ -z "$LAST" ]; then
@@ -239,26 +241,28 @@ jobs:
           COMMITS: ${{ steps.range.outputs.commits }}
         run: |
           set -euo pipefail
-          # GitHub rejects comments over 65,536 characters; bytes >= characters, so cap bytes.
-          # iconv drops a multi-byte character cut in half by the cap.
-          BYTES=$(wc -c < "$RUNNER_TEMP/review.md")
-          head -c 60000 "$RUNNER_TEMP/review.md" | iconv -c -f utf-8 -t utf-8 > "$RUNNER_TEMP/review-capped.md"
-          {
-            if [ "$MODE" = full ]; then
-              echo "### OpenCode review (full PR, $COMMITS commits)"
-            else
-              echo "### OpenCode review (new commits only: ${FROM:0:7}..${HEAD_SHA:0:7}, $COMMITS commits)"
-            fi
-            echo
-            cat "$RUNNER_TEMP/review-capped.md"
-            if [ "$BYTES" -gt 60000 ]; then
-              echo
-              echo "_Review truncated: output exceeded the comment size limit._"
-            fi
-            echo
-            echo "<!-- oc-review-sha: $HEAD_SHA -->"
-          } > "$RUNNER_TEMP/comment.md"
-          gh pr comment "$PR" -R "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+          # The agent prints JSON findings. build-review.mjs (from the default branch)
+          # validates them against the real diff and builds the review payloads: one
+          # inline comment per finding, with a ```suggestion block when it has a fix.
+          # The review body ends with the marker used by incremental mode.
+          if [ "$MODE" = full ]; then
+            HEADER="OpenCode review (full PR, $COMMITS commits)"
+          else
+            HEADER="OpenCode review (new commits only: ${FROM:0:7}..${HEAD_SHA:0:7}, $COMMITS commits)"
+          fi
+          export HEADER
+          export MARKER="<!-- oc-review-sha: $HEAD_SHA -->"
+          export HEAD_SHA
+          node trusted/.github/opencode-review/build-review.mjs \
+            "$RUNNER_TEMP/review.md" oc/review/full.diff "$RUNNER_TEMP"
+          # GitHub rejects the whole review if one inline comment cannot be placed:
+          # retry with everything in the body.
+          if ! gh api -X POST "repos/$REPO/pulls/$PR/reviews" \
+                 --input "$RUNNER_TEMP/payload.json" > /dev/null; then
+            echo "::warning::Inline review rejected, posting findings in the review body."
+            gh api -X POST "repos/$REPO/pulls/$PR/reviews" \
+              --input "$RUNNER_TEMP/fallback.json" > /dev/null
+          fi
 
       - name: Report failure
         if: failure()

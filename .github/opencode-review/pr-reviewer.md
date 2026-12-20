@@ -53,4 +53,18 @@ A finding needs a concrete scenario where it breaks (inputs, state, environment)
 
 ## Output
 
-Markdown only, no preamble. For each finding: `**[severity] path:line** — what is wrong, the scenario, a short suggested fix`. Severities: critical, major, minor, nit. Group by severity, most severe first. If nothing significant: one line saying so.
+Print exactly one JSON object and nothing else (no preamble, no code fence):
+
+```
+{"summary": "...", "findings": [
+  {"path": "src/a.ts", "start_line": 10, "line": 12, "severity": "major",
+   "body": "what is wrong and the scenario where it breaks", "suggestion": "replacement code or null"}
+]}
+```
+
+- `summary`: 1-3 sentences on the overall state of the range. If nothing significant, say so and use `"findings": []`.
+- One entry per distinct finding, most severe first. Severities: critical, major, minor, nit.
+- `path`: repo-relative, as in `full.diff` (no `pr/` prefix). `line`: line number in the NEW version of the file, and it must be a line shown in `full.diff` (added or context line). `start_line`: only for a multi-line range, otherwise omit it.
+- `suggestion`: the exact replacement text for lines `start_line..line` (or just `line`), without surrounding fences or diff markers, preserving indentation. Use it only for a small fix you are sure about; otherwise `null`. The text replaces those lines wholesale, so include every line of the range that should remain.
+- `body` is Markdown. Do not put the suggestion code in `body` and do not use `suggestion` fences yourself.
+- Finding about something not on a changed line (e.g. missing tests, a missing file)? Still give `path` and the nearest valid `line` if one exists, with `suggestion: null`; otherwise omit `line`.
