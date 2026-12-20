@@ -46,7 +46,7 @@ Serena MCP (project `padel-friend`, Code Mode `tools.mcp_serena.*`) gives symbol
 
 ## Project management
 
-Linear tracks issues; GitHub hosts code, Actions and PRs, with Copilot code review enabled. Delivery conventions (branches, commits, PRs, Copilot re-requests, Linear statuses, dev logs): `delivery-workflow` skill.
+Linear tracks issues; GitHub hosts code, Actions and PRs, with an on-demand OpenCode PR review (`/oc-review` comment). Delivery conventions (branches, commits, PRs, `/oc-review` requests, Linear statuses, dev logs): `delivery-workflow` skill.
 
 ## Conventions
 

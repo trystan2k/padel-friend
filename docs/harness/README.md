@@ -5,7 +5,7 @@ How the OpenCode agent setup in this repo is put together, and why. The 2026-12 
 ## Design principles
 
 - Give agents the goal, the reason and the completion criteria, and let them pick the steps. Rules stay only where order or completeness matters, and each says why.
-- Verify finished work once, against objective criteria: `pnpm complete-check`, one independent review, Copilot. No per-step review rituals and no tool-usage compliance reports.
+- Verify finished work once, against objective criteria: `pnpm complete-check`, one independent review, OpenCode PR review (`/oc-review`). No per-step review rituals and no tool-usage compliance reports.
 - Delegate only when it pays: a large fresh context, an independent view, or parallel work. Mechanical steps (git, Linear, gates, logs) run in the orchestrator through skills.
 - Real boundaries live in permissions, not prose: reviewers can't edit, the planner writes only `docs/plan/*`, and risky shell commands ask first.
 - Each rule lives in one place. `AGENTS.md` is injected into every session, including subagents, so agent files don't restate it.
@@ -25,7 +25,7 @@ How the OpenCode agent setup in this repo is put together, and why. The 2026-12 
 | Subagent             | `subagents/ux-ui-reviewer-specialist`                             | Pencil fidelity, tokens, i18n, a11y. Only when UI changed. Read-only; can't save `.pen`.                                                                                                       |
 | Subagent             | `subagents/execution-planner-specialist`                          | Plans for epics and non-obvious issues. Writes only `docs/plan/*`.                                                                                                                             |
 | Command              | `.opencode/commands/release-preflight.md`                         | Read-only production release preflight.                                                                                                                                                        |
-| Skill                | `.opencode/skills/delivery-workflow`                              | Linear, branch, commit, PR, Copilot, merge and dev-log procedures.                                                                                                                             |
+| Skill                | `.opencode/skills/delivery-workflow`                              | Linear, branch, commit, PR, `/oc-review`, merge and dev-log procedures.                                                                                                                        |
 | Skill overrides      | `.opencode/skills/{git,gh-cli,brainstorming,modern-web-guidance}` | Same IDs as imported skills in `.agents/skills`; `.opencode/skills` wins. They shorten heavy skills or fix over-broad trigger descriptions and point to the imported file for full procedures. |
 
 Subagent models are pinned in each agent's frontmatter. The orchestrator passes a different `model` only when the user names one.

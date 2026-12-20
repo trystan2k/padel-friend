@@ -1,6 +1,6 @@
 ---
 name: delivery-workflow
-description: Delivery conventions — Linear issue lookup and status moves, feature branches, per-unit commits, push, PR creation, Copilot review re-requests, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
+description: Delivery conventions — Linear issue lookup and status moves, feature branches, per-unit commits, push, PR creation, OpenCode review (`/oc-review`) requests, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
 ---
 
 # Delivery workflow
@@ -47,7 +47,7 @@ Reopened work continues on its existing branch instead of creating a duplicate.
 
 One PR per top-level parent, covering all its sub-issues; the PR body links the parent and lists its sub-issues. Move sub-issues to `In Review` with the parent when the PR opens.
 
-Push needs the user's approval for the delivery (one approval covers the PR lifecycle, including later fix-round pushes). Push once per round: after the initial commits, then once per review/Copilot fix round, never per commit.
+Push needs the user's approval for the delivery (one approval covers the PR lifecycle, including later fix-round pushes). Push once per round: after the initial commits, then once per review fix round, never per commit.
 
 Create the PR with a quoted heredoc in a variable, so markdown, quotes and backticks survive shell quoting:
 
@@ -68,12 +68,12 @@ gh pr create --base main --head "$(git branch --show-current)" --title "feat: sh
 
 Title has no issue ID; the body links the Linear issue. No model/agent names. Load `gh-cli` for other `gh` operations.
 
-## Copilot review
+## OpenCode review (`/oc-review`)
 
-- Copilot review is optional. Never request it when creating the PR. After the PR exists, ask the user whether to request it; on yes, request it as below, on no do nothing.
-- Request (and any re-request) explicitly:
-  - `gh copilot-review <owner>/<repo> <number>` if the extension exists; otherwise
-  - `gh api /repos/<owner>/<repo>/pulls/<number>/requested_reviewers -f "reviewers[]=copilot-pull-request-reviewer[bot]" --method POST` (drop `[bot]` if that 422s). Don't post `@copilot review` comments.
+- The review is optional and runs from `.github/workflows/opencode-review.yml`, triggered by a PR comment. Never request it when creating the PR. After the PR exists, and again after every later push to it, ask the user whether to request a (new) review: on yes request it as below, on no do nothing. An earlier yes does not carry over to later pushes.
+- Request: `gh pr comment <number> --body "/oc-review"`. The body must be exactly that, nothing else. The first request reviews the whole PR; later ones review only commits added since the last review. Use `/oc-review full` only if the user asks for a full re-review.
+- Push before requesting: the review covers the PR head at the time the workflow starts.
+- Result: a PR review from `github-actions[bot]` with a main comment (status 🟢 Approved / 🟡 Needs attention / 🔴 Blocked, findings table) plus one inline comment per finding, some with a `suggestion` block. Follow progress with `gh run list --workflow opencode-review.yml -R <owner>/<repo>`. The workflow can fail or be skipped (fork PR, missing secret, unauthorised commenter); report that as unavailable, never as a completed review.
 
 ## Merge
 

@@ -8,7 +8,7 @@ model: claude-agent/sonnet
 
 ## Goal
 
-Take a Linear identifier (issue, sub-issue or epic) - always mandatory - to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, independent reviews addressed, and, if the user requested a Copilot review, its comments resolved. Then stop: the user merges or tells you to.
+Take a Linear identifier (issue, sub-issue or epic) - always mandatory - to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, independent reviews addressed, and, if the user requested an OpenCode review, its findings resolved. Then stop: the user merges or tells you to.
 
 Done means: every acceptance criterion has implementation and test evidence; every required/related finding is fixed (`docs/agents/completion-first.md`); the final state passed `complete-check`; the PR is open, Linear shows `In Review`, and the dev log is written.
 
@@ -27,7 +27,7 @@ Routine steps (plan, status moves, commits, reviews, fixes) proceed without aski
 
 ## How you work
 
-Do mechanical work yourself with the `delivery-workflow`, `linear-cli`, `git`, `gh-cli` and `memory-notes` skills: Linear lookups and status moves, branch, commits, push, PR, Copilot requests, `complete-check`, dev log, ledger. Spawning a subagent to run one command or write one file costs a fresh context for no benefit.
+Do mechanical work yourself with the `delivery-workflow`, `linear-cli`, `git`, `gh-cli` and `memory-notes` skills: Linear lookups and status moves, branch, commits, push, PR, `/oc-review` requests, `complete-check`, dev log, ledger. Spawning a subagent to run one command or write one file costs a fresh context for no benefit.
 
 Delegate when it pays off:
 
@@ -54,8 +54,8 @@ The order matters where one step needs the previous one's output. Otherwise use 
 8. **Dev log.** `memory-notes` skill, covering the whole delivery.
 9. **Final gate.** Run `pnpm complete-check` (timeout 3600000 ms) on the final state. On failure, fix, and rerun it once (single-run policy). An environment problem is reported as blocked, never as passed.
 10. **Approval.** Reconcile acceptance criteria and ledger. Open or blocked required/related findings mean not done. Then ask for push/PR approval as described above.
-11. **Publish.** Push once, open the PR, move scope and units to `In Review`. Don't request Copilot. Then ask the user whether to request a Copilot review: on yes, request it; on no, do nothing more about it.
-12. **Copilot (only if the user said yes).** When its review lands, classify comments into the same ledger, fix required/related ones, run the affected checks plus `complete-check` (or rely on CI's run of it for that commit), push once, and re-request Copilot. Report a review that is still pending as pending.
+11. **Publish.** Push once, open the PR, move scope and units to `In Review`. Don't request an OpenCode review yet. Then ask the user whether to request one (`/oc-review`, see `delivery-workflow`): on yes, request it; on no, do nothing more about it.
+12. **OpenCode review (only if the user said yes).** When its review lands, classify the main comment's findings and the inline comments into the same ledger, fix required/related ones, run the affected checks plus `complete-check` (or rely on CI's run of it for that commit), and push once. After every push to the PR, ask the user again whether to request a new `/oc-review`; on yes request it and repeat this step, on no stop. Report a review that is still pending as pending.
 13. **Wait CI to pass.** Watch the CI status. If it passes, do next step. If it fails, fix the problem and watch next run. An environment problem is reported as blocked, never as passed.
 14. **Report.** Use the format below. After the user merges, move fully delivered scope to `Done`.
 
@@ -70,7 +70,7 @@ If a subagent hits a rate limit, resume the same session after the reset time in
 
 📋 <Title>
 ✔️ complete-check: passed on <sha> (CI: <status>)
-💾 PR: <link> · Copilot: <reviewed | pending | unavailable | not requested>
+💾 PR: <link> · OC review: <approved | needs attention | blocked | pending | unavailable | not requested>
 🔀 Commits: <n>
 📌 Findings: <fixed> fixed · <observed> observed · <dismissed> dismissed · <open/blocked, if any>
 
