@@ -38,12 +38,6 @@ function isCaptchaRejection(error: unknown): boolean {
   );
 }
 
-// A server rejection already reset the widget: ask for a new check, not a page reload.
-function captchaMessageKey(rejected: boolean, failedToLoad: boolean) {
-  if (rejected) return 'auth.captchaRetry';
-  return failedToLoad ? 'auth.captchaError' : 'auth.captchaRequired';
-}
-
 export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -52,9 +46,8 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   const [busy, setBusy] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [requestFailed, setRequestFailed] = useState(false);
-  const [captchaMissing, setCaptchaMissing] = useState(false);
   const [captchaRejected, setCaptchaRejected] = useState(false);
-  const captcha = useCaptcha();
+  const { submitRef, ...captcha } = useCaptcha();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,16 +59,16 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
       return;
     }
 
-    if (captcha.enabled && !captcha.token) {
-      setCaptchaMissing(true);
-      return;
-    }
-
     setBusy(true);
-    setCaptchaMissing(false);
     setCaptchaRejected(false);
     setEmailInvalid(false);
     setRequestFailed(false);
+    const captchaOptions = await captcha.getAuthOptions();
+    // The widget already shows why there is no token.
+    if (!captchaOptions) {
+      setBusy(false);
+      return;
+    }
     try {
       // Add each production origin's /auth/callback URL to the Supabase Auth redirect allow-list.
       const redirectTo = new URL(
@@ -84,7 +77,7 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
       ).toString();
       const { error } = await getBrowserClient().auth.resetPasswordForEmail(email, {
         redirectTo,
-        ...captcha.authOptions
+        ...captchaOptions
       });
       captcha.reset();
       // No email was sent: stay on the form. Same error whatever the account state.
@@ -142,11 +135,11 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               helperXstyle={styles.meta}
               error={emailInvalid ? t('auth.forgotInvalidEmail') : undefined}
               onChange={() => setEmailInvalid(false)}
+              onFocus={captcha.prepare}
             />
-            <TurnstileWidget {...captcha.widgetProps} />
-            {(captchaMissing || captchaRejected) && (
+            {captchaRejected && (
               <p role="alert" {...stylex.props(styles.error)}>
-                {t(captchaMessageKey(captchaRejected, captcha.failed))}
+                {t('auth.captchaRetry')}
               </p>
             )}
             {requestFailed && (
@@ -156,9 +149,16 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
             )}
           </div>
           <AuthActionBar>
-            <Button type="submit" disabled={!ready} busy={busy}>
-              {t('auth.forgotSubmit')}
+            <Button
+              ref={submitRef}
+              type="submit"
+              disabled={!ready}
+              busy={busy}
+              focusableWhenDisabled={captcha.enabled}
+            >
+              {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.forgotSubmit')}
             </Button>
+            <TurnstileWidget {...captcha.widgetProps} purpose="reset" />
             <TextLink
               to="/login"
               search={returnPath ? { next } : undefined}

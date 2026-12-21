@@ -39,7 +39,7 @@ export function LoginWelcome({
   const [busy, setBusy] = useState(false);
   // Guidance only: legacy accounts may predate the policy, so it never blocks a sign-in attempt.
   const [legacyPassword, setLegacyPassword] = useState(false);
-  const captcha = useCaptcha();
+  const { submitRef, ...captcha } = useCaptcha();
 
   async function signInWithGoogle() {
     setMessage('');
@@ -64,22 +64,25 @@ export function LoginWelcome({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     const emailValue = form.get('email');
     const passwordValue = form.get('password');
     const email = typeof emailValue === 'string' ? emailValue : '';
     const password = typeof passwordValue === 'string' ? passwordValue : '';
-    if (captcha.enabled && !captcha.token) {
-      setMessage(captcha.failed ? 'auth.captchaError' : 'auth.captchaRequired');
-      return;
-    }
     setBusy(true);
     setMessage('');
+    const captchaOptions = await captcha.getAuthOptions();
+    // The widget already shows why there is no token.
+    if (!captchaOptions) {
+      setBusy(false);
+      return;
+    }
     try {
       const { error } = await getBrowserClient().auth.signInWithPassword({
         email,
         password,
-        ...(captcha.enabled ? { options: captcha.authOptions } : {})
+        ...(captcha.enabled ? { options: captchaOptions } : {})
       });
       captcha.reset();
       if (error) {
@@ -124,6 +127,7 @@ export function LoginWelcome({
             autoComplete="email"
             required
             disabled={!ready || busy}
+            onFocus={captcha.prepare}
           />
           <PasswordField
             id="login-password"
@@ -142,7 +146,6 @@ export function LoginWelcome({
               setLegacyPassword(event.target.value !== '' && !isPasswordValid(event.target.value))
             }
           />
-          <TurnstileWidget {...captcha.widgetProps} />
           <div {...stylex.props(styles.forgotRow, styles.targetRow)}>
             <TextLink
               to="/forgot-password"
@@ -152,9 +155,16 @@ export function LoginWelcome({
               {t('auth.forgotLink')}
             </TextLink>
           </div>
-          <Button type="submit" disabled={!ready} busy={busy}>
-            {t('auth.loginSubmit')}
+          <Button
+            ref={submitRef}
+            type="submit"
+            disabled={!ready}
+            busy={busy}
+            focusableWhenDisabled={captcha.enabled}
+          >
+            {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.loginSubmit')}
           </Button>
+          <TurnstileWidget {...captcha.widgetProps} purpose="login" />
         </form>
         {(message || authError || expired) && (
           <p role="alert" {...stylex.props(chromeStyles.error)}>

@@ -353,6 +353,12 @@ it). Existing passwords stay valid after tightening the setting. Hosted projects
   credentials. Production never accepts a fixed bypass token. To try the widget locally, set
   `enabled = true` in `supabase/config.toml`, export Cloudflare's dummy secret as
   `SUPABASE_AUTH_CAPTCHA_SECRET` and use a Cloudflare test site key.
+- **Widget mode: Managed** (Cloudflare → Turnstile → the widget). The app renders it with
+  `appearance: 'interaction-only'` and `execution: 'execute'`: it runs when the email field first gets
+  focus (or at submit) and stays invisible unless Cloudflare requires interaction, which then appears
+  in a dialog. Do not use Invisible mode: it can never show a challenge, so a suspicious visitor could
+  not sign in. To try both paths locally, the Cloudflare test site keys `1x00000000000000000000AA`
+  (always passes) and `3x00000000000000000000FF` (forces interaction) work on any hostname.
 - **Hostname allowlist:** in Cloudflare → Turnstile → the widget → **Hostname Management**, list every
   hostname that serves the build (e.g. `app.padelfriend.es`; the parent `padelfriend.es` also covers
   subdomains). A missing hostname makes the widget show "Unable to connect to website" (error 110200)
