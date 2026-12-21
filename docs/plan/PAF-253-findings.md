@@ -11,3 +11,4 @@
 | O2 | nit | optional | turnstile-widget.test.tsx | Late load after timeout and re-execute on language change untested | observed | - | 1 | Behaviour correct by review |
 | O3 | nit | optional | turnstile-widget.styles.ts | No scrim colour token | observed | - | 1 | No token exists |
 | O4 | nit | optional | turnstile-widget.styles.ts | No 28px radius token | observed | - | 1 | No token exists |
+| O5 | minor | related | captcha.ts `attach` | Widget re-render (theme/language) keeps a token whose expiry is no longer tracked | fixed | orchestrator | 2 | Re-review; test "drops the stored token when its widget is removed" |

@@ -113,6 +113,21 @@ describe('captcha gating', () => {
     expect(controller.execute).toHaveBeenCalledTimes(2);
   });
 
+  // Nobody tracks a token's expiry once its widget is gone (theme or language change).
+  it('drops the stored token when its widget is removed', () => {
+    const { result, controller } = setup();
+    let detach!: () => void;
+    act(() => {
+      detach = result.current.widgetProps.attach(controller);
+      result.current.prepare();
+      result.current.widgetProps.onToken('token-1');
+      detach();
+      result.current.widgetProps.attach(controller);
+    });
+    act(() => result.current.prepare());
+    expect(controller.execute).toHaveBeenCalledTimes(2);
+  });
+
   it('resolves null without waiting while the provider is unavailable', async () => {
     const { result } = setup();
     const first = request(result.current);

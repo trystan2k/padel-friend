@@ -80,7 +80,11 @@ export function useCaptcha(): CaptchaState {
     unavailableRef.current = false;
     if (runningRef.current) controller.execute();
     return () => {
-      if (controllerRef.current === controller) controllerRef.current = null;
+      if (controllerRef.current !== controller) return;
+      controllerRef.current = null;
+      // Its expiry can no longer be reported, so the token cannot be trusted.
+      tokenRef.current = null;
+      preparedRef.current = false;
     };
   }, []);
 
