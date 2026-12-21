@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const workflow = readFileSync('.github/workflows/release-preflight.yml', 'utf8');
@@ -46,6 +49,73 @@ describe('release preflight workflow safety contract', () => {
     expect(yaml.indexOf('Validate release tag shape')).toBeLessThan(
       yaml.indexOf('actions/checkout@')
     );
+  });
+
+  describe('stale candidate gate before any tag code runs', () => {
+    const name = 'Require the tag commit to be the current main tip';
+    const step = () => yaml.split(/^ {6}- /m).find((text) => text.includes(name)) ?? '';
+    const HEAD = 'a'.repeat(40);
+
+    // Runs the step's real shell (GitHub's `bash -e`) against a stubbed git function.
+    function runStep(head: string, lsRemote: string) {
+      const source = step()
+        .split('run: |\n')[1]!
+        .replace(/^ {10}/gm, '');
+      const dir = mkdtempSync(path.join(tmpdir(), 'preflight-stale-'));
+      try {
+        const summary = path.join(dir, 'summary');
+        writeFileSync(summary, '');
+        const stub = `git() { case "$1" in rev-parse) ${head} ;; ls-remote) ${lsRemote} ;; *) return 99 ;; esac; }\n`;
+        const result = spawnSync('bash', ['-e', '-c', stub + source], {
+          encoding: 'utf8',
+          env: { PATH: process.env.PATH, RELEASE_TAG: 'v1.2.3', GITHUB_STEP_SUMMARY: summary }
+        });
+        return {
+          status: result.status,
+          stdout: result.stdout,
+          summary: readFileSync(summary, 'utf8')
+        };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    const tip = (sha: string) => `printf '%s\\trefs/heads/main\\n' ${sha}`;
+
+    it('is a secretless step after checkout and before setup, install and the report', () => {
+      expect(step()).not.toMatch(/secrets\.|\$\{\{/);
+      const order = [
+        'actions/checkout@',
+        name,
+        'pnpm/action-setup@',
+        'actions/setup-node@',
+        'pnpm install',
+        'secrets.'
+      ].map((text) => yaml.indexOf(text));
+      expect(order.every((index, position) => index > (order[position - 1] ?? -1))).toBe(true);
+    });
+
+    it('passes silently when HEAD is the main tip', () => {
+      expect(runStep(`echo ${HEAD}`, tip(HEAD))).toEqual({ status: 0, stdout: '', summary: '' });
+    });
+
+    it('fails with an explicit STALE verdict when main moved', () => {
+      const result = runStep(`echo ${HEAD}`, tip('b'.repeat(40)));
+      expect(result.status).toBe(1);
+      expect(result.summary).toContain('Verdict: STALE\nTag: v1.2.3\n');
+      expect(result.stdout).toBe(result.summary);
+    });
+
+    it.each([
+      ['main lookup fails', `echo ${HEAD}`, 'return 2'],
+      ['main lookup is empty', `echo ${HEAD}`, 'true'],
+      ['HEAD lookup fails', 'return 2', tip(HEAD)],
+      ['both are empty', 'true', 'true']
+    ])('fails closed when the %s', (_case, head, lsRemote) => {
+      const result = runStep(head, lsRemote);
+      expect(result.status).toBe(1);
+      expect(result.summary).toContain('Verdict: FAILED\nTag: v1.2.3\n');
+      expect(result.summary).toContain('preflight: refs: ref lookup failed');
+    });
   });
 
   // The "no non-dry-run db push" proof is the exec-allowlist test in

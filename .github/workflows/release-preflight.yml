@@ -34,6 +34,22 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/tags/${{ env.RELEASE_TAG }}
+      # Stops a stale tag before its code is installed or run. This protects `workflow_dispatch`
+      # (workflow file from main) only: on `release: published` the workflow file itself comes from
+      # the tag commit, so that path relies on the `v*` tag ruleset.
+      - name: Require the tag commit to be the current main tip
+        run: |
+          head="$(git rev-parse HEAD)" || head=''
+          remote="$(git ls-remote origin refs/heads/main)" || remote=''
+          main="${remote%%[[:space:]]*}"
+          if [ -z "$head" ] || [ -z "$main" ]; then
+            printf '%s\n' '## Production release preflight failed' '' 'Verdict: FAILED' "Tag: $RELEASE_TAG" 'preflight: refs: ref lookup failed' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$head" != "$main" ]; then
+            printf '%s\n' '## Production release preflight' '' 'Verdict: STALE' "Tag: $RELEASE_TAG" '' 'Stale: the tag commit is not the current main tip. The deploy guard rejects this release.' 'Release the latest main through the normal Release Please flow; there is no override.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.13.0
