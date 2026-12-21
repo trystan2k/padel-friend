@@ -118,6 +118,99 @@ describe('release preflight workflow safety contract', () => {
     });
   });
 
+  describe('every failing step leaves one fixed verdict in the job summary', () => {
+    const stepWith = (text: string) =>
+      yaml.split(/^ {6}- /m).find((step) => step.includes(text)) ?? '';
+    const failureStep = () => stepWith('Report setup failure');
+    const reportStep = () => stepWith('Generate preflight report');
+
+    // Runs a step's real `run: |` block with GitHub's `bash -e` and returns what it wrote.
+    function run(step: string, env: Record<string, string>, stub = '') {
+      const block = /run: \|\n((?: {10}.*\n|\n)+)/.exec(`${step}\n`)?.[1];
+      if (!block) throw new Error('run block not found');
+      const dir = mkdtempSync(path.join(tmpdir(), 'preflight-failure-'));
+      try {
+        const summary = path.join(dir, 'summary');
+        writeFileSync(summary, '');
+        const result = spawnSync('bash', ['-e', '-c', stub + block.replace(/^ {10}/gm, '')], {
+          encoding: 'utf8',
+          env: { PATH: process.env.PATH, GITHUB_STEP_SUMMARY: summary, ...env }
+        });
+        return {
+          status: result.status,
+          stdout: result.stdout,
+          summary: readFileSync(summary, 'utf8')
+        };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    const outcomes = (tag: string, cli: string) => ({
+      RELEASE_TAG: 'v1.2.3',
+      TAG_OUTCOME: tag,
+      CLI_OUTCOME: cli
+    });
+
+    it('runs last, only for failures the stale gate and report step did not already report', () => {
+      expect(failureStep()).toContain(
+        "if: failure() && steps.main_tip.outcome != 'failure' && steps.report.outcome != 'failure'"
+      );
+      expect(failureStep()).toContain('TAG_OUTCOME: ${{ steps.tag.outcome }}');
+      expect(failureStep()).toContain('CLI_OUTCOME: ${{ steps.cli.outcome }}');
+      expect(failureStep().split('run: |')[1]!.split('env:')[0]).not.toContain('${{');
+      expect(yaml.split(/^ {6}- /m).at(-1)).toBe(failureStep());
+      for (const id of ['tag', 'main_tip', 'cli', 'report'])
+        expect(yaml).toMatch(new RegExp(`^ {8}id: ${id}$`, 'm'));
+    });
+
+    it.each([
+      ['an invalid tag, without echoing it', 'failure', 'skipped', 'invalid release tag', false],
+      ['a failure before validation', '', '', 'setup failed', false],
+      ['a wrong CLI version', 'success', 'failure', 'CLI version mismatch', true],
+      ['an install or setup failure', 'success', 'skipped', 'setup failed', true]
+    ])('reports %s', (_case, tag, cli, reason, echoesTag) => {
+      const result = run(failureStep(), outcomes(tag, cli));
+      expect(result.summary).toBe(
+        [
+          '## Production release preflight failed',
+          '',
+          'Verdict: FAILED',
+          ...(echoesTag ? ['Tag: v1.2.3'] : []),
+          `preflight: ${reason}`,
+          ''
+        ].join('\n')
+      );
+      expect(result.stdout).toBe(result.summary);
+    });
+
+    it.each(['main; rm -rf /', 'v1.2.3\n## injected', '## injected\nv1.2.3', 'v1.2'])(
+      'rejects the tag %j as a whole string',
+      (tag) => {
+        expect(run(stepWith('Validate release tag shape'), { RELEASE_TAG: tag }).status).toBe(1);
+      }
+    );
+
+    it('accepts a well-formed tag', () => {
+      const result = run(stepWith('Validate release tag shape'), { RELEASE_TAG: 'v1.2.3-rc.1' });
+      expect(result.status).toBe(0);
+    });
+
+    it.each([
+      ['adds a verdict when the script dies without one', 'return 1', 1, ['Verdict: FAILED']],
+      [
+        'keeps only the script verdict when it wrote one',
+        'echo "Verdict: STALE" >>"$GITHUB_STEP_SUMMARY"; return 1',
+        1,
+        ['Verdict: STALE']
+      ],
+      ['adds nothing on success', 'return 0', 0, []]
+    ])('report step %s', (_case, body, status, verdicts) => {
+      const result = run(reportStep(), { RELEASE_TAG: 'v1.2.3' }, `node() { ${body}; }\n`);
+      expect(result.status).toBe(status);
+      expect(result.summary.match(/^Verdict: .*$/gm) ?? []).toEqual(verdicts);
+    });
+  });
+
   // The "no non-dry-run db push" proof is the exec-allowlist test in
   // test/production-release-preflight.test.ts ("runs only read-only Supabase commands and every
   // db push is a dry-run"); this file only checks the workflow text has no mutating command.

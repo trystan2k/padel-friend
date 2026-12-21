@@ -185,13 +185,12 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Real fetch forbidden'));
 });
 afterEach(() => {
-  if (
+  const leaked =
     vi.mocked(spawnSync).mock.calls.length > 0 ||
     vi.mocked(execFileSync).mock.calls.length > 0 ||
-    vi.mocked(globalThis.fetch).mock.calls.length > 0
-  )
-    throw new Error('Default IO reached; injectable boundary violated');
+    vi.mocked(globalThis.fetch).mock.calls.length > 0;
   vi.restoreAllMocks();
+  if (leaked) throw new Error('Default IO reached; injectable boundary violated');
 });
 
 describe('production release preflight report', () => {
