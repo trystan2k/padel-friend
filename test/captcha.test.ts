@@ -89,7 +89,9 @@ describe('captcha gating', () => {
       result.current.widgetProps.attach(controller);
     });
     const first = request(result.current);
-    act(() => result.current.widgetProps.onFailure());
+    act(() => {
+      expect(result.current.widgetProps.onFailure()).toBe(true);
+    });
     await expect(first.promise).resolves.toBeNull();
     // A later focus does not restart a failed or cancelled run.
     act(() => result.current.prepare());

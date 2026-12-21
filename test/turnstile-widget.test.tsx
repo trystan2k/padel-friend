@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TurnstileWidget } from '../src/components/ui/TurnstileWidget';
@@ -125,6 +126,7 @@ it.each([
   async (locale, key) => {
     const { options, email, send, i18n } = await renderReady(locale);
     act(() => email.focus());
+    fireEvent.click(send);
     act(() => options()['before-interactive-callback']());
     const dialog = await screen.findByRole('dialog', { name: i18n.t('auth.captchaDialogTitle') });
     expect(dialog.textContent).toContain(i18n.t(`auth.${key}`));
@@ -190,6 +192,84 @@ it.each(['Cancel', 'Escape'])('abandons the waiting submit without an error on %
   await waitFor(() => expect(document.activeElement).toBe(send));
 });
 
+it('defers an interactive challenge found on focus until the submit', async () => {
+  const { api, options, email, send, submitted, status } = await renderReady();
+  act(() => email.focus());
+  act(() => options()['before-interactive-callback']());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(email);
+  expect(status.textContent).toBe('');
+  fireEvent.click(send);
+  await screen.findByRole('dialog');
+  // The challenge already running is the one shown: no second run, no reset.
+  expect(api.execute).toHaveBeenCalledOnce();
+  expect(api.reset).not.toHaveBeenCalled();
+  act(() => options().callback('token'));
+  await waitFor(() => expect(submitted).toHaveBeenCalledWith({ captchaToken: 'token' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(send));
+});
+
+it.each([
+  'error-callback',
+  'unsupported-callback',
+  'expired-callback',
+  'timeout-callback'
+] as const)(
+  'resets silently on %s with no submit waiting and runs again on submit',
+  async (callback) => {
+    const { api, options, email, send, submitted, status } = await renderReady();
+    act(() => email.focus());
+    act(() => options()['before-interactive-callback']());
+    act(() => options()[callback]());
+    expect(status.textContent).toBe('');
+    expect(api.reset).toHaveBeenCalledWith('widget');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(send);
+    expect(api.execute).toHaveBeenCalledTimes(2);
+    // The stale challenge is gone: the dialog waits for the new run to ask for interaction.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => options()['before-interactive-callback']());
+    await screen.findByRole('dialog');
+    act(() => options().callback('token'));
+    await waitFor(() => expect(submitted).toHaveBeenCalledWith({ captchaToken: 'token' }));
+  }
+);
+
+it('announces loading only while a submit is waiting', async () => {
+  const { email, send, status, i18n } = await renderReady();
+  act(() => email.focus());
+  expect(status.textContent).toBe('');
+  fireEvent.click(send);
+  expect(status.textContent).toBe(i18n.t('auth.captchaLoading'));
+});
+
+it('renders again in the new theme and carries the run over', async () => {
+  document.documentElement.dataset.theme = 'light';
+  const { api, options, email, send } = await renderReady();
+  act(() => email.focus());
+  act(() => options()['before-interactive-callback']());
+  document.documentElement.dataset.theme = 'dark';
+  await waitFor(() => expect(options().theme).toBe('dark'));
+  expect(api.remove).toHaveBeenCalledWith('widget');
+  await waitFor(() => expect(api.execute).toHaveBeenCalledTimes(2));
+  // The removed widget's challenge must not open an empty dialog.
+  fireEvent.click(send);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('wraps Shift+Tab from the challenge to Cancel', async () => {
+  const user = userEvent.setup();
+  const { options, send, i18n } = await renderReady();
+  fireEvent.click(send);
+  act(() => options()['before-interactive-callback']());
+  const dialog = await screen.findByRole('dialog');
+  const cancel = screen.getByRole('button', { name: i18n.t('auth.captchaCancel') });
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(cancel);
+});
+
 it('runs a focus that happened while the script was still loading', async () => {
   const { api } = installTurnstile();
   const form = await renderForm();
@@ -207,9 +287,10 @@ it('removes the widget on unmount', async () => {
 
 it('shows the unavailable message and fails a waiting submit when the script fails', async () => {
   const { script, send, submitted, status, i18n } = await renderForm();
-  expect(status.textContent).toBe(i18n.t('auth.captchaLoading'));
+  expect(status.textContent).toBe('');
   const hidden = [...status.classList];
   fireEvent.click(send);
+  expect(status.textContent).toBe(i18n.t('auth.captchaLoading'));
   fireEvent.error(script());
   await waitFor(() => expect(submitted).toHaveBeenCalledWith(null));
   expect(status.textContent).toBe(i18n.t('auth.captchaError'));
@@ -231,9 +312,10 @@ it('renders no widget or status when disabled', () => {
     <TurnstileWidget
       purpose="login"
       submitRef={{ current: null }}
+      waiting={false}
       attach={() => () => {}}
       onToken={() => {}}
-      onFailure={() => {}}
+      onFailure={() => false}
       onUnavailable={() => {}}
     />
   );

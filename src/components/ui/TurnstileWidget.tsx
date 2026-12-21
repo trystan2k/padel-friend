@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getTurnstileSiteKey, type CaptchaWidgetProps } from '../../lib/captcha';
 import { Button } from './Button';
@@ -60,10 +60,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 // 'unavailable' = the provider script failed or stalled before the widget rendered.
-type WidgetStatus = 'idle' | 'loading' | 'error' | 'expired' | 'unavailable';
+type WidgetStatus = 'idle' | 'error' | 'expired' | 'unavailable';
 
 const STATUS_KEYS = {
-  loading: 'auth.captchaLoading',
   error: 'auth.captchaFailed',
   expired: 'auth.captchaExpired',
   unavailable: 'auth.captchaError'
@@ -77,6 +76,18 @@ const DESCRIPTION_KEYS = {
 
 const LOAD_TIMEOUT_MS = 15000;
 
+// The provider cannot retheme a rendered widget, so follow the app's toggle and render again.
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
+function readTheme() {
+  const theme = document.documentElement.dataset.theme;
+  return theme === 'light' || theme === 'dark' ? theme : 'auto';
+}
+
 type Purpose = keyof typeof DESCRIPTION_KEYS;
 type MountProps = CaptchaWidgetProps & { siteKey: string; purpose: Purpose };
 
@@ -84,6 +95,7 @@ function TurnstileMount({
   siteKey,
   purpose,
   submitRef,
+  waiting,
   attach,
   onToken,
   onFailure,
@@ -91,12 +103,16 @@ function TurnstileMount({
 }: MountProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => 'auto' as const);
   // State, not a ref: the dialog portal mounts its content after this component's first effects.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const challengeRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
   const cancelRef = useRef<() => void>(() => {});
-  const [status, setStatus] = useState<WidgetStatus>('loading');
-  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<WidgetStatus>('idle');
+  // A challenge found ahead of the submit stays unseen until a submit needs its token.
+  const [interactive, setInteractive] = useState(false);
+  const open = interactive && waiting;
 
   useEffect(() => {
     if (!container) return undefined;
@@ -114,24 +130,23 @@ function TurnstileMount({
         window.clearTimeout(timer);
         const fail = (next: 'error' | 'expired') => {
           if (widgetId) turnstile.reset(widgetId);
-          setOpen(false);
-          setStatus(next);
-          onFailure();
+          setInteractive(false);
+          // Nobody asked for this run yet: the next submit starts another without a word.
+          setStatus(onFailure() ? next : 'idle');
         };
-        const theme = document.documentElement.dataset.theme;
         widgetId = turnstile.render(container, {
           sitekey: siteKey,
           appearance: 'interaction-only',
           execution: 'execute',
           size: 'flexible',
-          theme: theme === 'light' || theme === 'dark' ? theme : 'auto',
+          theme,
           language,
           // Retries and refreshes would run behind the user's back; the next submit runs again.
           retry: 'never',
           'refresh-expired': 'never',
           'refresh-timeout': 'never',
           callback: (token) => {
-            setOpen(false);
+            setInteractive(false);
             setStatus('idle');
             onToken(token);
           },
@@ -139,13 +154,13 @@ function TurnstileMount({
           'timeout-callback': () => fail('expired'),
           'error-callback': () => fail('error'),
           'unsupported-callback': () => fail('error'),
-          'before-interactive-callback': () => setOpen(true),
-          'after-interactive-callback': () => setOpen(false)
+          'before-interactive-callback': () => setInteractive(true),
+          'after-interactive-callback': () => setInteractive(false)
         });
         const rendered = widgetId;
         const reset = () => {
           turnstile.reset(rendered);
-          setOpen(false);
+          setInteractive(false);
           setStatus('idle');
         };
         cancelRef.current = () => {
@@ -155,7 +170,7 @@ function TurnstileMount({
         setStatus('idle');
         detach = attach({
           execute: () => {
-            setStatus('loading');
+            setStatus('idle');
             turnstile.execute(rendered);
           },
           reset
@@ -171,15 +186,19 @@ function TurnstileMount({
       cancelled = true;
       window.clearTimeout(timer);
       detach?.();
+      setInteractive(false);
       if (widgetId) window.turnstile?.remove(widgetId);
     };
-  }, [container, siteKey, language, attach, onToken, onFailure, onUnavailable]);
+  }, [container, siteKey, language, theme, attach, onToken, onFailure, onUnavailable]);
 
-  const visible = status === 'error' || status === 'expired' || status === 'unavailable';
+  const loading = waiting ? t('auth.captchaLoading') : '';
   return (
     <>
-      <output aria-live="polite" {...stylex.props(visible ? styles.error : styles.visuallyHidden)}>
-        {status === 'idle' ? '' : t(STATUS_KEYS[status])}
+      <output
+        aria-live="polite"
+        {...stylex.props(status === 'idle' ? styles.visuallyHidden : styles.error)}
+      >
+        {status === 'idle' ? loading : t(STATUS_KEYS[status])}
       </output>
       <Dialog.Root
         open={open}
@@ -203,10 +222,18 @@ function TurnstileMount({
                 {t(DESCRIPTION_KEYS[purpose])}
               </Dialog.Description>
             </div>
+            {/* Shift+Tab out of the challenge lands here, not on the trap's invisible guard. */}
+            <span
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus sentinel
+              tabIndex={0}
+              onFocus={() => closeRef.current?.focus()}
+              {...stylex.props(styles.focusSentinel)}
+            />
             <div ref={challengeRef} tabIndex={-1} {...stylex.props(styles.challenge)}>
               <div ref={setContainer} />
             </div>
             <Dialog.Close
+              ref={closeRef}
               render={<Button variant="secondary" size="large" />}
               // The challenge sits in a closed shadow root the focus trap cannot see, so wrap
               // forward Tab back to it by hand.

@@ -16,10 +16,12 @@ export type CaptchaController = { execute: () => void; reset: () => void };
 
 export type CaptchaWidgetProps = {
   submitRef: RefObject<HTMLButtonElement | null>;
+  /** A submit is waiting for the token: only then may the widget show or announce anything. */
+  waiting: boolean;
   attach: (controller: CaptchaController) => () => void;
   onToken: (token: string) => void;
-  /** Error, expiry or a cancelled challenge: no token for this run. */
-  onFailure: () => void;
+  /** Error, expiry or a cancelled challenge: no token. True if a submit was waiting for it. */
+  onFailure: () => boolean;
   /** The provider script never arrived, so no run can start. */
   onUnavailable: () => void;
 };
@@ -62,6 +64,7 @@ export function useCaptcha(): CaptchaState {
     pendingRef.current = null;
     setWaiting(false);
     pending?.resolve(token ? { captchaToken: token } : null);
+    return pending !== null;
   }, []);
 
   // With no widget attached yet (script still loading) `attach` starts the run.
@@ -120,6 +123,6 @@ export function useCaptcha(): CaptchaState {
     prepare,
     getAuthOptions,
     reset,
-    widgetProps: { submitRef, attach, onToken: settle, onFailure, onUnavailable }
+    widgetProps: { submitRef, waiting, attach, onToken: settle, onFailure, onUnavailable }
   };
 }

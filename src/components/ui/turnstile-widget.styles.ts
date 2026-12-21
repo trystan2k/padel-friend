@@ -91,6 +91,8 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
+  // Out of flow, so it adds no gap to the stack.
+  focusSentinel: { position: 'absolute' },
   // Turnstile's normal and flexible widgets are 65px tall.
   challenge: {
     minBlockSize: 'calc(var(--space-40) + var(--space-20) + var(--space-5))',
