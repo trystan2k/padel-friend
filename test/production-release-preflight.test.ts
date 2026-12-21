@@ -430,6 +430,33 @@ describe('preflight CLI entry', () => {
     expect(sinks.append).toHaveBeenCalledWith('/summary', written);
   });
 
+  it.each([
+    [1, `${NAMES[1]},${NAMES[2]}`, '20261102090000,20261103090000'],
+    [3, 'none', 'none']
+  ])('exposes job outputs and the record command (applied=%i)', async (applied, pending, value) => {
+    const f = fixture(applied);
+    f.options.env.GITHUB_OUTPUT = '/output';
+    const sinks = io();
+    await main([], { ...f.options, ...sinks });
+    expect(sinks.append).toHaveBeenCalledWith('/output', `status=fresh\npending=${pending}\n`);
+    expect(sinks.out.write.mock.calls[0]![0]).toContain(
+      `\nscripts/record-approved-pending.sh v0.4.0 ${value}\n`
+    );
+  });
+
+  it.each([
+    ['stale', (f: ReturnType<typeof fixture>) => (f.state.main = OTHER_SHA)],
+    ['failed', (f: ReturnType<typeof fixture>) => (f.state.version = '3.6.0')]
+  ])('exposes a %s status and no record command', async (status, arrange) => {
+    const f = fixture();
+    arrange(f);
+    f.options.env.GITHUB_OUTPUT = '/output';
+    const sinks = io();
+    await expect(main([], { ...f.options, ...sinks })).rejects.toThrow('preflight:');
+    expect(sinks.append).toHaveBeenCalledWith('/output', `status=${status}\npending=\n`);
+    expect(sinks.out.write.mock.calls[0]![0]).not.toContain('record-approved-pending');
+  });
+
   it('writes the report and then fails with a fixed line when not ok', async () => {
     const f = fixture();
     f.state.main = OTHER_SHA;

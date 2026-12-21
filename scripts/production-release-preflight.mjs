@@ -72,6 +72,7 @@ const FIXED = new Set([
   '## Production release preflight failed',
   '### Pending migration files',
   '### Proposed marker',
+  '### Record command (after reviewing the SQL)',
   '### Deploy reference',
   '### Next steps (human)',
   'No pending migrations: this is a no-op release (it still needs the production approval).',
@@ -80,7 +81,7 @@ const FIXED = new Set([
   'Release the latest main through the normal Release Please flow; there is no override.',
   '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
   '2. Record exactly this one line in the release body before approving.',
-  '3. Grant a fresh `production` environment approval; this report never approves or edits the release.',
+  '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
   'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.'
 ]);
 
@@ -102,6 +103,7 @@ const ALLOWED = [
       '$'
   ),
   /^Approved-pending: (?:none|\d{14}(?:,\d{14})*)$/,
+  /^scripts\/record-approved-pending\.sh v\d+\.\d+\.\d+ (?:none|\d{14}(?:,\d{14})*)$/,
   new RegExp('^Deploy job: Production ' + TAG + ' @ [a-f0-9]{40}$'),
   new RegExp(
     '^Deploy workflow: https://github\\.com/' + REPO_PATH + '/actions/workflows/release\\.yml$'
@@ -164,7 +166,13 @@ function failure(reason, tag, env) {
         '/actions/runs/' +
         env.GITHUB_RUN_ID
     );
-  return { ok: false, line: 'preflight: ' + reason, markdown: sanitizeReport(lines.join('\n')) };
+  return {
+    ok: false,
+    status: 'failed',
+    pending: '',
+    line: 'preflight: ' + reason,
+    markdown: sanitizeReport(lines.join('\n'))
+  };
 }
 
 /**
@@ -198,6 +206,8 @@ export async function buildPreflightReport(options) {
     ];
     return {
       ok: false,
+      status: 'stale',
+      pending: '',
       line: 'preflight: refs: stale release: main advanced',
       markdown: sanitizeReport(lines.join('\n'))
     };
@@ -238,15 +248,31 @@ export async function buildPreflightReport(options) {
     'Approved-pending: ' + (versions.join(',') || 'none'),
     '```',
     '',
+    // The record script accepts plain vX.Y.Z tags only.
+    ...(/^v\d+\.\d+\.\d+$/.test(tag)
+      ? [
+          '### Record command (after reviewing the SQL)',
+          '```',
+          'scripts/record-approved-pending.sh ' + tag + ' ' + (versions.join(',') || 'none'),
+          '```',
+          ''
+        ]
+      : []),
     '### Next steps (human)',
     '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
     '2. Record exactly this one line in the release body before approving.',
-    '3. Grant a fresh `production` environment approval; this report never approves or edits the release.',
+    '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
     'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.',
     '',
     ...references(env, repository, release.sha, tag)
   ];
-  return { ok: true, line: '', markdown: sanitizeReport(lines.join('\n')) };
+  return {
+    ok: true,
+    status: 'fresh',
+    pending: inspection.pending.map((file) => file.name).join(',') || 'none',
+    line: '',
+    markdown: sanitizeReport(lines.join('\n'))
+  };
 }
 
 export async function main(argv, options) {
@@ -259,6 +285,13 @@ export async function main(argv, options) {
       append(env.GITHUB_STEP_SUMMARY, result.markdown + '\n');
     } catch {
       throw new PreflightError('preflight: summary output inaccessible');
+    }
+  }
+  if (env.GITHUB_OUTPUT) {
+    try {
+      append(env.GITHUB_OUTPUT, 'status=' + result.status + '\npending=' + result.pending + '\n');
+    } catch {
+      throw new PreflightError('preflight: job output inaccessible');
     }
   }
   if (!result.ok) throw new PreflightError(result.line);

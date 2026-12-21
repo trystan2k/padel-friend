@@ -15,6 +15,8 @@ export interface PreflightOptions {
 
 export interface PreflightReport {
   ok: boolean;
+  status: 'fresh' | 'stale' | 'failed';
+  pending: string;
   line: string;
   markdown: string;
 }

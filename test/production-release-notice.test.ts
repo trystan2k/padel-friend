@@ -24,8 +24,43 @@ describe('production release notice', () => {
 
   it('never emits a line the migration marker parser would read as an Approved-pending marker', () => {
     const { body } = buildNoticeBody('changelog\n', TAG);
-    const markerLines = body.split('\n').filter((line) => /^Approved-pending:[ \t]/.test(line));
+    const markerLines = body.split('\n').filter((line) => /^Approved-pending:/.test(line));
     expect(markerLines).toEqual([]);
+  });
+
+  it('gives exact copy-paste steps and the deploy run to approve', () => {
+    const runUrl = 'https://github.com/acme/app/actions/runs/99';
+    const { body } = buildNoticeBody('changelog\n', TAG, { runUrl, runId: '99' });
+    for (const command of [
+      'git switch main && git pull',
+      `scripts/record-approved-pending.sh ${TAG} <value from the result block>`,
+      `gh release view ${TAG} --json body --jq .body | grep '^Approved-pending:'`,
+      'gh run rerun 99 --failed'
+    ])
+      expect(body).toContain('\n> ' + command + '\n');
+    expect(body).toContain('Release preflight result');
+    expect(body).toContain(runUrl);
+  });
+
+  it('takes the deploy run link from the workflow environment', async () => {
+    const fetchMock = vi.fn<NonNullable<NoticeOptions['fetch']>>(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 1, body: '' })
+    }));
+    await postNotice({
+      env: {
+        RELEASE_TAG: TAG,
+        GITHUB_REPOSITORY: 'acme/app',
+        GITHUB_TOKEN: 't',
+        GITHUB_SERVER_URL: 'https://github.com',
+        GITHUB_RUN_ID: '99'
+      },
+      fetch: fetchMock,
+      out: { write: vi.fn<(text: string) => void>() }
+    });
+    const patch: { body: string } = JSON.parse(String(fetchMock.mock.calls[1]![1]!.body));
+    expect(patch.body).toContain('https://github.com/acme/app/actions/runs/99');
   });
 
   it('handles an empty body without a leading separator', () => {
@@ -33,9 +68,26 @@ describe('production release notice', () => {
     expect(body.startsWith('<!-- release-preflight-notice -->')).toBe(true);
   });
 
-  it('writes the run summary pointing at the tag', () => {
+  it.each(['v1.2.3-rc.1', 'v1.2.3+build'])(
+    'never tells the approver to run the record script for %s',
+    (tag) => {
+      for (const text of [buildNoticeBody('', tag).body, buildNoticeSummary(tag)]) {
+        expect(text).not.toContain('record-approved-pending');
+        expect(text).toContain('by hand');
+        expect(text).toContain('/release-preflight ' + tag);
+      }
+    }
+  );
+
+  it('writes a run summary that follows the notice steps, with the command as fallback', () => {
     const summaryText = buildNoticeSummary(TAG);
-    expect(summaryText).toContain('`/release-preflight ' + TAG + '`');
+    const order = [
+      'Release preflight result',
+      'scripts/record-approved-pending.sh ' + TAG,
+      'approval',
+      'Fallback: the OpenCode command `/release-preflight ' + TAG + '`'
+    ].map((text) => summaryText.indexOf(text));
+    expect(order.every((index, position) => index > (order[position - 1] ?? -1))).toBe(true);
     expect(summaryText).toContain('production-release-runbook.md');
   });
 

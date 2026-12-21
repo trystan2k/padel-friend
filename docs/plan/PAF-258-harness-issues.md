@@ -1,0 +1,1 @@
+- `linear skill show` (asked for in the implementation brief) fails: the installed `linear` CLI has no `skill` subcommand; `linear issue view PAF-258` works.
