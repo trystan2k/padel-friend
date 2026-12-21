@@ -6,28 +6,46 @@ const NOTICE_MARKER = '<!-- release-preflight-notice -->';
 // Reviewer notice appended to freshly created releases. It must never contain a line starting
 // with `Approved-pending:` — scripts/production-migrations.mjs parses that line out of the body,
 // and an extra occurrence would fail the approval stage as ambiguous.
-function noticeBlock(tag) {
+function noticeBlock(tag, { runUrl, runId }) {
+  const command = (...lines) => ['> ```sh', ...lines.map((line) => '> ' + line), '> ```'];
   return [
     NOTICE_MARKER,
     '> [!WARNING]',
-    '> **Production approver: before approving this release, run the preflight review.**',
+    '> **Production approver: do these steps before approving this release.** Approving without',
+    '> the marker fails the deploy closed at the `approval` stage.',
     '>',
-    '> 1. Run the OpenCode command `/release-preflight ' + tag + '` — it executes the read-only',
-    '>    production preflight (`docs/production-release-runbook.md` §5), shows every pending',
-    '>    migration SQL with the compatibility checklist, and records the reviewed pending set in',
-    '>    this release body as the required marker (§2) after your explicit approval.',
-    '> 2. Approving without that step fails the deploy closed at the `approval` stage.',
-    '> 3. After the marker lands, re-run the failed deploy job and grant a fresh `production`',
-    '>    environment approval; approval never carries over between runs.'
+    '> 1. Wait for the **Release preflight result** block below (a few minutes). If it reports',
+    '>    stale or failed, stop.',
+    '> 2. Update your checkout:',
+    ...command('git switch main && git pull'),
+    '> 3. Read the full SQL of every pending file listed in the result block.',
+    '> 4. Record the reviewed set, using the exact command from the result block:',
+    ...command('scripts/record-approved-pending.sh ' + tag + ' <value from the result block>'),
+    '> 5. Verify that exactly one marker line is recorded:',
+    ...command('gh release view ' + tag + " --json body --jq .body | grep '^Approved-pending:'"),
+    '> 6. Grant the `production` approval in the deploy run: ' + runUrl,
+    '> 7. Only if the deploy job already failed, re-run that job alone, then approve again:',
+    ...command('gh run rerun ' + runId + ' --failed'),
+    '>',
+    '> Fallback: the OpenCode command `/release-preflight ' + tag + '` (runbook',
+    '> `docs/production-release-runbook.md` §2 and §5).'
   ].join('\n');
 }
 
 // Pure body transform: returns the body with exactly one notice block appended.
-export function buildNoticeBody(body, tag) {
+export function buildNoticeBody(body, tag, deploy = {}) {
   const base = typeof body === 'string' ? body : '';
   if (base.includes(NOTICE_MARKER)) return { body: base, changed: false };
   const separator = base.trim().length === 0 ? '' : '\n\n';
-  return { body: base + separator + noticeBlock(tag) + '\n', changed: true };
+  const target = { runUrl: 'the Release workflow run', runId: '<run-id>', ...deploy };
+  return { body: base + separator + noticeBlock(tag, target) + '\n', changed: true };
+}
+
+// The notice runs inside the Release workflow run that holds the deploy job.
+function deployRun(env) {
+  const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, GITHUB_RUN_ID: runId } = env;
+  if (!/^https:\/\/[\w.-]+$/.test(server ?? '') || !/^\d{1,20}$/.test(runId ?? '')) return {};
+  return { runUrl: server + '/' + repository + '/actions/runs/' + runId, runId };
 }
 
 // Summary block for the GitHub Actions run page.
@@ -74,7 +92,7 @@ export async function postNotice({ env, fetch, out, summary }) {
   if (!response.ok)
     throw new Error('release notice: release lookup failed (' + response.status + ')');
   const release = await response.json();
-  const { body, changed } = buildNoticeBody(release.body, tag);
+  const { body, changed } = buildNoticeBody(release.body, tag, deployRun(env));
   if (!changed) {
     out.write('release notice: already present; body unchanged\n');
   } else {

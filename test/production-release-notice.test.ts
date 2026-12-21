@@ -28,6 +28,41 @@ describe('production release notice', () => {
     expect(markerLines).toEqual([]);
   });
 
+  it('gives exact copy-paste steps and the deploy run to approve', () => {
+    const runUrl = 'https://github.com/acme/app/actions/runs/99';
+    const { body } = buildNoticeBody('changelog\n', TAG, { runUrl, runId: '99' });
+    for (const command of [
+      'git switch main && git pull',
+      `scripts/record-approved-pending.sh ${TAG} <value from the result block>`,
+      `gh release view ${TAG} --json body --jq .body | grep '^Approved-pending:'`,
+      'gh run rerun 99 --failed'
+    ])
+      expect(body).toContain('\n> ' + command + '\n');
+    expect(body).toContain('Release preflight result');
+    expect(body).toContain(runUrl);
+  });
+
+  it('takes the deploy run link from the workflow environment', async () => {
+    const fetchMock = vi.fn<NonNullable<NoticeOptions['fetch']>>(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 1, body: '' })
+    }));
+    await postNotice({
+      env: {
+        RELEASE_TAG: TAG,
+        GITHUB_REPOSITORY: 'acme/app',
+        GITHUB_TOKEN: 't',
+        GITHUB_SERVER_URL: 'https://github.com',
+        GITHUB_RUN_ID: '99'
+      },
+      fetch: fetchMock,
+      out: { write: vi.fn<(text: string) => void>() }
+    });
+    const patch: { body: string } = JSON.parse(String(fetchMock.mock.calls[1]![1]!.body));
+    expect(patch.body).toContain('https://github.com/acme/app/actions/runs/99');
+  });
+
   it('handles an empty body without a leading separator', () => {
     const { body } = buildNoticeBody('', TAG);
     expect(body.startsWith('<!-- release-preflight-notice -->')).toBe(true);

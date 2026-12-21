@@ -1,6 +1,7 @@
 name: Release preflight
 # Read-only report for the human release approver: true pending migration set and the proposed
-# `Approved-pending:` marker. Never approves, never edits the release, never applies anything.
+# `Approved-pending:` marker. Never approves, never writes that marker, never applies anything.
+# A second job without secrets copies the validated result into the release body.
 # Runs only for published vX.Y.Z releases or a manual dispatch from main (no PR/untrusted triggers).
 on:
   release:
@@ -26,6 +27,9 @@ jobs:
     environment: release-preflight
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    outputs:
+      status: ${{ steps.main_tip.outputs.status || steps.report.outputs.status }}
+      pending: ${{ steps.report.outputs.pending }}
     steps:
       # `[[ =~ ]]` matches the whole value; line-based tools would accept a multi-line input.
       - name: Validate release tag shape
@@ -51,6 +55,7 @@ jobs:
             exit 1
           fi
           if [ "$head" != "$main" ]; then
+            echo 'status=stale' >> "$GITHUB_OUTPUT"
             printf '%s\n' '## Production release preflight' '' 'Verdict: STALE' "Tag: $RELEASE_TAG" '' 'Stale: the tag commit is not the current main tip. The deploy guard rejects this release.' 'Release the latest main through the normal Release Please flow; there is no override.' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -94,3 +99,25 @@ jobs:
         env:
           TAG_OUTCOME: ${{ steps.tag.outcome }}
           CLI_OUTCOME: ${{ steps.cli.outcome }}
+  publish:
+    name: Publish preflight result
+    needs: preflight
+    if: always() && needs.preflight.result != 'skipped' && needs.preflight.result != 'cancelled'
+    runs-on: ubuntu-latest
+    # Holds write access, so: no environment, no secrets, no dependency install.
+    permissions:
+      contents: write
+    steps:
+      # The writer script always comes from main, never from the tag being inspected.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/heads/main
+      - name: Write the preflight result into the release body
+        run: node scripts/production-release-result.mjs
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PREFLIGHT_RESULT: ${{ needs.preflight.result }}
+          PREFLIGHT_STATUS: ${{ needs.preflight.outputs.status }}
+          PREFLIGHT_PENDING: ${{ needs.preflight.outputs.pending }}

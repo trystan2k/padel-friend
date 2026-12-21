@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +17,12 @@ const pins = (text: string) =>
   [...text.matchAll(/uses: ([\w./-]+@[0-9a-f]{40}) # (v[\w.]+)/g)].map(
     (match) => `${match[1]!}${match[2]!}`
   );
+const [preflightJob = '', publishJob = ''] = yaml.split(/^(?= {2}publish:$)/m);
+const jobs = (text: string) =>
+  text
+    .split(/^jobs:\n/m)[1]!
+    .split(/^(?= {2}[\w-]+:$)/m)
+    .filter(Boolean);
 
 describe('release preflight workflow safety contract', () => {
   it('triggers only on published releases and manual dispatch, never PR or untrusted events', () => {
@@ -27,15 +33,49 @@ describe('release preflight workflow safety contract', () => {
     expect(condition).toContain("github.ref == 'refs/heads/main'");
   });
 
-  it('is read-only, uses only the release-preflight environment, and never touches production, release or approvals', () => {
+  it('keeps the secret-holding job read-only and never touches production or approvals', () => {
     expect(yaml).toMatch(/^permissions:\n {2}contents: read$/m);
-    expect(yaml).not.toMatch(/contents: write|pull-requests|deployments|id-token/);
+    expect(yaml).not.toMatch(/pull-requests|deployments|id-token/);
     expect(yaml).not.toContain('environment: production');
     expect(yaml.match(/^ {4}environment:/gm)).toHaveLength(1);
-    expect(yaml).toContain('    environment: release-preflight\n');
-    expect(yaml).not.toMatch(/GITHUB_TOKEN|github\.token|gh release|gh api/);
+    expect(preflightJob).toContain('    environment: release-preflight\n');
+    expect(preflightJob).not.toMatch(/: write|GITHUB_TOKEN|github\.token/);
+    expect(yaml).not.toMatch(/gh release|gh api/);
     expect(yaml).not.toMatch(/\bsecrets\.(?:SUPABASE_|CLOUDFLARE_|RELEASE_PLEASE)/);
     expect(yaml).not.toMatch(/wrangler|cf deploy|pnpm build|continue-on-error/);
+  });
+
+  it('writes the result from a secretless job that runs only trusted code from main', () => {
+    expect(publishJob).toContain('    needs: preflight\n');
+    expect(publishJob).toContain(
+      "    if: always() && needs.preflight.result != 'skipped' && needs.preflight.result != 'cancelled'\n"
+    );
+    expect(publishJob).toContain('    permissions:\n      contents: write\n');
+    expect(publishJob).not.toMatch(/secrets\.|environment:|pnpm|npm |setup-node|refs\/tags/);
+    expect(publishJob).toContain('ref: refs/heads/main');
+    expect(publishJob).toContain('persist-credentials: false');
+    expect(publishJob.match(/run: .*/g)).toEqual([
+      'run: node scripts/production-release-result.mjs'
+    ]);
+    expect(publishJob).toContain('GITHUB_TOKEN: ${{ github.token }}');
+    expect(publishJob).toContain('PREFLIGHT_RESULT: ${{ needs.preflight.result }}');
+    expect(publishJob).toContain('PREFLIGHT_STATUS: ${{ needs.preflight.outputs.status }}');
+    expect(publishJob).toContain('PREFLIGHT_PENDING: ${{ needs.preflight.outputs.pending }}');
+    expect(preflightJob).toContain(
+      'status: ${{ steps.main_tip.outputs.status || steps.report.outputs.status }}'
+    );
+    expect(preflightJob).toContain('pending: ${{ steps.report.outputs.pending }}');
+  });
+
+  it('never gives one job both Supabase secrets and write permission', () => {
+    for (const text of [yaml, executable(release)]) {
+      const workflowWrite = /^permissions:\n(?: {2}.*\n)*? {2}[\w-]+: write$/m.test(text);
+      for (const job of jobs(text)) {
+        const own = /^ {4}permissions:\n((?: {6}.*\n)+)/m.exec(job)?.[1];
+        const writes = own ? own.includes(': write') : workflowWrite;
+        expect(writes && /secrets\.\w*SUPABASE/.test(job)).toBe(false);
+      }
+    }
   });
 
   it('validates the tag shape from an env var in a shell step before checkout', () => {
@@ -68,12 +108,19 @@ describe('release preflight workflow safety contract', () => {
         const stub = `git() { case "$1" in rev-parse) ${head} ;; ls-remote) ${lsRemote} ;; *) return 99 ;; esac; }\n`;
         const result = spawnSync('bash', ['-e', '-c', stub + source], {
           encoding: 'utf8',
-          env: { PATH: process.env.PATH, RELEASE_TAG: 'v1.2.3', GITHUB_STEP_SUMMARY: summary }
+          env: {
+            PATH: process.env.PATH,
+            RELEASE_TAG: 'v1.2.3',
+            GITHUB_STEP_SUMMARY: summary,
+            GITHUB_OUTPUT: path.join(dir, 'output')
+          }
         });
+        const output = path.join(dir, 'output');
         return {
           status: result.status,
           stdout: result.stdout,
-          summary: readFileSync(summary, 'utf8')
+          summary: readFileSync(summary, 'utf8'),
+          output: existsSync(output) ? readFileSync(output, 'utf8') : ''
         };
       } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -95,7 +142,12 @@ describe('release preflight workflow safety contract', () => {
     });
 
     it('passes silently when HEAD is the main tip', () => {
-      expect(runStep(`echo ${HEAD}`, tip(HEAD))).toEqual({ status: 0, stdout: '', summary: '' });
+      expect(runStep(`echo ${HEAD}`, tip(HEAD))).toEqual({
+        status: 0,
+        stdout: '',
+        summary: '',
+        output: ''
+      });
     });
 
     it('fails with an explicit STALE verdict when main moved', () => {
@@ -103,6 +155,7 @@ describe('release preflight workflow safety contract', () => {
       expect(result.status).toBe(1);
       expect(result.summary).toContain('Verdict: STALE\nTag: v1.2.3\n');
       expect(result.stdout).toBe(result.summary);
+      expect(result.output).toBe('status=stale\n');
     });
 
     it.each([
@@ -120,7 +173,7 @@ describe('release preflight workflow safety contract', () => {
 
   describe('every failing step leaves one fixed verdict in the job summary', () => {
     const stepWith = (text: string) =>
-      yaml.split(/^ {6}- /m).find((step) => step.includes(text)) ?? '';
+      preflightJob.split(/^ {6}- /m).find((step) => step.includes(text)) ?? '';
     const failureStep = () => stepWith('Report setup failure');
     const reportStep = () => stepWith('Generate preflight report');
 
@@ -158,7 +211,7 @@ describe('release preflight workflow safety contract', () => {
       expect(failureStep()).toContain('TAG_OUTCOME: ${{ steps.tag.outcome }}');
       expect(failureStep()).toContain('CLI_OUTCOME: ${{ steps.cli.outcome }}');
       expect(failureStep().split('run: |')[1]!.split('env:')[0]).not.toContain('${{');
-      expect(yaml.split(/^ {6}- /m).at(-1)).toBe(failureStep());
+      expect(preflightJob.split(/^ {6}- /m).at(-1)).toBe(failureStep());
       for (const id of ['tag', 'main_tip', 'cli', 'report'])
         expect(yaml).toMatch(new RegExp(`^ {8}id: ${id}$`, 'm'));
     });

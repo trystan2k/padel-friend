@@ -3,12 +3,22 @@ export interface NoticeResult {
   changed: boolean;
 }
 
-export function buildNoticeBody(body: string | null | undefined, tag: string): NoticeResult;
+export function buildNoticeBody(
+  body: string | null | undefined,
+  tag: string,
+  deploy?: { runUrl?: string; runId?: string }
+): NoticeResult;
 
 export function buildNoticeSummary(tag: string): string;
 
 export interface NoticeOptions {
-  env: { RELEASE_TAG?: string; GITHUB_REPOSITORY?: string; GITHUB_TOKEN?: string };
+  env: {
+    RELEASE_TAG?: string;
+    GITHUB_REPOSITORY?: string;
+    GITHUB_TOKEN?: string;
+    GITHUB_SERVER_URL?: string;
+    GITHUB_RUN_ID?: string;
+  };
   fetch: (
     url: string,
     options?: Record<string, unknown>
