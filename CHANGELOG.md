@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/trystan2k/padel-friend/compare/v0.13.0...v0.14.0) (2026-12-21)
+
+
+### Features
+
+* show the captcha only when a challenge is needed ([#102](https://github.com/trystan2k/padel-friend/issues/102)) ([4b60450](https://github.com/trystan2k/padel-friend/commit/4b60450dd58bec26c95ce68e5478ddbefc2db908))
+
 ## [0.13.0](https://github.com/trystan2k/padel-friend/compare/v0.12.0...v0.13.0) (2026-12-21)
 
 
