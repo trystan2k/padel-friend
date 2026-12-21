@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/trystan2k/padel-friend/compare/v0.12.0...v0.13.0) (2026-12-21)
+
+
+### Features
+
+* write exact preflight and marker commands into each release ([#100](https://github.com/trystan2k/padel-friend/issues/100)) ([8bb7079](https://github.com/trystan2k/padel-friend/commit/8bb70792ff64bdf9dee755252df7cc1c1d342aa8))
+
 ## [0.12.0](https://github.com/trystan2k/padel-friend/compare/v0.11.0...v0.12.0) (2026-12-21)
 
 
