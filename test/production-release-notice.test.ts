@@ -24,7 +24,7 @@ describe('production release notice', () => {
 
   it('never emits a line the migration marker parser would read as an Approved-pending marker', () => {
     const { body } = buildNoticeBody('changelog\n', TAG);
-    const markerLines = body.split('\n').filter((line) => /^Approved-pending:[ \t]/.test(line));
+    const markerLines = body.split('\n').filter((line) => /^Approved-pending:/.test(line));
     expect(markerLines).toEqual([]);
   });
 

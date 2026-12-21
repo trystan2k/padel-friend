@@ -81,7 +81,7 @@ const FIXED = new Set([
   'Release the latest main through the normal Release Please flow; there is no override.',
   '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
   '2. Record exactly this one line in the release body before approving.',
-  '3. Grant a fresh `production` environment approval; this report never approves or edits the release.',
+  '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
   'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.'
 ]);
 
@@ -261,7 +261,7 @@ export async function buildPreflightReport(options) {
     '### Next steps (human)',
     '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
     '2. Record exactly this one line in the release body before approving.',
-    '3. Grant a fresh `production` environment approval; this report never approves or edits the release.',
+    '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
     'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.',
     '',
     ...references(env, repository, release.sha, tag)
