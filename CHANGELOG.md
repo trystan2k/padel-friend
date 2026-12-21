@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/trystan2k/padel-friend/compare/v0.11.0...v0.12.0) (2026-12-21)
+
+
+### Features
+
+* automate read-only production release preflight report ([#98](https://github.com/trystan2k/padel-friend/issues/98)) ([b791d3f](https://github.com/trystan2k/padel-friend/commit/b791d3f6d417d543c4890ba6aed2fe988884bce7))
+
 ## [0.11.0](https://github.com/trystan2k/padel-friend/compare/v0.10.2...v0.11.0) (2026-12-20)
 
 
