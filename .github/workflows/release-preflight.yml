@@ -14,8 +14,9 @@ on:
         type: string
 permissions:
   contents: read
+# Shared with record-approved-pending.yml so release-body writes for the same tag serialize.
 concurrency:
-  group: release-preflight-${{ github.event.release.tag_name || inputs.tag }}
+  group: release-body-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 jobs:
   preflight:

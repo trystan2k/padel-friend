@@ -25,6 +25,9 @@ describe('preflight result block', () => {
     const block = fresh('none');
     expect(block).toContain('No pending migrations');
     expect(block).toContain(`\n${COMMAND} ${TAG} none\n`);
+    expect(block).toContain(
+      `Or dispatch the **Record approved pending** workflow from \`main\` with \`tag\` \`${TAG}\` and \`value\` \`none\`.`
+    );
     expect(block).toContain('https://github.com/acme/app/actions/runs/77');
   });
 
@@ -38,6 +41,9 @@ describe('preflight result block', () => {
       expect(block).toContain(`\ngit show ${TAG}:supabase/migrations/${file}\n`);
     }
     expect(block).toContain(`\n${COMMAND} ${TAG} 20261101090000,20261102090000\n`);
+    expect(block).toContain(
+      `Or dispatch the **Record approved pending** workflow from \`main\` with \`tag\` \`${TAG}\` and \`value\` \`20261101090000,20261102090000\`.`
+    );
     expect(block).toContain('production-release-runbook.md');
   });
 

@@ -66,7 +66,17 @@ export function buildResultBlock({ status, pending, result, tag, repository, run
       ]
     : ['**No pending migrations** (no-op release; it still needs the marker and the approval).'];
   const record = PLAIN_TAG.test(tag)
-    ? ['```sh', 'scripts/record-approved-pending.sh ' + tag + ' ' + versions, '```']
+    ? [
+        '```sh',
+        'scripts/record-approved-pending.sh ' + tag + ' ' + versions,
+        '```',
+        '',
+        'Or dispatch the **Record approved pending** workflow from `main` with `tag` `' +
+          tag +
+          '` and `value` `' +
+          versions +
+          '`.'
+      ]
     : [
         'No record command for this tag (the script accepts plain `vX.Y.Z` only). Record it by hand:',
         'add exactly one line `Approved-pending: ' +
