@@ -80,8 +80,9 @@ const FIXED = new Set([
   'Stale: the tag commit is not the current main tip. The deploy guard rejects this release.',
   'Release the latest main through the normal Release Please flow; there is no override.',
   '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
-  '2. Record exactly this one line in the release body before approving.',
-  '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
+  '2. After reading the SQL, approve the waiting Record marker job in this workflow run (or run the command above locally) to record exactly this one line.',
+  '2. No automatic marker for this tag (the script accepts plain vX.Y.Z only): record exactly this one line by hand before approving.',
+  '3. Grant a fresh `production` environment approval; this workflow never approves a deployment or applies SQL.',
   'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.'
 ]);
 
@@ -170,6 +171,7 @@ function failure(reason, tag, env) {
     ok: false,
     status: 'failed',
     pending: '',
+    value: '',
     line: 'preflight: ' + reason,
     markdown: sanitizeReport(lines.join('\n'))
   };
@@ -208,6 +210,7 @@ export async function buildPreflightReport(options) {
       ok: false,
       status: 'stale',
       pending: '',
+      value: '',
       line: 'preflight: refs: stale release: main advanced',
       markdown: sanitizeReport(lines.join('\n'))
     };
@@ -226,6 +229,8 @@ export async function buildPreflightReport(options) {
     return failure(reasonOf(error), tag, env);
   }
   const versions = inspection.pending.map((file) => file.version).sort();
+  const value = versions.join(',') || 'none';
+  const recordable = /^v\d+\.\d+\.\d+$/.test(tag);
   const base =
     'https://github.com/' + repository + '/blob/' + release.sha + '/supabase/migrations/';
   const lines = [
@@ -245,23 +250,29 @@ export async function buildPreflightReport(options) {
     '',
     '### Proposed marker',
     '```',
-    'Approved-pending: ' + (versions.join(',') || 'none'),
+    'Approved-pending: ' + value,
     '```',
     '',
     // The record script accepts plain vX.Y.Z tags only.
-    ...(/^v\d+\.\d+\.\d+$/.test(tag)
+    ...(recordable
       ? [
           '### Record command (after reviewing the SQL)',
           '```',
-          'scripts/record-approved-pending.sh ' + tag + ' ' + (versions.join(',') || 'none'),
+          'scripts/record-approved-pending.sh ' + tag + ' ' + value,
           '```',
           ''
         ]
       : []),
     '### Next steps (human)',
     '1. Review the full SQL of every pending file linked above, plus the compatibility checklist.',
-    '2. Record exactly this one line in the release body before approving.',
-    '3. Grant a fresh `production` environment approval; this report never approves or records the marker.',
+    ...(recordable
+      ? [
+          '2. After reading the SQL, approve the waiting Record marker job in this workflow run (or run the command above locally) to record exactly this one line.'
+        ]
+      : [
+          '2. No automatic marker for this tag (the script accepts plain vX.Y.Z only): record exactly this one line by hand before approving.'
+        ]),
+    '3. Grant a fresh `production` environment approval; this workflow never approves a deployment or applies SQL.',
     'This report is advisory: production history can change, and the deploy job re-derives and enforces the pending set.',
     '',
     ...references(env, repository, release.sha, tag)
@@ -270,6 +281,7 @@ export async function buildPreflightReport(options) {
     ok: true,
     status: 'fresh',
     pending: inspection.pending.map((file) => file.name).join(',') || 'none',
+    value: recordable ? value : '',
     line: '',
     markdown: sanitizeReport(lines.join('\n'))
   };
@@ -289,7 +301,10 @@ export async function main(argv, options) {
   }
   if (env.GITHUB_OUTPUT) {
     try {
-      append(env.GITHUB_OUTPUT, 'status=' + result.status + '\npending=' + result.pending + '\n');
+      append(
+        env.GITHUB_OUTPUT,
+        'status=' + result.status + '\npending=' + result.pending + '\nvalue=' + result.value + '\n'
+      );
     } catch {
       throw new PreflightError('preflight: job output inaccessible');
     }

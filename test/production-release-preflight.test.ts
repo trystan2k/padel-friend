@@ -151,8 +151,10 @@ function fixture(applied = 1) {
   const git = vi.fn<GuardExec>((_file, args) => {
     const command = args.join(' ');
     if (command === 'rev-parse --verify HEAD^{commit}') return state.head;
-    if (command === 'ls-remote --exit-code origin refs/tags/v0.4.0 refs/tags/v0.4.0^{}')
-      return `${state.tag}\trefs/tags/v0.4.0\n`;
+    const tag = /^ls-remote --exit-code origin refs\/tags\/(\S+) refs\/tags\/\S+\^\{\}$/.exec(
+      command
+    )?.[1];
+    if (tag) return `${state.tag}\trefs/tags/${tag}\n`;
     if (command === 'ls-remote --exit-code origin refs/heads/main')
       return `${state.main}\trefs/heads/main\n`;
     throw new Error('Unexpected git command');
@@ -219,6 +221,7 @@ describe('production release preflight report', () => {
       expect(marker(result.markdown)).toBe(
         'Approved-pending: ' + expected.map((name) => name.slice(0, 14)).join(',')
       );
+      expect(result.value).toBe(expected.map((name) => name.slice(0, 14)).join(','));
       expect(result.markdown).toContain(`Deploy job: Production v0.4.0 @ ${SHA}`);
       expect(result.markdown).toContain(
         'Deploy workflow: https://github.com/owner/repo/actions/workflows/release.yml'
@@ -241,6 +244,21 @@ describe('production release preflight report', () => {
     expect(marker(result.markdown)).toBe('Approved-pending: none');
     expect(result.markdown).toContain('No pending migrations: this is a no-op release');
     expect(approvedPending('Approved-pending: none', versionsOf(NAMES))).toEqual([]);
+  });
+
+  it('leaves the record value empty for a suffixed tag so the record job is skipped', async () => {
+    const f = fixture();
+    f.options.env.RELEASE_TAG = 'v0.4.0-rc.1';
+    const result = await buildPreflightReport(f.options);
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe('fresh');
+    expect(result.pending).toBe(NAMES.slice(1).join(','));
+    expect(result.value).toBe('');
+    expect(result.markdown).not.toContain('### Record command');
+    expect(result.markdown).not.toContain('record-approved-pending');
+    expect(result.markdown).toContain(
+      '2. No automatic marker for this tag (the script accepts plain vX.Y.Z only): record exactly this one line by hand before approving.'
+    );
   });
 
   it('reports a stale tag before any Supabase call and fails', async () => {
@@ -438,10 +456,29 @@ describe('preflight CLI entry', () => {
     f.options.env.GITHUB_OUTPUT = '/output';
     const sinks = io();
     await main([], { ...f.options, ...sinks });
-    expect(sinks.append).toHaveBeenCalledWith('/output', `status=fresh\npending=${pending}\n`);
+    expect(sinks.append).toHaveBeenCalledWith(
+      '/output',
+      `status=fresh\npending=${pending}\nvalue=${value}\n`
+    );
     expect(sinks.out.write.mock.calls[0]![0]).toContain(
       `\nscripts/record-approved-pending.sh v0.4.0 ${value}\n`
     );
+    expect(sinks.out.write.mock.calls[0]![0]).toContain(
+      '2. After reading the SQL, approve the waiting Record marker job'
+    );
+  });
+
+  it('exposes an empty value for a suffixed tag through the CLI', async () => {
+    const f = fixture();
+    f.options.env.RELEASE_TAG = 'v0.4.0-rc.1';
+    f.options.env.GITHUB_OUTPUT = '/output';
+    const sinks = io();
+    await main([], { ...f.options, ...sinks });
+    expect(sinks.append).toHaveBeenCalledWith(
+      '/output',
+      `status=fresh\npending=${NAMES.slice(1).join(',')}\nvalue=\n`
+    );
+    expect(sinks.out.write.mock.calls[0]![0]).not.toContain('### Record command');
   });
 
   it.each([
@@ -453,7 +490,7 @@ describe('preflight CLI entry', () => {
     f.options.env.GITHUB_OUTPUT = '/output';
     const sinks = io();
     await expect(main([], { ...f.options, ...sinks })).rejects.toThrow('preflight:');
-    expect(sinks.append).toHaveBeenCalledWith('/output', `status=${status}\npending=\n`);
+    expect(sinks.append).toHaveBeenCalledWith('/output', `status=${status}\npending=\nvalue=\n`);
     expect(sinks.out.write.mock.calls[0]![0]).not.toContain('record-approved-pending');
   });
 

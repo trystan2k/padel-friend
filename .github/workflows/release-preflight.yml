@@ -1,7 +1,8 @@
 name: Release preflight
 # Read-only report for the human release approver: true pending migration set and the proposed
-# `Approved-pending:` marker. Never approves, never writes that marker, never applies anything.
-# A second job without secrets copies the validated result into the release body.
+# `Approved-pending:` marker. A secretless job copies the validated result into the release body.
+# A final job waits for a human environment approval on `release-marker`, then records the marker
+# with scripts/record-approved-pending.sh. It never approves a deployment or applies anything.
 # Runs only for published vX.Y.Z releases or a manual dispatch from main (no PR/untrusted triggers).
 on:
   release:
@@ -14,7 +15,7 @@ on:
         type: string
 permissions:
   contents: read
-# Shared with record-approved-pending.yml so release-body writes for the same tag serialize.
+# Serializes release-body writes for the same tag across runs.
 concurrency:
   group: release-body-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
@@ -31,6 +32,7 @@ jobs:
     outputs:
       status: ${{ steps.main_tip.outputs.status || steps.report.outputs.status }}
       pending: ${{ steps.report.outputs.pending }}
+      value: ${{ steps.report.outputs.value }}
     steps:
       # `[[ =~ ]]` matches the whole value; line-based tools would accept a multi-line input.
       - name: Validate release tag shape
@@ -122,3 +124,28 @@ jobs:
           PREFLIGHT_RESULT: ${{ needs.preflight.result }}
           PREFLIGHT_STATUS: ${{ needs.preflight.outputs.status }}
           PREFLIGHT_PENDING: ${{ needs.preflight.outputs.pending }}
+  record:
+    name: Record marker ${{ github.event.release.tag_name || inputs.tag }}
+    needs: [preflight, publish]
+    # Reaches the human approval gate only for a fresh preflight of a recordable plain vX.Y.Z tag
+    # whose result block was written. Stale, failed or suffixed-tag runs skip this job.
+    if: needs.preflight.result == 'success' && needs.preflight.outputs.status == 'fresh' && needs.preflight.outputs.value != '' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    # Human approval gate for recording the marker (required reviewer, no secrets). Repository
+    # settings must configure this environment before the workflow can record; see INITIAL_SETUP §4.
+    environment: release-marker
+    permissions:
+      contents: write
+    steps:
+      # The writer script always comes from main, never from the tag being inspected.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/heads/main
+      - name: Record the reviewed pending set
+        run: printf 'y\n' | bash scripts/record-approved-pending.sh "$RELEASE_TAG" "$APPROVED_PENDING"
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          APPROVED_PENDING: ${{ needs.preflight.outputs.value }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

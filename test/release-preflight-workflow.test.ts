@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -17,12 +17,15 @@ const pins = (text: string) =>
   [...text.matchAll(/uses: ([\w./-]+@[0-9a-f]{40}) # (v[\w.]+)/g)].map(
     (match) => `${match[1]!}${match[2]!}`
   );
-const [preflightJob = '', publishJob = ''] = yaml.split(/^(?= {2}publish:$)/m);
 const jobs = (text: string) =>
   text
     .split(/^jobs:\n/m)[1]!
     .split(/^(?= {2}[\w-]+:$)/m)
     .filter(Boolean);
+const findJob = (name: string) => jobs(yaml).find((job) => job.startsWith(`  ${name}:\n`))!;
+const preflightJob = findJob('preflight');
+const publishJob = findJob('publish');
+const recordJob = findJob('record');
 
 describe('release preflight workflow safety contract', () => {
   it('triggers only on published releases and manual dispatch, never PR or untrusted events', () => {
@@ -33,13 +36,17 @@ describe('release preflight workflow safety contract', () => {
     expect(condition).toContain("github.ref == 'refs/heads/main'");
   });
 
-  it('keeps the secret-holding job read-only and never touches production or approvals', () => {
+  it('keeps the secret-holding job read-only and separates the marker gate from production', () => {
     expect(yaml).toMatch(/^permissions:\n {2}contents: read$/m);
     expect(yaml).not.toMatch(/pull-requests|deployments|id-token/);
     expect(yaml).not.toContain('environment: production');
-    expect(yaml.match(/^ {4}environment:/gm)).toHaveLength(1);
+    expect(yaml.match(/^ {4}environment:/gm)).toHaveLength(2);
     expect(preflightJob).toContain('    environment: release-preflight\n');
     expect(preflightJob).not.toMatch(/: write|GITHUB_TOKEN|github\.token/);
+    expect(recordJob).toContain('    environment: release-marker\n');
+    expect(yaml).toContain(
+      'concurrency:\n  group: release-body-${{ github.event.release.tag_name || inputs.tag }}\n  cancel-in-progress: false\n'
+    );
     expect(yaml).not.toMatch(/gh release|gh api/);
     expect(yaml).not.toMatch(/\bsecrets\.(?:SUPABASE_|CLOUDFLARE_|RELEASE_PLEASE)/);
     expect(yaml).not.toMatch(/wrangler|cf deploy|pnpm build|continue-on-error/);
@@ -65,6 +72,33 @@ describe('release preflight workflow safety contract', () => {
       'status: ${{ steps.main_tip.outputs.status || steps.report.outputs.status }}'
     );
     expect(preflightJob).toContain('pending: ${{ steps.report.outputs.pending }}');
+    expect(preflightJob).toContain('value: ${{ steps.report.outputs.value }}');
+  });
+
+  it('waits for human approval on release-marker before recording the preflight value from main', () => {
+    expect(recordJob).toContain('    needs: [preflight, publish]\n');
+    for (const predicate of [
+      "needs.preflight.result == 'success'",
+      "needs.preflight.outputs.status == 'fresh'",
+      "needs.preflight.outputs.value != ''",
+      "needs.publish.result == 'success'"
+    ])
+      expect(recordJob).toContain(predicate);
+    expect(recordJob).toContain('    environment: release-marker\n');
+    expect(recordJob).toContain('    permissions:\n      contents: write\n');
+    expect(recordJob).not.toMatch(/secrets\.|pnpm|npm |setup-node|refs\/tags/);
+    expect(recordJob).toContain('ref: refs/heads/main');
+    expect(recordJob).toContain('persist-credentials: false');
+    expect(recordJob.match(/run: .*/g)).toEqual([
+      `run: printf 'y\\n' | bash scripts/record-approved-pending.sh "$RELEASE_TAG" "$APPROVED_PENDING"`
+    ]);
+    expect(recordJob).toContain('RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}');
+    expect(recordJob).toContain('APPROVED_PENDING: ${{ needs.preflight.outputs.value }}');
+    expect(recordJob).toContain('GH_TOKEN: ${{ github.token }}');
+    expect(recordJob).toContain('GH_REPO: ${{ github.repository }}');
+    expect(yaml.indexOf('  record:\n')).toBeGreaterThan(
+      yaml.indexOf('node scripts/production-release-result.mjs')
+    );
   });
 
   it('never gives one job both Supabase secrets and write permission', () => {
@@ -261,6 +295,87 @@ describe('release preflight workflow safety contract', () => {
       const result = run(reportStep(), { RELEASE_TAG: 'v1.2.3' }, `node() { ${body}; }\n`);
       expect(result.status).toBe(status);
       expect(result.summary.match(/^Verdict: .*$/gm) ?? []).toEqual(verdicts);
+    });
+  });
+
+  describe('record job runs the marker script after approval', () => {
+    const FIRST = '20261101090000';
+    const SECOND = '20261102090000';
+    const GH = `#!/usr/bin/env bash
+echo "gh $*" >>"$DIR/calls"
+case "$2" in
+  view) cat "$DIR/body" ;;
+  edit) cp "$5" "$DIR/body" ;;
+  *) exit 99 ;;
+esac
+`;
+    const GIT = `#!/usr/bin/env bash
+echo "git $*" >>"$DIR/calls"
+case "$1" in
+  fetch) exit 0 ;;
+  ls-tree) printf 'supabase/migrations/%s\\n' ${FIRST}_first.sql ${SECOND}_second.sql ;;
+  *) exit 99 ;;
+esac
+`;
+
+    function runRecord(tag: string, value: string) {
+      const dir = mkdtempSync(path.join(tmpdir(), 'record-marker-'));
+      try {
+        for (const [name, source] of [
+          ['gh', GH],
+          ['git', GIT]
+        ] as const) {
+          writeFileSync(path.join(dir, name), source);
+          chmodSync(path.join(dir, name), 0o755);
+        }
+        writeFileSync(path.join(dir, 'body'), 'changelog\n');
+        writeFileSync(path.join(dir, 'calls'), '');
+        const step = yaml
+          .split(/^ {6}- /m)
+          .find((text) => text.includes('scripts/record-approved-pending.sh'))!;
+        const command = step
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.startsWith('run: '))!
+          .slice('run: '.length);
+        const result = spawnSync('bash', ['-e', '-c', command], {
+          encoding: 'utf8',
+          env: {
+            PATH: dir + path.delimiter + process.env.PATH,
+            DIR: dir,
+            RELEASE_TAG: tag,
+            APPROVED_PENDING: value,
+            GH_TOKEN: 'test-token',
+            GH_REPO: 'acme/app'
+          }
+        });
+        return {
+          status: result.status,
+          body: readFileSync(path.join(dir, 'body'), 'utf8'),
+          calls: readFileSync(path.join(dir, 'calls'), 'utf8')
+        };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it('records the preflight value non-interactively with the script', () => {
+      const recorded = runRecord('v1.2.3', FIRST);
+      expect(recorded.status).toBe(0);
+      expect(recorded.body).toContain(`Approved-pending: ${FIRST}\n`);
+      expect(recorded.body.match(/^Approved-pending:/gm)).toHaveLength(1);
+      expect(recorded.body).toContain('changelog\n');
+      expect(recorded.calls).toContain(
+        'git fetch --quiet origin refs/tags/v1.2.3:refs/tags/v1.2.3'
+      );
+      expect(recorded.calls).toContain('gh release edit v1.2.3 --notes-file');
+    });
+
+    it('rejects a tampered value without touching the release', () => {
+      const rejected = runRecord('v1.2.3', `smuggled; ${FIRST}`);
+      expect(rejected.status).toBe(1);
+      expect(rejected.body).toBe('changelog\n');
+      expect(rejected.calls).toBe('');
     });
   });
 

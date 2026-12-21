@@ -24,7 +24,8 @@ function noticeBlock(tag, { runUrl, runId }) {
     '> 3. Read the full SQL of every pending file listed in the result block.',
     ...(PLAIN_TAG.test(tag)
       ? [
-          '> 4. Record the reviewed set, using the exact command from the result block:',
+          '> 4. Record the reviewed set: approve the waiting **Record marker ' + tag + '** job in',
+          '>    the Release preflight run, or run the command from the result block locally:',
           ...command('scripts/record-approved-pending.sh ' + tag + ' <value from the result block>')
         ]
       : [
@@ -68,11 +69,16 @@ export function buildNoticeSummary(tag) {
     '1. Wait for the **Release preflight result** block in the release body; stop if it reports',
     '   stale or failed.',
     '2. Read the full SQL of every pending file it lists.',
-    PLAIN_TAG.test(tag)
-      ? '3. From an up-to-date `main`, record the set: `scripts/record-approved-pending.sh ' +
-        tag +
-        ' <value from the result block>`.'
-      : '3. Record the set by hand in the release body, as the result block describes.',
+    ...(PLAIN_TAG.test(tag)
+      ? [
+          '3. Record the set: approve the **Record marker ' +
+            tag +
+            '** job in the Release preflight run, or from an',
+          '   up-to-date `main` run `scripts/record-approved-pending.sh ' +
+            tag +
+            ' <value from the result block>`.'
+        ]
+      : ['3. Record the set by hand in the release body, as the result block describes.']),
     '4. Verify exactly one marker line, then grant the `production` approval in this run.',
     '5. Only if the deploy job already failed: re-run that job alone and grant a **fresh** approval.',
     '',

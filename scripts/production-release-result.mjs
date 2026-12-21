@@ -71,11 +71,9 @@ export function buildResultBlock({ status, pending, result, tag, repository, run
         'scripts/record-approved-pending.sh ' + tag + ' ' + versions,
         '```',
         '',
-        'Or dispatch the **Record approved pending** workflow from `main` with `tag` `' +
+        'Or approve the **Record marker ' +
           tag +
-          '` and `value` `' +
-          versions +
-          '`.'
+          '** job in the preflight run to record this set via the script.'
       ]
     : [
         'No record command for this tag (the script accepts plain `vX.Y.Z` only). Record it by hand:',
