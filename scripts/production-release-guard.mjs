@@ -13,7 +13,7 @@ const CREDENTIALS = [
 ];
 
 /** Only fixed reasons escape this module; never attach command errors or their output. */
-class GuardError extends Error {}
+export class GuardError extends Error {}
 
 export function validateCandidate({ event, repository, created, tag, releaseSha }) {
   const run = event?.workflow_run;
@@ -83,6 +83,25 @@ export function guardRelease(candidate, exec = execFileSync) {
   if (!remoteMain) throw new GuardError('remote main inaccessible');
   if (remoteMain !== identity.releaseSha) throw new GuardError('stale release: main advanced');
   return identity;
+}
+
+/**
+ * Read-only identity facts for the preflight report. Same ref lookups as `guardRelease`, but a
+ * stale candidate is returned (not thrown) so the report can state it. Fixed reasons only.
+ */
+export function resolveRelease(tag, exec = execFileSync) {
+  if (typeof tag !== 'string' || tag.length > 128 || !TAG.test(tag))
+    throw new GuardError('invalid release tag');
+  const head = git(['rev-parse', '--verify', 'HEAD^{commit}'], exec);
+  if (!SHA.test(head)) throw new GuardError('invalid release SHA');
+  const ref = 'refs/tags/' + tag;
+  const tags = remoteRefs([ref, ref + '^{}'], exec);
+  if (!tags.has(ref)) throw new GuardError('release tag inaccessible');
+  const sha = tags.get(ref + '^{}') ?? tags.get(ref);
+  if (sha !== head) throw new GuardError('checkout identity mismatch');
+  const remoteMain = remoteRefs(['refs/heads/main'], exec).get('refs/heads/main');
+  if (!remoteMain) throw new GuardError('remote main inaccessible');
+  return { tag, sha, fresh: remoteMain === sha };
 }
 
 export function assertCredentials(env) {

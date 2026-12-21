@@ -1,0 +1,2 @@
+- Command dir is `.opencode/commands/` (plural), not `.opencode/command/`; delegation prompt had wrong path.
+- Implementer edited two .d.mts via shell heredoc once (rule: edit tools only); content identical.

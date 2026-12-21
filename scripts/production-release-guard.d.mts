@@ -34,3 +34,9 @@ export function validateCandidate(candidate: ReleaseCandidate): ReleaseIdentity;
 export function guardRelease(candidate: ReleaseCandidate, exec?: GuardExec): ReleaseIdentity;
 export function assertCredentials(env: Record<string, string | undefined>): void;
 export function main(argv: string[], io?: GuardIO): void;
+
+export class GuardError extends Error {}
+export function resolveRelease(
+  tag: unknown,
+  exec?: GuardExec
+): { tag: string; sha: string; fresh: boolean };

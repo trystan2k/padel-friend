@@ -51,3 +51,20 @@ export function runMigrations(
   options: MigrationOptions
 ): Promise<{ applied: number; total: number }>;
 export function main(argv: string[], options: MigrationOptions): Promise<void>;
+
+export const nodeFS: MigrationFS;
+
+export function approvedPending(body: unknown, files: { version: string }[]): string[];
+
+export interface PreflightInspection {
+  files: { name: string; version: string }[];
+  pending: { name: string; version: string }[];
+  applied: number;
+  total: number;
+}
+
+export type PreflightInspectionOptions = Omit<MigrationOptions, 'out'>;
+
+export function runPreflightInspection(
+  options: PreflightInspectionOptions
+): Promise<PreflightInspection>;

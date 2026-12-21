@@ -1,0 +1,96 @@
+name: Release preflight
+# Read-only report for the human release approver: true pending migration set and the proposed
+# `Approved-pending:` marker. Never approves, never edits the release, never applies anything.
+# Runs only for published vX.Y.Z releases or a manual dispatch from main (no PR/untrusted triggers).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to inspect (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-preflight-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  preflight:
+    name: Preflight ${{ github.event.release.tag_name || inputs.tag }}
+    if: (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    # Dedicated environment holding the preflight secrets. Deployment rules allow only `main` and
+    # `v*` tags and there are NO required reviewers; distinct from `production` (never approves).
+    environment: release-preflight
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      # `[[ =~ ]]` matches the whole value; line-based tools would accept a multi-line input.
+      - name: Validate release tag shape
+        id: tag
+        run: |
+          shape='^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$'
+          [[ "$RELEASE_TAG" =~ $shape ]] || exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      # Stops a stale tag before its code is installed or run. This protects `workflow_dispatch`
+      # (workflow file from main) only: on `release: published` the workflow file itself comes from
+      # the tag commit, so that path relies on the `v*` tag ruleset.
+      - name: Require the tag commit to be the current main tip
+        id: main_tip
+        run: |
+          head="$(git rev-parse HEAD)" || head=''
+          remote="$(git ls-remote origin refs/heads/main)" || remote=''
+          main="${remote%%[[:space:]]*}"
+          if [ -z "$head" ] || [ -z "$main" ]; then
+            printf '%s\n' '## Production release preflight failed' '' 'Verdict: FAILED' "Tag: $RELEASE_TAG" 'preflight: refs: ref lookup failed' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ "$head" != "$main" ]; then
+            printf '%s\n' '## Production release preflight' '' 'Verdict: STALE' "Tag: $RELEASE_TAG" '' 'Stale: the tag commit is not the current main tip. The deploy guard rejects this release.' 'Release the latest main through the normal Release Please flow; there is no override.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.13.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Assert pinned Supabase CLI
+        id: cli
+        run: test "$(pnpm exec supabase --version)" = '3.7.0'
+      # Dedicated least-privilege preflight credentials, never the `production` environment secrets.
+      # Step-scoped; the script reports only allowlisted fields and fixed reasons.
+      - name: Generate preflight report
+        id: report
+        run: |
+          node scripts/production-release-preflight.mjs || {
+            # The script writes its own verdict; this covers a crash before it could.
+            [ -s "$GITHUB_STEP_SUMMARY" ] || printf '%s\n' '## Production release preflight failed' '' 'Verdict: FAILED' "Tag: $RELEASE_TAG" 'preflight: operation failed' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.PREFLIGHT_SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PREFLIGHT_SUPABASE_DB_PASSWORD }}
+      # Fixed text only. The stale gate and report step write their own verdicts. The tag is
+      # echoed only after the shape check passed.
+      - name: Report setup failure
+        if: failure() && steps.main_tip.outcome != 'failure' && steps.report.outcome != 'failure'
+        run: |
+          reason='setup failed'
+          [ "$CLI_OUTCOME" != failure ] || reason='CLI version mismatch'
+          [ "$TAG_OUTCOME" != failure ] || reason='invalid release tag'
+          {
+            printf '%s\n' '## Production release preflight failed' '' 'Verdict: FAILED'
+            [ "$TAG_OUTCOME" != success ] || printf 'Tag: %s\n' "$RELEASE_TAG"
+            printf 'preflight: %s\n' "$reason"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          TAG_OUTCOME: ${{ steps.tag.outcome }}
+          CLI_OUTCOME: ${{ steps.cli.outcome }}

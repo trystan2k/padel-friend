@@ -2,6 +2,8 @@
 description: Production release preflight review — read-only checks, SQL review, marker, rerun guidance
 ---
 
+The `Release preflight` workflow (`.github/workflows/release-preflight.yml`, runbook §5) posts the same read-only report to its job summary automatically; this command remains the valid manual fallback.
+
 Execute the production release preflight review for tag `$ARGUMENTS`, following
 `docs/production-release-runbook.md` (§2 checklist, §5 preflight, §6 freshness, §8 recovery).
 You are preparing the human approver's decision; you never bypass a gate. Read-only until the
