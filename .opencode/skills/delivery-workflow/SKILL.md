@@ -1,6 +1,6 @@
 ---
 name: delivery-workflow
-description: Delivery conventions — Linear issue lookup and status moves, feature branches, per-unit commits, push, PR creation, OpenCode review (`/oc-review`) requests, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
+description: Delivery conventions — Linear issue lookup and status moves, feature branches, per-unit commits, push, PR creation, OpenCode review (`/oc-review`) requests, replying to and resolving PR comments, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
 ---
 
 # Delivery workflow
@@ -74,6 +74,22 @@ Title has no issue ID; the body links the Linear issue. No model/agent names. Lo
 - Request: `gh pr comment <number> --body "/oc-review"`. The body must be exactly that, nothing else. The first request reviews the whole PR; later ones review only commits added since the last review. Use `/oc-review full` only if the user asks for a full re-review.
 - Push before requesting: the review covers the PR head at the time the workflow starts.
 - Result: a PR review from `github-actions[bot]` with a main comment (status 🟢 Approved / 🟡 Needs attention / 🔴 Blocked, findings table) plus one inline comment per finding, some with a `suggestion` block. Follow progress with `gh run list --workflow opencode-review.yml -R <owner>/<repo>`. The workflow can fail or be skipped (fork PR, missing secret, unauthorised commenter); report that as unavailable, never as a completed review.
+
+## PR comments
+
+Every PR comment and suggestion, from any author, is closed out on the PR: reply with the outcome, then resolve its thread. A comment round is done when a re-query shows each thread has a reply and none you handled is unresolved.
+
+- **Fixed:** name the pushed commit and what changed. Reply after the push, so the SHA exists.
+- **Discarded** (dismissed or observed in the ledger): give the evidence or reason.
+- **Blocked or awaiting a user decision:** reply with what it waits on and leave the thread unresolved.
+- Findings only in a review body or a plain PR comment have no thread: answer them together in one PR comment.
+- A thread someone else already resolved still gets its reply.
+
+```bash
+gh api graphql -f query='query($n:Int!){repository(owner:"trystan2k",name:"padel-friend"){pullRequest(number:$n){reviewThreads(first:100){nodes{id isResolved path comments(first:20){nodes{author{login} body}}}}}}}' -F n=<number>
+gh api graphql -f query='mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}' -f t=<thread id> -f b='Fixed in <sha>: …'
+gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -f t=<thread id>
+```
 
 ## Merge
 
