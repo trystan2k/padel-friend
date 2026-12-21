@@ -40,7 +40,7 @@ jobs:
       group: oc-review-${{ github.event.issue.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write
@@ -209,7 +209,7 @@ jobs:
 
       - name: Run the review
         if: steps.range.outputs.nothing != 'true'
-        timeout-minutes: 15
+        timeout-minutes: 20
         env:
           # Coding Plan key. No GitHub token is given to this step on purpose.
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
