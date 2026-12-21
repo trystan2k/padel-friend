@@ -68,9 +68,26 @@ describe('production release notice', () => {
     expect(body.startsWith('<!-- release-preflight-notice -->')).toBe(true);
   });
 
-  it('writes the run summary pointing at the tag', () => {
+  it.each(['v1.2.3-rc.1', 'v1.2.3+build'])(
+    'never tells the approver to run the record script for %s',
+    (tag) => {
+      for (const text of [buildNoticeBody('', tag).body, buildNoticeSummary(tag)]) {
+        expect(text).not.toContain('record-approved-pending');
+        expect(text).toContain('by hand');
+        expect(text).toContain('/release-preflight ' + tag);
+      }
+    }
+  );
+
+  it('writes a run summary that follows the notice steps, with the command as fallback', () => {
     const summaryText = buildNoticeSummary(TAG);
-    expect(summaryText).toContain('`/release-preflight ' + TAG + '`');
+    const order = [
+      'Release preflight result',
+      'scripts/record-approved-pending.sh ' + TAG,
+      'approval',
+      'Fallback: the OpenCode command `/release-preflight ' + TAG + '`'
+    ].map((text) => summaryText.indexOf(text));
+    expect(order.every((index, position) => index > (order[position - 1] ?? -1))).toBe(true);
     expect(summaryText).toContain('production-release-runbook.md');
   });
 

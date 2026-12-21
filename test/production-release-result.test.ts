@@ -64,14 +64,35 @@ describe('preflight result block', () => {
     for (const block of [fresh('none'), fresh(FILE_A)]) expect(markerLines(block)).toEqual([]);
   });
 
-  it.each([{ tag: 'v1.2' }, { repository: 'acme' }, { runId: 'x' }])(
-    'rejects invalid context %j',
-    (override) => {
-      expect(() =>
-        buildResultBlock({ ...base, status: 'fresh', pending: 'none', ...override })
-      ).toThrow('release result: context invalid');
+  it.each(['v1.2.3-rc.1', 'v1.2.3+build.5', 'v1.2.3-rc.1+build'])(
+    'writes a block without a record command for the suffixed tag %s',
+    (tag) => {
+      const block = buildResultBlock({ ...base, tag, status: 'fresh', pending: FILE_A });
+      expect(block).toContain(`/blob/${tag}/supabase/migrations/${FILE_A}`);
+      expect(block).toContain(`\ngit show ${tag}:supabase/migrations/${FILE_A}\n`);
+      expect(block).toContain('by hand');
+      expect(block).toContain('`Approved-pending: 20261101090000`');
+      expect(block).not.toContain(COMMAND);
+      expect(markerLines(block)).toEqual([]);
     }
   );
+
+  it.each([
+    { tag: 'v1.2' },
+    { tag: 'v1.2.3-$(id)' },
+    { tag: 'v1.2.3-a b' },
+    { tag: 'v1.2.3-`x`' },
+    { tag: 'v1.2.3-a)/..' },
+    { tag: 'v1.2.3\nrm' },
+    { tag: 'v1.2.3-rc\n' },
+    { tag: 'v1.2.3-' + 'a'.repeat(128) },
+    { repository: 'acme' },
+    { runId: 'x' }
+  ])('rejects invalid context %j', (override) => {
+    expect(() =>
+      buildResultBlock({ ...base, status: 'fresh', pending: 'none', ...override })
+    ).toThrow('release result: context invalid');
+  });
 });
 
 describe('preflight result body transform', () => {
@@ -159,6 +180,15 @@ describe('publishResult', () => {
     );
     expect(f.sleep).not.toHaveBeenCalled();
     expect(f.state.body + JSON.stringify(f.out.write.mock.calls)).not.toContain('secret-token');
+  });
+
+  it('publishes a suffixed tag through an encoded API path', async () => {
+    const f = release(buildNoticeBody('log\n', TAG).body);
+    await publishResult({ env: { ...env, RELEASE_TAG: 'v1.2.3+build' }, ...f });
+    expect(f.fetch.mock.calls[0]![0]).toBe(
+      'https://api.github.com/repos/acme/app/releases/tags/v1.2.3%2Bbuild'
+    );
+    expect(f.state.body).toContain(START);
   });
 
   it('does not patch when the block is already current', async () => {

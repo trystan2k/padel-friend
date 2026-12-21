@@ -5,7 +5,10 @@ import { pathToFileURL } from 'node:url';
 const START = '<!-- release-preflight-result:start -->';
 const END = '<!-- release-preflight-result:end -->';
 const NOTICE_MARKER = '<!-- release-preflight-notice -->';
-const TAG = /^v\d+\.\d+\.\d+$/;
+// Same shape and length limit as production-release-guard.mjs; no shell or Markdown metacharacters.
+const TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+// scripts/record-approved-pending.sh accepts plain tags only.
+const PLAIN_TAG = /^v\d+\.\d+\.\d+$/;
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const FILE = /^\d{14}_[a-z0-9][a-z0-9_-]*\.sql$/;
 const NOTICE_ATTEMPTS = 30;
@@ -21,7 +24,12 @@ function pendingFiles(pending) {
 }
 
 export function buildResultBlock({ status, pending, result, tag, repository, runId }) {
-  if (!TAG.test(tag ?? '') || !REPOSITORY.test(repository ?? '') || !/^\d{1,20}$/.test(runId ?? ''))
+  if (
+    !TAG.test(tag ?? '') ||
+    tag.length > 128 ||
+    !REPOSITORY.test(repository ?? '') ||
+    !/^\d{1,20}$/.test(runId ?? '')
+  )
     throw new Error('release result: context invalid');
   const repo = 'https://github.com/' + repository;
   const run = 'Preflight run: ' + repo + '/actions/runs/' + runId;
@@ -57,6 +65,15 @@ export function buildResultBlock({ status, pending, result, tag, repository, run
         '```'
       ]
     : ['**No pending migrations** (no-op release; it still needs the marker and the approval).'];
+  const record = PLAIN_TAG.test(tag)
+    ? ['```sh', 'scripts/record-approved-pending.sh ' + tag + ' ' + versions, '```']
+    : [
+        'No record command for this tag (the script accepts plain `vX.Y.Z` only). Record it by hand:',
+        'add exactly one line `Approved-pending: ' +
+          versions +
+          '` to this release body, or use the',
+        'OpenCode command `/release-preflight ' + tag + '`.'
+      ];
   return wrap([
     ...review,
     '',
@@ -66,9 +83,7 @@ export function buildResultBlock({ status, pending, result, tag, repository, run
       tag +
       '/docs/production-release-runbook.md), then record the marker:',
     '',
-    '```sh',
-    'scripts/record-approved-pending.sh ' + tag + ' ' + versions,
-    '```',
+    ...record,
     '',
     run
   ]);
