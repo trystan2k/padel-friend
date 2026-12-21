@@ -2,7 +2,7 @@
 description: Read-only pull request reviewer for CI. Reviews a git range and reports findings; never edits, pushes or calls the network.
 mode: primary
 model: zai-coding-plan/glm-5.4
-steps: 60
+steps: 100
 permissions:
   - action: '*'
     resource: '*'
