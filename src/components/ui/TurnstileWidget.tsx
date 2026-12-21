@@ -1,18 +1,35 @@
+import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getTurnstileSiteKey, type CaptchaState } from '../../lib/captcha';
+import { getTurnstileSiteKey, type CaptchaWidgetProps } from '../../lib/captcha';
+import { Button } from './Button';
+import { styles } from './turnstile-widget.styles';
 
 type TurnstileApi = {
   render: (
     container: HTMLElement,
     options: {
       sitekey: string;
+      appearance: 'interaction-only';
+      execution: 'execute';
+      size: 'flexible';
+      theme: 'light' | 'dark' | 'auto';
+      language: string;
+      retry: 'never';
+      'refresh-expired': 'never';
+      'refresh-timeout': 'never';
       callback: (token: string) => void;
       'expired-callback': () => void;
       'error-callback': () => void;
+      'timeout-callback': () => void;
+      'unsupported-callback': () => void;
+      'before-interactive-callback': () => void;
+      'after-interactive-callback': () => void;
     }
   ) => string;
+  execute: (widgetId: string) => void;
+  reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
 };
 
@@ -42,121 +59,175 @@ function loadTurnstile(): Promise<TurnstileApi> {
   return scriptPromise;
 }
 
-// 'unavailable' = the provider script failed or stalled before the widget rendered, so no
-// provider visuals exist and the status must be shown to sighted users too.
-type WidgetStatus = 'loading' | 'ready' | 'error' | 'expired' | 'unavailable';
+// 'unavailable' = the provider script failed or stalled before the widget rendered.
+type WidgetStatus = 'idle' | 'loading' | 'error' | 'expired' | 'unavailable';
 
 const STATUS_KEYS = {
   loading: 'auth.captchaLoading',
-  error: 'auth.captchaError',
+  error: 'auth.captchaFailed',
   expired: 'auth.captchaExpired',
   unavailable: 'auth.captchaError'
 } as const;
 
+const DESCRIPTION_KEYS = {
+  login: 'auth.captchaDialogLogin',
+  signup: 'auth.captchaDialogSignup',
+  reset: 'auth.captchaDialogReset'
+} as const;
+
 const LOAD_TIMEOUT_MS = 15000;
 
-// Once rendered, the Turnstile widget draws its own visual state; the status is announced to
-// screen readers only, so it takes no layout space and nothing below can shift. The visible
-// fallback reserves the standard Turnstile box (65px) so showing it adds no later shift.
-const styles = stylex.create({
-  fallback: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minBlockSize: 'calc(var(--space-40) + var(--space-20) + var(--space-5))',
-    padding: 'var(--space-8)',
-    borderWidth: 'var(--space-1)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-8)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)',
-    textAlign: 'center'
-  },
-  visuallyHidden: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    padding: 0,
-    margin: 'calc(-1 * var(--space-1))',
-    overflow: 'hidden',
-    clip: 'rect(0, 0, 0, 0)',
-    whiteSpace: 'nowrap',
-    borderWidth: 0,
-    borderStyle: 'none'
-  }
-});
+type Purpose = keyof typeof DESCRIPTION_KEYS;
+type MountProps = CaptchaWidgetProps & { siteKey: string; purpose: Purpose };
 
-type MountProps = Pick<CaptchaState['widgetProps'], 'onToken' | 'onError'> & { siteKey: string };
-
-function TurnstileMount({ siteKey, onToken, onError }: MountProps) {
-  const { t } = useTranslation();
-  const containerRef = useRef<HTMLDivElement>(null);
+function TurnstileMount({
+  siteKey,
+  purpose,
+  submitRef,
+  attach,
+  onToken,
+  onFailure,
+  onUnavailable
+}: MountProps) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  // State, not a ref: the dialog portal mounts its content after this component's first effects.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const challengeRef = useRef<HTMLDivElement | null>(null);
+  const cancelRef = useRef<() => void>(() => {});
   const [status, setStatus] = useState<WidgetStatus>('loading');
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const container = containerRef.current;
     if (!container) return undefined;
     let widgetId: string | undefined;
+    let detach: (() => void) | undefined;
     let cancelled = false;
-    let rendered = false;
     const timer = window.setTimeout(() => {
-      if (cancelled || rendered) return;
+      if (cancelled) return;
       setStatus('unavailable');
-      onError();
+      onUnavailable();
     }, LOAD_TIMEOUT_MS);
     loadTurnstile()
       .then((turnstile) => {
         if (cancelled) return;
         window.clearTimeout(timer);
-        rendered = true;
+        const fail = (next: 'error' | 'expired') => {
+          if (widgetId) turnstile.reset(widgetId);
+          setOpen(false);
+          setStatus(next);
+          onFailure();
+        };
+        const theme = document.documentElement.dataset.theme;
         widgetId = turnstile.render(container, {
           sitekey: siteKey,
+          appearance: 'interaction-only',
+          execution: 'execute',
+          size: 'flexible',
+          theme: theme === 'light' || theme === 'dark' ? theme : 'auto',
+          language,
+          // Retries and refreshes would run behind the user's back; the next submit runs again.
+          retry: 'never',
+          'refresh-expired': 'never',
+          'refresh-timeout': 'never',
           callback: (token) => {
-            setStatus('ready');
+            setOpen(false);
+            setStatus('idle');
             onToken(token);
           },
-          'expired-callback': () => {
-            setStatus('expired');
-            onToken(null);
+          'expired-callback': () => fail('expired'),
+          'timeout-callback': () => fail('expired'),
+          'error-callback': () => fail('error'),
+          'unsupported-callback': () => fail('error'),
+          'before-interactive-callback': () => setOpen(true),
+          'after-interactive-callback': () => setOpen(false)
+        });
+        const rendered = widgetId;
+        const reset = () => {
+          turnstile.reset(rendered);
+          setOpen(false);
+          setStatus('idle');
+        };
+        cancelRef.current = () => {
+          reset();
+          onFailure();
+        };
+        setStatus('idle');
+        detach = attach({
+          execute: () => {
+            setStatus('loading');
+            turnstile.execute(rendered);
           },
-          'error-callback': () => {
-            setStatus('error');
-            onError();
-          }
+          reset
         });
       })
       .catch(() => {
         if (cancelled) return;
         window.clearTimeout(timer);
-        setStatus(rendered ? 'error' : 'unavailable');
-        onError();
+        setStatus('unavailable');
+        onUnavailable();
       });
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      detach?.();
       if (widgetId) window.turnstile?.remove(widgetId);
     };
-  }, [siteKey, onToken, onError]);
+  }, [container, siteKey, language, attach, onToken, onFailure, onUnavailable]);
 
-  const key = status === 'ready' ? undefined : STATUS_KEYS[status];
+  const visible = status === 'error' || status === 'expired' || status === 'unavailable';
   return (
     <>
-      <div ref={containerRef} />
-      <output
-        aria-live="polite"
-        {...stylex.props(status === 'unavailable' ? styles.fallback : styles.visuallyHidden)}
-      >
-        {key ? t(key) : ''}
+      <output aria-live="polite" {...stylex.props(visible ? styles.error : styles.visuallyHidden)}>
+        {status === 'idle' ? '' : t(STATUS_KEYS[status])}
       </output>
+      <Dialog.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) cancelRef.current();
+        }}
+        disablePointerDismissal
+      >
+        <Dialog.Portal keepMounted>
+          {open && <Dialog.Backdrop {...stylex.props(styles.backdrop)} />}
+          <Dialog.Popup
+            initialFocus={challengeRef}
+            finalFocus={submitRef}
+            {...stylex.props(styles.popup, !open && styles.popupClosed)}
+          >
+            <div {...stylex.props(styles.head)}>
+              <Dialog.Title {...stylex.props(styles.title)}>
+                {t('auth.captchaDialogTitle')}
+              </Dialog.Title>
+              <Dialog.Description {...stylex.props(styles.description)}>
+                {t(DESCRIPTION_KEYS[purpose])}
+              </Dialog.Description>
+            </div>
+            <div ref={challengeRef} tabIndex={-1} {...stylex.props(styles.challenge)}>
+              <div ref={setContainer} />
+            </div>
+            <Dialog.Close
+              render={<Button variant="secondary" size="large" />}
+              // The challenge sits in a closed shadow root the focus trap cannot see, so wrap
+              // forward Tab back to it by hand.
+              onKeyDown={(event) => {
+                if (event.key !== 'Tab' || event.shiftKey) return;
+                event.preventDefault();
+                challengeRef.current?.focus();
+              }}
+            >
+              {t('auth.captchaCancel')}
+            </Dialog.Close>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }
 
 /** Renders nothing unless a Turnstile site key is configured. */
-export function TurnstileWidget({ resetCount, onToken, onError }: CaptchaState['widgetProps']) {
+export function TurnstileWidget({ purpose, ...props }: CaptchaWidgetProps & { purpose: Purpose }) {
   const siteKey = getTurnstileSiteKey();
   if (!siteKey) return null;
-  // A new resetCount remounts the widget, which issues a fresh single-use token.
-  return <TurnstileMount key={resetCount} siteKey={siteKey} onToken={onToken} onError={onError} />;
+  return <TurnstileMount siteKey={siteKey} purpose={purpose} {...props} />;
 }

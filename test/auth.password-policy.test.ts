@@ -79,8 +79,9 @@ describe('password policy', () => {
         'passwordInvalid',
         'passwordLegacyHint',
         'resetRuleMatch',
-        'captchaRequired',
-        'captchaError'
+        'captchaError',
+        'captchaFailed',
+        'captchaExpired'
       ] as const) {
         expect(locale.auth[key]).toBeTruthy();
       }

@@ -221,11 +221,17 @@
     "passwordRequirements": "Usa al menos {{min}} caracteres con mayúsculas y minúsculas, un número y un símbolo.",
     "signupInvalid": "Introduce un correo válido.",
     "passwordLegacyHint": "Esta contraseña es más corta o simple que los requisitos actuales ({{min}}+ caracteres, mayúsculas y minúsculas, un número y un símbolo). Aún puedes iniciar sesión y luego elegir una más segura.",
-    "captchaRequired": "Completa la verificación de seguridad para continuar.",
     "captchaError": "No se pudo cargar la verificación de seguridad. Recarga la página e inténtalo de nuevo.",
-    "captchaRetry": "No se aceptó la verificación de seguridad. Complétala de nuevo y vuelve a enviar.",
+    "captchaRetry": "No se aceptó la verificación de seguridad. Vuelve a enviar.",
     "captchaLoading": "Cargando la verificación de seguridad…",
-    "captchaExpired": "La verificación de seguridad caducó. Complétala de nuevo.",
+    "captchaExpired": "La verificación de seguridad caducó. Inténtalo de nuevo.",
+    "captchaFailed": "La verificación de seguridad falló. Inténtalo de nuevo.",
+    "captchaWaiting": "Verificando seguridad…",
+    "captchaCancel": "Cancelar",
+    "captchaDialogTitle": "Verificación de seguridad rápida",
+    "captchaDialogLogin": "Confirma que eres una persona para terminar de iniciar sesión. Tu correo y tu contraseña siguen escritos.",
+    "captchaDialogSignup": "Confirma que eres una persona para terminar de crear tu cuenta. Tu correo y tu contraseña siguen escritos.",
+    "captchaDialogReset": "Confirma que eres una persona para recibir el enlace de restablecimiento. Tu correo sigue escrito.",
     "signupSignIn": "Iniciar sesión",
     "unauthorized": "No se pudo iniciar sesión. Comprueba tus datos e inténtalo de nuevo.",
     "sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
@@ -985,7 +991,10 @@
       "my": "Los partidos en los que te apuntes u organices aparecen aquí.",
       "past": "Los partidos que has jugado aparecen aquí."
     },
-    "group": { "count_one": "{{count}} partido", "count_other": "{{count}} partidos" },
+    "group": {
+      "count_one": "{{count}} partido",
+      "count_other": "{{count}} partidos"
+    },
     "competition": {
       "ranked": "Clasificatoria",
       "unranked": "Sin clasificación"

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import userEvent from '@testing-library/user-event';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
@@ -285,6 +285,54 @@ describe('LoginWelcome', () => {
       false
     );
     expect(locationAssign).not.toHaveBeenCalled();
+  });
+
+  it('holds the sign-in until the captcha token arrives, then sends it', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+    const provider: { done?: (token: string) => void } = {};
+    const execute = vi.fn<(widgetId: string) => void>();
+    const reset = vi.fn<(widgetId: string) => void>();
+    window.turnstile = {
+      render: (_container, options) => {
+        provider.done = options.callback;
+        return 'widget';
+      },
+      execute,
+      reset,
+      remove: vi.fn<(widgetId: string) => void>()
+    };
+    try {
+      const user = userEvent.setup();
+      supabaseBrowser.signInWithPassword.mockResolvedValueOnce({ error: new Error('invalid') });
+      await renderWelcome();
+      const script = document.querySelector('script[src*="turnstile"]');
+      if (!script) throw new Error('missing provider script');
+      fireEvent.load(script);
+      await waitFor(() => expect(provider.done).toBeDefined());
+
+      await user.type(screen.getByLabelText(en.auth.loginEmailLabel), 'player@test.local');
+      expect(execute).toHaveBeenCalledOnce();
+      await user.type(screen.getByLabelText(en.auth.loginPasswordLabel), 'Password123!');
+      submitSignInForm();
+
+      const waiting = await screen.findByRole('button', { name: en.auth.captchaWaiting });
+      // Busy but still focusable, so the dialog can hand focus back to it.
+      expect(waiting.getAttribute('aria-disabled')).toBe('true');
+      expect(waiting.hasAttribute('disabled')).toBe(false);
+      expect(supabaseBrowser.signInWithPassword).not.toHaveBeenCalled();
+
+      act(() => provider.done?.('captcha-token'));
+      await screen.findByRole('alert');
+      expect(supabaseBrowser.signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+        email: 'player@test.local',
+        password: 'Password123!',
+        options: { captchaToken: 'captcha-token' }
+      });
+      expect(reset).toHaveBeenCalledWith('widget');
+    } finally {
+      vi.unstubAllEnvs();
+      delete window.turnstile;
+    }
   });
 
   it('starts Google OAuth against /auth/callback preserving a non-default next', async () => {

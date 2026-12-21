@@ -3,42 +3,119 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getTurnstileSiteKey, useCaptcha } from '../src/lib/captcha';
+import { getTurnstileSiteKey, useCaptcha, type CaptchaAuthOptions } from '../src/lib/captcha';
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+function setup() {
+  vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+  const { result } = renderHook(() => useCaptcha());
+  const controller = { execute: vi.fn<() => void>(), reset: vi.fn<() => void>() };
+  return { result, controller };
+}
+
+function request(state: ReturnType<typeof useCaptcha>) {
+  const settled: { value?: CaptchaAuthOptions | null } = {};
+  let promise!: Promise<CaptchaAuthOptions | null>;
+  act(() => {
+    promise = state.getAuthOptions();
+  });
+  void promise.then((value) => {
+    settled.value = value;
+  });
+  return { promise, settled };
+}
+
 describe('captcha gating', () => {
-  it('is off without a site key: no token options are produced', () => {
+  it('is off without a site key: empty options at once and nothing to run', async () => {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '');
     expect(getTurnstileSiteKey()).toBeUndefined();
     const { result } = renderHook(() => useCaptcha());
+    const execute = vi.fn<() => void>();
+    act(() => {
+      result.current.widgetProps.attach({ execute, reset: vi.fn<() => void>() });
+      result.current.prepare();
+    });
     expect(result.current.enabled).toBe(false);
-    expect(result.current.authOptions).toEqual({});
+    await expect(result.current.getAuthOptions()).resolves.toEqual({});
+    expect(execute).not.toHaveBeenCalled();
   });
 
-  it('is on with a site key and propagates the token, clearing it on reset', () => {
-    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', ' site-key ');
+  it('runs once on prepare and hands the ready token to the submit', async () => {
+    const { result, controller } = setup();
     expect(getTurnstileSiteKey()).toBe('site-key');
-    const { result } = renderHook(() => useCaptcha());
-    expect(result.current.enabled).toBe(true);
-    expect(result.current.authOptions).toEqual({});
-
+    act(() => {
+      result.current.widgetProps.attach(controller);
+      result.current.prepare();
+      result.current.prepare();
+    });
+    expect(controller.execute).toHaveBeenCalledOnce();
     act(() => result.current.widgetProps.onToken('token-1'));
-    expect(result.current.authOptions).toEqual({ captchaToken: 'token-1' });
-
-    act(() => result.current.reset());
-    expect(result.current.token).toBeNull();
-    expect(result.current.widgetProps.resetCount).toBe(1);
+    await expect(result.current.getAuthOptions()).resolves.toEqual({ captchaToken: 'token-1' });
+    expect(controller.execute).toHaveBeenCalledOnce();
   });
 
-  it('records a provider error and clears it once a token arrives', () => {
-    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
-    const { result } = renderHook(() => useCaptcha());
-    act(() => result.current.widgetProps.onError());
-    expect(result.current.failed).toBe(true);
-    act(() => result.current.widgetProps.onToken('token-2'));
-    expect(result.current.failed).toBe(false);
+  it('makes an early submit wait for the token', async () => {
+    const { result, controller } = setup();
+    act(() => {
+      result.current.widgetProps.attach(controller);
+    });
+    const { promise, settled } = request(result.current);
+    expect(controller.execute).toHaveBeenCalledOnce();
+    expect(result.current.waiting).toBe(true);
+    await Promise.resolve();
+    expect(settled.value).toBeUndefined();
+    act(() => result.current.widgetProps.onToken('late'));
+    await expect(promise).resolves.toEqual({ captchaToken: 'late' });
+    expect(result.current.waiting).toBe(false);
+  });
+
+  it('starts a run requested before the widget attached', () => {
+    const { result, controller } = setup();
+    act(() => {
+      result.current.prepare();
+    });
+    act(() => {
+      result.current.widgetProps.attach(controller);
+    });
+    expect(controller.execute).toHaveBeenCalledOnce();
+  });
+
+  it('gives up on failure and runs again on the next submit', async () => {
+    const { result, controller } = setup();
+    act(() => {
+      result.current.widgetProps.attach(controller);
+    });
+    const first = request(result.current);
+    act(() => result.current.widgetProps.onFailure());
+    await expect(first.promise).resolves.toBeNull();
+    // A later focus does not restart a failed or cancelled run.
+    act(() => result.current.prepare());
+    expect(controller.execute).toHaveBeenCalledOnce();
+    request(result.current);
+    expect(controller.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets the single-use token on reset so the next focus runs again', async () => {
+    const { result, controller } = setup();
+    act(() => {
+      result.current.widgetProps.attach(controller);
+      result.current.prepare();
+      result.current.widgetProps.onToken('token-1');
+      result.current.reset();
+    });
+    expect(controller.reset).toHaveBeenCalledOnce();
+    act(() => result.current.prepare());
+    expect(controller.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves null without waiting while the provider is unavailable', async () => {
+    const { result } = setup();
+    const first = request(result.current);
+    act(() => result.current.widgetProps.onUnavailable());
+    await expect(first.promise).resolves.toBeNull();
+    await expect(result.current.getAuthOptions()).resolves.toBeNull();
   });
 });

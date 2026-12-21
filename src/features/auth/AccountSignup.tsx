@@ -26,7 +26,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
   const [busy, setBusy] = useState(false);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [passwordInvalid, setPasswordInvalid] = useState(false);
-  const captcha = useCaptcha();
+  const { submitRef, ...captcha } = useCaptcha();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,18 +44,20 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
       setPasswordInvalid(true);
       return;
     }
-    if (captcha.enabled && !captcha.token) {
-      setMessage(captcha.failed ? 'auth.captchaError' : 'auth.captchaRequired');
-      return;
-    }
     setBusy(true);
     setMessage('');
     setPasswordInvalid(false);
+    const captchaOptions = await captcha.getAuthOptions();
+    // The widget already shows why there is no token.
+    if (!captchaOptions) {
+      setBusy(false);
+      return;
+    }
     try {
       const { data, error } = await getBrowserClient().auth.signUp({
         email,
         password,
-        ...(captcha.enabled ? { options: captcha.authOptions } : {})
+        ...(captcha.enabled ? { options: captchaOptions } : {})
       });
       captcha.reset();
       if (error) {
@@ -132,6 +134,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 disabled={!ready || busy}
                 label={t('auth.emailAddress')}
                 placeholder={t('auth.emailPlaceholder')}
+                onFocus={captcha.prepare}
               />
               <PasswordField
                 id="signup-password"
@@ -150,14 +153,20 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 }
                 onChange={() => setPasswordInvalid(false)}
               />
-              <TurnstileWidget {...captcha.widgetProps} />
               {outro}
             </div>
             <AuthActionBar>
               <p {...stylex.props(chromeStyles.barNote)}>{t('auth.profileFollows')}</p>
-              <Button type="submit" disabled={!ready} busy={busy}>
-                {t('auth.signupSubmit')}
+              <Button
+                ref={submitRef}
+                type="submit"
+                disabled={!ready}
+                busy={busy}
+                focusableWhenDisabled={captcha.enabled}
+              >
+                {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.signupSubmit')}
               </Button>
+              <TurnstileWidget {...captcha.widgetProps} purpose="signup" />
             </AuthActionBar>
           </form>
         )}

@@ -1,0 +1,2 @@
+- AGENTS.md names docs/design/padel-friend.pen as Pencil visual truth (PAF-253 repeats it), but the captcha screen 'Login — security check' exists only in docs/design/padel-friend-clubhouse.pen.
+- Playwright bundled Chromium (headless shell and channel chromium) hangs on https://challenges.cloudflare.com (net::ERR_ABORTED after timeout) on this machine; system Chrome (channel: chrome) and curl work. Manual Turnstile checks need channel: chrome.

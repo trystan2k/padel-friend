@@ -221,11 +221,17 @@
     "passwordRequirements": "Use pelo menos {{min}} caracteres com letras maiúsculas e minúsculas, um número e um símbolo.",
     "signupInvalid": "Informe um e-mail válido.",
     "passwordLegacyHint": "Esta senha é mais curta ou simples que os requisitos atuais ({{min}}+ caracteres, letras maiúsculas e minúsculas, um número e um símbolo). Você ainda pode entrar e depois escolher uma senha mais forte.",
-    "captchaRequired": "Conclua a verificação de segurança para continuar.",
     "captchaError": "Não foi possível carregar a verificação de segurança. Recarregue a página e tente novamente.",
-    "captchaRetry": "A verificação de segurança não foi aceita. Conclua-a novamente e envie de novo.",
+    "captchaRetry": "A verificação de segurança não foi aceita. Tente enviar novamente.",
     "captchaLoading": "Carregando a verificação de segurança…",
-    "captchaExpired": "A verificação de segurança expirou. Conclua-a novamente.",
+    "captchaExpired": "A verificação de segurança expirou. Tente novamente.",
+    "captchaFailed": "A verificação de segurança falhou. Tente novamente.",
+    "captchaWaiting": "Verificando segurança…",
+    "captchaCancel": "Cancelar",
+    "captchaDialogTitle": "Verificação rápida de segurança",
+    "captchaDialogLogin": "Confirme que você é humano para concluir o login. Seu e-mail e sua senha continuam preenchidos.",
+    "captchaDialogSignup": "Confirme que você é humano para concluir a criação da conta. Seu e-mail e sua senha continuam preenchidos.",
+    "captchaDialogReset": "Confirme que você é humano para receber o link de redefinição. Seu e-mail continua preenchido.",
     "signupSignIn": "Entrar",
     "unauthorized": "Falha ao entrar. Confira seus dados e tente novamente.",
     "sessionExpired": "Sua sessão expirou. Entre novamente.",
@@ -985,7 +991,10 @@
       "my": "As partidas em que você entra ou organiza aparecem aqui.",
       "past": "As partidas que você jogou aparecem aqui."
     },
-    "group": { "count_one": "{{count}} partida", "count_other": "{{count}} partidas" },
+    "group": {
+      "count_one": "{{count}} partida",
+      "count_other": "{{count}} partidas"
+    },
     "competition": {
       "ranked": "Ranqueada",
       "unranked": "Sem ranking"

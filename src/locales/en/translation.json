@@ -221,11 +221,17 @@
     "passwordRequirements": "Use at least {{min}} characters with upper and lower case letters, a number and a symbol.",
     "signupInvalid": "Enter a valid email address.",
     "passwordLegacyHint": "This password is shorter or simpler than the current requirements ({{min}}+ characters, upper and lower case letters, a number and a symbol). You can still sign in, then choose a stronger one.",
-    "captchaRequired": "Complete the security check to continue.",
     "captchaError": "The security check failed to load. Reload the page and try again.",
-    "captchaRetry": "The security check was not accepted. Complete it again and resubmit.",
+    "captchaRetry": "The security check was not accepted. Try submitting again.",
     "captchaLoading": "Loading the security check…",
-    "captchaExpired": "The security check expired. Complete it again.",
+    "captchaExpired": "The security check expired. Try again.",
+    "captchaFailed": "The security check failed. Try again.",
+    "captchaWaiting": "Checking security…",
+    "captchaCancel": "Cancel",
+    "captchaDialogTitle": "Quick security check",
+    "captchaDialogLogin": "Confirm you're human to finish logging in. Your email and password stay filled in.",
+    "captchaDialogSignup": "Confirm you're human to finish creating your account. Your email and password stay filled in.",
+    "captchaDialogReset": "Confirm you're human to get your reset link. Your email stays filled in.",
     "signupSignIn": "Sign in",
     "unauthorized": "Sign-in failed. Check your details and try again.",
     "sessionExpired": "Your session expired. Sign in again.",
@@ -985,7 +991,10 @@
       "my": "Matches you join or organize show up here.",
       "past": "Matches you have played show up here."
     },
-    "group": { "count_one": "{{count}} match", "count_other": "{{count}} matches" },
+    "group": {
+      "count_one": "{{count}} match",
+      "count_other": "{{count}} matches"
+    },
     "competition": {
       "ranked": "Ranked",
       "unranked": "Unranked"
