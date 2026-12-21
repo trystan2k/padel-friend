@@ -12,7 +12,8 @@ permalink: docs/development-logs/task-paf-256-release-preflight-report
 - Date (UTC): 2026-12-20
 - Project: padel-friend
 - Branch: feature/PAF-256-release-preflight-report
-- Commit: 1042a43b (feat), 94a1e251 (fix: address review findings)
+- Commit: 1042a43b (feat), 94a1e251 and fa9eb026 (fix: address review findings), 55e10bf7 (dev log)
+- PR: https://github.com/trystan2k/padel-friend/pull/98. OpenCode review round: secretless stale-tag gate before secrets (protects `workflow_dispatch` only; `release: published` relies on the `v*` tag ruleset), plan aligned with the `release-preflight` environment, commit subject rewritten without the issue ID.
 
 ## Objective
 
