@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { controlStyles } from '../../components/ui/control.styles';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail, MatchLeagueOption } from './match-contracts';
@@ -356,7 +357,7 @@ export function MatchEditPage({
             </p>
           )}
         </div>
-        <div {...stylex.props(page.actions)}>
+        <StickyActions layout="row">
           <Button
             variant="secondary"
             xstyle={page.secondaryAction}
@@ -374,7 +375,7 @@ export function MatchEditPage({
           >
             {t('matches.management.edit.save')}
           </Button>
-        </div>
+        </StickyActions>
       </form>
     </main>
   );

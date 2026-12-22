@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Clubhouse auth frames (wzWLt, EGb2g, ieoni, FZlHy, ZthyR): 28px extrabold title, 16px muted body,
-// and a white sticky action bar (12/20/24 inset) holding the CTAs. The pen's 44px status bar is
-// device chrome, not app UI: it is never rendered here.
+// and CTAs in the shared StickyActions bar. The pen's 44px status bar is device chrome, not app UI:
+// it is never rendered here.
 
 export const chromeStyles = stylex.create({
   page: {
@@ -66,20 +66,7 @@ export const chromeStyles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  actionBar: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-8)',
-    padding:
-      'var(--space-12) var(--space-20) max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  },
+  // A note between two sticky actions (claim password: what skipping means).
   barNote: {
     margin: 0,
     color: 'var(--color-muted)',
@@ -87,12 +74,5 @@ export const chromeStyles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)',
     textAlign: 'center'
-  },
-  barLink: {
-    justifyContent: 'center',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-16)'
   }
 });

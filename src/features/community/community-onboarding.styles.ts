@@ -57,13 +57,6 @@ export const ui = stylex.create({
     fontSize: 'var(--font-size-16)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  adminNote: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    textAlign: 'center',
-    fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   results: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
   card: {
     display: 'flex',
@@ -101,19 +94,8 @@ export const ui = stylex.create({
   },
   cardAction: { marginInlineStart: 'auto' },
   cardStatus: { flexBasis: '100%' },
-  actions: {
-    position: 'sticky',
-    bottom: 0,
-    display: 'grid',
-    gap: 'var(--space-8)',
-    marginBlockStart: 'auto',
-    marginInline: 'calc(-1 * var(--space-20))',
-    paddingInline: 'var(--space-20)',
-    paddingBlockStart: 'var(--space-12)',
-    paddingBlockEnd: 'calc(var(--space-12) * 2 + env(safe-area-inset-bottom, 0px))',
-    backgroundColor: 'var(--color-surface)',
-    borderTop: 'var(--border-width-sm) solid var(--color-line)'
-  },
+  // StickyActions spans the page gutters.
+  actions: { marginInline: 'calc(-1 * var(--space-20))' },
   status: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-green)' },
   error: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-red)' },
   label: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },

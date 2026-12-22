@@ -8,7 +8,7 @@ import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from './password-policy';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from './AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './reset-password.styles';
 
@@ -132,11 +132,11 @@ export function ResetPassword() {
             </p>
           )}
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <Button type="submit" disabled={!ready} busy={busy}>
             {t('auth.resetSubmit')}
           </Button>
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

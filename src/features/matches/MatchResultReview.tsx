@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { MatchResultPending } from './MatchResultPending';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
@@ -428,9 +429,9 @@ function ReviewActionHost({
   if (slot === undefined) return <div {...stylex.props(s.actionRow)}>{children}</div>;
   if (!slot || empty) return null;
   return createPortal(
-    <div data-match-action-bar="" {...stylex.props(shell.actionBar)}>
-      <div {...stylex.props(shell.barAction)}>{children}</div>
-    </div>,
+    <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
+      {children}
+    </StickyActions>,
     slot
   );
 }

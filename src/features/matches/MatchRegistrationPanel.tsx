@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { Fragment, useState, type ReactNode } from 'react';
@@ -610,13 +611,11 @@ export function MatchRegistrationPanel({
       {rosterBlock}
       {lowerPanels}
       {cta && !(invitationPending && (action === 'join' || action === 'request')) && (
-        <div data-match-action-bar="" {...stylex.props(shell.actionBar)}>
+        <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
           {notice && <Notice tone="neutral">{notice}</Notice>}
-          <div {...stylex.props(shell.barAction)}>
-            {cta}
-            {feedbackOutput}
-          </div>
-        </div>
+          {cta}
+          {feedbackOutput}
+        </StickyActions>
       )}
     </>
   );

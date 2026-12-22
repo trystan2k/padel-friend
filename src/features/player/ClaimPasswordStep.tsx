@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from '../auth/AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from '../auth/auth-chrome.styles';
 import { PasswordStrength } from '../auth/PasswordStrength';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from '../auth/password-policy';
@@ -168,7 +168,7 @@ export function ClaimPasswordStep({ canSkip = false, next }: { canSkip?: boolean
             </p>
           )}
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <Button type="submit" busy={busy}>
             {t('auth.resetSubmit')}
           </Button>
@@ -180,7 +180,7 @@ export function ClaimPasswordStep({ canSkip = false, next }: { canSkip?: boolean
               </Button>
             </>
           )}
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
@@ -241,14 +242,14 @@ export function ProfileEditForm({
             </p>
           )}
         </div>
-        <div {...stylex.props(s.actions)}>
+        <StickyActions layout="row">
           <Button variant="secondary" onClick={onCancel} xstyle={s.cancel}>
             {t('profile.cancel')}
           </Button>
           <Button type="submit" disabled={saving} xstyle={s.save}>
             {saving ? t('onboarding.saving') : t('profile.save')}
           </Button>
-        </div>
+        </StickyActions>
       </form>
     </main>
   );

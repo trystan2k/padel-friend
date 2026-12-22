@@ -143,19 +143,8 @@ export const recordResultStyles = stylex.create({
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  sticky: {
-    display: 'flex',
-    gap: 'var(--space-8)',
-    position: 'sticky',
-    bottom: 0,
-    zIndex: 1,
-    marginInline: 'calc(0px - var(--space-20))',
-    paddingInline: 'var(--space-20)',
-    paddingBlockStart: 'var(--space-12)',
-    paddingBlockEnd: 'max(var(--space-12), env(safe-area-inset-bottom))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStart: 'var(--border-width-sm) solid var(--color-line)'
-  },
+  // The bar spans the page gutters.
+  footer: { marginInline: 'calc(-1 * var(--space-20))' },
   footerBack: { width: 'auto', flex: '0 1 calc(var(--space-40) * 2 + var(--space-16) * 2)' },
   footerNext: { flex: '1 1 0', minWidth: 0 },
   blocked: {

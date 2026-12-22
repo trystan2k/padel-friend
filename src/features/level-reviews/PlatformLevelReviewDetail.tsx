@@ -5,6 +5,7 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { Divider } from '../../components/ui/Divider/Divider';
 import { Card } from '../../components/ui/Card/Card';
@@ -623,7 +624,7 @@ export function PlatformLevelReviewDetail({
         )}
       </section>
       {active && (
-        <div {...stylex.props(c.actionBar)}>
+        <StickyActions layout="row" xstyle={c.actionBar}>
           <Button
             variant="destructive"
             disabled={pending}
@@ -641,7 +642,7 @@ export function PlatformLevelReviewDetail({
               {t('levelReview.adminDecision.approve')}
             </Button>
           )}
-        </div>
+        </StickyActions>
       )}
       <AlertDialog.Root
         open={decision === 'reject' || (decision === 'approve' && livePreview !== null)}

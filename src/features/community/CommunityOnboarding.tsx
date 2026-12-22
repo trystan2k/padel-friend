@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
@@ -362,13 +363,13 @@ export function CommunityOnboarding({
           >
             {t('communityOnboarding.createEntry')}
           </Button>
-          <footer {...stylex.props(ui.actions)} data-community-actions>
+          <StickyActions as="footer" xstyle={ui.actions} data-community-actions>
             {/* One Finish with the same finish/return semantics as skip; skip stays available. */}
             <Button onClick={finish}>{t('communityOnboarding.done')}</Button>
-            <Button variant="ghost" onClick={finish}>
+            <Button variant="ghost" size="md" onClick={finish}>
               {t('communityOnboarding.skip')}
             </Button>
-          </footer>
+          </StickyActions>
         </div>
       )}
     </main>
@@ -507,8 +508,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
                 ))}
               </RadioGroup>
             </div>
-            <footer {...stylex.props(ui.actions)} data-community-actions>
-              <p {...stylex.props(ui.adminNote)}>{t('communityOnboarding.adminNote')}</p>
+            <StickyActions
+              as="footer"
+              helper={t('communityOnboarding.adminNote')}
+              xstyle={ui.actions}
+              data-community-actions
+            >
               {createError && (
                 <p role="alert" {...stylex.props(ui.error)}>
                   {t(`communityOnboarding.${createError}`)}
@@ -517,7 +522,7 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
               <Button type="submit" busy={creating}>
                 {t(creating ? 'communityOnboarding.creating' : 'communityOnboarding.createSubmit')}
               </Button>
-            </footer>
+            </StickyActions>
           </>
         )}
       </form>

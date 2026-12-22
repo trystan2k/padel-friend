@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { controlStyles } from '../../components/ui/control.styles';
 import { NumberField } from '@base-ui/react/number-field';
@@ -1004,7 +1005,7 @@ function MatchResultNavigation({
 }) {
   const { t } = useTranslation();
   return (
-    <footer data-result-section="actions" {...stylex.props(r.sticky)}>
+    <StickyActions as="footer" layout="row" xstyle={r.footer} data-result-section="actions">
       {blocked ? (
         <Button onClick={onReload}>{t('matches.results.reload')}</Button>
       ) : (
@@ -1031,6 +1032,6 @@ function MatchResultNavigation({
           </Button>
         </>
       )}
-    </footer>
+    </StickyActions>
   );
 }

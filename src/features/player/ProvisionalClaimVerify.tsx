@@ -6,7 +6,7 @@ import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from '../auth/AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from '../auth/auth-chrome.styles';
 import { styles } from './provisional-claim-verify.styles';
 
@@ -53,11 +53,11 @@ export function ProvisionalClaimVerify() {
           </p>
         )}
       </div>
-      <AuthActionBar>
+      <StickyActions>
         <Button type="button" busy={busy} onClick={() => void startRecovery()}>
           {t('auth.claim.verifyAction')}
         </Button>
-      </AuthActionBar>
+      </StickyActions>
     </main>
   );
 }

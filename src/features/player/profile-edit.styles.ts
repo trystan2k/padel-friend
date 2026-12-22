@@ -95,19 +95,6 @@ export const profileEdit = stylex.create({
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  actions: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    padding:
-      'var(--space-12) var(--space-20) max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom, 0px))',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)',
-    backgroundColor: 'var(--color-surface)'
-  },
   cancel: { width: 'calc(var(--space-40) * 2 + var(--space-20) + var(--space-12))', flexShrink: 0 },
   save: { flex: 1, minWidth: 0 },
   touch: { minWidth: touchTarget }

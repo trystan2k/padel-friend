@@ -167,7 +167,6 @@ export const onboardingStyles = stylex.create({
     flexDirection: 'column',
     gap: 'var(--space-8)'
   },
-  actions: { flexShrink: 0, zIndex: 1 },
   avatarPicker: {
     position: 'relative',
     display: 'grid',

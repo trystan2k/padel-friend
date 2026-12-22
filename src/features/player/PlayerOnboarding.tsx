@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from '../auth/AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
@@ -563,7 +563,7 @@ export function PlayerOnboarding({
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
           </Card>
         </div>
-        <AuthActionBar xstyle={styles.actions}>
+        <StickyActions>
           {failed && (
             <p role="alert" {...stylex.props(ui.error)}>
               {t(claim ? 'auth.claim.failed' : 'onboarding.failed')}
@@ -602,7 +602,7 @@ export function PlayerOnboarding({
               {t(saving ? 'onboarding.saving' : claim ? 'auth.claim.submit' : 'onboarding.save')}
             </Button>
           )}
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

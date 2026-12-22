@@ -11,8 +11,8 @@ const focusRing = {
 
 // Clubhouse create wizard (frames wHaAb, vAxZh, b5RR4, RDV2r): top bar, four-segment progress, 14-unit
 // content rhythm inside a 20-unit gutter, 52-unit controls on radius-12 line-bordered surfaces, segmented
-// two-option groups on surface-2, hairline list cards, and a sticky action bar that owns the bottom
-// safe-area inset because the shell suppresses the bottom navigation on this wizard.
+// two-option groups on surface-2, hairline list cards, and the shared StickyActions bar (it owns the
+// bottom safe-area inset; the shell suppresses the bottom navigation on this wizard).
 export const createMatchStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -503,23 +503,6 @@ export const createMatchStyles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)',
     textAlign: 'end'
-  },
-  actions: {
-    position: 'sticky',
-    bottom: 0,
-    zIndex: 1,
-    boxSizing: 'border-box',
-    display: 'flex',
-    gap: 'var(--space-8)',
-    marginBlockStart: 'auto',
-    paddingInlineStart: gutterStart,
-    paddingInlineEnd: gutterEnd,
-    paddingBlockStart: 'var(--space-12)',
-    paddingBlockEnd: 'calc(var(--space-20) + var(--space-4) + env(safe-area-inset-bottom, 0px))',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)',
-    backgroundColor: 'var(--color-surface)'
   },
   secondaryAction: {
     width: 'auto',

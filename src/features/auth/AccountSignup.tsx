@@ -12,7 +12,7 @@ import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from './AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './account-signup.styles';
 import { navigateAfterAuth } from './navigate';
@@ -159,8 +159,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
               />
               {outro}
             </div>
-            <AuthActionBar>
-              <p {...stylex.props(chromeStyles.barNote)}>{t('auth.profileFollows')}</p>
+            <StickyActions helper={t('auth.profileFollows')}>
               <Button
                 ref={submitRef}
                 type="submit"
@@ -171,7 +170,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.signupSubmit')}
               </Button>
               <TurnstileWidget {...captcha.widgetProps} purpose="signup" />
-            </AuthActionBar>
+            </StickyActions>
           </form>
         )}
       </main>

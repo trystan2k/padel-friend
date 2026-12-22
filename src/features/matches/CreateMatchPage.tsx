@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { validMatchMapsUrl } from './match-management-edit';
@@ -750,7 +751,7 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
             </output>
           )}
         </div>
-        <div {...stylex.props(s.actions)}>
+        <StickyActions layout="row">
           {step > 0 ? (
             <Button
               variant="secondary"
@@ -788,7 +789,7 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
               {t(busy ? 'matchCreate.publishing' : 'matchCreate.publish')}
             </Button>
           )}
-        </div>
+        </StickyActions>
       </div>
     </main>
   );

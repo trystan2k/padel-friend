@@ -439,21 +439,10 @@ export const levelReviewClubhouse = stylex.create({
   },
   stack: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
   eventTitle: { margin: 0, fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
+  // StickyActions bleeds past the page gutter.
   actionBar: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-8)',
     marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockEnd: 'calc(-1 * var(--space-20))',
-    padding:
-      'var(--space-12) var(--space-20) max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
+    marginBlockEnd: 'calc(-1 * var(--space-20))'
   },
   barSecondary: { flex: '0 0 auto', width: 'calc(var(--space-40) * 2 + var(--space-14) * 2)' },
   // At 200% zoom the confirm action wraps below Deny / Cancel instead of shrinking under 44px.

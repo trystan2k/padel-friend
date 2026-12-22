@@ -189,7 +189,11 @@ describe('match styles', () => {
     expect(createStyles).toMatch(/content: \{[^}]*gap: 'var\(--space-14\)'/);
     expect(createStyles).toMatch(/segmented: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
     expect(createStyles).toMatch(/list: \{[^}]*borderRadius: 'var\(--radius-18\)'/);
-    expect(createStyles).toMatch(/actions: \{[^}]*position: 'sticky'/);
+    const stickyStyles = readFileSync(
+      'src/components/ui/StickyActions/sticky-actions.styles.ts',
+      'utf8'
+    );
+    expect(stickyStyles).toMatch(/bar: \{[^}]*position: 'sticky'/);
     const page = readFileSync('src/features/matches/CreateMatchPage.tsx', 'utf8');
     expect(page).toContain('xstyle={s.primaryAction}');
     expect(page).toContain('xstyle={s.secondaryAction}');

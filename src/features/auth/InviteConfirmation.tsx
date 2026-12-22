@@ -9,7 +9,7 @@ import { Card } from '../../components/ui/Card/Card';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from './AuthChrome';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './invite-confirmation.styles';
 
@@ -113,9 +113,9 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             </a>
           </Card>
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <BackToSignIn />
-        </AuthActionBar>
+        </StickyActions>
       </main>
     );
   }
@@ -150,7 +150,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             </Notice>
           )}
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <Button
             type="submit"
             busy={busy}
@@ -169,7 +169,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
               {t('auth.inviteCancel')}
             </ButtonAnchor>
           )}
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

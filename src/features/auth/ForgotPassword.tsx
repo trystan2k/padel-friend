@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { TextField } from '../../components/ui/TextField/TextField';
-import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { AuthActionBar } from './AuthChrome';
 import { chromeStyles as styles } from './auth-chrome.styles';
 import { normalizeReturnPath } from './return-path';
 
@@ -149,7 +149,7 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               </p>
             )}
           </div>
-          <AuthActionBar>
+          <StickyActions>
             <Button
               ref={submitRef}
               type="submit"
@@ -160,14 +160,15 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.forgotSubmit')}
             </Button>
             <TurnstileWidget {...captcha.widgetProps} purpose="reset" />
-            <TextLink
+            <ButtonLink
               to="/login"
               search={returnPath ? { next } : undefined}
-              xstyle={styles.barLink}
+              variant="ghost"
+              size="md"
             >
               {t('auth.backToSignIn')}
-            </TextLink>
-          </AuthActionBar>
+            </ButtonLink>
+          </StickyActions>
         </form>
       </main>
       <PrivacyLink />

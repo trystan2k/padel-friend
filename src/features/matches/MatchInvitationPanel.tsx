@@ -1,5 +1,6 @@
 import { useUpdateGuard } from '../pwa/update-guard';
 import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -128,9 +129,9 @@ export function MatchInvitationPanel({
           ) : (
             actionSlot &&
             createPortal(
-              <div data-match-action-bar="" {...stylex.props(shell.actionBar)}>
-                <div {...stylex.props(shell.barAction)}>{actions}</div>
-              </div>,
+              <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
+                {actions}
+              </StickyActions>,
               actionSlot
             )
           )}
