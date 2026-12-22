@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
 import { chromeStyles } from '../auth/auth-chrome.styles';
@@ -42,10 +42,10 @@ export function ProvisionalClaimVerify() {
           <h1 {...stylex.props(chromeStyles.title)}>{t('auth.claim.verifyTitle')}</h1>
           <p {...stylex.props(chromeStyles.body)}>{t('auth.claim.verifySubtitle')}</p>
         </header>
-        <SurfaceCard xstyle={styles.optionsCard}>
+        <Card xstyle={styles.optionsCard}>
           <h2 {...stylex.props(styles.optionsTitle)}>{t('auth.claim.verifyOptionsTitle')}</h2>
           <p {...stylex.props(styles.optionsCopy)}>{t('auth.claim.verifyOptions')}</p>
-        </SurfaceCard>
+        </Card>
         {failed && (
           <p role="alert" {...stylex.props(chromeStyles.error)}>
             {t('auth.claim.verifyFailed')}

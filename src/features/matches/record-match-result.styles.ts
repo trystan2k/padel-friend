@@ -58,11 +58,6 @@ export const recordResultStyles = stylex.create({
   selectionWide: { gridColumn: '1 / -1' },
   selectionNames: { display: 'grid', gap: 'var(--space-6)' },
   plainLabel: { textTransform: 'none', fontSize: 'var(--font-size-14)' },
-  card: {
-    borderRadius: 'var(--radius-18)',
-    padding: 'var(--space-16)',
-    gap: 'var(--space-12)'
-  },
   matchups: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',

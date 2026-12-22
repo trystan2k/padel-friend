@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { formatSignedDelta } from '../player/rating-format';
 import {
   type HistoryItem,
@@ -90,9 +90,9 @@ export function MatchHistory({
       </div>
       {error && <StatisticsError code={error} onRetry={() => void load(restart ? null : cursor)} />}
       {!error && items.length === 0 && (
-        <SurfaceCard>
+        <Card>
           <StatisticsEmpty>{t('statistics.history.empty')}</StatisticsEmpty>
-        </SurfaceCard>
+        </Card>
       )}
       {items.length > 0 && (
         <ul aria-label={t('statistics.history.listLabel')} {...stylex.props(s.list)}>

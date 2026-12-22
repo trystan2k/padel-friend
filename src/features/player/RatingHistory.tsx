@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import type {
   RatingAdjustmentHistoryItem,
   RatingErrorCode,
@@ -74,7 +74,7 @@ export function RatingHistory({
   return (
     <section aria-label={t('rating.history.title')} {...stylex.props(j.recent)}>
       <h3 {...stylex.props(j.recentTitle)}>{t('rating.history.title')}</h3>
-      <SurfaceCard xstyle={j.card}>
+      <Card xstyle={j.card}>
         {items.length === 0 ? (
           <p {...stylex.props(j.emptyBody)}>{t('profile.historyEmpty')}</p>
         ) : (
@@ -106,7 +106,7 @@ export function RatingHistory({
             </Button>
           )}
         </div>
-      </SurfaceCard>
+      </Card>
     </section>
   );
 }

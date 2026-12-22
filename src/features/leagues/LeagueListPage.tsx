@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
 import { LeagueBackIcon, LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
@@ -178,16 +178,16 @@ export function LeagueListPage({ data }: { data: LeagueListResult }) {
           {t('statistics.community.open')}
         </TextLink>
         {leagues.length > 0 && !leagues.some((league) => league.status === 'active') && (
-          <SurfaceCard xstyle={styles.card}>
+          <Card xstyle={styles.card}>
             <p {...stylex.props(styles.strongText)}>{t('leagues.standings.empty.noActive')}</p>
             <p {...stylex.props(styles.muted)}>{t('leagues.standings.empty.noActiveBody')}</p>
-          </SurfaceCard>
+          </Card>
         )}
         {leagues.length === 0 ? (
-          <SurfaceCard xstyle={styles.card}>
+          <Card xstyle={styles.card}>
             <p {...stylex.props(styles.strongText)}>{t('leagues.list.empty')}</p>
             <p {...stylex.props(styles.muted)}>{t('leagues.list.emptyHint')}</p>
-          </SurfaceCard>
+          </Card>
         ) : (
           SECTIONS.map((status) => {
             const items = sectionItems(leagues, status);

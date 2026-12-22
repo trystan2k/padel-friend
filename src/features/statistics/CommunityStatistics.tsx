@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { CountStat, MetricStat, Section, Stat } from './PlayerMetric';
 import { StatisticsChart } from './StatisticsChart';
@@ -284,7 +284,7 @@ export function CommunityStatistics({
       </section>
 
       {stats.months.length > 0 && (
-        <SurfaceCard>
+        <Card>
           <StatisticsChart
             headingLevel="h2"
             title={t('statistics.community.frequency.monthCaption')}
@@ -298,7 +298,7 @@ export function CommunityStatistics({
             plotLimit={MONTH_PLOT_LIMIT}
             formatValue={f.count}
           />
-        </SurfaceCard>
+        </Card>
       )}
 
       <dl {...stylex.props(s.rowCard)}>

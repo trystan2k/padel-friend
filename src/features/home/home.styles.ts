@@ -40,15 +40,6 @@ export const homeStyles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
-  levelCard: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-14)',
-    padding: 'var(--space-18)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)'
-  },
   levelTop: {
     display: 'flex',
     alignItems: 'flex-start',
@@ -340,15 +331,8 @@ export const homeStyles = stylex.create({
     padding: 0,
     listStyle: 'none'
   },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-6)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-15)',
-    backgroundColor: 'var(--color-surface)',
-    overflowWrap: 'anywhere'
-  },
+  card: { gap: 'var(--space-6)', overflowWrap: 'anywhere' },
+  levelCard: { gap: 'var(--space-14)' },
   cardTitle: {
     margin: 0,
     fontSize: 'var(--font-size-16)',

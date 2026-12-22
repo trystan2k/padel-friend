@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import {
@@ -198,7 +198,7 @@ export function AccountDeletionPage({
         </section>
       )}
       {current && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <h2 {...stylex.props(s.cardTitle)}>{t('accountDeletion.status.heading')}</h2>
           <dl {...stylex.props(s.facts)}>
             <dt {...stylex.props(s.factLabel)}>{t('accountDeletion.status.reference')}</dt>
@@ -233,10 +233,10 @@ export function AccountDeletionPage({
               {t('accountDeletion.status.refresh')}
             </Button>
           </div>
-        </SurfaceCard>
+        </Card>
       )}
       {!open && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <h2 {...stylex.props(s.cardTitle)}>{t('accountDeletion.intro.heading')}</h2>
           <p {...stylex.props(s.body)}>{t('accountDeletion.intro.sends')}</p>
           <p {...stylex.props(s.body)}>{t('accountDeletion.intro.review')}</p>
@@ -253,9 +253,9 @@ export function AccountDeletionPage({
               {t('accountDeletion.intro.start')}
             </Button>
           </div>
-        </SurfaceCard>
+        </Card>
       )}
-      <SurfaceCard xstyle={s.card}>
+      <Card xstyle={s.card}>
         <h2 {...stylex.props(s.cardTitle)}>{t('accountDeletion.fallback.title')}</h2>
         <p {...stylex.props(s.body)}>{t('accountDeletion.fallback.body')}</p>
         <a
@@ -265,7 +265,7 @@ export function AccountDeletionPage({
         >
           {PRIVACY_CONTACT_EMAIL}
         </a>
-      </SurfaceCard>
+      </Card>
 
       <AlertDialog.Root
         open={requestOpen}

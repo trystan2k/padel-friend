@@ -169,12 +169,6 @@ export const journey = stylex.create({
     fontSize: 'var(--font-size-16)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  divider: {
-    height: 'var(--border-width-sm)',
-    border: 0,
-    margin: 0,
-    backgroundColor: 'var(--color-hairline)'
-  },
   banner: {
     display: 'flex',
     alignItems: 'center',

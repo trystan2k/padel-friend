@@ -382,14 +382,6 @@ export const levelReviewClubhouse = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)',
     overflowWrap: 'anywhere'
   },
-  divider: {
-    height: 0,
-    margin: 0,
-    borderWidth: 0,
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  },
   linkRow: {
     boxSizing: 'border-box',
     display: 'inline-flex',

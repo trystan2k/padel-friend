@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -147,12 +148,12 @@ export function MatchResultDetail({
           </section>
         )}
         {proposalsError && (
-          <section role="alert" {...stylex.props(s.card)}>
+          <Card render={<section />} role="alert" xstyle={s.card}>
             <p {...stylex.props(s.copy)}>{t('matches.results.errors.unavailable')}</p>
             <Button variant="secondary" size="sm" onClick={() => void onRefresh()}>
               {t('matches.results.reload')}
             </Button>
-          </section>
+          </Card>
         )}
         {!proposalsError &&
           groups.map((groupNumber) => {
@@ -182,11 +183,12 @@ export function MatchResultDetail({
                 </div>
               );
             return (
-              <article
+              <Card
+                render={<article />}
                 key={groupNumber}
                 id={`result-group-${groupNumber}`}
                 tabIndex={-1}
-                {...stylex.props(reviewStyles.resultCard)}
+                xstyle={reviewStyles.resultCard}
               >
                 <header {...stylex.props(reviewStyles.resultHeader)}>
                   <h3 {...stylex.props(reviewStyles.groupHeading)}>
@@ -207,7 +209,7 @@ export function MatchResultDetail({
                     {t('matches.results.title')}
                   </ButtonLink>
                 )}
-              </article>
+              </Card>
             );
           })}
         {!proposalsError && corrections && (

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { ClaimPasswordStep } from './ClaimPasswordStep';
@@ -432,7 +432,7 @@ export function PlayerOnboarding({
           </h1>
           {!claim && <p {...stylex.props(chrome.body)}>{t('onboarding.subtitle')}</p>}
           {levelLocked ? (
-            <SurfaceCard data-testid="onboarding-level" xstyle={styles.levelCard}>
+            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
               <div {...stylex.props(styles.valueRow)}>
                 {levelValue}
                 <span {...stylex.props(styles.locked)}>
@@ -454,7 +454,7 @@ export function PlayerOnboarding({
               <p id="claim-level-locked" {...stylex.props(chrome.meta)}>
                 {t('auth.claim.levelLocked')}
               </p>
-            </SurfaceCard>
+            </Card>
           ) : claim ? (
             <div data-testid="onboarding-level" {...stylex.props(styles.estimated)}>
               <div {...stylex.props(styles.estimatedRow)}>
@@ -465,13 +465,13 @@ export function PlayerOnboarding({
               <p {...stylex.props(chrome.meta)}>{t('auth.claim.levelNote')}</p>
             </div>
           ) : (
-            <SurfaceCard data-testid="onboarding-level" xstyle={styles.levelCard}>
+            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
               <div {...stylex.props(styles.valueRow)}>
                 {levelValue}
                 <span {...stylex.props(styles.label)}>{t('onboarding.level')}</span>
               </div>
               {slider}
-            </SurfaceCard>
+            </Card>
           )}
           {levelLocked ? (
             <>
@@ -500,7 +500,7 @@ export function PlayerOnboarding({
             error={errors.name ? t(errors.name) : undefined}
           />
           <OnboardingAvatar name={name} file={photo} onFileChange={setPhoto} disabled={locked} />
-          <SurfaceCard>
+          <Card>
             {levelLocked && slider}
             <label htmlFor="player-level" {...stylex.props(styles.label)}>
               {t('onboarding.preciseLevel')}
@@ -526,8 +526,8 @@ export function PlayerOnboarding({
                 {t(errors.level)}
               </p>
             )}
-          </SurfaceCard>
-          <SurfaceCard>
+          </Card>
+          <Card>
             <label htmlFor="onboard-bio" {...stylex.props(styles.label)}>
               {t('onboarding.bio')}
             </label>
@@ -539,8 +539,8 @@ export function PlayerOnboarding({
               disabled={locked}
               {...stylex.props(ui.input, ui.textarea, styles.extraInput)}
             />
-          </SurfaceCard>
-          <SurfaceCard>
+          </Card>
+          <Card>
             <h2 {...stylex.props(styles.label)}>{t('profile.availability')}</h2>
             <AvailabilityFields
               onboarding
@@ -550,14 +550,14 @@ export function PlayerOnboarding({
               onTimesChange={setTimes}
               disabled={locked}
             />
-          </SurfaceCard>
+          </Card>
 
-          <SurfaceCard>
+          <Card>
             <StepBadge>
               {t('onboarding.reliabilityLabel', { value: INITIAL_RELIABILITY_PERCENT })}
             </StepBadge>
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
-          </SurfaceCard>
+          </Card>
         </div>
         <AuthActionBar xstyle={styles.actions}>
           {failed && (

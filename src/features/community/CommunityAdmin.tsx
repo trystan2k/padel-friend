@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import type { CommunityAdminScreenProps } from './community-admin.types';
 import { styles } from './community-admin.styles';
 import { CommunityAdminDispatcher } from './CommunityAdminViews';
@@ -39,7 +39,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
   };
   return (
     <section {...stylex.props(styles.page)}>
-      <SurfaceCard role="alert" xstyle={styles.card}>
+      <Card role="alert">
         <h1 {...stylex.props(styles.title)}>
           {t(
             denied
@@ -68,7 +68,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
             {t('communityAdmin.backToDashboard')}
           </ButtonLink>
         </div>
-      </SurfaceCard>
+      </Card>
     </section>
   );
 }

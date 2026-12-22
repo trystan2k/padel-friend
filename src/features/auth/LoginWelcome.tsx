@@ -5,7 +5,7 @@ import { Icon } from '../../components/ui/Icon/Icon';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
 import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
-import { OrDivider } from '../../components/ui/OrDivider/OrDivider';
+import { Divider } from '../../components/ui/Divider/Divider';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { TextField } from '../../components/ui/TextField/TextField';
@@ -172,7 +172,7 @@ export function LoginWelcome({
             {t(message || (expired ? 'auth.sessionExpired' : 'googleSignInError'))}
           </p>
         )}
-        <OrDivider label={t('auth.or')} />
+        <Divider label={t('auth.or')} />
         <Button
           variant="secondary"
           leadingIcon={<Icon name="google" />}

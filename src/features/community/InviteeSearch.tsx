@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import { issueInvitation } from './community-admin.functions';
@@ -21,7 +21,6 @@ const inviteeStyles = stylex.create({
     overflowWrap: 'anywhere'
   },
   search: { display: 'grid', gap: 'var(--space-12)' },
-  card: { padding: 'var(--space-14)', gap: 'var(--space-12)' },
   actions: { display: 'grid', gap: 'var(--space-8)' },
   token: { display: 'block', overflowWrap: 'anywhere', marginBlock: 'var(--space-8)' }
 });
@@ -154,7 +153,7 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                   <p>{t('communityInvites.noResults')}</p>
                 )}
                 {rows.map((person) => (
-                  <SurfaceCard key={person.user_id} xstyle={inviteeStyles.card}>
+                  <Card key={person.user_id}>
                     <label {...stylex.props(inviteeStyles.option)}>
                       <input
                         type="radio"
@@ -170,7 +169,7 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                       />{' '}
                       {person.display_name} — {t('communityInvites.select')}
                     </label>
-                  </SurfaceCard>
+                  </Card>
                 ))}
               </search>
               <div {...stylex.props(inviteeStyles.actions)}>
@@ -183,7 +182,7 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                   {t('communityInvites.invite')}
                 </Button>
                 {invitation && (
-                  <SurfaceCard xstyle={inviteeStyles.card}>
+                  <Card>
                     <output>
                       <strong>
                         {t('communityInvites.issued')}: {invitation.inviteeName}
@@ -197,7 +196,7 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                     {copiedInvitation === invitation && (
                       <output aria-live="polite">{t('communityInvites.copied')}</output>
                     )}
-                  </SurfaceCard>
+                  </Card>
                 )}
                 {error && <p role="alert">{t('communityInvites.error')}</p>}
                 {issueError && <p role="alert">{t(`communityInvites.${issueError}`)}</p>}

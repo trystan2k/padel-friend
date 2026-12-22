@@ -2,7 +2,8 @@ import { Collapsible } from '@base-ui/react/collapsible';
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
 import { buildLevelChart, type LevelBar } from './rating-chart';
 import type { RatingProgress } from './rating-contracts';
 import { formatAbsoluteDelta, formatLevel, formatRatingDate } from './rating-format';
@@ -39,28 +40,28 @@ export function RatingProgressChart({ progress }: { progress: RatingProgress }) 
 
   if (progress.state === 'unavailable' || !progress.baseline)
     return (
-      <SurfaceCard xstyle={j.card}>
+      <Card xstyle={j.card}>
         <h3 {...stylex.props(j.emptyTitle)}>{t('rating.progress.title')}</h3>
         <p {...stylex.props(j.emptyBody)}>{t('rating.progress.unavailable')}</p>
-      </SurfaceCard>
+      </Card>
     );
 
   const baselineLevel = progress.baseline.display_level;
   const chart = buildLevelChart(progress);
   if (!chart || !progress.range)
     return (
-      <SurfaceCard xstyle={j.card}>
+      <Card xstyle={j.card}>
         <span aria-hidden="true" {...stylex.props(j.tile)}>
           <ChartIcon />
         </span>
         <h3 {...stylex.props(j.emptyTitle)}>{t('rating.history.emptyTitle')}</h3>
         <p {...stylex.props(j.emptyBody)}>{t('rating.progress.emptyBody')}</p>
-        <hr {...stylex.props(j.divider)} />
+        <Divider />
         <div {...stylex.props(j.rowLine)}>
           <span {...stylex.props(j.rowTitle)}>{t('rating.progress.startingLevel')}</span>
           <strong {...stylex.props(j.rowValue)}>{formatLevel(baselineLevel, locale)}</strong>
         </div>
-      </SurfaceCard>
+      </Card>
     );
 
   const last = progress.points[progress.points.length - 1];
@@ -85,7 +86,7 @@ export function RatingProgressChart({ progress }: { progress: RatingProgress }) 
   const span = chart.ceiling - chart.floor;
 
   return (
-    <SurfaceCard xstyle={j.card}>
+    <Card xstyle={j.card}>
       <h3 {...stylex.props(s.srOnly)}>{t('rating.progress.title')}</h3>
       <div {...stylex.props(j.headline)}>
         <p {...stylex.props(j.level)}>{formatLevel(chart.current, locale)}</p>
@@ -188,6 +189,6 @@ export function RatingProgressChart({ progress }: { progress: RatingProgress }) 
           </div>
         </Collapsible.Panel>
       </Collapsible.Root>
-    </SurfaceCard>
+    </Card>
   );
 }

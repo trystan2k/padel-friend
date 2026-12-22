@@ -5,7 +5,6 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import {
   LEAGUE_DESCRIPTION_MAX,
@@ -129,7 +128,7 @@ export function LeagueForm({
 
   return (
     <form noValidate onSubmit={submit} {...stylex.props(styles.content)}>
-      <SurfaceCard xstyle={styles.flatCard}>
+      <div {...stylex.props(styles.flatCard)}>
         <TextField
           id={fieldId(base, 'name')}
           label={t('leagues.form.nameLabel')}
@@ -170,9 +169,9 @@ export function LeagueForm({
             </Field.Error>
           )}
         </Field.Root>
-      </SurfaceCard>
+      </div>
 
-      <SurfaceCard xstyle={styles.flatCard}>
+      <div {...stylex.props(styles.flatCard)}>
         <fieldset {...stylex.props(styles.fieldset)} disabled={periodLocked}>
           <legend {...stylex.props(styles.legend)}>{t('leagues.form.endModeLegend')}</legend>
           <RadioGroup
@@ -235,9 +234,9 @@ export function LeagueForm({
           {summary && <p {...stylex.props(styles.summary)}>{summary}</p>}
           {periodLocked && <p {...stylex.props(styles.muted)}>{t('leagues.form.periodLocked')}</p>}
         </fieldset>
-      </SurfaceCard>
+      </div>
 
-      <SurfaceCard xstyle={styles.flatCard}>
+      <div {...stylex.props(styles.flatCard)}>
         <TextField
           id={fieldId(base, 'minimumMatches')}
           type="number"
@@ -251,7 +250,7 @@ export function LeagueForm({
           error={errorText('minimumMatches')}
           onChange={(event) => update('minimumMatches', event.target.value)}
         />
-      </SurfaceCard>
+      </div>
 
       {formError && (
         <p ref={formErrorRef} role="alert" tabIndex={-1} {...stylex.props(styles.errorText)}>

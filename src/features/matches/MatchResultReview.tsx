@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -118,16 +119,17 @@ export function MatchResultReview({
   }
 
   return (
-    <article
+    <Card
+      render={<article />}
       ref={resultCard}
       aria-label={t('matches.results.group', { number: proposal.group_number })}
       tabIndex={-1}
       data-result-status={proposal.status}
-      {...stylex.props(
+      xstyle={[
         s.resultCard,
         compact && s.compactResultCard,
         pending && !compact && s.pendingDetailCard
-      )}
+      ]}
     >
       {compact ? (
         <CompactResultSummary
@@ -408,7 +410,7 @@ export function MatchResultReview({
           onSubmit={submitReject}
         />
       )}
-    </article>
+    </Card>
   );
 }
 

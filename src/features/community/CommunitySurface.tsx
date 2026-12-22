@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { CommunitySwitcher } from '../home/CommunitySwitcher';
@@ -46,7 +46,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
     <>
       {communityId ? (
         <>
-          <SurfaceCard data-community-summary xstyle={s.card}>
+          <Card data-community-summary xstyle={s.card}>
             <div {...stylex.props(s.inline)}>
               <span {...stylex.props(s.chip)}>
                 {visibility
@@ -79,8 +79,8 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                 </TextLink>
               )}
             </div>
-          </SurfaceCard>
-          <SurfaceCard xstyle={s.card}>
+          </Card>
+          <Card xstyle={s.card}>
             {data.joinRequests.status === 'ok' ? (
               <TextLink to="/community/$communityId/admin/requests" params={{ communityId }}>
                 {data.joinRequests.total === 0
@@ -95,7 +95,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
             ) : (
               <p {...stylex.props(s.body)}>{t('communitySurface.joinCountUnavailable')}</p>
             )}
-          </SurfaceCard>
+          </Card>
           <section aria-labelledby="community-upcoming" {...stylex.props(s.stack)}>
             <h2 id="community-upcoming" {...stylex.props(s.heading)}>
               {t('communitySurface.upcoming')}
@@ -108,7 +108,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
               <ul {...stylex.props(s.list)}>
                 {events.map((event) => (
                   <li key={event.event_id}>
-                    <SurfaceCard>
+                    <Card>
                       <Link
                         to="/matches/$eventId"
                         params={{ eventId: event.event_id }}
@@ -138,7 +138,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                         </span>
                         <span aria-hidden="true">›</span>
                       </Link>
-                    </SurfaceCard>
+                    </Card>
                   </li>
                 ))}
               </ul>
@@ -154,11 +154,11 @@ function CommunityOverview({ data }: { data: OverviewData }) {
           </section>
         </>
       ) : (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <h2 {...stylex.props(s.heading)}>{t('home.noCommunity.title')}</h2>
           <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
           <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
-        </SurfaceCard>
+        </Card>
       )}
       <div data-community-entries {...stylex.props(s.stack)}>
         <CommunityAdminEntries communities={data.adminCommunities} />
@@ -262,20 +262,20 @@ export function CommunitySurface({
         </nav>
       )}
       {data.status === 'error' && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <p role="alert" {...stylex.props(s.body)}>
             {t('home.communitiesError')}
           </p>
           <Button variant="secondary" onClick={() => void router.invalidate()}>
             {t('home.retry')}
           </Button>
-        </SurfaceCard>
+        </Card>
       )}
       {data.status === 'denied' && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
           <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
-        </SurfaceCard>
+        </Card>
       )}
       {'view' in data &&
         (data.view === 'overview' ? (

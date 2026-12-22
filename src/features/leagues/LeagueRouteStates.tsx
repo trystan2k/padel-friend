@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { leagueErrorCode } from './league-errors';
 import { styles } from './league.styles';
 
@@ -37,7 +37,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
   };
   return (
     <main {...stylex.props(styles.page)}>
-      <SurfaceCard role="alert" xstyle={styles.card}>
+      <Card role="alert" xstyle={styles.card}>
         <h1 {...stylex.props(styles.title)}>
           {t(denied ? 'leagues.deniedTitle' : 'leagues.errorTitle')}
         </h1>
@@ -54,7 +54,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
             {t('leagues.backToDashboard')}
           </TextLink>
         </div>
-      </SurfaceCard>
+      </Card>
     </main>
   );
 }

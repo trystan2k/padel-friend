@@ -5,7 +5,8 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { formatLevel } from '../player/rating-format';
@@ -325,7 +326,7 @@ export function PlatformLevelReviewDetail({
         title={t('levelReview.admin.detail')}
         back={{ to: '/platform-admin/level-reviews', label: t('levelReview.admin.back') }}
       />
-      <SurfaceCard xstyle={c.card}>
+      <Card xstyle={c.card}>
         <div {...stylex.props(c.cardHeader)}>
           <LevelReviewAvatar
             name={request.owner_display_name || request.owner_id}
@@ -339,7 +340,7 @@ export function PlatformLevelReviewDetail({
           </div>
           {!closed && <LevelReviewStatusChip status={request.status} />}
         </div>
-        <hr {...stylex.props(c.divider)} />
+        <Divider />
         <p {...stylex.props(c.levelRow)}>
           <span {...stylex.props(c.meta)}>{t('levelReview.admin.submittedLevel')}</span>
           <span {...stylex.props(c.rowValue)}>
@@ -375,7 +376,7 @@ export function PlatformLevelReviewDetail({
             })}
           </p>
         )}
-        <hr {...stylex.props(c.divider)} />
+        <Divider />
         <h3 {...stylex.props(c.label)}>{t('levelReview.admin.reason')}</h3>
         <p {...stylex.props(c.userText)}>{request.reason}</p>
         {request.evidence && (
@@ -384,9 +385,9 @@ export function PlatformLevelReviewDetail({
             <p {...stylex.props(c.userText)}>{request.evidence}</p>
           </>
         )}
-      </SurfaceCard>
+      </Card>
       {current && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <h2 {...stylex.props(c.cardHeading)}>{t('levelReview.adminDecision.preview')}</h2>
           <p {...stylex.props(c.meta)}>
             {t('levelReview.adminDecision.before', {
@@ -397,9 +398,9 @@ export function PlatformLevelReviewDetail({
               groups: current.confirmed_competitive_game_groups
             })}
           </p>
-        </SurfaceCard>
+        </Card>
       )}
-      <SurfaceCard xstyle={c.card}>
+      <Card xstyle={c.card}>
         <h2 id={id + '-recent'} {...stylex.props(c.cardHeading)}>
           {t('levelReview.adminDecision.recentHistory')}
         </h2>
@@ -419,9 +420,9 @@ export function PlatformLevelReviewDetail({
             ))}
           </ul>
         )}
-      </SurfaceCard>
+      </Card>
       {(request.status === 'approved' || request.status === 'rejected') && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <h2 {...stylex.props(c.cardHeading)}>{t('levelReview.detail.decisionHeading')}</h2>
           <p {...stylex.props(c.userText)}>{request.decision_note}</p>
           {request.decided_at && (
@@ -442,14 +443,14 @@ export function PlatformLevelReviewDetail({
               )}
             </p>
           )}
-        </SurfaceCard>
+        </Card>
       )}
       {active && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <h2 {...stylex.props(c.cardHeading)}>{t('levelReview.adminDecision.forwardHeading')}</h2>
           <p {...stylex.props(c.meta)}>{t('levelReview.adminDecision.forward')}</p>
           <p {...stylex.props(c.meta)}>{t('levelReview.adminDecision.forwardAudit')}</p>
-        </SurfaceCard>
+        </Card>
       )}
       <output aria-live="polite" {...stylex.props(notice ? c.notice : c.srOnly)}>
         {notice}
@@ -552,7 +553,7 @@ export function PlatformLevelReviewDetail({
         <h2 id={id + '-trail'} {...stylex.props(c.sectionTitle)}>
           {t('levelReview.adminDecision.trailHeading')}
         </h2>
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <div {...stylex.props(c.auditItem)}>
             <span aria-hidden="true" {...stylex.props(c.auditTile)}>
               ◷
@@ -562,9 +563,9 @@ export function PlatformLevelReviewDetail({
               <p {...stylex.props(c.meta)}>{formatReviewDate(request.created_at, i18n.language)}</p>
             </div>
           </div>
-        </SurfaceCard>
+        </Card>
         {detail.adjustment && auditId && (
-          <SurfaceCard xstyle={c.card}>
+          <Card xstyle={c.card}>
             <section
               id={auditId}
               tabIndex={-1}
@@ -617,7 +618,7 @@ export function PlatformLevelReviewDetail({
                 })}
               </p>
             </section>
-          </SurfaceCard>
+          </Card>
         )}
       </section>
       {active && (

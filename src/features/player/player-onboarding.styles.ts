@@ -29,7 +29,7 @@ export const onboardingStyles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
-  levelCard: { gap: 'var(--space-10)', padding: 'var(--space-16)' },
+  levelCard: { gap: 'var(--space-10)' },
   valueRow: {
     display: 'flex',
     flexWrap: 'wrap',

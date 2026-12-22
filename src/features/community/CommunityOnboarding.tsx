@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { createCommunity, joinCommunity, listPublicCommunities } from './community.functions';
@@ -292,7 +292,7 @@ export function CommunityOnboarding({
               </output>
             )}
             {rows.map((community) => (
-              <SurfaceCard key={community.id} xstyle={ui.card}>
+              <Card key={community.id} xstyle={ui.card}>
                 <span aria-hidden="true" {...stylex.props(ui.glyph)}>
                   {Array.from(community.name)[0]?.toLocaleUpperCase(i18n.resolvedLanguage)}
                 </span>
@@ -352,7 +352,7 @@ export function CommunityOnboarding({
                     {t(`communityOnboarding.${results[community.id]}`)}
                   </output>
                 )}
-              </SurfaceCard>
+              </Card>
             ))}
           </div>
           {nextOffset !== null && (

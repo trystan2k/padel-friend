@@ -130,17 +130,9 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere'
   },
   list: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)'
-  },
   emptyState: { color: 'var(--color-muted)', textAlign: 'center' },
   errorActions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   errorAction: { flex: '1 1 auto', width: 'auto' },
-  requestCard: { gap: 'var(--space-12)' },
   requestHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   requestIdentity: {
     display: 'flex',

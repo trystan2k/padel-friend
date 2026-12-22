@@ -5,7 +5,7 @@ import { useUpdateGuard } from '../pwa/update-guard';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { MAX_LEVEL, MIN_LEVEL } from '../player/rating-config';
@@ -192,13 +192,13 @@ export function PlayerLevelReviewRequest({
         <p {...stylex.props(c.body)}>{t('levelReview.request.intro')}</p>
       )}
       {current.status === 'error' && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <RatingError
             code={current.code}
             onRetry={onRetryCurrent}
             returnPath="/level-reviews/new"
           />
-        </SurfaceCard>
+        </Card>
       )}
       {current.status === 'ok' && !current.current && (
         <p role="alert" {...stylex.props(c.alert, c.alertText)}>
@@ -208,7 +208,7 @@ export function PlayerLevelReviewRequest({
       {current.status === 'ok' && current.current && (
         <form noValidate onSubmit={(event) => void submit(event)} {...stylex.props(c.form)}>
           <section aria-labelledby={`${id}-current`}>
-            <SurfaceCard xstyle={c.card}>
+            <Card xstyle={c.card}>
               <div {...stylex.props(c.levelRow)}>
                 <h2 id={`${id}-current`} {...stylex.props(c.meta)}>
                   {t('levelReview.request.currentLabel')}
@@ -221,7 +221,7 @@ export function PlayerLevelReviewRequest({
                 </p>
               </div>
               <p {...stylex.props(c.meta)}>{t('levelReview.request.currentHelper')}</p>
-            </SurfaceCard>
+            </Card>
           </section>
           <fieldset {...stylex.props(c.fieldset)}>
             <legend {...stylex.props(c.legend)}>{t('levelReview.request.modeLegend')}</legend>

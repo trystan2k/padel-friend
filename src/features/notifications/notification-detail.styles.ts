@@ -139,14 +139,6 @@ export const detailStyles = stylex.create({
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
-  divider: {
-    height: 0,
-    margin: 0,
-    borderWidth: 0,
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  },
   row: {
     display: 'flex',
     flexWrap: 'wrap',

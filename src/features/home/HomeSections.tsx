@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -242,7 +243,7 @@ export function ActivitySection({ section }: { section: HomeSection<HomeActivity
         {(items) => (
           <ul {...stylex.props(s.list)}>
             {items.map((item) => (
-              <li key={`${item.kind}-${item.at}`} {...stylex.props(s.card)}>
+              <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
                 <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
                 <p {...stylex.props(s.meta)}>
                   <time dateTime={item.at}>{day(item.at)}</time>
@@ -253,7 +254,7 @@ export function ActivitySection({ section }: { section: HomeSection<HomeActivity
                       : 'home.activity.scopeCommunity'
                   )}
                 </p>
-              </li>
+              </Card>
             ))}
           </ul>
         )}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon as SharedIcon } from '../../components/ui/Icon/Icon';
 import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import { AuthActionBar, AuthTopBar } from './AuthChrome';
@@ -103,13 +103,13 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
               {t(failed ? 'auth.inviteConfirmVerificationFailed' : 'auth.inviteConfirmExpired')}
             </p>
           </div>
-          <SurfaceCard xstyle={styles.helpCard}>
+          <Card xstyle={styles.helpCard}>
             <h2 {...stylex.props(styles.helpTitle)}>{t('auth.inviteHelpTitle')}</h2>
             <p {...stylex.props(styles.helpHint)}>{t('auth.inviteHelpHint')}</p>
             <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} {...textLinkProps(styles.helpLink)}>
               {t('auth.inviteHelpLink')}
             </a>
-          </SurfaceCard>
+          </Card>
         </div>
         <AuthActionBar>
           <BackToSignIn />

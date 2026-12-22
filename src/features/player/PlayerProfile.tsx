@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { getBrowserClient } from '../../lib/supabase/client';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { PlatformAdminEntry } from '../level-reviews/PlatformAdminEntry';
 import { cleanupPushDeviceForLogout } from '../notifications/push-browser';
 import type { MeStatistics } from './me-statistics';
@@ -186,7 +186,7 @@ export function PlayerProfile({
         </button>
       </header>
       {statistics && <MeStatisticsTiles statistics={statistics} locale={i18n.language} />}
-      <SurfaceCard>
+      <Card>
         <div {...stylex.props(s.levelTop)}>
           <div {...stylex.props(s.levelHeader)}>
             <span {...stylex.props(s.levelLabel)}>{t('profile.globalLevel')}</span>
@@ -228,7 +228,7 @@ export function PlayerProfile({
           <span>{t('profile.confirmedGroups')}</span>
           <strong>{level.confirmed_competitive_game_groups}</strong>
         </div>
-      </SurfaceCard>
+      </Card>
       <nav aria-label={t('profile.links.label')}>
         <ul {...stylex.props(s.list)}>
           <li {...stylex.props(s.listItem)}>
@@ -309,7 +309,7 @@ export function PlayerProfile({
           </li>
         </ul>
       </nav>
-      <SurfaceCard>
+      <Card>
         <div {...stylex.props(s.fact)}>
           <span>{t('profile.dominantHand')}</span>
           <span>
@@ -331,7 +331,7 @@ export function PlayerProfile({
           </span>
         </div>
         {profile.bio && <p {...stylex.props(s.meta)}>{profile.bio}</p>}
-      </SurfaceCard>
+      </Card>
       <RatingJourney load={initialRating} onReload={onRatingReload} />
       <PlatformAdminEntry allowed={platformAdmin} />
       {signOutError && (

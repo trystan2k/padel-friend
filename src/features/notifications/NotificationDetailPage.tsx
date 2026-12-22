@@ -3,7 +3,8 @@ import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
 import { invitationStyles } from '../community/community-invitation.styles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -527,11 +528,11 @@ export function NotificationDetailPage({
               <h1 {...stylex.props(invitationStyles.title)}>
                 {t('notifications.targetUnavailable')}
               </h1>
-              <SurfaceCard xstyle={invitationStyles.notice}>
+              <Card xstyle={invitationStyles.notice}>
                 <p {...stylex.props(invitationStyles.body)}>
                   {t('communityInvites.unavailableHelp')}
                 </p>
-              </SurfaceCard>
+              </Card>
             </>
           ) : (
             <>
@@ -568,7 +569,7 @@ export function NotificationDetailPage({
                 )}
               </p>
               {(invitationState === 'available' || invitationState === 'pending') && (
-                <SurfaceCard xstyle={invitationStyles.notice}>
+                <Card xstyle={invitationStyles.notice}>
                   <p {...stylex.props(invitationStyles.body)}>
                     {t(
                       invitationState === 'pending'
@@ -576,7 +577,7 @@ export function NotificationDetailPage({
                         : 'communityInvites.approvalNotice'
                     )}
                   </p>
-                </SurfaceCard>
+                </Card>
               )}
             </>
           )}
@@ -687,7 +688,7 @@ export function NotificationDetailPage({
                 {t('notifications.result.entryReady', { venue: target.result_context.venue })}
               </p>
             ) : (
-              <SurfaceCard xstyle={detail.card}>
+              <Card xstyle={detail.card}>
                 <div {...stylex.props(detail.cardHeader)}>
                   <h2 {...stylex.props(detail.cardTitle)}>{t('notifications.result.cardTitle')}</h2>
                   <NotificationResultOutcome context={target.result_context} />
@@ -704,7 +705,7 @@ export function NotificationDetailPage({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <hr {...stylex.props(detail.divider)} />
+                <Divider />
                 <p {...stylex.props(detail.note)}>
                   {t('notifications.result.group', {
                     number: target.result_context.group_number
@@ -743,7 +744,7 @@ export function NotificationDetailPage({
                     })}
                   </p>
                 )}
-              </SurfaceCard>
+              </Card>
             )}
             {feedback}
             <ButtonAnchor
@@ -779,7 +780,7 @@ export function NotificationDetailPage({
             {currentMatchContext ? (
               <>
                 {matchBody && <p {...stylex.props(detail.body)}>{matchBody}</p>}
-                <SurfaceCard xstyle={detail.card}>
+                <Card xstyle={detail.card}>
                   <NotificationDetailRow
                     label={t('notifications.match.venue')}
                     value={currentMatchContext.venue}
@@ -792,7 +793,7 @@ export function NotificationDetailPage({
                       i18n.language
                     )}
                   />
-                </SurfaceCard>
+                </Card>
               </>
             ) : (
               <p {...stylex.props(detail.body)}>{t('notifications.match.unavailable')}</p>

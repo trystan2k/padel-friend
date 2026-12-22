@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
@@ -249,10 +249,10 @@ function MembersView({ community, members }: ViewProps<'members'>) {
       {visibleMembers.length > 0 && (
         <div {...stylex.props(styles.listSurface)}>
           {visibleMembers.map((person) => (
-            <SurfaceCard
+            <Card
               key={person.membership_id}
               data-testid="community-member-card"
-              xstyle={[styles.card, styles.listRow]}
+              xstyle={styles.listRow}
             >
               <span aria-hidden="true" {...stylex.props(styles.avatar)}>
                 {initials(person.display_name)}
@@ -286,7 +286,7 @@ function MembersView({ community, members }: ViewProps<'members'>) {
                 </p>
                 <p {...stylex.props(styles.copy)}>{ratingLabel(person, t, locale)}</p>
               </div>
-            </SurfaceCard>
+            </Card>
           ))}
         </div>
       )}
@@ -451,11 +451,7 @@ function RequestsView(props: ViewProps<'requests'>) {
       <p {...stylex.props(styles.banner)}>{t('communityAdmin.requestBanner')}</p>
       <div {...stylex.props(styles.list)}>
         {[...members, ...additionalRequests].map((person) => (
-          <SurfaceCard
-            key={person.membership_id}
-            data-testid="community-request-card"
-            xstyle={[styles.card, styles.requestCard]}
-          >
+          <Card key={person.membership_id} data-testid="community-request-card">
             <div {...stylex.props(styles.requestHeader)}>
               <span aria-hidden="true" {...stylex.props(styles.avatar, styles.avatarLarge)}>
                 {initials(person.display_name)}
@@ -491,7 +487,7 @@ function RequestsView(props: ViewProps<'requests'>) {
                 privacy: t('communityAdmin.requestPrivacy')
               })}
             </p>
-          </SurfaceCard>
+          </Card>
         ))}
         {!members.length && !additionalRequests.length && (
           <p {...stylex.props(styles.copy, styles.emptyState)}>
@@ -1155,11 +1151,11 @@ function SettingsView(props: ViewProps<'settings'>) {
           onChange={(event) => setSettings({ ...settings, name: event.target.value })}
           required
         />
-        <SurfaceCard data-testid="settings-visibility-label" xstyle={styles.settingsCard}>
+        <Card data-testid="settings-visibility-label" xstyle={styles.settingsCard}>
           <span {...stylex.props(styles.fieldLabel)}>
             {t('communityAdmin.settings.visibility')}
           </span>
-        </SurfaceCard>
+        </Card>
         <select
           id="community-visibility"
           data-testid="settings-visibility-control"
@@ -1192,7 +1188,7 @@ function SettingsView(props: ViewProps<'settings'>) {
           <option value="instant">{t('communityAdmin.joinPolicy.instant')}</option>
           <option value="admin_approval">{t('communityAdmin.joinPolicy.adminApproval')}</option>
         </select>
-        <SurfaceCard xstyle={styles.settingsDefaultsCard}>
+        <Card xstyle={styles.settingsDefaultsCard}>
           <div {...stylex.props(styles.settingsTimezoneRow)}>
             <label {...stylex.props(styles.fieldLabel)}>
               {t('communityAdmin.settings.timezone')}
@@ -1283,7 +1279,7 @@ function SettingsView(props: ViewProps<'settings'>) {
               />
             </Switch.Root>
           </div>
-        </SurfaceCard>
+        </Card>
         <Button type="submit" busy={busy} xstyle={styles.settingsSaveControl}>
           {t('communityAdmin.save')}
         </Button>
@@ -1528,7 +1524,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
       ) : (
         <p {...stylex.props(styles.copy, styles.emptyState)}>{t('communityAdmin.empty.venues')}</p>
       )}
-      <SurfaceCard xstyle={styles.card}>
+      <Card>
         <h3 {...stylex.props(styles.cardTitle)}>
           {t(editing ? 'communityAdmin.venue.edit' : 'communityAdmin.venue.add')}
         </h3>
@@ -1576,7 +1572,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
             {t('communityAdmin.cancel')}
           </Button>
         )}
-      </SurfaceCard>
+      </Card>
       {hasMoreVenues ? (
         <Button
           variant="secondary"
@@ -1806,11 +1802,7 @@ function AuditView(props: ViewProps<'audit'>) {
         {auditRows.length > 0 && (
           <div {...stylex.props(styles.listSurface)}>
             {auditRows.map((event) => (
-              <SurfaceCard
-                key={event.id}
-                data-testid="community-audit-event"
-                xstyle={[styles.card, styles.listRow]}
-              >
+              <Card key={event.id} data-testid="community-audit-event" xstyle={styles.listRow}>
                 <span aria-hidden="true" {...stylex.props(styles.auditDot)} />
                 <div {...stylex.props(styles.memberDetails)}>
                   <p {...stylex.props(styles.auditAction)}>
@@ -1831,7 +1823,7 @@ function AuditView(props: ViewProps<'audit'>) {
                     </TextLink>
                   )}
                 </div>
-              </SurfaceCard>
+              </Card>
             ))}
           </div>
         )}

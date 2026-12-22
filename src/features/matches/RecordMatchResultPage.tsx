@@ -2,6 +2,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { controlStyles } from '../../components/ui/control.styles';
 import { NumberField } from '@base-ui/react/number-field';
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -406,7 +407,7 @@ function ResultForm({
     );
   if (correctionSuccess)
     return (
-      <section aria-live="polite" {...stylex.props(s.card)}>
+      <Card render={<section />} aria-live="polite" xstyle={s.card}>
         <h2 {...stylex.props(s.heading)}>
           {t('matches.results.correctionSubmitted', { version: correctionSuccess.version })}
         </h2>
@@ -414,7 +415,7 @@ function ResultForm({
         <ButtonLink variant="secondary" to="/matches/$eventId" params={{ eventId: event.event_id }}>
           {t('matches.results.reviewUpdatedResult')}
         </ButtonLink>
-      </section>
+      </Card>
     );
   const visibleFailure = failure ?? scoreFailure;
   const scoreBlocked =
@@ -454,15 +455,15 @@ function ResultForm({
     )
   );
   const preview = step > 0 && !scoreBlocked && (
-    <section
+    <Card
+      render={<section />}
       data-result-section="outcome"
-      {...stylex.props(
+      xstyle={[
         s.card,
-        r.card,
         r.outcome,
         competitiveEffect && r.outcomeWin,
         !friendly && incomplete && r.outcomeIncomplete
-      )}
+      ]}
       aria-live="polite"
       aria-atomic="true"
     >
@@ -491,7 +492,7 @@ function ResultForm({
           )}
         </p>
       </div>
-    </section>
+    </Card>
   );
   const playedLabel =
     date && time
@@ -570,7 +571,7 @@ function ResultForm({
       )}
       <fieldset disabled={pending || blocked} {...stylex.props(s.setRow, s.form)}>
         {step === 0 && (
-          <section data-result-section="teams" {...stylex.props(s.card, r.card, r.selection)}>
+          <Card render={<section />} data-result-section="teams" xstyle={[s.card, r.selection]}>
             <p {...stylex.props(s.copy, r.selectionWide)}>{t('matches.results.suggested')}</p>
             {sides.map((side, sideIndex) => (
               <section key={side} {...stylex.props(s.teamGroup)}>
@@ -647,7 +648,7 @@ function ResultForm({
                 {t('matches.results.removeSet')}
               </Button>
             )}
-          </section>
+          </Card>
         )}
         {step === 1 && (
           <>
@@ -825,7 +826,7 @@ function ResultForm({
                   </div>
                 ))}
             </section>
-            <section data-result-section="details" {...stylex.props(s.card, r.card, s.detailsCard)}>
+            <Card render={<section />} data-result-section="details" xstyle={s.card}>
               <h2 {...stylex.props(s.heading)}>{t('matches.results.matchDetails')}</h2>
               <div {...stylex.props(s.inputField)}>
                 <span>{t('matches.results.playedAtLabel')}</span>
@@ -884,16 +885,17 @@ function ResultForm({
                 value={court}
                 onChange={(e) => setCourt(e.target.value)}
               />
-            </section>
+            </Card>
           </>
         )}
         {step === 2 && (
           <>
             <MatchResultScores sets={sets} teamNames={teamNames} />
             {preview}
-            <section
+            <Card
+              render={<section />}
               data-result-section="facts"
-              {...stylex.props(s.card, r.card, r.recapCard)}
+              xstyle={[s.card, r.recapCard]}
               aria-label={t('matches.results.matchRecap')}
             >
               <dl {...stylex.props(s.recap, r.recap)}>
@@ -936,7 +938,7 @@ function ResultForm({
                   </dd>
                 </div>
               </dl>
-            </section>
+            </Card>
             <p {...stylex.props(s.copy)}>{t('matches.results.record.confirmationNote')}</p>
           </>
         )}

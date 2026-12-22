@@ -9,7 +9,7 @@ const control = read('control.styles.ts');
 const button = read('Button/button.styles.ts');
 const field = read('TextField/text-field.styles.ts');
 const link = read('TextLink/text-link.styles.ts');
-const card = read('SurfaceCard/surface-card.styles.ts');
+const card = read('Card/card.styles.ts');
 const badge = read('StatusBadge/status-badge.styles.ts');
 const step = read('StepBadge/step-badge.styles.ts');
 
@@ -24,9 +24,9 @@ const stylesFor = [
   'TextLink/text-link.styles.ts',
   'StatusBadge/status-badge.styles.ts',
   'StepBadge/step-badge.styles.ts',
-  'SurfaceCard/surface-card.styles.ts',
+  'Card/card.styles.ts',
   'RosterRow/roster-row.styles.ts',
-  'OrDivider/or-divider.styles.ts',
+  'Divider/divider.styles.ts',
   'AccountPrompt/account-prompt.styles.ts',
   'control.styles.ts'
 ];
@@ -88,9 +88,8 @@ describe('semantic colour', () => {
     }
   });
 
-  it('keeps legacy hero tokens only in the hero card until page units migrate them', () => {
-    expect(card).toContain('--color-green-deep');
-    for (const name of stylesFor.filter((n) => n !== 'SurfaceCard/surface-card.styles.ts')) {
+  it('keeps the legacy hero tokens out of the shared primitives', () => {
+    for (const name of stylesFor) {
       expect(read(name)).not.toMatch(/--color-(green-deep|on-hero|hero-)/);
     }
   });

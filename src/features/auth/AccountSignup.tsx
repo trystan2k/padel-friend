@@ -5,7 +5,7 @@ import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
@@ -116,9 +116,9 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
         {confirmationRequired ? (
           <div {...stylex.props(chromeStyles.content)}>
             {intro}
-            <SurfaceCard>
+            <Card>
               <output>{t('checkEmail')}</output>
-            </SurfaceCard>
+            </Card>
             {outro}
           </div>
         ) : (

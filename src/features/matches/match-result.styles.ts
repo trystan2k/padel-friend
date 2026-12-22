@@ -40,18 +40,8 @@ export const matchResultStyles = stylex.create({
     textDecoration: 'none',
     fontSize: 'var(--font-size-24)'
   },
-  card: {
-    display: 'grid',
-    gap: 'var(--space-10)',
-    minWidth: 0,
-    margin: 0,
-    padding: 'var(--space-14)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-16)',
-    backgroundColor: 'var(--color-surface)'
-  },
+  card: { display: 'grid', minWidth: 0, margin: 0 },
   form: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
-  teamCard: { gap: 'var(--space-10)' },
   teamGroup: { display: 'grid', gap: 'var(--space-10)' },
   chipGap: { gap: 'var(--space-6)' },
   chipRow: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
@@ -152,7 +142,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  detailsCard: { gap: 'var(--space-12)' },
   inputField: { display: 'grid', gap: 'var(--space-6)', fontWeight: 'var(--font-weight-semibold)' },
   pendingRows: { display: 'grid', gap: 'var(--space-8)' },
   pendingProgress: {
@@ -169,14 +158,7 @@ export const matchResultStyles = stylex.create({
     borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-amber-soft)'
   },
-  pendingCard: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)'
-  },
+  pendingCard: { flexDirection: 'row', alignItems: 'center' },
   statusGlyph: {
     display: 'grid',
     placeItems: 'center',
@@ -374,18 +356,7 @@ export const matchResultStyles = stylex.create({
 });
 
 export const matchResultReviewStyles = stylex.create({
-  resultCard: {
-    display: 'grid',
-    gap: 'var(--space-10)',
-    minWidth: 0,
-    padding: 'var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    overflowWrap: 'anywhere'
-  },
+  resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
   pendingDetailCard: {
     gap: 'var(--space-8)',
     padding: 0,

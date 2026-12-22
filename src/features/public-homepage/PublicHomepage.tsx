@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { useTranslation } from 'react-i18next';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
@@ -73,7 +73,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
           <ul {...stylex.props(styles.featureList)}>
             {features.map((key) => (
               <li key={key}>
-                <SurfaceCard xstyle={styles.card}>
+                <Card xstyle={styles.card}>
                   <span aria-hidden="true" {...stylex.props(styles.iconTile)}>
                     <svg
                       viewBox="0 0 24 24"
@@ -95,7 +95,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
                       {t(`publicHomepage.features.${key}.description`)}
                     </p>
                   </div>
-                </SurfaceCard>
+                </Card>
               </li>
             ))}
           </ul>

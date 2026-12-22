@@ -7,6 +7,21 @@ const focusRing = {
 const touchTarget = 'calc(var(--space-40) + var(--space-4))';
 
 export const styles = stylex.create({
+  card: { gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
+  formerNotice: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    minWidth: 0,
+    overflowWrap: 'anywhere'
+  },
+  flatCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-14)',
+    minWidth: 0,
+    overflowWrap: 'anywhere'
+  },
   page: {
     boxSizing: 'border-box',
     display: 'flex',
@@ -63,26 +78,7 @@ export const styles = stylex.create({
     textAlign: 'center'
   },
   content: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)', minWidth: 0 },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
-  },
   // Form fields sit directly on the page in the creation frame (ik5JC): no card chrome.
-  flatCard: {
-    gap: 'var(--space-14)',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 0,
-    backgroundColor: 'transparent',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
-  },
   sectionTitle: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
@@ -142,17 +138,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)'
   },
   muted: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
-  formerNotice: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
-  },
   formerGlyph: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -197,16 +182,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)',
     ':focus-visible': focusRing
-  },
-  conflict: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
   },
   conflictHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   conflictGlyph: {

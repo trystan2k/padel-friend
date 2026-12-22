@@ -3,7 +3,7 @@ import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { Button } from '../../components/ui/Button/Button';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { formatLevel, formatPercentPoints } from '../player/rating-format';
@@ -171,7 +171,7 @@ export function PlayerLevelReviewStatus({
           />
         )}
       </ol>
-      <SurfaceCard xstyle={c.card}>
+      <Card xstyle={c.card}>
         <h2 {...stylex.props(c.cardTitle)}>{t('levelReview.detail.requestHeading')}</h2>
         <dl {...stylex.props(c.facts)}>
           <dt {...stylex.props(c.factLabel)}>{t('levelReview.detail.snapshotLevel')}</dt>
@@ -203,9 +203,9 @@ export function PlayerLevelReviewStatus({
         ) : (
           <p {...stylex.props(c.meta)}>{t('levelReview.detail.noEvidence')}</p>
         )}
-      </SurfaceCard>
+      </Card>
       {decided && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <h2 {...stylex.props(c.cardTitle)}>{t('levelReview.detail.decisionHeading')}</h2>
           {request.approved_level !== null && (
             <dl {...stylex.props(c.facts)}>
@@ -218,7 +218,7 @@ export function PlayerLevelReviewStatus({
           {request.status === 'approved' && request.adjustment_id && (
             <TextLink to="/me">{t('levelReview.detail.appliedLink')}</TextLink>
           )}
-        </SurfaceCard>
+        </Card>
       )}
       {active && (
         <>
@@ -322,7 +322,7 @@ function OutcomeCard({
   body: string;
 }) {
   return (
-    <SurfaceCard xstyle={c.outcome}>
+    <Card xstyle={c.outcome}>
       <span
         aria-hidden="true"
         {...stylex.props(c.outcomeGlyph, approved && c.outcomeGlyphApproved)}
@@ -333,6 +333,6 @@ function OutcomeCard({
         <h3 {...stylex.props(c.cardTitle)}>{title}</h3>
         <p {...stylex.props(c.meta)}>{body}</p>
       </div>
-    </SurfaceCard>
+    </Card>
   );
 }

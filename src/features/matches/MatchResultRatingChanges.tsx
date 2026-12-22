@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import type { MatchEventRatingChanges, RatingErrorCode } from '../player/rating-contracts';
 import {
   formatLevel,
@@ -75,7 +75,7 @@ export function MatchResultRatingChanges({
   };
 
   return (
-    <SurfaceCard xstyle={s.card}>
+    <Card xstyle={s.card}>
       <h2 {...stylex.props(s.subheading)}>{t('rating.changes.title')}</h2>
       {load.status === 'loading' && (
         <output aria-busy="true" {...stylex.props(s.copy)}>
@@ -160,6 +160,6 @@ export function MatchResultRatingChanges({
           />
         </>
       )}
-    </SurfaceCard>
+    </Card>
   );
 }

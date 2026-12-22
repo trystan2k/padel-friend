@@ -4,7 +4,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import {
   RESULT_REPAIR_FAILURE_CODES,
   RESULT_REPAIR_STATUSES
@@ -124,12 +124,12 @@ export function ResultRepairDiagnostics({
               )}
             </p>
             {diagnostics.jobs.length === 0 && (
-              <SurfaceCard data-repair-empty>
+              <Card data-repair-empty>
                 <p {...stylex.props(rd.attemptTitle)}>
                   <RepairIcon name="check" size={20} />
                   {t('matches.corrections.diagnostics.empty')}
                 </p>
-              </SurfaceCard>
+              </Card>
             )}
             {diagnostics.jobs.map((job) => (
               <DiagnosticJob
@@ -243,7 +243,7 @@ function SchedulerHealth({
         {t('matches.corrections.diagnostics.overdue', { count: scheduler.overdue_jobs })}
       </p>
       {scheduler.jobs.length > 0 && (
-        <SurfaceCard>
+        <Card>
           <table {...stylex.props(rd.table)}>
             <caption {...stylex.props(rd.caption)}>
               {t('matches.corrections.diagnostics.schedulerCaption')}
@@ -284,7 +284,7 @@ function SchedulerHealth({
               ))}
             </tbody>
           </table>
-        </SurfaceCard>
+        </Card>
       )}
     </section>
   );

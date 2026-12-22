@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   LEVEL_REVIEW_STATUSES,
@@ -114,16 +115,16 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
       {(!error || retryMore) &&
         (!loading || retryMore) &&
         (page.items.length === 0 ? (
-          <SurfaceCard xstyle={c.card}>
+          <Card xstyle={c.card}>
             <h2 {...stylex.props(c.cardHeading)}>{t('levelReview.admin.empty')}</h2>
-          </SurfaceCard>
+          </Card>
         ) : (
           <ul {...stylex.props(c.cardList)}>
             {page.items.map((item) => {
               const name = item.owner_display_name || item.owner_id;
               return (
                 <li key={item.id}>
-                  <SurfaceCard xstyle={c.card}>
+                  <Card xstyle={c.card}>
                     <div {...stylex.props(c.cardHeader)}>
                       <LevelReviewAvatar name={name} locale={i18n.language} />
                       <div {...stylex.props(c.player)}>
@@ -137,7 +138,7 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
                       </div>
                       <LevelReviewStatusChip status={item.status} />
                     </div>
-                    <hr {...stylex.props(c.divider)} />
+                    <Divider />
                     <p {...stylex.props(c.levelRow)}>
                       <span {...stylex.props(c.meta)}>{t('levelReview.admin.requestedRange')}</span>
                       <span {...stylex.props(c.rowValue)}>
@@ -158,7 +159,7 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
                       <LevelReviewLinkIcon />
                       {t('levelReview.admin.review')}
                     </Link>
-                  </SurfaceCard>
+                  </Card>
                 </li>
               );
             })}

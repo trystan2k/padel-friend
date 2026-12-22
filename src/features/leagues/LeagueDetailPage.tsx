@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type {
   LeagueDetailResult,
@@ -216,7 +216,7 @@ export function LeagueDetailPage({
         )}
 
         {former && (
-          <SurfaceCard xstyle={styles.formerNotice} data-testid="former-participant-notice">
+          <Card xstyle={styles.formerNotice} data-testid="former-participant-notice">
             <span {...stylex.props(styles.formerGlyph)}>
               <svg
                 viewBox="0 0 24 24"
@@ -237,10 +237,10 @@ export function LeagueDetailPage({
               <h2 {...stylex.props(styles.formerTitle)}>{t('leagues.former.title')}</h2>
               <p {...stylex.props(styles.muted)}>{t('leagues.former.body')}</p>
             </div>
-          </SurfaceCard>
+          </Card>
         )}
 
-        <SurfaceCard xstyle={styles.card}>
+        <Card xstyle={styles.card}>
           <div {...stylex.props(styles.itemHeader)}>
             <LeagueStatusBadge status={league.status} />
             <span {...stylex.props(styles.muted)}>{period}</span>
@@ -268,7 +268,7 @@ export function LeagueDetailPage({
               </>
             )}
           </dl>
-        </SurfaceCard>
+        </Card>
 
         {standings === null ? (
           <>

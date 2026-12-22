@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueListResult } from './league-contracts';
 import { isOffline } from '../../lib/connectivity';
@@ -57,7 +57,7 @@ export function CreateLeaguePage({ data, today }: { data: LeagueListResult; toda
       {community.can_create ? (
         <>
           {active && (
-            <SurfaceCard role="note" xstyle={styles.conflict}>
+            <Card role="note" xstyle={styles.card}>
               <div {...stylex.props(styles.conflictHeader)}>
                 <span aria-hidden="true" {...stylex.props(styles.conflictGlyph)}>
                   !
@@ -79,7 +79,7 @@ export function CreateLeaguePage({ data, today }: { data: LeagueListResult; toda
               >
                 {t('leagues.form.conflict.review', { name: active.name })}
               </ButtonLink>
-            </SurfaceCard>
+            </Card>
           )}
           <LeagueForm
             initialValues={defaultLeagueFormValues(today)}
