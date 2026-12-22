@@ -62,8 +62,8 @@ export const rootStyles = stylex.create({
   },
   focusChip: {
     ':has(:focus-visible)': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
+      outline: 'var(--focus-width) solid var(--color-focus)',
+      outlineOffset: 'var(--focus-offset)'
     }
   },
   localeText: { color: 'var(--color-text)' }

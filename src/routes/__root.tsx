@@ -20,6 +20,7 @@ import { getInitialTheme, saveTheme } from '../features/theme/theme.functions';
 import '../styles.css';
 import { RefreshStatusProvider } from '../components/RefreshStatusProvider';
 import { SkipLink } from '../components/SkipLink';
+import { Icon } from '../components/ui/Icon/Icon';
 import { accessibilityStyles } from '../components/accessibility.styles';
 import { rootStyles } from '../root.styles';
 import { tabBarStyles } from '../components/ui/TabBar/tab-bar.styles';
@@ -44,30 +45,9 @@ export const Route = createRootRoute({
 
 function PublicControlIcon({ icon }: { icon: 'globe' | 'moon' | 'sun' }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...stylex.props(rootStyles.homeIcon)}
-    >
-      {icon === 'globe' ? (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z" />
-        </>
-      ) : icon === 'moon' ? (
-        <path d="M20.9 13.35a9 9 0 1 1-10.25-10.25 7 7 0 0 0 10.25 10.25Z" />
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42" />
-        </>
-      )}
-    </svg>
+    <span {...stylex.props(rootStyles.homeIcon)}>
+      <Icon name={icon} />
+    </span>
   );
 }
 
