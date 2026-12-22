@@ -1,0 +1,1 @@
+- Pre-commit format:check scans the whole tree, so an unrelated uncommitted .serena/project.yml (not oxfmt-clean) blocks every commit. Workaround: stash that file around each commit.
