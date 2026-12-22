@@ -74,7 +74,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                 <dd {...stylex.props(s.metric)}>{t('communitySurface.unavailable')}</dd>
               </div>
             </dl>
-            <div {...stylex.props(s.inline)}>
+            <div {...stylex.props(s.inline, s.summaryActions)}>
               <ButtonLink
                 to="/matches/create"
                 search={{ communityId }}

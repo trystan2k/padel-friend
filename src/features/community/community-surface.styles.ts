@@ -119,7 +119,13 @@ export const communityStyles = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)'
   },
   // Ex7RD: two equal actions that wrap when a translation needs the room.
-  summaryAction: { flex: '1 1 calc(var(--space-40) * 3)', minWidth: 0 },
+  summaryActions: { alignItems: 'stretch' },
+  summaryAction: {
+    flex: '1 1 calc(var(--space-40) * 3)',
+    minWidth: 0,
+    // Narrower than the shared button padding, so "Create match" stays on one line at 390px.
+    paddingInline: 'var(--space-12)'
+  },
   noticeLink: {
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     textDecoration: 'none'
@@ -175,7 +181,8 @@ export const communityStyles = stylex.create({
     display: 'grid',
     gap: 'var(--space-2)',
     justifyItems: 'start',
-    minWidth: 'calc(var(--space-40) + var(--space-8))'
+    // Fits "12:30 PM", so venue names line up in 12-hour locales.
+    minWidth: 'calc(var(--space-40) + var(--space-32))'
   },
   whenTime: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-extrabold)' },
   whenDay: {
