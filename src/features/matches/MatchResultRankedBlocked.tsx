@@ -42,7 +42,6 @@ export function MatchResultRankedBlocked({
         correctionProposalId: proposal.proposal_id,
         groupNumber: proposal.group_number
       }}
-      xstyle={recording ? undefined : s.correctionAction}
     >
       {t('matches.results.correctResult')}
     </ButtonLink>

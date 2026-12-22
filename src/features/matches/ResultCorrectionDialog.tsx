@@ -195,7 +195,7 @@ export function ResultCorrectionDialog<V extends string = string>({
               <div {...stylex.props(s.sheetActions)}>
                 <Button
                   type="submit"
-                  variant={destructive ? 'destructive' : 'primary'}
+                  variant={destructive ? 'destructiveSolid' : 'primary'}
                   disabled={pending}
                 >
                   {pending ? t('matches.corrections.dialog.submitting') : submitLabel}

@@ -166,7 +166,7 @@ export function MatchesPage({
           tone="error"
           role="alert"
           action={
-            <Button variant="secondary" onClick={() => void router.invalidate()}>
+            <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
               {t('matches.retry')}
             </Button>
           }
@@ -181,7 +181,7 @@ export function MatchesPage({
           tone="error"
           role="alert"
           action={
-            <Button variant="secondary" onClick={() => void loadMore()}>
+            <Button variant="secondary" size="sm" onClick={() => void loadMore()}>
               {t('matches.retry')}
             </Button>
           }

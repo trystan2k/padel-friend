@@ -6,7 +6,7 @@ import { styles } from './button.styles';
 
 /** Appearance shared by `Button`, `ButtonLink` and `ButtonAnchor`. */
 export type ButtonAppearance = {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'destructiveSolid';
   size?: 'lg' | 'md' | 'sm';
   /** Decorative glyph before the label, usually an `Icon`. */
   leadingIcon?: ReactNode;

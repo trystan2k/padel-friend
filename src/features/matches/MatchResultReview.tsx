@@ -100,6 +100,9 @@ export function MatchResultReview({
                 : 'matches.results.confirmation.manual'
           );
 
+  // Row sizing only inside the card: in the column sticky bar a flex basis would become height.
+  const actionStyle = actionSlot === undefined ? s.action : undefined;
+
   const showApprove =
     proposal.can_approve &&
     !(
@@ -358,7 +361,7 @@ export function MatchResultReview({
           <ReviewActionHost slot={actionSlot} empty={!showApprove && !showReject}>
             {showApprove && (
               <Button
-                xstyle={s.action}
+                xstyle={actionStyle}
                 disabled={review.pending}
                 onClick={() => void review.approve()}
               >
@@ -372,7 +375,7 @@ export function MatchResultReview({
             {showReject && (
               <Button
                 variant="destructive"
-                xstyle={s.action}
+                xstyle={actionStyle}
                 ref={rejectTrigger}
                 disabled={review.pending}
                 onClick={() => setRejectOpen(true)}

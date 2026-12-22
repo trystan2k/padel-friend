@@ -56,6 +56,31 @@ describe('control sizing and focus', () => {
   it('keeps links at the 44px touch-target floor', () => {
     expect(link).toContain("minHeight: 'calc(var(--space-40) + var(--space-4))'");
   });
+
+  it.each([
+    [
+      'Chip/chip.styles.ts',
+      /chip: \{[^}]*minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
+    ],
+    [
+      'IconButton/icon-button.styles.ts',
+      /const size = 'calc\(var\(--space-40\) \+ var\(--space-8\)\)';[\s\S]*width: size,\s*height: size/
+    ],
+    [
+      'ListRow/list-row.styles.ts',
+      /minHeight: 'calc\(var\(--space-40\) \+ var\(--space-20\) \+ var\(--space-8\)\)'/
+    ],
+    [
+      'OptionCard/option-card.styles.ts',
+      /card: \{[\s\S]*?minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
+    ],
+    [
+      'CommunitySwitcher/community-switcher.styles.ts',
+      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target[\s\S]*item: \{[\s\S]*?minHeight: target/
+    ]
+  ])('%s keeps a touch target of at least 44px', (name, floor) => {
+    expect(read(name)).toMatch(floor);
+  });
 });
 
 describe('typography', () => {
@@ -110,5 +135,24 @@ describe('invalid and destructive states', () => {
 
   it('outlines the destructive button in red', () => {
     expect(button).toMatch(/destructive: \{[^}]*--color-red/s);
+  });
+
+  it('fills the confirming destructive button with red', () => {
+    expect(button).toMatch(/destructiveSolid: \{\s*backgroundColor: 'var\(--color-red\)'/);
+  });
+});
+
+describe('component geometry from the design', () => {
+  it('wraps the community name to two lines instead of truncating it', () => {
+    const switcher = read('CommunitySwitcher/community-switcher.styles.ts');
+    expect(switcher).toContain('WebkitLineClamp: 2');
+    expect(switcher).not.toMatch(/nowrap|textOverflow/);
+  });
+
+  it('draws the text field leading icon at 16px with an 8px gap', () => {
+    expect(field).toMatch(
+      /leadingIcon: \{[^}]*width: 'var\(--space-16\)',\s*height: 'var\(--space-16\)'/
+    );
+    expect(field).toContain("inputAfterIcon: { paddingInlineStart: 'var(--space-8)' }");
   });
 });

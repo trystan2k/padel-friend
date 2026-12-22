@@ -5,6 +5,8 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
+import { controlStyles } from '../../components/ui/control.styles';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
@@ -73,32 +75,52 @@ function CommunityOverview({ data }: { data: OverviewData }) {
               </div>
             </dl>
             <div {...stylex.props(s.inline)}>
-              <ButtonLink to="/matches/create" search={{ communityId }} size="sm">
+              <ButtonLink
+                to="/matches/create"
+                search={{ communityId }}
+                size="md"
+                leadingIcon={<Icon name="plus" />}
+                xstyle={s.summaryAction}
+              >
                 {t('matches.create')}
               </ButtonLink>
               {data.adminContext?.visibility === 'private' && (
-                <TextLink to="/community/$communityId/admin/members" params={{ communityId }}>
+                <ButtonLink
+                  to="/community/$communityId/admin/members"
+                  params={{ communityId }}
+                  variant="secondary"
+                  size="md"
+                  xstyle={s.summaryAction}
+                >
                   {t('communitySurface.invite')}
-                </TextLink>
+                </ButtonLink>
               )}
             </div>
           </Card>
-          <Card xstyle={s.card}>
-            {data.joinRequests.status === 'ok' ? (
-              <TextLink to="/community/$communityId/admin/requests" params={{ communityId }}>
-                {data.joinRequests.total === 0
-                  ? t('communitySurface.joinRequestsNone')
-                  : t(
-                      data.joinRequests.exact
-                        ? 'communitySurface.joinRequests'
-                        : 'communitySurface.joinRequestsAtLeast',
-                      { count: data.joinRequests.total }
-                    )}
-              </TextLink>
-            ) : (
-              <p {...stylex.props(s.body)}>{t('communitySurface.joinCountUnavailable')}</p>
-            )}
-          </Card>
+          {data.joinRequests.status === 'ok' ? (
+            <Notice
+              tone={data.joinRequests.total > 0 ? 'warning' : 'neutral'}
+              render={
+                <Link
+                  to="/community/$communityId/admin/requests"
+                  params={{ communityId }}
+                  {...stylex.props(controlStyles.focusRing)}
+                />
+              }
+              xstyle={s.noticeLink}
+            >
+              {data.joinRequests.total === 0
+                ? t('communitySurface.joinRequestsNone')
+                : t(
+                    data.joinRequests.exact
+                      ? 'communitySurface.joinRequests'
+                      : 'communitySurface.joinRequestsAtLeast',
+                    { count: data.joinRequests.total }
+                  )}
+            </Notice>
+          ) : (
+            <Notice tone="neutral">{t('communitySurface.joinCountUnavailable')}</Notice>
+          )}
           <section aria-labelledby="community-upcoming" {...stylex.props(s.stack)}>
             <h2 id="community-upcoming" {...stylex.props(s.heading)}>
               {t('communitySurface.upcoming')}
@@ -108,40 +130,39 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                 {t('home.sectionError')}
               </p>
             ) : events.length ? (
-              <ul {...stylex.props(s.list)}>
+              <ul {...stylex.props(s.matchList)}>
                 {events.map((event) => (
-                  <li key={event.event_id}>
-                    <Card>
-                      <Link
-                        to="/matches/$eventId"
-                        params={{ eventId: event.event_id }}
-                        {...stylex.props(s.link, s.match)}
-                      >
-                        <time dateTime={event.starts_at} {...stylex.props(s.when)}>
-                          <span {...stylex.props(s.whenTime)}>
-                            {new Intl.DateTimeFormat(i18n.language, {
-                              timeStyle: 'short',
-                              timeZone: event.timezone
-                            }).format(new Date(event.starts_at))}
-                          </span>
-                          <span {...stylex.props(s.whenDay)}>
-                            {new Intl.DateTimeFormat(i18n.language, {
-                              weekday: 'short',
-                              day: 'numeric',
-                              timeZone: event.timezone
-                            }).format(new Date(event.starts_at))}
-                          </span>
-                        </time>
-                        <span>
-                          {event.venue_name}
-                          <small {...stylex.props(s.body)}>
-                            {' · '}
-                            {t('home.nextMatch.playing', { count: event.playing_count })}
-                          </small>
+                  <li key={event.event_id} {...stylex.props(s.matchItem)}>
+                    <Link
+                      to="/matches/$eventId"
+                      params={{ eventId: event.event_id }}
+                      {...stylex.props(s.match)}
+                    >
+                      <time dateTime={event.starts_at} {...stylex.props(s.when)}>
+                        <span {...stylex.props(s.whenTime)}>
+                          {new Intl.DateTimeFormat(i18n.language, {
+                            timeStyle: 'short',
+                            timeZone: event.timezone
+                          }).format(new Date(event.starts_at))}
                         </span>
-                        <span aria-hidden="true">›</span>
-                      </Link>
-                    </Card>
+                        <span {...stylex.props(s.whenDay)}>
+                          {new Intl.DateTimeFormat(i18n.language, {
+                            weekday: 'short',
+                            day: 'numeric',
+                            timeZone: event.timezone
+                          }).format(new Date(event.starts_at))}
+                        </span>
+                      </time>
+                      <span {...stylex.props(s.matchText)}>
+                        <span {...stylex.props(s.matchVenue)}>{event.venue_name}</span>
+                        <small {...stylex.props(s.body)}>
+                          {t('home.nextMatch.playing', { count: event.playing_count })}
+                        </small>
+                      </span>
+                      <span aria-hidden="true" {...stylex.props(s.chevron)}>
+                        <Icon name="chevron-right" />
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -41,14 +41,14 @@ export const styles = stylex.create({
     '::placeholder': { color: 'var(--color-muted)', opacity: 1 },
     ':disabled': { cursor: 'not-allowed' }
   },
-  inputAfterIcon: { paddingInlineStart: 'var(--space-10)' },
+  inputAfterIcon: { paddingInlineStart: 'var(--space-8)' },
   inputBeforeAction: { paddingInlineEnd: 'var(--space-8)' },
   leadingIcon: {
     display: 'block',
     flexShrink: 0,
     alignSelf: 'center',
-    width: 'var(--space-20)',
-    height: 'var(--space-20)',
+    width: 'var(--space-16)',
+    height: 'var(--space-16)',
     marginInlineStart: 'var(--space-12)',
     color: 'var(--color-muted)'
   },

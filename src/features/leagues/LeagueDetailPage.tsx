@@ -414,7 +414,7 @@ export function LeagueDetailPage({
               )}
               <div {...stylex.props(styles.dialogActions)}>
                 <Button
-                  xstyle={styles.destructiveSolid}
+                  variant="destructiveSolid"
                   busy={busy}
                   onClick={async () => {
                     const closed = await run(

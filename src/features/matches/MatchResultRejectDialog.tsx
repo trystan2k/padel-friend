@@ -189,7 +189,7 @@ export function MatchResultRejectDialog({
               )}
               <Notice tone="warning">{t('matches.results.reject.autoConfirmNotice')}</Notice>
               <div {...stylex.props(s.sheetActions)}>
-                <Button type="submit" variant="destructive" disabled={pending}>
+                <Button type="submit" variant="destructiveSolid" disabled={pending}>
                   {t(
                     pending ? 'matches.results.reject.submitting' : 'matches.results.reject.submit'
                   )}

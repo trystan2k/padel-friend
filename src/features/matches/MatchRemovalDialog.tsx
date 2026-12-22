@@ -79,13 +79,7 @@ export function MatchRemovalDialog({
             )}
             <output aria-live="polite">{feedback ? t(feedback) : null}</output>
             <div {...stylex.props(s.dialogActions)}>
-              <Button
-                type="submit"
-                variant="destructive"
-                xstyle={s.destructive}
-                disabled={!valid}
-                busy={pending}
-              >
+              <Button type="submit" variant="destructiveSolid" disabled={!valid} busy={pending}>
                 {t('matches.management.remove')}
               </Button>
               <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>

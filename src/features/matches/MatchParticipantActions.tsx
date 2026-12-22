@@ -67,8 +67,7 @@ export function MatchParticipantActions({
               </output>
               <div {...stylex.props(s.dialogActions)}>
                 <Button
-                  variant="destructive"
-                  xstyle={s.destructive}
+                  variant="destructiveSolid"
                   busy={controller.pending}
                   onClick={async () => {
                     if (await controller.depart(attemptId)) setOpen(false);

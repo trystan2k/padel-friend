@@ -258,11 +258,6 @@ export const styles = stylex.create({
   },
   dialogBody: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },
   dialogActions: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
-  destructiveSolid: {
-    borderColor: 'var(--color-red)',
-    backgroundColor: 'var(--color-red)',
-    color: 'var(--color-bg)'
-  },
   textarea: {
     boxSizing: 'border-box',
     width: '100%',

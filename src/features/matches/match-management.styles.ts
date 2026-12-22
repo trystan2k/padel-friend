@@ -136,10 +136,6 @@ export const matchManagementStyles = stylex.create({
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)'
   },
-  destructive: {
-    backgroundColor: 'var(--color-red)',
-    color: 'var(--color-bg)'
-  },
   menu: {
     padding: 'var(--space-6)',
     backgroundColor: 'var(--color-surface)',

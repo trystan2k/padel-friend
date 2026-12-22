@@ -566,7 +566,7 @@ export const styles = stylex.create({
     width: '100%',
     maxWidth: 'calc(var(--space-40) * 16)',
     marginInline: 'auto',
-    padding: 'var(--space-10) var(--space-20)',
+    paddingBlock: 'var(--space-10)',
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-4)'
