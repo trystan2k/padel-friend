@@ -1,30 +1,31 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frame QqUGZ (light/dark via theme): 24px insets, brand row (40px tile + wordmark, 44px controls reserved at the
-// right), back link, 30px title, 22px rhythm between sections, 16px/1.45 body, 18px section titles.
+// Frame QqUGZ (light/dark via theme): the shared brand header, then a 4/24/32 inset column with
+// 24px between the heading block and sections.
 export const styles = stylex.create({
   page: {
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
     minHeight: '100dvh',
-    width: '100%',
+    width: '100%'
+  },
+  column: {
     boxSizing: 'border-box',
+    width: '100%',
     maxWidth: 'calc(var(--space-40) * 12)',
-    marginInline: 'auto',
-    paddingInline: 'max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-left, 0px))',
-    paddingBlockEnd: 'max(calc(var(--space-16) * 2), env(safe-area-inset-bottom, 0px))',
+    marginInline: 'auto'
+  },
+  main: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'calc(var(--space-20) + var(--space-2))'
+    gap: 'var(--space-24)',
+    paddingTop: 'var(--space-4)',
+    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))',
+    paddingLeft: 'max(var(--space-24), env(safe-area-inset-left, 0px))',
+    paddingRight: 'max(var(--space-24), env(safe-area-inset-right, 0px))'
   },
-  header: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
-  // The page already provides the side rails, so the header drops its own.
-  brandRow: {
-    paddingInlineStart: 0,
-    paddingInlineEnd: 0,
-    marginBlockEnd: 'calc(var(--space-4) * -1)'
-  },
+  heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
   back: { alignSelf: 'flex-start', gap: 'var(--space-6)' },
   backIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
   title: {
@@ -47,7 +48,7 @@ export const styles = stylex.create({
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 1.2
+    lineHeight: 'var(--font-line-height-snug)'
   },
   paragraph: {
     margin: 0,
@@ -76,18 +77,5 @@ export const styles = stylex.create({
       fontWeight: 'var(--font-weight-bold)'
     }
   },
-  // Frame "Contact link target": a 44px-tall target for the address.
-  email: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minBlockSize: 'calc(var(--space-40) + var(--space-4))',
-    color: 'var(--color-green)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'underline',
-    textUnderlineOffset: 'var(--space-2)',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    }
-  }
+  email: { alignSelf: 'flex-start', maxWidth: '100%', overflowWrap: 'anywhere' }
 });
