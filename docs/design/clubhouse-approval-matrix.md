@@ -2,7 +2,7 @@
 
 > **Decision log (2026-11-19):** all decisions D1–D9 answered by the issue owner on 2026-11-19. D1 surfaces are **blocked pending new frames** (status `blocked (frame pending)`); all other areas are unblocked. D1 Group A (auth invite confirmation, claim password, claim verify) and D1 Group B (notification detail, level review history, platform queue, platform detail with approve and deny confirmations) were unblocked on 2026-11-20 when their frames landed in the pen; those rows are `mapped`. D1 Group C (privacy policy, league index, profile edit + rating journey chart/empty/error states) was unblocked the same day; those rows are `mapped` with frame IDs (see `e2e/references/paf-202-d1-group-c/manifest.json`). Route/status rows below reflect the owner decisions; section 2 counts are the U1 baseline census taken before the decisions.
 
-Analysis artifact only. No product code, tokens or styles changed. Decisions D1–D9 in the "Decision packet" are answered by the issue owner (see each "OWNER DECISION" line). Canonical design: `docs/design/padel-friend-clubhouse.pen` (top-level node census read through the Pencil MCP, never as text). Legacy `docs/design/padel-friend.pen` is migration-only. The copy under `docs/design/Padel-friend App Redesign/padel-friend-clubhouse.pen` is NOT canonical.
+Analysis artifact only. No product code, tokens or styles changed. Decisions D1–D9 in the "Decision packet" are answered by the issue owner (see each "OWNER DECISION" line). Canonical design: `docs/design/padel-friend-clubhouse.pen` (top-level node census read through the Pencil MCP, never as text). The copy under `docs/design/Padel-friend App Redesign/padel-friend-clubhouse.pen` is NOT canonical.
 
 ## 1. Methodology
 
@@ -49,8 +49,8 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `__root` | all | Root document, fonts, locale/theme, PWA registration, skip link | layout | none (inherited chrome) | Floating locale/theme controls are NOT drawn in frames; `ju6S4` records them as a reserved 44×44 inset | n/a | U2/U4 |
-| `index` | `/` | PublicHomepage | page | `xhsTX` light · `K5DgRu` dark · `QtxDQ` signed-in · `DHZoj` es · `HkMpo` pt-BR · `UuaXy` 320 es · annotations `N6wce` (signed-in CTA swap) · `ju6S4` (control inset) | Route-specific; annotations are exceptions, not frames. Existing homepage renders an inline SVG tile, not the mandated PNG (see D8) | mapped | U23 (U4 for annotation treatment) |
-| `privacy` | `/privacy` | PrivacyPolicy | page | none | Linked from homepage footer (`privacyLink`) and auth | mapped — D1 group C: `QqUGZ` (light), `pHgfV` (dark); stays public, outside `_protected` | U23 |
+| `index` | `/` | PublicHomepage | page | `xhsTX` (light; dark = same frame with theme mode:dark) · `QtxDQ` signed-in · `DHZoj` es · `HkMpo` pt-BR · `UuaXy` 320 es · annotations `N6wce` (signed-in CTA swap) · `ju6S4` (control inset) | Route-specific; annotations are exceptions, not frames. Existing homepage renders an inline SVG tile, not the mandated PNG (see D8) | mapped | U23 (U4 for annotation treatment) |
+| `privacy` | `/privacy` | PrivacyPolicy | page | none | Linked from homepage footer (`privacyLink`) and auth | mapped — D1 group C: `QqUGZ` (light; dark = same frame with theme mode:dark); stays public, outside `_protected` | U23 |
 | `login` | `/login` | LoginWelcome | page (redirect when authed) | `wzWLt` | `FZlHy` ("Login — check your inbox") is title-ambiguous: could be forgot-password sent state, see D7 | mapped* | U6 |
 | `onboarding_.account` | `/onboarding/account` | AccountSignup | page | `EGb2g` | Route-specific | mapped | U6 |
 | `forgot-password` | `/forgot-password` | ForgotPassword (+ sent state) | page | `ieoni` form · `FZlHy` sent/inbox (candidate) | Candidate until owner confirms `FZlHy` is the forgot-password success state | mapped (D7: `FZlHy` = forgot-password sent state) | U6 |
@@ -65,7 +65,7 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_protected` | guard | ProtectedLayout (auth + onboarding guard, identity guard) | layout/guard | none | Behavior preserved; also the reason `JLqMT` cannot be public (D3) | n/a | U4 |
-| `_protected.dashboard` | `/dashboard` | Dashboard → HomeDashboard, PlayerProfile, CommunityAdminEntries, LeagueEntries, PlatformAdminEntry, CommunityInbox, InvitationDiscoverability, CommunitySwitcher | page | `hKncV` light · `AlfRD` dark · `OdU52` community switcher | Route-specific. Frames omit profile/admin/league entry points: they must be relocated (D5). `HomeNavigation` today is 5 anchors/links (home, matches, community, ranking, profile) vs design 4 tabs + central Create | mapped* | U5 |
+| `_protected.dashboard` | `/dashboard` | Dashboard → HomeDashboard, PlayerProfile, CommunityAdminEntries, LeagueEntries, PlatformAdminEntry, CommunityInbox, InvitationDiscoverability, CommunitySwitcher | page | `hKncV` (light; dark = same frame with theme mode:dark) · `OdU52` community switcher | Route-specific. Frames omit profile/admin/league entry points: they must be relocated (D5). `HomeNavigation` today is 5 anchors/links (home, matches, community, ranking, profile) vs design 4 tabs + central Create | mapped* | U5 |
 
 ### Matches (U11 · U12 · U13 · U14 · U15 · U16)
 
@@ -252,7 +252,7 @@ See section 6 for source evidence per promise. **Question.** For each design pro
 
 **OWNER DECISION (2026-11-19):** Confirmed all three: (1) 5 destinations Home/Matches/Create/Community/Me, no sixth Ranking tab — Ranking is reached inside Community; (2) pages without drawn dark/wide frames derive those variants from tokens; (3) wizard/overlay/nested screens suppress bottom nav + show sticky actions per the matrix rules.
 
-**Question.** Confirm (a) bottom nav = Home / Matches / Create (central) / Community / Me (5 items, no sixth Ranking tab) and where Ranking is reached, (b) that dark-mode and wide/desktop variants for pages without dark/wide frames are derived from tokens (only `AlfRD`, public homepage dark and repair diagnostics dark/desktop are drawn), and (c) the sticky-action vs nav suppression rule for the Create wizard, overlays and nested screens.
+**Question.** Confirm (a) bottom nav = Home / Matches / Create (central) / Community / Me (5 items, no sixth Ranking tab) and where Ranking is reached, (b) that dark-mode and wide/desktop variants for pages without dark/wide frames are derived from tokens (only repair diagnostics dark/desktop are drawn; Home `hKncV`, public homepage `xhsTX` and privacy `QqUGZ` preview dark by setting theme mode:dark on the frame), and (c) the sticky-action vs nav suppression rule for the Create wizard, overlays and nested screens.
 
 **Impact.** (a) drives U4 link table and U9/U18 handoff; (b) means visual proof for other pages is structural probes + Chromium baselines rather than Pencil dark exports; (c) affects every sticky-action page.
 

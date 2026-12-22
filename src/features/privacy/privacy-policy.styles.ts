@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames QqUGZ / pHgfV: 24px insets, brand row (40px tile + wordmark, 44px controls reserved at the
+// Frame QqUGZ (light/dark via theme): 24px insets, brand row (40px tile + wordmark, 44px controls reserved at the
 // right), back link, 30px title, 22px rhythm between sections, 16px/1.45 body, 18px section titles.
 export const styles = stylex.create({
   page: {

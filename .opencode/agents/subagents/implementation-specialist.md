@@ -14,7 +14,7 @@ Your input is usually the context bundle (`docs/plan/<ID>-bundle.md`), the plan 
 
 ## How
 
-- Follow `AGENTS.md`. Load skills that match what you're touching: StyleX, Base UI, TanStack Start, Supabase, React, Vitest, Playwright. Match the surrounding code's patterns, naming and comment density, so the change reads as if one person wrote the codebase.
+- Follow `AGENTS.md`. Load skills that match what you're touching: `design-system` for any UI styling or shared component, StyleX, Base UI, TanStack Start, Supabase, React, Vitest, Playwright. Match the surrounding code's patterns, naming and comment density, so the change reads as if one person wrote the codebase.
 - Keep it as simple as the criteria allow. No speculative abstractions. Remove anything you created that ended up unused.
 - Tests:
   - New or changed behavior gets tests in the same pass.

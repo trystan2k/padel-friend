@@ -63,7 +63,7 @@ const cases: Array<[string, boolean]> = [
   ['skills-lock.json', false],
   ['skills.txt', false],
   // Documentation that is really a test input: never skipped.
-  ['docs/design/padel-friend.pen', true],
+  ['docs/design/padel-friend-clubhouse.pen', true],
   ['docs/design/icon-exports/pwa-icon-512.png', true],
   ['docs/rating/golden-fixtures.json', true],
   ['docs/release-preview-runbook.md', true],
@@ -90,7 +90,9 @@ describe('CI change classification', () => {
   it('runs full CI when any changed path is code', () => {
     expect(classify(['README.md', 'src/app.tsx']).mode).toBe('code');
     expect(classify(['README.md', 'docs/plan/x.md']).mode).toBe('docs');
-    expect(classify(['docs/plan/x.md', 'docs/design/padel-friend.pen']).mode).toBe('code');
+    expect(classify(['docs/plan/x.md', 'docs/design/padel-friend-clubhouse.pen']).mode).toBe(
+      'code'
+    );
   });
 
   it('treats an empty or unreadable change set as code', () => {
