@@ -2,7 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { MatchTransferDialog } from './MatchTransferDialog';
 import { MatchCancelDialog } from './MatchCancelDialog';
 import { AddMatchPlayerDialog } from './AddMatchPlayerDialog';

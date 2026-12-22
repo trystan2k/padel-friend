@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { formatLevel, formatPercentPoints, formatRatingDate } from '../player/rating-format';
 import { ReasonText, statisticsLocale } from './StatisticsStates';
 import type { MetricState } from './statistics-contracts';
@@ -45,7 +45,7 @@ export function Section({
       <h2 id={id} {...stylex.props(s.heading)}>
         {title}
       </h2>
-      <SurfaceCard>{children}</SurfaceCard>
+      <Card>{children}</Card>
     </section>
   );
 }

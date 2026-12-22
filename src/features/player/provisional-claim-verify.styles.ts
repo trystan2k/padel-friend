@@ -4,6 +4,12 @@ import * as stylex from '@stylexjs/stylex';
 // emailed link instead, so the sign-in options sit in a surface card where the code entry would be.
 export const styles = stylex.create({
   optionsCard: { gap: 'var(--space-6)' },
+  step: {
+    margin: 0,
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)'
+  },
   optionsTitle: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',

@@ -14,7 +14,8 @@ export const communityStyles = stylex.create({
     marginInline: 'auto',
     paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
     paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    paddingBlockStart: 'max(var(--space-4), env(safe-area-inset-top))',
+    // Matches Home, so the switcher sits level with the floating controls and the tabs clear them.
+    paddingBlockStart: 'max(var(--space-18), env(safe-area-inset-top))',
     paddingBlockEnd: 'var(--space-20)',
     display: 'grid',
     gap: 'var(--space-14)',
@@ -42,25 +43,6 @@ export const communityStyles = stylex.create({
     fontSize: 'var(--font-size-24)',
     lineHeight: 1.2
   },
-  switchTrigger: {
-    minHeight: tap,
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-bold)',
-    paddingInline: 0,
-    overflowWrap: 'anywhere'
-  },
-  segments: {
-    display: 'grid',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    gridAutoFlow: 'column',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-15)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
   link: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -77,16 +59,6 @@ export const communityStyles = stylex.create({
     textAlign: 'center',
     ':focus-visible': focus,
     ':hover': { textDecoration: 'underline' }
-  },
-  segmentActive: {
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)'
-  },
-  compact: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
-  primary: {
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    paddingInline: 'var(--space-12)'
   },
   heading: {
     margin: 0,
@@ -146,23 +118,76 @@ export const communityStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
+  // Ex7RD: two equal actions that wrap when a translation needs the room.
+  summaryActions: { alignItems: 'stretch' },
+  summaryAction: {
+    flex: '1 1 calc(var(--space-40) * 3)',
+    minWidth: 0,
+    // Narrower than the shared button padding, so "Create match" stays on one line at 390px.
+    paddingInline: 'var(--space-12)'
+  },
+  noticeLink: {
+    minHeight: 'calc(var(--space-40) + var(--space-4))',
+    textDecoration: 'none'
+  },
+  matchList: {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+    borderWidth: 'var(--border-width-sm)',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-hairline)',
+    borderRadius: 'var(--radius-18)',
+    backgroundColor: 'var(--color-surface)',
+    overflow: 'hidden'
+  },
+  matchItem: {
+    borderBlockStartWidth: { default: 'var(--border-width-sm)', ':first-child': 0 },
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: 'var(--color-hairline)'
+  },
   match: {
+    boxSizing: 'border-box',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-12)',
     minHeight: 'calc(var(--space-40) + var(--space-20) + var(--space-8))',
-    textAlign: 'start',
-    justifyContent: 'space-between'
+    paddingBlock: 'var(--space-8)',
+    paddingInline: 'var(--space-16)',
+    color: 'var(--color-text)',
+    textDecoration: 'none',
+    // Drawn inside the row: the list clips overflow to its rounded corners.
+    ':focus-visible': {
+      outline: 'var(--focus-width) solid var(--color-focus)',
+      outlineOffset: 'calc(-1 * var(--space-4))'
+    }
+  },
+  matchText: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-2)',
+    flex: 1,
+    minWidth: 0
+  },
+  matchVenue: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-bold)' },
+  chevron: {
+    flexShrink: 0,
+    width: 'var(--space-20)',
+    height: 'var(--space-20)',
+    color: 'var(--color-muted)'
   },
   // Ex7RD upcoming rows: a time column over a day column, then venue and participation.
   when: {
     display: 'grid',
     gap: 'var(--space-2)',
     justifyItems: 'start',
-    minWidth: 'calc(var(--space-40) + var(--space-8))'
+    // Fits "12:30 PM", so venue names line up in 12-hour locales.
+    minWidth: 'calc(var(--space-40) + var(--space-32))'
   },
   whenTime: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-extrabold)' },
   whenDay: {
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-semibold)'
-  },
-  gear: { backgroundColor: 'var(--color-surface)', width: tap, flexShrink: 0 }
+  }
 });

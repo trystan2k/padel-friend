@@ -8,6 +8,7 @@ import { createI18n } from '../src/i18n/config';
 import type { Locale } from '../src/i18n/config';
 import en from '../src/locales/en/translation.json';
 import * as stylex from '@stylexjs/stylex';
+import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
 import { rootStyles } from '../src/root.styles';
 
 const mocks = vi.hoisted(() => ({
@@ -83,7 +84,7 @@ it.each(['en', 'pt-BR', 'es'] as const)(
       expect(header.classList.contains(className)).toBe(true);
     const action = header.querySelector('a')!;
     expect(action.getAttribute('href')).toBe('/matches/create');
-    expect(action.textContent).toBe(`+ ${i18n.t('matches.new')}`);
+    expect(action.textContent).toBe(i18n.t('matches.new'));
     cleanup();
   }
 );
@@ -101,6 +102,13 @@ afterEach(() => {
 });
 
 describe('match list surfaces', () => {
+  it('offers Retry as a small button inside the error notice', () => {
+    mount({ initialError: true });
+    const retry = screen.getByRole('button', { name: copy.retry });
+    for (const className of stylex.props(buttonStyles.sm).className!.split(' '))
+      expect(retry.classList.contains(className)).toBe(true);
+  });
+
   it('keeps a cancelled My Matches card without recruitment or invitation copy', () => {
     mount({
       entry: 'my',

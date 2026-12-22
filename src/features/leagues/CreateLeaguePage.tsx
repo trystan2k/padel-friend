@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueListResult } from './league-contracts';
 import { isOffline } from '../../lib/connectivity';
 import { leagueErrorCode } from './league-errors';
@@ -56,7 +57,7 @@ export function CreateLeaguePage({ data, today }: { data: LeagueListResult; toda
       {community.can_create ? (
         <>
           {active && (
-            <SurfaceCard role="note" xstyle={styles.conflict}>
+            <Card role="note" xstyle={styles.card}>
               <div {...stylex.props(styles.conflictHeader)}>
                 <span aria-hidden="true" {...stylex.props(styles.conflictGlyph)}>
                   !
@@ -70,14 +71,15 @@ export function CreateLeaguePage({ data, today }: { data: LeagueListResult; toda
                   </p>
                 </div>
               </div>
-              <Link
+              <ButtonLink
                 to="/community/$communityId/leagues/$leagueId"
                 params={{ communityId: community.id, leagueId: active.id }}
-                {...stylex.props(styles.primaryLink, styles.secondaryLink)}
+                variant="secondary"
+                size="md"
               >
                 {t('leagues.form.conflict.review', { name: active.name })}
-              </Link>
-            </SurfaceCard>
+              </ButtonLink>
+            </Card>
           )}
           <LeagueForm
             initialValues={defaultLeagueFormValues(today)}

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ResultProposal, ResultSubmission } from './match-result-model';
@@ -86,12 +87,13 @@ export function MatchResultPending({
               {approvalProgress && <p {...stylex.props(s.pendingProgress)}>{approvalProgress}</p>}
             </div>
           </div>
-          <div
+          <Card
+            render={<div />}
             role="timer"
             aria-live="polite"
             aria-atomic="true"
             aria-label={countdownLabel}
-            {...stylex.props(s.pendingCard)}
+            xstyle={s.pendingCard}
           >
             <span aria-hidden="true" {...stylex.props(s.statusGlyph)}>
               <svg
@@ -113,7 +115,7 @@ export function MatchResultPending({
               </h3>
               <p {...stylex.props(s.copy)}>{t('matches.results.autoConfirmDescription')}</p>
             </div>
-          </div>
+          </Card>
         </div>
         <p {...stylex.props(s.copy)}>
           {t('matches.results.group', { number: proposal.group_number })} ·{' '}

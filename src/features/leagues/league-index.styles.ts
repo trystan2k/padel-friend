@@ -23,25 +23,10 @@ export const leagueIndex = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
-  // Back target (48px), centered title, and the frame's 72px top-action slot so the title stays
-  // centered. The bar sits on the frames' 8px inset and hands 10px back to the 14px page rhythm.
+  // The shared top bar spans the page gutters and hands 10px back to the 14px page rhythm.
   topBar: {
-    display: 'grid',
-    gridTemplateColumns:
-      'calc(var(--space-40) + var(--space-8)) minmax(0, 1fr) calc(var(--space-40) + var(--space-20) + var(--space-12))',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    marginInline: 'calc(-1 * var(--space-12))',
+    marginInline: 'calc(-1 * var(--space-20))',
     marginBlockEnd: 'calc(-1 * var(--space-10))'
-  },
-  navTitle: {
-    margin: 0,
-    textAlign: 'center',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-tight)',
-    overflowWrap: 'anywhere'
   },
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
   title: {
@@ -59,24 +44,6 @@ export const leagueIndex = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'anywhere'
   },
-  create: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--space-8)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  createIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   sectionTitle: {
     margin: 0,

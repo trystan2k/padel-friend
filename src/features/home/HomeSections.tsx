@@ -1,7 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { ReactNode } from 'react';
+import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type {
   HomeAction,
   HomeActivity,
@@ -60,9 +65,12 @@ function Outcome<T>({
         ? 'home.sectionUnavailable'
         : 'home.sectionError';
   return (
-    <p role={section.status === 'error' ? 'alert' : undefined} {...stylex.props(s.state)}>
+    <Notice
+      tone={section.status === 'error' ? 'error' : 'neutral'}
+      role={section.status === 'error' ? 'alert' : undefined}
+    >
       {t(key)}
-    </p>
+    </Notice>
   );
 }
 
@@ -105,14 +113,16 @@ function NextMatchCard({ event }: { event: HomeMatchCard }) {
         {event.more_needed > 0 &&
           ` · ${t('home.nextMatch.moreNeeded', { count: event.more_needed })}`}
       </p>
-      <Link
+      <ButtonLink
         to="/matches/$eventId"
         params={{ eventId: event.event_id }}
         aria-describedby={headingId}
-        {...stylex.props(s.openButton)}
+        variant="secondary"
+        size="md"
+        xstyle={s.openButton}
       >
         {t('home.nextMatch.open')}
-      </Link>
+      </ButtonLink>
     </article>
   );
 }
@@ -131,11 +141,11 @@ export function NextMatchSection({ section }: { section: HomeSection<HomeMatches
             {next ? (
               <NextMatchCard event={next} />
             ) : (
-              <p {...stylex.props(s.state)}>{t('home.nextMatch.empty')}</p>
+              <Notice tone="neutral">{t('home.nextMatch.empty')}</Notice>
             )}
-            <Link to="/matches" {...stylex.props(s.link, s.statsLink)}>
+            <TextLink to="/matches" xstyle={s.statsLink}>
               {t('home.available.all')}
-            </Link>
+            </TextLink>
           </>
         )}
       </Outcome>
@@ -157,11 +167,11 @@ function actionText(t: Translate, action: HomeAction) {
   }
 }
 
-const ACTION_GLYPH: Record<HomeAction['kind'], { glyph: string; amber: boolean }> = {
-  result_review: { glyph: '✓', amber: true },
-  reconfirmation: { glyph: '◷', amber: true },
-  organizer_requests: { glyph: '+', amber: false },
-  reserve_standby: { glyph: '…', amber: false }
+const ACTION_GLYPH: Record<HomeAction['kind'], { glyph: string; tone: 'amber' | 'green' }> = {
+  result_review: { glyph: '✓', tone: 'amber' },
+  reconfirmation: { glyph: '◷', tone: 'amber' },
+  organizer_requests: { glyph: '+', tone: 'green' },
+  reserve_standby: { glyph: '…', tone: 'green' }
 };
 
 export function ActionsSection({
@@ -175,33 +185,23 @@ export function ActionsSection({
       <Outcome section={section} empty="home.actions.empty">
         {({ items, partial }) => (
           <>
-            {partial && <output {...stylex.props(s.state)}>{t('home.actions.partial')}</output>}
+            {partial && (
+              <Notice tone="neutral" render={<output />}>
+                {t('home.actions.partial')}
+              </Notice>
+            )}
             <ul {...stylex.props(s.attention)}>
               {items.map((item) => {
-                const { glyph, amber } = ACTION_GLYPH[item.kind];
+                const { glyph, tone } = ACTION_GLYPH[item.kind];
                 return (
                   <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.attentionItem)}>
-                    <Link
-                      to="/matches/$eventId"
-                      params={{ eventId: item.event_id }}
-                      {...stylex.props(s.attentionLink)}
-                    >
-                      <span
-                        aria-hidden="true"
-                        {...stylex.props(s.glyph, amber ? s.glyphAmber : s.glyphGreen)}
-                      >
-                        {glyph}
-                      </span>
-                      <span {...stylex.props(s.rowText)}>
-                        <span {...stylex.props(s.rowTitle)}>{actionText(t, item)}</span>
-                        <span {...stylex.props(s.rowMeta)}>
-                          {when(item.starts_at, item.timezone)}
-                        </span>
-                      </span>
-                      <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                        ›
-                      </span>
-                    </Link>
+                    <ListRow
+                      title={actionText(t, item)}
+                      meta={when(item.starts_at, item.timezone)}
+                      glyph={glyph}
+                      tone={tone}
+                      render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
+                    />
                   </li>
                 );
               })}
@@ -238,7 +238,7 @@ export function ActivitySection({ section }: { section: HomeSection<HomeActivity
         {(items) => (
           <ul {...stylex.props(s.list)}>
             {items.map((item) => (
-              <li key={`${item.kind}-${item.at}`} {...stylex.props(s.card)}>
+              <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
                 <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
                 <p {...stylex.props(s.meta)}>
                   <time dateTime={item.at}>{day(item.at)}</time>
@@ -249,7 +249,7 @@ export function ActivitySection({ section }: { section: HomeSection<HomeActivity
                       : 'home.activity.scopeCommunity'
                   )}
                 </p>
-              </li>
+              </Card>
             ))}
           </ul>
         )}

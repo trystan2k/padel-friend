@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import type { ManagementParticipant } from './match-management-model';
 import type { MatchRosterEntry } from './match-registration-model';
 import { requiresMatchReconfirmation } from './match-reconfirmation-model';

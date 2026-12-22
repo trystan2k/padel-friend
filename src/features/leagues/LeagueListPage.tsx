@@ -2,11 +2,15 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
-import { LeagueBackIcon, LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
+import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
 import { listMoreLeagues } from './league.functions';
 import { styles } from './league.styles';
 
@@ -140,63 +144,50 @@ export function LeagueListPage({ data }: { data: LeagueListResult }) {
   };
   return (
     <main data-route-chrome="navigation" {...stylex.props(c.page)}>
-      <header {...stylex.props(c.topBar)}>
-        <Link
-          to="/community/$communityId"
-          params={{ communityId: community.id }}
-          aria-label={t('leagues.list.backToCommunity')}
-          {...stylex.props(styles.backLink)}
-        >
-          <LeagueBackIcon />
-        </Link>
-        <p {...stylex.props(c.navTitle)}>{t('leagues.list.navTitle')}</p>
-      </header>
+      <TopBar
+        xstyle={c.topBar}
+        titleAs="p"
+        title={t('leagues.list.navTitle')}
+        back={{
+          to: '/community/$communityId',
+          params: { communityId: community.id },
+          label: t('leagues.list.backToCommunity')
+        }}
+      />
       <div {...stylex.props(c.heading)}>
         <h1 {...stylex.props(c.title)}>{t('leagues.title')}</h1>
         <p {...stylex.props(c.context)}>{community.name}</p>
       </div>
       <div {...stylex.props(styles.content)}>
         {community.can_create ? (
-          <Link
+          <ButtonLink
             to="/community/$communityId/leagues/create"
             params={{ communityId: community.id }}
-            {...stylex.props(c.create)}
+            leadingIcon={<Icon name="plus" />}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              {...stylex.props(c.createIcon)}
-            >
-              <path d="M5 12h14M12 5v14" />
-            </svg>
             {t('leagues.list.create')}
-          </Link>
+          </ButtonLink>
         ) : (
           <p {...stylex.props(styles.guidance)}>{t('leagues.list.creationDisabled')}</p>
         )}
-        <Link
+        <TextLink
           to="/community/$communityId/statistics"
           params={{ communityId: community.id }}
-          {...stylex.props(styles.actionLink)}
+          xstyle={styles.textLink}
         >
           {t('statistics.community.open')}
-        </Link>
+        </TextLink>
         {leagues.length > 0 && !leagues.some((league) => league.status === 'active') && (
-          <SurfaceCard xstyle={styles.card}>
+          <Card xstyle={styles.card}>
             <p {...stylex.props(styles.strongText)}>{t('leagues.standings.empty.noActive')}</p>
             <p {...stylex.props(styles.muted)}>{t('leagues.standings.empty.noActiveBody')}</p>
-          </SurfaceCard>
+          </Card>
         )}
         {leagues.length === 0 ? (
-          <SurfaceCard xstyle={styles.card}>
+          <Card xstyle={styles.card}>
             <p {...stylex.props(styles.strongText)}>{t('leagues.list.empty')}</p>
             <p {...stylex.props(styles.muted)}>{t('leagues.list.emptyHint')}</p>
-          </SurfaceCard>
+          </Card>
         ) : (
           SECTIONS.map((status) => {
             const items = sectionItems(leagues, status);

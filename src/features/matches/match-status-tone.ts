@@ -1,4 +1,4 @@
-import type { StatusBadgeTone } from '../../components/ui/StatusBadge';
+import type { StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchCallerBadge } from './match-contracts';
 import type {
   MatchRegistrationAction,

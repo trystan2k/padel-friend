@@ -316,7 +316,7 @@ async function publishMatchViaUi(
     timeout: 15_000
   });
   await page.getByRole('button', { name: en.matchCreate.next }).click();
-  await expect(page.getByText(en.matchCreate.steps.players, { exact: true })).toBeVisible();
+  await expect(page.getByText(`· ${en.matchCreate.steps.players}`)).toBeVisible();
   await page
     .getByRole('radio', { name: en.matchCreate.players.registrationOptions[visibility] })
     .click();
@@ -328,7 +328,7 @@ async function publishMatchViaUi(
     await expect(page.getByRole('listitem').filter({ hasText: options.inviteeName })).toBeVisible();
   }
   await page.getByRole('button', { name: en.matchCreate.next }).click();
-  await expect(page.getByText(en.matchCreate.steps.teams, { exact: true })).toBeVisible();
+  await expect(page.getByText(`· ${en.matchCreate.steps.teams}`)).toBeVisible();
   await page
     .getByRole('radio', { name: en.matches.teamMode[options.teamMode ?? 'POST_MATCH_TEAMS'] })
     .check();

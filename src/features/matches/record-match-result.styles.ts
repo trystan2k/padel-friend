@@ -7,27 +7,10 @@ export const recordResultStyles = stylex.create({
     gap: 'var(--space-12)',
     fontSize: 'var(--font-size-14)'
   },
-  header: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr) calc(var(--space-40) + var(--space-12))',
-    alignItems: 'center',
-    gap: 'var(--space-8)'
-  },
-  back: {
-    position: 'static',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    fontSize: 'var(--font-size-24)',
-    borderRadius: 'var(--radius-14)',
-    width: 'calc(var(--space-40) + var(--space-12))',
-    minHeight: 'calc(var(--space-40) + var(--space-12))'
-  },
-  title: {
-    margin: 0,
-    textAlign: 'center',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
+  // The shared top bar spans the page gutters and sits at the top of the page.
+  bar: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockStart: 'calc(-1 * var(--space-18))'
   },
   sectionTitle: {
     margin: 0,
@@ -36,20 +19,6 @@ export const recordResultStyles = stylex.create({
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
-  progress: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    gap: 'var(--space-6)'
-  },
-  progressSegment: {
-    minHeight: 'var(--space-6)',
-    borderRadius: 'var(--radius-10)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  progressReached: { backgroundColor: 'var(--color-green)' },
   selection: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -58,11 +27,6 @@ export const recordResultStyles = stylex.create({
   selectionWide: { gridColumn: '1 / -1' },
   selectionNames: { display: 'grid', gap: 'var(--space-6)' },
   plainLabel: { textTransform: 'none', fontSize: 'var(--font-size-14)' },
-  card: {
-    borderRadius: 'var(--radius-18)',
-    padding: 'var(--space-16)',
-    gap: 'var(--space-12)'
-  },
   matchups: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -165,29 +129,10 @@ export const recordResultStyles = stylex.create({
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  sticky: {
-    display: 'flex',
-    gap: 'var(--space-8)',
-    position: 'sticky',
-    bottom: 0,
-    zIndex: 1,
-    marginInline: 'calc(0px - var(--space-20))',
-    paddingInline: 'var(--space-20)',
-    paddingBlockStart: 'var(--space-12)',
-    paddingBlockEnd: 'max(var(--space-12), env(safe-area-inset-bottom))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStart: 'var(--border-width-sm) solid var(--color-line)'
-  },
+  // The bar spans the page gutters.
+  footer: { marginInline: 'calc(-1 * var(--space-20))' },
   footerBack: { width: 'auto', flex: '0 1 calc(var(--space-40) * 2 + var(--space-16) * 2)' },
-  footerNext: {
-    flex: '1 1 0',
-    minWidth: 0,
-    ':disabled': {
-      backgroundColor: 'var(--color-surface-2)',
-      color: 'var(--color-muted)',
-      opacity: 1
-    }
-  },
+  footerNext: { flex: '1 1 0', minWidth: 0 },
   blocked: {
     display: 'grid',
     gridTemplateColumns: 'auto minmax(0, 1fr)',

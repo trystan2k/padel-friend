@@ -134,15 +134,6 @@ export const styles = stylex.create({
     clipPath: 'inset(50%)',
     whiteSpace: 'nowrap'
   },
-  callout: {
-    margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
   select: {
     boxSizing: 'border-box',
     width: '100%',

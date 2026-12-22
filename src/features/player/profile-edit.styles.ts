@@ -24,41 +24,6 @@ export const profileEdit = stylex.create({
     fontFamily: 'var(--font-family-body)',
     overflowWrap: 'anywhere'
   },
-  topBar: {
-    display: 'grid',
-    gridTemplateColumns:
-      'calc(var(--space-40) + var(--space-8)) minmax(0, 1fr) calc(var(--space-40) + var(--space-20) + var(--space-12))',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingInline: 'var(--space-8)'
-  },
-  back: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'calc(var(--space-40) + var(--space-8))',
-    height: 'calc(var(--space-40) + var(--space-8))',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  backIcon: {
-    width: 'calc(var(--space-20) + var(--space-4))',
-    height: 'calc(var(--space-20) + var(--space-4))'
-  },
-  navTitle: {
-    margin: 0,
-    textAlign: 'center',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-tight)'
-  },
   form: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 },
   content: {
     display: 'flex',
@@ -130,19 +95,6 @@ export const profileEdit = stylex.create({
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  actions: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    padding:
-      'var(--space-12) var(--space-20) max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom, 0px))',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)',
-    backgroundColor: 'var(--color-surface)'
-  },
   cancel: { width: 'calc(var(--space-40) * 2 + var(--space-20) + var(--space-12))', flexShrink: 0 },
   save: { flex: 1, minWidth: 0 },
   touch: { minWidth: touchTarget }
@@ -203,8 +155,7 @@ export const avatarRow = stylex.create({
   }
 });
 
-// Availability chips (frame "Days of the week" / "Times of day"): equal-width pills, 44px tall,
-// green-soft with a green hairline when chosen.
+// Availability chip row (frames "Days of the week" / "Times of day"); the look is the shared Chip.
 export const chips = stylex.create({
   // Wraps below the 7 x 44px the day row needs (narrow phones); the frame width keeps one row.
   row: {
@@ -213,34 +164,8 @@ export const chips = stylex.create({
     gap: 'var(--space-6)',
     paddingInline: 'var(--space-1)'
   },
-  chip: {
-    position: 'relative',
-    boxSizing: 'border-box',
-    display: 'grid',
-    placeItems: 'center',
-    flex: '1 1 0',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-muted)',
-    borderRadius: 'var(--radius-full)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    cursor: 'pointer',
-    ':focus-within': focusRing
-  },
-  chosen: {
-    backgroundColor: 'var(--color-green-soft)',
-    borderColor: 'var(--color-green)',
-    color: 'var(--color-green-ink)'
-  },
-  disabled: { cursor: 'default', opacity: 0.6 },
-  input: { position: 'absolute', opacity: 0, width: 'var(--space-1)', height: 'var(--space-1)' },
+  // Equal-width chips so the seven days share one row when it fits.
+  pill: { flex: '1 1 0', paddingInline: 'var(--space-4)' },
   srOnly: {
     position: 'absolute',
     width: 'var(--space-1)',

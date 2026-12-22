@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,10 +33,23 @@ vi.mock('../src/features/matches/match-result.functions', () => ({
   reviewMatchEventResult: mocks.review
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="/matches">{children}</a>
+  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <a href="/matches" className={className}>
+      {children}
+    </a>
+  )
 }));
 
+import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
 import { MatchResultReview } from '../src/features/matches/MatchResultReview';
+import { matchResultReviewStyles } from '../src/features/matches/match-result.styles';
+
+function hasStyle(element: Element, style: StyleXStyles) {
+  return stylex
+    .props(style)
+    .className!.split(' ')
+    .every((name) => element.classList.contains(name));
+}
 
 function makeProposal(overrides: Record<string, unknown> = {}): ResultProposal {
   const proposal = parseResultProposals([{ ...resultProposal, ...overrides }])?.[0];
@@ -141,6 +156,9 @@ describe('result lifecycle review UI', () => {
     if (!bar) throw new Error('Missing sticky action bar');
     const buttons = within(bar).getAllByRole('button');
     expect(buttons.map((item) => item.textContent)).toEqual(['Approve', 'Reject']);
+    // The bar is a column: the card row's flex basis would turn into a 160px height there.
+    for (const button of buttons)
+      expect(hasStyle(button, matchResultReviewStyles.action)).toBe(false);
     expect(
       within(screen.getByRole('article', { name: /Group/ })).queryByRole('button', {
         name: 'Approve'
@@ -150,6 +168,15 @@ describe('result lifecycle review UI', () => {
     expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
     expect(mocks.review).toHaveBeenCalledTimes(1);
     slot.remove();
+  });
+
+  it('sizes Approve and Reject as a wrapping row only inside the card', () => {
+    mount(makeProposal({ can_approve: true, can_reject: true }));
+
+    for (const name of ['Approve', 'Reject'])
+      expect(hasStyle(screen.getByRole('button', { name }), matchResultReviewStyles.action)).toBe(
+        true
+      );
   });
 
   it('renders no sticky bar when the caller has neither review capability', () => {
@@ -485,6 +512,12 @@ describe('result lifecycle review UI', () => {
     await userEvent.click(reject);
     const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
     const other = within(dialog).getByRole('radio', { name: 'Other' });
+    expect(
+      hasStyle(
+        within(dialog).getByRole('button', { name: 'Submit dispute' }),
+        buttonStyles.destructiveSolid
+      )
+    ).toBe(true);
     expect(other).toBeTruthy();
 
     await userEvent.click(other);
@@ -555,7 +588,9 @@ describe('result lifecycle review UI', () => {
       );
       const notice = screen.getByRole('region', { name: "Can't count as Ranked yet" });
       expect(notice.textContent).toContain('were not active community members');
-      expect(within(notice).getByRole('link', { name: 'Correct result' })).toBeTruthy();
+      const link = within(notice).getByRole('link', { name: 'Correct result' });
+      // The blocked card is a column, so a row flex basis would stretch the link to 160px tall.
+      expect(hasStyle(link, matchResultReviewStyles.correctionAction)).toBe(false);
       expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     });
 

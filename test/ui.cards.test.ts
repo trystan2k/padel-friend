@@ -3,39 +3,45 @@
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createElement } from 'react';
-import { HeroCard } from '../src/components/ui/HeroCard';
-import { SurfaceCard } from '../src/components/ui/SurfaceCard';
+import { createElement, createRef } from 'react';
+import { Card } from '../src/components/ui/Card/Card';
 
 afterEach(cleanup);
 
-describe('SurfaceCard', () => {
+describe('Card', () => {
   it('renders children inside a div container', () => {
-    render(createElement(SurfaceCard, null, createElement('h1', null, 'Welcome')));
+    render(createElement(Card, null, createElement('h1', null, 'Welcome')));
 
     const heading = screen.getByRole('heading', { name: 'Welcome' });
     expect(heading.closest('div')).not.toBeNull();
   });
 
   it('forwards native div props like aria labels', () => {
-    render(createElement(SurfaceCard, { 'aria-label': 'Player card' }, 'Body'));
+    render(createElement(Card, { 'aria-label': 'Player card' }, 'Body'));
 
     expect(screen.getByLabelText('Player card').textContent).toBe('Body');
   });
-});
 
-describe('HeroCard', () => {
-  it('renders children inside a div container', () => {
-    render(createElement(HeroCard, null, createElement('p', null, 'Track your matches')));
+  it('keeps the semantics, ref, class and style of a rendered element', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      createElement(
+        Card,
+        {
+          render: createElement('article'),
+          ref,
+          className: 'consumer-card',
+          style: { backgroundColor: 'rebeccapurple' },
+          'aria-label': 'Group 1'
+        },
+        'Body'
+      )
+    );
 
-    expect(screen.getByText('Track your matches').tagName).toBe('P');
-  });
-
-  it('forwards native div props like aria labels', () => {
-    render(createElement(HeroCard, { 'aria-label': 'Hero' }, 'Body'));
-
-    const card = screen.getByLabelText('Hero');
-    expect(card.getAttribute('aria-label')).toBe('Hero');
-    expect(card.textContent).toBe('Body');
+    const card = screen.getByRole('article', { name: 'Group 1' });
+    expect(ref.current).toBe(card);
+    expect(card.classList.contains('consumer-card')).toBe(true);
+    expect(card.classList.length).toBeGreaterThan(1);
+    expect(card.style.backgroundColor).toBe('rebeccapurple');
   });
 });

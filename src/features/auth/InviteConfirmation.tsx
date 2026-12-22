@@ -1,11 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { textLinkProps } from '../../components/ui/TextLink';
+import { Icon as SharedIcon } from '../../components/ui/Icon/Icon';
+import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
+import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './invite-confirmation.styles';
 
@@ -67,13 +71,9 @@ function StatusTile({ tone, children }: { tone: 'green' | 'red' | 'amber'; child
 function BackToSignIn() {
   const { t } = useTranslation();
   return (
-    <Button
-      render={<a href="/login" aria-label={t('auth.inviteBackToSignIn')} />}
-      nativeButton={false}
-      variant="secondary"
-    >
+    <ButtonAnchor href="/login" variant="secondary">
       {t('auth.inviteBackToSignIn')}
-    </Button>
+    </ButtonAnchor>
   );
 }
 
@@ -94,7 +94,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
     const failed = confirmation !== null;
     return (
       <main {...stylex.props(chromeStyles.page)}>
-        <AuthTopBar title={t('auth.inviteBarTitle')} />
+        <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone={failed ? 'red' : 'amber'}>{triangleAlert}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
@@ -105,24 +105,24 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
               {t(failed ? 'auth.inviteConfirmVerificationFailed' : 'auth.inviteConfirmExpired')}
             </p>
           </div>
-          <SurfaceCard xstyle={styles.helpCard}>
+          <Card xstyle={styles.helpCard}>
             <h2 {...stylex.props(styles.helpTitle)}>{t('auth.inviteHelpTitle')}</h2>
             <p {...stylex.props(styles.helpHint)}>{t('auth.inviteHelpHint')}</p>
             <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} {...textLinkProps(styles.helpLink)}>
               {t('auth.inviteHelpLink')}
             </a>
-          </SurfaceCard>
+          </Card>
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <BackToSignIn />
-        </AuthActionBar>
+        </StickyActions>
       </main>
     );
   }
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.inviteBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
       <form
         method="post"
         action="/auth/callback"
@@ -143,15 +143,19 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             </p>
           </div>
           {confirmation.account && !busy && (
-            <p role="alert" {...stylex.props(styles.warning)}>
+            <Notice tone="warning" role="alert">
               {confirmation.email
                 ? t('auth.inviteAccountWarning', { email: confirmation.email })
                 : t('auth.inviteAccountWarningUnknown')}
-            </p>
+            </Notice>
           )}
         </div>
-        <AuthActionBar>
-          <Button type="submit" busy={busy} xstyle={busy ? styles.busyButton : undefined}>
+        <StickyActions>
+          <Button
+            type="submit"
+            busy={busy}
+            leadingIcon={busy ? <SharedIcon name="loader-circle" /> : undefined}
+          >
             {t(
               busy
                 ? 'auth.inviteAccepting'
@@ -161,15 +165,11 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             )}
           </Button>
           {!busy && (
-            <Button
-              render={<a href="/login" aria-label={t('auth.inviteCancel')} />}
-              nativeButton={false}
-              variant="secondary"
-            >
+            <ButtonAnchor href="/login" variant="secondary">
               {t('auth.inviteCancel')}
-            </Button>
+            </ButtonAnchor>
           )}
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

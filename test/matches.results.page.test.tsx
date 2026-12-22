@@ -304,10 +304,10 @@ describe('record result page', () => {
   });
   it('renders three steps and explicitly confirms suggested teams', async () => {
     mount();
-    for (const step of ['Players', 'Score', 'Review'])
-      expect(screen.getByText(new RegExp(step))).toBeTruthy();
+    expect(screen.getByText('Step 1 of 3 · Players').getAttribute('aria-current')).toBe('step');
     expect(screen.getByText('Ana')).toBeTruthy();
     await scoreStep();
+    expect(screen.getByText('Step 2 of 3 · Score')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Set 1' })).toBeTruthy();
     expect(screen.getByText('Incomplete')).toBeTruthy();
     expect(screen.getByText('Incomplete · no rating effect')).toBeTruthy();

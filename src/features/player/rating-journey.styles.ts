@@ -168,30 +168,5 @@ export const journey = stylex.create({
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-16)',
     lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  divider: {
-    height: 'var(--border-width-sm)',
-    border: 0,
-    margin: 0,
-    backgroundColor: 'var(--color-hairline)'
-  },
-  banner: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-red-soft)',
-    color: 'var(--color-red)'
-  },
-  bannerIcon: { flexShrink: 0, width: 'var(--space-18)', height: 'var(--space-18)' },
-  bannerText: {
-    margin: 0,
-    flex: 1,
-    minWidth: 0,
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  actionIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 }
+  }
 });

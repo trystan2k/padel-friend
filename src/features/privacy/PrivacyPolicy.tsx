@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
-import { TextLink } from '../../components/ui/TextLink';
+import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_SECTIONS, PRIVACY_UPDATED_AT } from './privacy-content';
 import { styles } from './privacy-policy.styles';
 
@@ -17,10 +17,7 @@ export function PrivacyPolicy() {
   return (
     <main {...stylex.props(styles.page)}>
       <header {...stylex.props(styles.header)}>
-        <div {...stylex.props(styles.brandRow)}>
-          <img src={brandIcon} alt="" {...stylex.props(styles.logo)} />
-          <span {...stylex.props(styles.brand)}>{t('auth.loginBrand')}</span>
-        </div>
+        <AppHeader as="div" brand={t('auth.loginBrand')} xstyle={styles.brandRow} />
         <TextLink to="/" xstyle={styles.back}>
           <svg
             viewBox="0 0 24 24"

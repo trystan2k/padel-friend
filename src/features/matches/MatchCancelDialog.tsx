@@ -2,7 +2,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { hasMatchControlCharacters } from './match-management-edit';
 import { matchManagementStyles as s } from './match-management.styles';
 
@@ -79,13 +79,7 @@ export function MatchCancelDialog({
             )}
             <output aria-live="polite">{feedback ? t(feedback) : null}</output>
             <div {...stylex.props(s.dialogActions)}>
-              <Button
-                type="submit"
-                variant="destructive"
-                xstyle={s.destructive}
-                disabled={!valid}
-                busy={pending}
-              >
+              <Button type="submit" variant="destructiveSolid" disabled={!valid} busy={pending}>
                 {t('matches.management.cancelMatch')}
               </Button>
               <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>

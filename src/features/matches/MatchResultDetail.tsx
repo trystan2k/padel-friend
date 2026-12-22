@@ -1,9 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Card } from '../../components/ui/Card/Card';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { TopBar } from '../../components/ui/TopBar';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultProposal } from './match-result-model';
 import { MatchResultCorrections, type ResultCorrectionsData } from './MatchResultCorrections';
@@ -146,12 +148,12 @@ export function MatchResultDetail({
           </section>
         )}
         {proposalsError && (
-          <section role="alert" {...stylex.props(s.card)}>
+          <Card render={<section />} role="alert" xstyle={s.card}>
             <p {...stylex.props(s.copy)}>{t('matches.results.errors.unavailable')}</p>
-            <button type="button" {...stylex.props(s.button)} onClick={() => void onRefresh()}>
+            <Button variant="secondary" size="sm" onClick={() => void onRefresh()}>
               {t('matches.results.reload')}
-            </button>
-          </section>
+            </Button>
+          </Card>
         )}
         {!proposalsError &&
           groups.map((groupNumber) => {
@@ -160,13 +162,14 @@ export function MatchResultDetail({
               return (
                 <div key={proposal.proposal_id} id={`result-group-${groupNumber}`} tabIndex={-1}>
                   {proposal.status === 'confirmed' && (
-                    <Link
+                    <ButtonLink
+                      variant="secondary"
+                      size="sm"
                       to="/matches/$eventId/groups/$groupId"
                       params={{ eventId: event.event_id, groupId: proposal.proposal_id }}
-                      {...stylex.props(s.button)}
                     >
                       {t('statistics.history.viewDetails')}
-                    </Link>
+                    </ButtonLink>
                   )}
                   <MatchResultReview
                     eventId={event.event_id}
@@ -180,11 +183,12 @@ export function MatchResultDetail({
                 </div>
               );
             return (
-              <article
+              <Card
+                render={<article />}
                 key={groupNumber}
                 id={`result-group-${groupNumber}`}
                 tabIndex={-1}
-                {...stylex.props(reviewStyles.resultCard)}
+                xstyle={reviewStyles.resultCard}
               >
                 <header {...stylex.props(reviewStyles.resultHeader)}>
                   <h3 {...stylex.props(reviewStyles.groupHeading)}>
@@ -195,16 +199,17 @@ export function MatchResultDetail({
                   </span>
                 </header>
                 {canRecord && (
-                  <Link
+                  <ButtonLink
+                    variant="secondary"
+                    size="sm"
                     to="/matches/$eventId/record"
                     params={{ eventId: event.event_id }}
                     search={{ correctionProposalId: undefined, groupNumber }}
-                    {...stylex.props(s.button)}
                   >
                     {t('matches.results.title')}
-                  </Link>
+                  </ButtonLink>
                 )}
-              </article>
+              </Card>
             );
           })}
         {!proposalsError && corrections && (

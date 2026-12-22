@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { normalizeReturnPath } from '../auth/return-path';
 import type { RatingErrorCode } from './rating-contracts';
 import { rating as s } from './rating.styles';
@@ -34,22 +35,22 @@ export function RatingError({
     <div role={announce ? 'alert' : undefined} {...stylex.props(s.stateCopy)}>
       <p {...stylex.props(s.error)}>{t(`rating.errors.${code}`)}</p>
       {retryable && onRetry && (
-        <button type="button" onClick={onRetry} {...stylex.props(s.textButton)}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           {label}
-        </button>
+        </Button>
       )}
       {code === 'unauthenticated' && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() =>
             window.location.assign(
               `/login?next=${encodeURIComponent(normalizeReturnPath(returnPath))}`
             )
           }
-          {...stylex.props(s.textButton)}
         >
           {t('signIn')}
-        </button>
+        </Button>
       )}
     </div>
   );

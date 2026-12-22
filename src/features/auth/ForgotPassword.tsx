@@ -2,15 +2,16 @@ import * as stylex from '@stylexjs/stylex';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { PrivacyLink } from '../../components/ui/PrivacyLink';
-import { TextField } from '../../components/ui/TextField';
-import { TextLink } from '../../components/ui/TextLink';
-import { TurnstileWidget } from '../../components/ui/TurnstileWidget';
+import { Button } from '../../components/ui/Button/Button';
+import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { chromeStyles as styles } from './auth-chrome.styles';
 import { normalizeReturnPath } from './return-path';
 
@@ -114,9 +115,10 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   return (
     <>
       <main {...stylex.props(styles.page)}>
-        <AuthTopBar
+        <TopBar
+          titleAs="p"
           title={t('auth.forgotBarTitle')}
-          back={{ to: '/login', search: returnPath ? { next } : undefined }}
+          back={{ to: '/login', search: returnPath ? { next } : undefined, label: t('auth.back') }}
         />
         <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
           <div {...stylex.props(styles.content)}>
@@ -132,7 +134,6 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               required
               disabled={!ready || busy}
               helper={t('auth.forgotEmailNote')}
-              helperXstyle={styles.meta}
               error={emailInvalid ? t('auth.forgotInvalidEmail') : undefined}
               onChange={() => setEmailInvalid(false)}
               onFocus={captcha.prepare}
@@ -148,7 +149,7 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               </p>
             )}
           </div>
-          <AuthActionBar>
+          <StickyActions>
             <Button
               ref={submitRef}
               type="submit"
@@ -159,14 +160,15 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.forgotSubmit')}
             </Button>
             <TurnstileWidget {...captcha.widgetProps} purpose="reset" />
-            <TextLink
+            <ButtonLink
               to="/login"
               search={returnPath ? { next } : undefined}
-              xstyle={styles.barLink}
+              variant="ghost"
+              size="md"
             >
               {t('auth.backToSignIn')}
-            </TextLink>
-          </AuthActionBar>
+            </ButtonLink>
+          </StickyActions>
         </form>
       </main>
       <PrivacyLink />

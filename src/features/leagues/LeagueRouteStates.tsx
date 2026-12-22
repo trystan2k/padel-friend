@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { Card } from '../../components/ui/Card/Card';
 import { leagueErrorCode } from './league-errors';
 import { styles } from './league.styles';
 
@@ -36,7 +37,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
   };
   return (
     <main {...stylex.props(styles.page)}>
-      <SurfaceCard role="alert" xstyle={styles.card}>
+      <Card role="alert" xstyle={styles.card}>
         <h1 {...stylex.props(styles.title)}>
           {t(denied ? 'leagues.deniedTitle' : 'leagues.errorTitle')}
         </h1>
@@ -49,11 +50,11 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
               {t('leagues.retry')}
             </Button>
           )}
-          <Link to="/dashboard" {...stylex.props(styles.actionLink)}>
+          <TextLink to="/dashboard" xstyle={styles.textLink}>
             {t('leagues.backToDashboard')}
-          </Link>
+          </TextLink>
         </div>
-      </SurfaceCard>
+      </Card>
     </main>
   );
 }

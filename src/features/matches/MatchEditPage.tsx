@@ -1,8 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { TopBar } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { controlStyles } from '../../components/ui/control.styles';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail, MatchLeagueOption } from './match-contracts';
 import { MatchDetailTextField, MatchDetailCurrencyField } from './MatchDetailsForm';
 import { matchEditDraft, type MatchEditDraft } from './match-management-edit';
@@ -14,7 +16,6 @@ import type { MatchCompetitionSide } from './match-consent-change';
 import { competitionEffect, competitionImpactWindow } from './match-consent-change';
 import { MatchEditCompetitionField } from './MatchEditCompetitionField';
 import { MatchLeagueImpact } from './MatchLeagueImpact';
-import { matchManagementStyles as s } from './match-management.styles';
 import { matchEditStyles as edit } from './match-edit.styles';
 import { createMatchStyles as page } from './create-match.styles';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
@@ -145,8 +146,6 @@ export function MatchEditPage({
       onChange={(value) => change(name, value)}
       type={type}
       error={errors[name]}
-      fieldStyle={edit.field}
-      inputStyle={edit.input}
       placeholder={name === 'notes' ? t('matchCreate.helpers.optional') : undefined}
       constraints={
         type === 'number'
@@ -219,23 +218,22 @@ export function MatchEditPage({
               </h2>
               <p {...stylex.props(edit.copy)}>{t('matches.management.edit.conflictDescription')}</p>
               <div {...stylex.props(edit.columns)}>
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button)}
+                <Button
+                  variant="secondary"
+                  size="md"
                   disabled={action.pending}
                   onClick={async () => {
                     if (await action.reload()) onClose();
                   }}
                 >
                   {t('matches.management.edit.reload')}
-                </button>
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button, edit.primary)}
+                </Button>
+                <Button
+                  size="md"
                   onClick={() => form.current?.querySelector<HTMLInputElement>('input')?.focus()}
                 >
                   {t('matches.management.edit.reviewDraft')}
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -255,9 +253,9 @@ export function MatchEditPage({
               </p>
               {action.rejection.code === 'league_out_of_period' && (
                 <div {...stylex.props(edit.columns)}>
-                  <button
-                    type="button"
-                    {...stylex.props(s.button, edit.button)}
+                  <Button
+                    variant="secondary"
+                    size="md"
                     onClick={() =>
                       form.current
                         ?.querySelector<HTMLInputElement>('input[type="datetime-local"]')
@@ -265,10 +263,9 @@ export function MatchEditPage({
                     }
                   >
                     {t('matches.management.edit.rejection.adjustDate')}
-                  </button>
-                  <button
-                    type="button"
-                    {...stylex.props(s.button, edit.button, edit.primary)}
+                  </Button>
+                  <Button
+                    size="md"
                     disabled={action.pending}
                     onClick={() => {
                       const next = { ...draft, competitionChoice: 'unranked' as const };
@@ -277,17 +274,17 @@ export function MatchEditPage({
                     }}
                   >
                     {t('matches.management.edit.rejection.saveUnranked')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {action.rejection.code === 'ranked_nonmembers_accepted' && (
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button)}
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => change('competitionChoice', 'unranked')}
                 >
                   {t('matches.management.edit.rejection.keepUnranked')}
-                </button>
+                </Button>
               )}
             </section>
           )}
@@ -302,7 +299,12 @@ export function MatchEditPage({
                 onChange={(e) =>
                   change('eventType', e.target.value === 'competitive' ? 'competitive' : 'friendly')
                 }
-                {...stylex.props(s.input, edit.input)}
+                {...stylex.props(
+                  controlStyles.field,
+                  controlStyles.size,
+                  controlStyles.focusRing,
+                  edit.select
+                )}
               >
                 <option value="friendly">{t('matches.type.friendly')}</option>
                 <option value="competitive">{t('matches.type.competitive')}</option>
@@ -319,6 +321,7 @@ export function MatchEditPage({
                 }}
                 change={change}
                 error={errors.leagueId}
+                disabled={action.pending || saved || !!action.unavailable}
               />
             )}
             {impact && snapshot.event.accepted_count > 0 && (
@@ -336,7 +339,7 @@ export function MatchEditPage({
                 onChange={(value) => change('currency', value)}
                 error={errors.currency}
                 fieldStyle={edit.field}
-                inputStyle={edit.input}
+                inputStyle={edit.select}
               />
             </div>
             {field('paymentNote')}
@@ -355,7 +358,7 @@ export function MatchEditPage({
             </p>
           )}
         </div>
-        <div {...stylex.props(page.actions)}>
+        <StickyActions layout="row">
           <Button
             variant="secondary"
             xstyle={page.secondaryAction}
@@ -373,7 +376,7 @@ export function MatchEditPage({
           >
             {t('matches.management.edit.save')}
           </Button>
-        </div>
+        </StickyActions>
       </form>
     </main>
   );

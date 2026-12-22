@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { ui } from './player-ui.styles';
 
 export function LoadingProfile() {
@@ -38,15 +39,14 @@ export function ProfileError({ error, next }: { error: unknown; next: string }) 
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <Button
+        size="md"
         onClick={() =>
           expired ? window.location.assign(`/login?next=${next}`) : void router.invalidate()
         }
-        {...stylex.props(ui.button)}
       >
         {t('auth.retry')}
-      </button>
+      </Button>
     </main>
   );
 }

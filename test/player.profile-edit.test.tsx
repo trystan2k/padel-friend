@@ -98,7 +98,7 @@ describe('ProfileEditForm (frames VpcMM / xlgw8)', () => {
     const prefs = preferences();
     vi.mocked(updateMyPlayerProfile).mockResolvedValue(profile);
     const { onSaved } = setup(prefs);
-    await userEvent.click(screen.getByLabelText(en.dark));
+    await userEvent.click(screen.getByRole('radio', { name: en.dark }));
     await userEvent.selectOptions(screen.getByLabelText(en.language), 'es');
     expect(prefs.changeTheme).not.toHaveBeenCalled();
     expect(prefs.changeLocale).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('ProfileEditForm (frames VpcMM / xlgw8)', () => {
   it('leaves every preference untouched on Cancel', async () => {
     const prefs = preferences();
     const { onCancel } = setup(prefs);
-    await userEvent.click(screen.getByLabelText(en.dark));
+    await userEvent.click(screen.getByRole('radio', { name: en.dark }));
     await userEvent.click(screen.getByRole('button', { name: en.profile.cancel }));
     expect(onCancel).toHaveBeenCalledOnce();
     expect(prefs.changeTheme).not.toHaveBeenCalled();

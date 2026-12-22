@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { RecentMatches, useRelationshipFormat } from './RelationshipRecordView';
 import { StatisticsError, StatisticsLoading } from './StatisticsStates';
 import type { StatisticsErrorCode } from './statistics-history-contracts';

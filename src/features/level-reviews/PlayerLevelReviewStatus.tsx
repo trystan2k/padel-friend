@@ -1,11 +1,12 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Notice, type NoticeTone } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { Button } from '../../components/ui/Button';
-import { TopBar } from '../../components/ui/TopBar';
+import { Card } from '../../components/ui/Card/Card';
+import { Button } from '../../components/ui/Button/Button';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { formatLevel, formatPercentPoints } from '../player/rating-format';
 import { RatingError } from '../player/RatingError';
 import type { LevelReviewDto, LevelReviewStatus } from './level-review-contracts';
@@ -15,12 +16,12 @@ import { cancelLevelReview, type CurrentLevelLoad } from './level-review-view';
 import { levelReviewClubhouse as c } from './level-review-clubhouse.styles';
 
 const TONE = {
-  pending: c.toneAmber,
-  under_review: c.toneAmber,
-  approved: c.toneGreen,
-  rejected: c.toneRed,
-  canceled: c.toneMuted
-} as const satisfies Record<LevelReviewStatus, unknown>;
+  pending: 'warning',
+  under_review: 'warning',
+  approved: 'success',
+  rejected: 'error',
+  canceled: 'neutral'
+} as const satisfies Record<LevelReviewStatus, NoticeTone>;
 
 type CancelFailure = 'unconfirmed' | ReturnType<typeof levelReviewErrorKind>;
 
@@ -104,32 +105,35 @@ export function PlayerLevelReviewStatus({
         title={t('levelReview.detail.title')}
         back={{ to: '/level-reviews', label: t('levelReview.detail.back') }}
       />
-      <section aria-labelledby={headingId} {...stylex.props(c.statusNotice, TONE[request.status])}>
-        <span aria-hidden="true" {...stylex.props(c.noticeGlyph)}>
-          {marks[request.status]}
-        </span>
-        <div {...stylex.props(c.noticeCopy)}>
-          <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(c.statusLabel)}>
-            {t(`levelReview.status.${request.status}`)}
-          </h2>
-          <p {...stylex.props(c.statusText)}>{t(`levelReview.status.detail.${request.status}`)}</p>
-          <p {...stylex.props(c.statusText)}>
-            {t('levelReview.detail.summary', {
-              from: formatLevel(request.snapshot_display_level, locale),
-              to: requested,
-              id: levelReviewShortId(request)
-            })}
-          </p>
-        </div>
-      </section>
-      <output aria-live="polite" {...stylex.props(canceled || stale ? c.notice : c.srOnly)}>
-        {canceled ? t('levelReview.detail.canceled') : ''}
-        {stale ? t('levelReview.detail.refreshFailed') : ''}
+      <Notice
+        tone={TONE[request.status]}
+        glyph={marks[request.status]}
+        render={<section aria-labelledby={headingId} />}
+      >
+        <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(c.statusLabel)}>
+          {t(`levelReview.status.${request.status}`)}
+        </h2>
+        <p {...stylex.props(c.statusText)}>{t(`levelReview.status.detail.${request.status}`)}</p>
+        <p {...stylex.props(c.statusText)}>
+          {t('levelReview.detail.summary', {
+            from: formatLevel(request.snapshot_display_level, locale),
+            to: requested,
+            id: levelReviewShortId(request)
+          })}
+        </p>
+      </Notice>
+      <output aria-live="polite" {...stylex.props(!canceled && !stale && c.srOnly)}>
+        {(canceled || stale) && (
+          <Notice tone={stale ? 'warning' : 'success'}>
+            {canceled ? t('levelReview.detail.canceled') : ''}
+            {stale ? t('levelReview.detail.refreshFailed') : ''}
+          </Notice>
+        )}
       </output>
       {stale && (
-        <button type="button" onClick={() => void revalidate()} {...stylex.props(c.textButton)}>
+        <Button variant="secondary" size="sm" onClick={() => void revalidate()}>
           {t('levelReview.detail.refresh')}
-        </button>
+        </Button>
       )}
       <ol aria-label={t('levelReview.detail.timelineHeading')} {...stylex.props(c.timeline)}>
         <TimelineStep
@@ -171,7 +175,7 @@ export function PlayerLevelReviewStatus({
           />
         )}
       </ol>
-      <SurfaceCard xstyle={c.card}>
+      <Card xstyle={c.card}>
         <h2 {...stylex.props(c.cardTitle)}>{t('levelReview.detail.requestHeading')}</h2>
         <dl {...stylex.props(c.facts)}>
           <dt {...stylex.props(c.factLabel)}>{t('levelReview.detail.snapshotLevel')}</dt>
@@ -203,9 +207,9 @@ export function PlayerLevelReviewStatus({
         ) : (
           <p {...stylex.props(c.meta)}>{t('levelReview.detail.noEvidence')}</p>
         )}
-      </SurfaceCard>
+      </Card>
       {decided && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <h2 {...stylex.props(c.cardTitle)}>{t('levelReview.detail.decisionHeading')}</h2>
           {request.approved_level !== null && (
             <dl {...stylex.props(c.facts)}>
@@ -216,11 +220,9 @@ export function PlayerLevelReviewStatus({
           <h3 {...stylex.props(c.label)}>{t('levelReview.detail.decisionNote')}</h3>
           <p {...stylex.props(c.userText)}>{request.decision_note ?? '—'}</p>
           {request.status === 'approved' && request.adjustment_id && (
-            <Link to="/me" {...stylex.props(c.actionLink)}>
-              {t('levelReview.detail.appliedLink')}
-            </Link>
+            <TextLink to="/me">{t('levelReview.detail.appliedLink')}</TextLink>
           )}
-        </SurfaceCard>
+        </Card>
       )}
       {active && (
         <>
@@ -324,7 +326,7 @@ function OutcomeCard({
   body: string;
 }) {
   return (
-    <SurfaceCard xstyle={c.outcome}>
+    <Card xstyle={c.outcome}>
       <span
         aria-hidden="true"
         {...stylex.props(c.outcomeGlyph, approved && c.outcomeGlyphApproved)}
@@ -335,6 +337,6 @@ function OutcomeCard({
         <h3 {...stylex.props(c.cardTitle)}>{title}</h3>
         <p {...stylex.props(c.meta)}>{body}</p>
       </div>
-    </SurfaceCard>
+    </Card>
   );
 }

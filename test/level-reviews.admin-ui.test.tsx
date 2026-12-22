@@ -157,7 +157,9 @@ it('defaults to preserve and approves with a committed event', async () => {
     adjustment
   });
   setup();
-  expect(screen.getByLabelText<HTMLInputElement>('Preserve reliability').checked).toBe(true);
+  expect(
+    screen.getByRole('radio', { name: 'Preserve reliability' }).getAttribute('aria-checked')
+  ).toBe('true');
   fill();
   await approve();
   // The confirmation shows ONLY the server-computed before/after, internal μ included.
@@ -206,7 +208,9 @@ it('freezes approval inputs during a delayed preview and confirms captured value
   });
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   expect(screen.getByLabelText<HTMLInputElement>('Approved target level').disabled).toBe(true);
-  expect(screen.getByLabelText<HTMLInputElement>('Reduce reliability').disabled).toBe(true);
+  expect(
+    screen.getByRole('radio', { name: 'Reduce reliability' }).getAttribute('aria-disabled')
+  ).toBe('true');
   expect(screen.getByLabelText<HTMLInputElement>('New reliability (%)').disabled).toBe(true);
   expect(screen.getByLabelText<HTMLTextAreaElement>('Reliability justification').disabled).toBe(
     true

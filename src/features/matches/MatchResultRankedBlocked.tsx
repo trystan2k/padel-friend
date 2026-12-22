@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { matchResultReviewStyles as s } from './match-result.styles';
-import { Button } from '../../components/ui/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { recordResultStyles as r } from './record-match-result.styles';
 
 /**
@@ -34,17 +33,18 @@ export function MatchResultRankedBlocked({
   const headingId = `ranked-blocked-${proposal.proposal_id}`;
   const Heading = recording ? 'h2' : 'h4';
   const correctionLink = (
-    <Link
+    <ButtonLink
+      variant="secondary"
+      size="md"
       to="/matches/$eventId/record"
       params={{ eventId }}
       search={{
         correctionProposalId: proposal.proposal_id,
         groupNumber: proposal.group_number
       }}
-      {...(recording ? {} : stylex.props(s.correctionAction))}
     >
       {t('matches.results.correctResult')}
-    </Link>
+    </ButtonLink>
   );
   const copy = (
     <>
@@ -59,12 +59,7 @@ export function MatchResultRankedBlocked({
           ? t('matches.results.rankedBlocked.resolution')
           : t('matches.results.rankedBlocked.organizerOnly')}
       </p>
-      {proposal.can_correct &&
-        (recording ? (
-          <Button variant="secondary" nativeButton={false} render={correctionLink} />
-        ) : (
-          correctionLink
-        ))}
+      {proposal.can_correct && correctionLink}
     </>
   );
 

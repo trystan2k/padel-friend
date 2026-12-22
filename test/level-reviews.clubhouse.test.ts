@@ -52,7 +52,7 @@ describe('level review link destinations', () => {
     expect(source('PlayerLevelReviewHistory.tsx')).toContain("to: '/me'");
     expect(source('LevelReviewStates.tsx')).toContain("backTo = '/me'");
     expect(source('PlayerLevelReviewStatus.tsx')).toContain("back={{ to: '/level-reviews'");
-    expect(source('PlayerLevelReviewStatus.tsx')).toContain('<Link to="/me"');
+    expect(source('PlayerLevelReviewStatus.tsx')).toContain('<TextLink to="/me"');
   });
 });
 

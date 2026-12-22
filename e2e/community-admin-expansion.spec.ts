@@ -174,7 +174,7 @@ test('private Admin invites an opted-in player; withdrawal removes directory res
   await page.getByRole('button', { name: en.communityInvites.invite }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(en.communityInvites.searchLabel).fill(inviteeName);
-  const result = dialog.locator(`input[name="invitee"][value="${invitee.id}"]`);
+  const result = dialog.getByRole('radio', { name: inviteeName, exact: true });
   await expect(result).toBeVisible();
   await result.check({ timeout: 3_000 });
   await expect(result).toBeChecked({ timeout: 3_000 });

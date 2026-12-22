@@ -24,15 +24,6 @@ export const matchManagementStyles = stylex.create({
     borderWidth: 0,
     borderRadius: 'var(--radius-12)'
   },
-  editTrigger: {
-    width: '100%',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-bold)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-12)'
-  },
   menuPositioner: { zIndex: 10 },
   icon: { width: 'var(--space-20)', height: 'var(--space-20)', flexShrink: 0 },
   menuItem: {
@@ -144,10 +135,6 @@ export const matchManagementStyles = stylex.create({
     padding: 'var(--space-12)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)'
-  },
-  destructive: {
-    backgroundColor: 'var(--color-red)',
-    color: 'var(--color-bg)'
   },
   menu: {
     padding: 'var(--space-6)',

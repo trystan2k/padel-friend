@@ -1,12 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
-import { styles as buttonStyles } from '../../components/ui/button.styles';
-import { controlStyles } from '../../components/ui/control.styles';
-import { PrivacyLink } from '../../components/ui/PrivacyLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { textLinkProps } from '../../components/ui/TextLink';
+import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
+import { Card } from '../../components/ui/Card/Card';
+import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { useTranslation } from 'react-i18next';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import { styles } from './public-homepage.styles';
@@ -35,28 +33,12 @@ const featureIcons = {
 
 const features = ['findMatches', 'inviteFriends', 'trackResults'] as const;
 
-// CTAs navigate. Reuse the button appearance without overriding native link semantics.
-function ctaProps(variant: 'primary' | 'secondary') {
-  return stylex.props(
-    buttonStyles.base,
-    buttonStyles[variant],
-    controlStyles.size,
-    controlStyles.focusRing,
-    styles.cta
-  );
-}
-
 export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
   const { t } = useTranslation();
 
   return (
     <div data-public-homepage="" {...stylex.props(styles.page)}>
-      <header {...stylex.props(styles.header)}>
-        <div {...stylex.props(styles.brand)}>
-          <img src={brandIcon} alt="" {...stylex.props(styles.logo)} />
-          <span>{t('publicHomepage.brand')}</span>
-        </div>
-      </header>
+      <AppHeader brand={t('publicHomepage.brand')} />
 
       <main {...stylex.props(styles.main)}>
         <div {...stylex.props(styles.hero)}>
@@ -65,21 +47,17 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
           <div {...stylex.props(styles.actions)}>
             {authenticated ? (
               <>
-                <Link to="/dashboard" {...ctaProps('primary')}>
-                  {t('publicHomepage.actions.dashboard')}
-                </Link>
+                <ButtonLink to="/dashboard">{t('publicHomepage.actions.dashboard')}</ButtonLink>
                 <p {...stylex.props(styles.signedInNote)}>
                   {t('publicHomepage.actions.signedInNote')}
                 </p>
               </>
             ) : (
               <>
-                <Link to="/login" {...ctaProps('primary')}>
-                  {t('publicHomepage.actions.signIn')}
-                </Link>
-                <Link to="/onboarding/account" {...ctaProps('secondary')}>
+                <ButtonLink to="/login">{t('publicHomepage.actions.signIn')}</ButtonLink>
+                <ButtonLink to="/onboarding/account" variant="secondary">
                   {t('publicHomepage.actions.createAccount')}
-                </Link>
+                </ButtonLink>
               </>
             )}
           </div>
@@ -90,7 +68,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
           <ul {...stylex.props(styles.featureList)}>
             {features.map((key) => (
               <li key={key}>
-                <SurfaceCard xstyle={styles.card}>
+                <Card xstyle={styles.card}>
                   <span aria-hidden="true" {...stylex.props(styles.iconTile)}>
                     <svg
                       viewBox="0 0 24 24"
@@ -112,7 +90,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
                       {t(`publicHomepage.features.${key}.description`)}
                     </p>
                   </div>
-                </SurfaceCard>
+                </Card>
               </li>
             ))}
           </ul>

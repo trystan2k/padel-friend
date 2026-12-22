@@ -1,7 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { TextLink } from '../../components/ui/TextLink';
-import { TopBar } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { validMatchMapsUrl } from './match-management-edit';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -637,19 +640,11 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
       )}
       <div ref={formRef} {...stylex.props(s.form)}>
         <div {...stylex.props(s.content)}>
-          <ol aria-hidden="true" {...stylex.props(s.progress)}>
-            {headingLabels.map((label, index) => (
-              <li
-                key={label}
-                data-step-state={index < step ? 'done' : index === step ? 'current' : 'todo'}
-                {...stylex.props(index <= step ? s.segmentDone : s.segmentTodo)}
-              />
-            ))}
-          </ol>
-          <p {...stylex.props(s.stepLabel)}>
-            {t('matchCreate.stepOf', { current: step + 1, total: headingLabels.length })} ·{' '}
-            <span>{t(`matchCreate.steps.${headingLabels[step]}`)}</span>
-          </p>
+          <Stepper
+            current={step + 1}
+            total={headingLabels.length}
+            label={`${t('matchCreate.stepOf', { current: step + 1, total: headingLabels.length })} · ${t(`matchCreate.steps.${headingLabels[step]}`)}`}
+          />
           {step === 0 && (
             <>
               <MatchDetailsForm
@@ -700,21 +695,19 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
           )}
           {step === 2 && (
             <fieldset {...stylex.props(s.group)}>
-              <legend {...stylex.props(s.legend)}>{t('matchCreate.helpers.teamMode')}</legend>
-              <div {...stylex.props(s.segmented)}>
-                {(['POST_MATCH_TEAMS', 'PREDEFINED_TEAMS'] as const).map((mode) => (
-                  <label key={mode} {...stylex.props(s.segment)}>
-                    <input
-                      type="radio"
-                      name="teamMode"
-                      {...stylex.props(stylex.defaultMarker(), s.segmentInput)}
-                      checked={(value.teamMode ?? 'POST_MATCH_TEAMS') === mode}
-                      onChange={() => change('teamMode', mode)}
-                    />
-                    {t(`matches.teamMode.${mode}`)}
-                  </label>
-                ))}
-              </div>
+              <legend id="match-team-mode" {...stylex.props(s.legend)}>
+                {t('matchCreate.helpers.teamMode')}
+              </legend>
+              <SegmentedControl
+                aria-labelledby="match-team-mode"
+                name="teamMode"
+                value={value.teamMode ?? 'POST_MATCH_TEAMS'}
+                options={(['POST_MATCH_TEAMS', 'PREDEFINED_TEAMS'] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`matches.teamMode.${mode}`)
+                }))}
+                onValueChange={(mode) => change('teamMode', mode)}
+              />
             </fieldset>
           )}
           {step === 3 && (
@@ -750,7 +743,7 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
             </output>
           )}
         </div>
-        <div {...stylex.props(s.actions)}>
+        <StickyActions layout="row">
           {step > 0 ? (
             <Button
               variant="secondary"
@@ -788,7 +781,7 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
               {t(busy ? 'matchCreate.publishing' : 'matchCreate.publish')}
             </Button>
           )}
-        </div>
+        </StickyActions>
       </div>
     </main>
   );

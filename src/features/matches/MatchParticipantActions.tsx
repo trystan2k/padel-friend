@@ -3,7 +3,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { MatchRemovalDialog } from './MatchRemovalDialog';
 import { useMatchManagement } from './use-match-management';
 import { matchManagementStyles as s } from './match-management.styles';
@@ -43,7 +43,7 @@ export function MatchParticipantActions({
           <Dialog.Trigger
             ref={trigger}
             disabled={disabled || open || controller.pending}
-            {...stylex.props(s.button, registrationStyles.leaveButton)}
+            render={<Button variant="destructive" />}
           >
             {t('matches.management.leave')}
           </Dialog.Trigger>
@@ -67,8 +67,7 @@ export function MatchParticipantActions({
               </output>
               <div {...stylex.props(s.dialogActions)}>
                 <Button
-                  variant="destructive"
-                  xstyle={s.destructive}
+                  variant="destructiveSolid"
                   busy={controller.pending}
                   onClick={async () => {
                     if (await controller.depart(attemptId)) setOpen(false);

@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
 import { ResultRepairStatus } from '../result-repairs/ResultRepairStatus';
 import type { MatchEventDetail } from './match-contracts';
 import { matchResultReviewStyles as reviewStyles } from './match-result.styles';
@@ -159,9 +161,9 @@ export function MatchResultAmendmentCard({
       )}
 
       {amendment.pending_application && (
-        <output {...stylex.props(c.banner, c.bannerPending)}>
+        <Notice tone="warning" render={<output />}>
           {t('matches.corrections.pendingApplication')}
-        </output>
+        </Notice>
       )}
       {amendment.repair && (
         <ResultRepairStatus
@@ -196,7 +198,9 @@ export function MatchResultAmendmentCard({
 
       <div {...stylex.props(reviewing ? reviewStyles.sheetActions : c.actions)}>
         {amendment.can_submit_candidate && (
-          <Link
+          <ButtonLink
+            size="md"
+            xstyle={c.action}
             to="/matches/$eventId/record"
             params={{ eventId: event.event_id }}
             search={{
@@ -204,48 +208,50 @@ export function MatchResultAmendmentCard({
               groupNumber: amendment.group_number,
               amendmentId: amendment.amendment_id
             }}
-            {...stylex.props(c.action, c.primary)}
           >
             {t(candidate ? 'matches.corrections.resubmit' : 'matches.corrections.submitCandidate')}
-          </Link>
+          </ButtonLink>
         )}
         {reviewing && amendment.can_approve && (
-          <button
-            type="button"
+          <Button
+            size="md"
+            xstyle={c.action}
             disabled={command.pending}
-            {...stylex.props(c.action, c.primary)}
             onClick={() => void review('approve', null, null)}
           >
             {t('matches.results.review.approve')}
-          </button>
+          </Button>
         )}
         {reviewing && amendment.can_reject && (
-          <button
+          <Button
+            variant="destructive"
+            size="md"
+            xstyle={c.action}
             ref={rejectTrigger}
-            type="button"
             disabled={command.pending}
-            {...stylex.props(c.action, c.danger, c.reviewReject)}
             onClick={() => setRejectOpen(true)}
           >
             {t('matches.results.review.reject')}
-          </button>
+          </Button>
         )}
         {amendment.can_resolve && candidate && (
-          <button
+          <Button
+            variant="secondary"
+            size="md"
+            xstyle={c.action}
             ref={resolveTrigger}
-            type="button"
             disabled={command.pending}
-            {...stylex.props(c.action)}
             onClick={() => setResolveOpen(true)}
           >
             {t('matches.corrections.resolve.open')}
-          </button>
+          </Button>
         )}
         {amendment.can_cancel && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
+            xstyle={c.action}
             disabled={command.pending}
-            {...stylex.props(c.action)}
             onClick={() =>
               void command.run(
                 { cancel: amendment.amendment_id },
@@ -258,7 +264,7 @@ export function MatchResultAmendmentCard({
             }
           >
             {t('matches.corrections.cancel')}
-          </button>
+          </Button>
         )}
       </div>
 

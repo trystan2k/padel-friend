@@ -1,10 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
 import { formatLevel, formatRatingDate } from '../player/rating-format';
 import { formatRequestedRange } from '../level-reviews/level-review-format';
-import { NotificationDetailActionIcon, NotificationDetailRow } from './NotificationDetailChrome';
+import { NotificationDetailRow } from './NotificationDetailChrome';
 import { detailStyles as d } from './notification-detail.styles';
 import type { LevelReviewNotificationContext } from './notification-target';
 
@@ -36,7 +38,7 @@ export function NotificationLevelReviewOutcome({
             })
           : t('notifications.levelReview.rejectedBody')}
       </p>
-      <SurfaceCard xstyle={d.card}>
+      <Card xstyle={d.card}>
         <div {...stylex.props(d.cardHeader)}>
           <h2 {...stylex.props(d.cardTitle)}>{t('notifications.levelReview.cardTitle')}</h2>
           <span {...stylex.props(d.chip, approved ? d.chipGreen : d.chipRed)}>
@@ -44,7 +46,7 @@ export function NotificationLevelReviewOutcome({
             {t(approved ? 'levelReview.status.approved' : 'levelReview.status.rejected')}
           </span>
         </div>
-        <hr {...stylex.props(d.divider)} />
+        <Divider />
         <NotificationDetailRow
           label={t('notifications.levelReview.requestedLabel')}
           value={formatRequestedRange(context, i18n.language, t)}
@@ -62,15 +64,15 @@ export function NotificationLevelReviewOutcome({
         <p {...stylex.props(d.note)}>
           {t('notifications.levelReview.note', { note: context.decision_note })}
         </p>
-      </SurfaceCard>
-      <Link
-        {...stylex.props(d.action)}
+      </Card>
+      <ButtonLink
         to="/level-reviews/$requestId"
         params={{ requestId: context.request_id }}
+        variant="secondary"
+        leadingIcon={<Icon name="arrow-up-right" />}
       >
-        <NotificationDetailActionIcon />
         {t('notifications.levelReview.open')}
-      </Link>
+      </ButtonLink>
     </>
   );
 }

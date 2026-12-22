@@ -1,11 +1,18 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
+import { controlStyles } from '../../components/ui/control.styles';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
-import { CommunitySwitcher } from '../home/CommunitySwitcher';
+import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { IconButtonLink } from '../../components/ui/IconButton/IconButtonLink';
 import { ActivitySection } from '../home/HomeSections';
 import { LeagueEntries } from '../leagues/LeagueEntries';
 import { ProfileError } from '../player/ProfileStates';
@@ -44,7 +51,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
     <>
       {communityId ? (
         <>
-          <SurfaceCard data-community-summary xstyle={s.card}>
+          <Card data-community-summary xstyle={s.card}>
             <div {...stylex.props(s.inline)}>
               <span {...stylex.props(s.chip)}>
                 {visibility
@@ -67,45 +74,53 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                 <dd {...stylex.props(s.metric)}>{t('communitySurface.unavailable')}</dd>
               </div>
             </dl>
-            <div {...stylex.props(s.inline)}>
-              <Link
+            <div {...stylex.props(s.inline, s.summaryActions)}>
+              <ButtonLink
                 to="/matches/create"
                 search={{ communityId }}
-                {...stylex.props(s.link, s.primary)}
+                size="md"
+                leadingIcon={<Icon name="plus" />}
+                xstyle={s.summaryAction}
               >
                 {t('matches.create')}
-              </Link>
+              </ButtonLink>
               {data.adminContext?.visibility === 'private' && (
-                <Link
+                <ButtonLink
                   to="/community/$communityId/admin/members"
                   params={{ communityId }}
-                  {...stylex.props(s.link)}
+                  variant="secondary"
+                  size="md"
+                  xstyle={s.summaryAction}
                 >
                   {t('communitySurface.invite')}
-                </Link>
+                </ButtonLink>
               )}
             </div>
-          </SurfaceCard>
-          <SurfaceCard xstyle={s.card}>
-            {data.joinRequests.status === 'ok' ? (
-              <Link
-                to="/community/$communityId/admin/requests"
-                params={{ communityId }}
-                {...stylex.props(s.link)}
-              >
-                {data.joinRequests.total === 0
-                  ? t('communitySurface.joinRequestsNone')
-                  : t(
-                      data.joinRequests.exact
-                        ? 'communitySurface.joinRequests'
-                        : 'communitySurface.joinRequestsAtLeast',
-                      { count: data.joinRequests.total }
-                    )}
-              </Link>
-            ) : (
-              <p {...stylex.props(s.body)}>{t('communitySurface.joinCountUnavailable')}</p>
-            )}
-          </SurfaceCard>
+          </Card>
+          {data.joinRequests.status === 'ok' ? (
+            <Notice
+              tone={data.joinRequests.total > 0 ? 'warning' : 'neutral'}
+              render={
+                <Link
+                  to="/community/$communityId/admin/requests"
+                  params={{ communityId }}
+                  {...stylex.props(controlStyles.focusRing)}
+                />
+              }
+              xstyle={s.noticeLink}
+            >
+              {data.joinRequests.total === 0
+                ? t('communitySurface.joinRequestsNone')
+                : t(
+                    data.joinRequests.exact
+                      ? 'communitySurface.joinRequests'
+                      : 'communitySurface.joinRequestsAtLeast',
+                    { count: data.joinRequests.total }
+                  )}
+            </Notice>
+          ) : (
+            <Notice tone="neutral">{t('communitySurface.joinCountUnavailable')}</Notice>
+          )}
           <section aria-labelledby="community-upcoming" {...stylex.props(s.stack)}>
             <h2 id="community-upcoming" {...stylex.props(s.heading)}>
               {t('communitySurface.upcoming')}
@@ -115,40 +130,39 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                 {t('home.sectionError')}
               </p>
             ) : events.length ? (
-              <ul {...stylex.props(s.list)}>
+              <ul {...stylex.props(s.matchList)}>
                 {events.map((event) => (
-                  <li key={event.event_id}>
-                    <SurfaceCard>
-                      <Link
-                        to="/matches/$eventId"
-                        params={{ eventId: event.event_id }}
-                        {...stylex.props(s.link, s.match)}
-                      >
-                        <time dateTime={event.starts_at} {...stylex.props(s.when)}>
-                          <span {...stylex.props(s.whenTime)}>
-                            {new Intl.DateTimeFormat(i18n.language, {
-                              timeStyle: 'short',
-                              timeZone: event.timezone
-                            }).format(new Date(event.starts_at))}
-                          </span>
-                          <span {...stylex.props(s.whenDay)}>
-                            {new Intl.DateTimeFormat(i18n.language, {
-                              weekday: 'short',
-                              day: 'numeric',
-                              timeZone: event.timezone
-                            }).format(new Date(event.starts_at))}
-                          </span>
-                        </time>
-                        <span>
-                          {event.venue_name}
-                          <small {...stylex.props(s.body)}>
-                            {' · '}
-                            {t('home.nextMatch.playing', { count: event.playing_count })}
-                          </small>
+                  <li key={event.event_id} {...stylex.props(s.matchItem)}>
+                    <Link
+                      to="/matches/$eventId"
+                      params={{ eventId: event.event_id }}
+                      {...stylex.props(s.match)}
+                    >
+                      <time dateTime={event.starts_at} {...stylex.props(s.when)}>
+                        <span {...stylex.props(s.whenTime)}>
+                          {new Intl.DateTimeFormat(i18n.language, {
+                            timeStyle: 'short',
+                            timeZone: event.timezone
+                          }).format(new Date(event.starts_at))}
                         </span>
-                        <span aria-hidden="true">›</span>
-                      </Link>
-                    </SurfaceCard>
+                        <span {...stylex.props(s.whenDay)}>
+                          {new Intl.DateTimeFormat(i18n.language, {
+                            weekday: 'short',
+                            day: 'numeric',
+                            timeZone: event.timezone
+                          }).format(new Date(event.starts_at))}
+                        </span>
+                      </time>
+                      <span {...stylex.props(s.matchText)}>
+                        <span {...stylex.props(s.matchVenue)}>{event.venue_name}</span>
+                        <small {...stylex.props(s.body)}>
+                          {t('home.nextMatch.playing', { count: event.playing_count })}
+                        </small>
+                      </span>
+                      <span aria-hidden="true" {...stylex.props(s.chevron)}>
+                        <Icon name="chevron-right" />
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -164,13 +178,11 @@ function CommunityOverview({ data }: { data: OverviewData }) {
           </section>
         </>
       ) : (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <h2 {...stylex.props(s.heading)}>{t('home.noCommunity.title')}</h2>
           <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-          <Link to="/onboarding/community" {...stylex.props(s.link)}>
-            {t('home.noCommunity.action')}
-          </Link>
-        </SurfaceCard>
+          <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
+        </Card>
       )}
       <div data-community-entries {...stylex.props(s.stack)}>
         <CommunityAdminEntries communities={data.adminCommunities} />
@@ -200,7 +212,6 @@ export function CommunitySurface({
   const communities = 'communities' in data ? (data.communities ?? []) : [];
   useRouteRefresh({ scope: `community:${communityId ?? 'none'}:${view}` });
 
-  const segment = (active: boolean) => stylex.props(s.link, active && s.segmentActive);
   return (
     <main data-community-view={view} {...stylex.props(s.page)}>
       <header {...stylex.props(s.header, rootStyles.pageHeader)}>
@@ -210,7 +221,7 @@ export function CommunitySurface({
           </h1>
           {communities.length > 0 && (
             <CommunitySwitcher
-              variant="community"
+              label={t('home.switcherLabel')}
               communities={communities}
               value={communityId}
               onSelect={(id) => {
@@ -228,68 +239,66 @@ export function CommunitySurface({
         {params &&
           'adminCommunities' in data &&
           data.adminCommunities.some(({ id }) => id === params.communityId) && (
-            <Link
+            <IconButtonLink
               to="/community/$communityId/admin/settings"
               params={params}
-              aria-label={t('communitySurface.settings')}
-              {...stylex.props(s.link, s.gear)}
-            >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="m10 3-.7 2.6-2 .9L5 5.2 3 8.7l1.8 1.9v2.8L3 15.3l2 3.5 2.3-1.3 2 .9L10 21h4l.7-2.6 2-.9 2.3 1.3 2-3.5-1.8-1.9v-2.8L21 8.7l-2-3.5-2.3 1.3-2-.9L14 3Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </Link>
+              label={t('communitySurface.settings')}
+              icon={<Icon name="settings" />}
+            />
           )}
       </header>
       {params && (
-        <nav aria-label={t('communitySurface.navigation')} {...stylex.props(s.segments)}>
-          <Link
-            to="/community/$communityId"
-            params={params}
-            activeOptions={{ exact: true }}
-            aria-current={view === 'overview' ? 'page' : undefined}
-            {...segment(view === 'overview')}
-          >
-            {t('communitySurface.overview')}
-          </Link>
-          <Link
-            to="/community/$communityId/ranking"
-            params={params}
-            activeOptions={{ exact: true }}
-            {...segment(view === 'ranking')}
-          >
-            {t('home.ranking.title')}
-          </Link>
-          <Link to="/community/$communityId/leagues" params={params} {...segment(false)}>
-            {t('communitySurface.leagues')}
-          </Link>
-        </nav>
+        <SegmentedNav
+          label={t('communitySurface.navigation')}
+          items={[
+            {
+              key: 'overview',
+              label: t('communitySurface.overview'),
+              current: view === 'overview',
+              render: (
+                <Link
+                  to="/community/$communityId"
+                  params={params}
+                  activeOptions={{ exact: true }}
+                />
+              )
+            },
+            {
+              key: 'ranking',
+              label: t('home.ranking.title'),
+              current: view === 'ranking',
+              render: (
+                <Link
+                  to="/community/$communityId/ranking"
+                  params={params}
+                  activeOptions={{ exact: true }}
+                />
+              )
+            },
+            {
+              key: 'leagues',
+              label: t('communitySurface.leagues'),
+              current: false,
+              render: <Link to="/community/$communityId/leagues" params={params} />
+            }
+          ]}
+        />
       )}
       {data.status === 'error' && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <p role="alert" {...stylex.props(s.body)}>
             {t('home.communitiesError')}
           </p>
           <Button variant="secondary" onClick={() => void router.invalidate()}>
             {t('home.retry')}
           </Button>
-        </SurfaceCard>
+        </Card>
       )}
       {data.status === 'denied' && (
-        <SurfaceCard xstyle={s.card}>
+        <Card xstyle={s.card}>
           <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
-          <Link to="/community" {...stylex.props(s.link)}>
-            {t('communitySurface.overview')}
-          </Link>
-        </SurfaceCard>
+          <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
+        </Card>
       )}
       {'view' in data &&
         (data.view === 'overview' ? (

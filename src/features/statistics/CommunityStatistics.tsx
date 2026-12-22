@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { CountStat, MetricStat, Section, Stat } from './PlayerMetric';
 import { StatisticsChart } from './StatisticsChart';
 import { StatisticsEmpty, ReasonText } from './StatisticsStates';
@@ -251,16 +252,16 @@ export function CommunityStatistics({
       </div>
 
       {stats.league && (
-        <p {...stylex.props(c.notice)}>
+        <Notice tone="neutral">
           {t(`statistics.community.leagueScope.${stats.league.status}`, {
             name: stats.league.name
           })}
-        </p>
+        </Notice>
       )}
       {stats.notice && (
-        <output {...stylex.props(c.notice)}>
+        <Notice tone="neutral" render={<output />}>
           {t(`statistics.community.notice.${stats.notice}`)}
-        </output>
+        </Notice>
       )}
       {empty && !stats.notice && (
         <StatisticsEmpty>{t('statistics.community.empty')}</StatisticsEmpty>
@@ -284,7 +285,7 @@ export function CommunityStatistics({
       </section>
 
       {stats.months.length > 0 && (
-        <SurfaceCard>
+        <Card>
           <StatisticsChart
             headingLevel="h2"
             title={t('statistics.community.frequency.monthCaption')}
@@ -298,7 +299,7 @@ export function CommunityStatistics({
             plotLimit={MONTH_PLOT_LIMIT}
             formatValue={f.count}
           />
-        </SurfaceCard>
+        </Card>
       )}
 
       <dl {...stylex.props(s.rowCard)}>

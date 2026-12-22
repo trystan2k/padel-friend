@@ -1,9 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { getBrowserClient } from '../../lib/supabase/client';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { IconButton } from '../../components/ui/IconButton/IconButton';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { PlatformAdminEntry } from '../level-reviews/PlatformAdminEntry';
 import { cleanupPushDeviceForLogout } from '../notifications/push-browser';
 import type { MeStatistics } from './me-statistics';
@@ -105,7 +109,6 @@ export function PlayerProfile({
   const [profile, setProfile] = useState(initialProfile);
   const [editing, setEditing] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const reviewId = useId();
   // Level figures come from the same committed projection as the chart and history; the
   // profile row is only the fallback when that read failed.
   const level = (initialRating.status === 'ok' ? initialRating.summary.summary : null) ?? profile;
@@ -163,29 +166,14 @@ export function PlayerProfile({
             {sideLabel} · {t('profile.joinedOn', { date: joined })}
           </p>
         </div>
-        <button
-          type="button"
+        <IconButton
+          label={t('profile.edit')}
+          icon={<Icon name="settings" />}
           onClick={() => setEditing(true)}
-          aria-label={t('profile.edit')}
-          {...stylex.props(s.editButton)}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            {...stylex.props(s.editIcon)}
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.9l.06.06-1.9 1.9-.06-.06a1.7 1.7 0 0 0-1.9-.34 1.7 1.7 0 0 0-1 1.55V21h-2.7v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.9.34l-.06.06-1.9-1.9.06-.06A1.7 1.7 0 0 0 7.8 15a1.7 1.7 0 0 0-1.55-1H6v-2.7h.25a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.9L7.4 8.34l1.9-1.9.06.06a1.7 1.7 0 0 0 1.9.34 1.7 1.7 0 0 0 1-1.55V5h2.7v.29a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.9-.34l.06-.06 1.9 1.9-.06.06a1.7 1.7 0 0 0-.34 1.9 1.7 1.7 0 0 0 1.55 1H21V14h-.03a1.7 1.7 0 0 0-1.57 1Z" />
-          </svg>
-        </button>
+        />
       </header>
       {statistics && <MeStatisticsTiles statistics={statistics} locale={i18n.language} />}
-      <SurfaceCard>
+      <Card>
         <div {...stylex.props(s.levelTop)}>
           <div {...stylex.props(s.levelHeader)}>
             <span {...stylex.props(s.levelLabel)}>{t('profile.globalLevel')}</span>
@@ -227,88 +215,55 @@ export function PlayerProfile({
           <span>{t('profile.confirmedGroups')}</span>
           <strong>{level.confirmed_competitive_game_groups}</strong>
         </div>
-      </SurfaceCard>
+      </Card>
       <nav aria-label={t('profile.links.label')}>
         <ul {...stylex.props(s.list)}>
           <li {...stylex.props(s.listItem)}>
-            <Link
-              to="/players/$playerId"
-              params={{ playerId: profile.user_id }}
-              {...stylex.props(s.row)}
-            >
-              <RowIcon d={ICONS.statistics} />
-              <span {...stylex.props(s.rowText, s.rowTitle)}>{t('profile.links.statistics')}</span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.statistics} />}
+              title={t('profile.links.statistics')}
+              render={<Link to="/players/$playerId" params={{ playerId: profile.user_id }} />}
+            />
           </li>
           <li {...stylex.props(s.listItem)}>
-            <Link to="/matches/past" {...stylex.props(s.row)}>
-              <RowIcon d={ICONS.history} />
-              <span {...stylex.props(s.rowText, s.rowTitle)}>
-                {t('profile.links.matchHistory')}
-              </span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.history} />}
+              title={t('profile.links.matchHistory')}
+              render={<Link to="/matches/past" />}
+            />
           </li>
           <li {...stylex.props(s.listItem)}>
-            <Link
-              to="/level-reviews/new"
-              aria-labelledby={`${reviewId}-title`}
-              aria-describedby={`${reviewId}-description`}
-              {...stylex.props(s.row)}
-            >
-              <RowIcon d={ICONS.scale} />
-              <span {...stylex.props(s.rowText)}>
-                <span id={`${reviewId}-title`} {...stylex.props(s.rowTitle)}>
-                  {t('levelReview.entry.request')}
-                </span>
-                <span id={`${reviewId}-description`} {...stylex.props(s.rowMeta)}>
-                  {t('levelReview.entry.description')}
-                </span>
-              </span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.scale} />}
+              title={t('levelReview.entry.request')}
+              meta={t('levelReview.entry.description')}
+              render={<Link to="/level-reviews/new" />}
+            />
           </li>
           <li {...stylex.props(s.listItem)}>
-            <Link to="/notifications" {...stylex.props(s.row)}>
-              <RowIcon d={ICONS.bell} />
-              <span {...stylex.props(s.rowText, s.rowTitle)}>
-                {t('profile.links.notifications')}
-              </span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.bell} />}
+              title={t('profile.links.notifications')}
+              render={<Link to="/notifications" />}
+            />
           </li>
           <li {...stylex.props(s.listItem)}>
-            <Link to="/level-reviews" {...stylex.props(s.row)}>
-              <RowIcon d={ICONS.history} />
-              <span {...stylex.props(s.rowText, s.rowTitle)}>{t('levelReview.entry.history')}</span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.history} />}
+              title={t('levelReview.entry.history')}
+              render={<Link to="/level-reviews" />}
+            />
           </li>
           <li {...stylex.props(s.listItem)}>
-            <Link to="/account-deletion" {...stylex.props(s.row)}>
-              <RowIcon d={ICONS.trash} />
-              <span {...stylex.props(s.rowText, s.rowTitle)}>
-                {t('profile.links.accountDeletion')}
-              </span>
-              <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                ›
-              </span>
-            </Link>
+            <ListRow
+              glyph={<RowIcon d={ICONS.trash} />}
+              title={t('profile.links.accountDeletion')}
+              render={<Link to="/account-deletion" />}
+            />
           </li>
         </ul>
       </nav>
-      <SurfaceCard>
+      <Card>
         <div {...stylex.props(s.fact)}>
           <span>{t('profile.dominantHand')}</span>
           <span>
@@ -330,7 +285,7 @@ export function PlayerProfile({
           </span>
         </div>
         {profile.bio && <p {...stylex.props(s.meta)}>{profile.bio}</p>}
-      </SurfaceCard>
+      </Card>
       <RatingJourney load={initialRating} onReload={onRatingReload} />
       <PlatformAdminEntry allowed={platformAdmin} />
       {signOutError && (
@@ -338,8 +293,8 @@ export function PlayerProfile({
           {t('profile.signOutFailed')}
         </p>
       )}
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={() =>
           // Retire this device's Web Push registration while the session is still valid.
           void cleanupPushDeviceForLogout()
@@ -351,10 +306,9 @@ export function PlayerProfile({
             })
             .catch(() => setSignOutError(true))
         }
-        {...stylex.props(s.actionButton)}
       >
         {t('signOut')}
-      </button>
+      </Button>
     </main>
   );
 }

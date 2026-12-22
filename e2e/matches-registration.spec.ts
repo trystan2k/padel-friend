@@ -441,11 +441,11 @@ async function publishMatchViaUi(
     timeout: 15_000
   });
   await page.getByRole('button', { name: en.matchCreate.next }).click();
-  await expect(page.getByText(en.matchCreate.steps.players, { exact: true })).toBeVisible();
+  await expect(page.getByText(`· ${en.matchCreate.steps.players}`)).toBeVisible();
   if (options.maximum)
     await page.getByLabel(en.matchCreate.fields.maximumRegistrations).fill(options.maximum);
   await page.getByRole('button', { name: en.matchCreate.next }).click();
-  await expect(page.getByText(en.matchCreate.steps.teams, { exact: true })).toBeVisible();
+  await expect(page.getByText(`· ${en.matchCreate.steps.teams}`)).toBeVisible();
   await page
     .getByRole('radio', { name: en.matches.teamMode[options.teamMode ?? 'POST_MATCH_TEAMS'] })
     .check();

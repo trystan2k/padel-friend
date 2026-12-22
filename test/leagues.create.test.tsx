@@ -326,19 +326,11 @@ describe('League i18n and styling contracts', () => {
     }
   });
 
-  it('keeps interactive controls at the 44px touch target and uses tokens only', () => {
+  it('uses tokens only in the league styles', () => {
     const source = readFileSync(
       resolve(process.cwd(), 'src/features/leagues/league.styles.ts'),
       'utf8'
     );
-    expect(source).toContain("const touchTarget = 'calc(var(--space-40) + var(--space-4))'");
-    for (const style of ['backLink', 'mode', 'actionLink', 'primaryLink', 'itemLink']) {
-      const block = source.slice(source.indexOf(`  ${style}: {`)).split('\n  },')[0]!;
-      expect({ style, block }).toEqual({
-        style,
-        block: expect.stringContaining('minHeight: touchTarget')
-      });
-    }
     // No literal colors, pixel sizes or hex values: every design value is a token.
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|\b\d+px\b/);
   });

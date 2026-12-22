@@ -1,13 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { TopBar, TopBarAction } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
 import { MatchCompetitionBadge } from './MatchCompetitionBadge';
-import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { MatchEditPage } from './MatchEditPage';
 import { MatchReconfirmationPanel } from './MatchReconfirmationPanel';
 import { useTranslation } from 'react-i18next';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { MatchRegistrationPanel } from './MatchRegistrationPanel';
 import { MatchInvitationPanel } from './MatchInvitationPanel';
 import { MatchRosterCard } from './MatchRosterCard';
@@ -27,7 +28,6 @@ import type {
 } from './match-registration-model';
 import { matchesStyles as s } from './matches.styles';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
-import { matchManagementStyles as managementStyles } from './match-management.styles';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
 import type { ResultProposal } from './match-result-model';
@@ -118,16 +118,14 @@ export function MatchDetailPage({
         {loadError ? (
           <section role="alert">
             <p>{t('matches.error')}</p>
-            <button type="button" onClick={onRetry} {...stylex.props(s.button)}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
               {t('matches.retry')}
-            </button>
+            </Button>
           </section>
         ) : (
           <output>{t('matches.unavailable')}</output>
         )}
-        <Link to="/matches" {...stylex.props(s.backLink)}>
-          {t('matches.back')}
-        </Link>
+        <TextLink to="/matches">{t('matches.back')}</TextLink>
       </main>
     );
   const zone = event.timezone;
@@ -224,14 +222,9 @@ export function MatchDetailPage({
         />
       )}
       {management?.actions.edit.allowed && (
-        <button
-          ref={editTrigger}
-          type="button"
-          {...stylex.props(s.button, managementStyles.editTrigger)}
-          onClick={() => setEditing(true)}
-        >
+        <Button size="md" ref={editTrigger} onClick={() => setEditing(true)}>
           {t('matches.management.edit.title')}
-        </button>
+        </Button>
       )}
       {isCreator && !cancelled && !unavailable && (
         <MatchRequestQueue
@@ -369,21 +362,21 @@ export function MatchDetailPage({
       )}
       <div {...stylex.props(shell.groups, resultEntry && shell.resultEntryPage)}>
         {resultEntry && management?.correction.available && (
-          <Link
+          <ButtonLink
+            size="sm"
             to="/matches/$eventId/record"
             params={{ eventId: management.correction.event_id }}
             search={{ correctionProposalId: undefined, groupNumber: undefined }}
-            {...stylex.props(s.primaryAction)}
           >
             {t('matches.results.title')}
-          </Link>
+          </ButtonLink>
         )}
         {proposalsError && (
           <section role="alert">
             <p>{t('matches.results.errors.unavailable')}</p>
-            <button type="button" {...stylex.props(s.button)} onClick={onRetry}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
               {t('matches.results.reload')}
-            </button>
+            </Button>
           </section>
         )}
         {cancelled && (

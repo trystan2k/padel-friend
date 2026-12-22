@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TopBar, TopBarAction } from '../src/components/ui/TopBar';
+import { TopBar, TopBarAction } from '../src/components/ui/TopBar/TopBar';
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, ...props }: ComponentProps<'a'> & { to: string }) => (
@@ -37,6 +37,14 @@ describe('TopBar', () => {
     expect(header.children).toHaveLength(3);
     expect(header.children[0]!.childElementCount).toBe(0);
     expect(header.children[2]!.childElementCount).toBe(0);
+  });
+
+  it('leaves the h1 to the page when the title is a paragraph, and closes in place', () => {
+    const onClick = vi.fn<() => void>();
+    render(<TopBar titleAs="p" title="Profile" backAction={{ label: 'Back', onClick }} />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    screen.getByRole('button', { name: 'Back' }).click();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it('makes the heading programmatically focusable only when it has an id', () => {

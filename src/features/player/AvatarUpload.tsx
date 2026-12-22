@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { uploadOwnerAvatar } from './avatar-upload';
 import { completeAvatarUpload } from './player.functions';
 import { playerInitials } from './player-initials';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { validateAvatarFile } from './player.validators';
 import { avatarRow as a, chips } from './profile-edit.styles';
 

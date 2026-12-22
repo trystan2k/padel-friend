@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,6 @@ export function PwaInstallPanel() {
       {state.canPrompt && (
         <Button
           type="button"
-          size="large"
           xstyle={styles.action}
           disabled={prompting}
           focusableWhenDisabled

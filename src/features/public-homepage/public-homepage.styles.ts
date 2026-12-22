@@ -16,32 +16,6 @@ export const styles = stylex.create({
     maxWidth: 'calc(var(--space-40) * 12)',
     marginInline: 'auto'
   },
-  header: {
-    paddingTop: 'calc(var(--space-16) + env(safe-area-inset-top, 0px))',
-    paddingBottom: 'var(--space-16)',
-    paddingLeft: pageRailLeft,
-    paddingRight: pageRailRight,
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-18) * 2 + env(safe-area-inset-top, 0px))'
-  },
-  brand: {
-    maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: '1.2',
-    overflowWrap: 'break-word'
-  },
-  logo: {
-    width: 'var(--space-40)',
-    height: 'var(--space-40)',
-    flexShrink: 0
-  },
   main: {
     display: 'flex',
     flexDirection: 'column',
@@ -72,7 +46,6 @@ export const styles = stylex.create({
     gap: 'var(--space-12)',
     paddingTop: 'var(--space-10)'
   },
-  cta: { textDecoration: 'none', overflowWrap: 'break-word' },
   signedInNote: {
     margin: 0,
     color: 'var(--color-muted)',

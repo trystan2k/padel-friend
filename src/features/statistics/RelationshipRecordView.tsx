@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { CountStat, MetricStat, Section, Stat, usePlayerFormat } from './PlayerMetric';
 import { ReasonText, StatisticsEmpty } from './StatisticsStates';
 import type { MetricState } from './statistics-contracts';

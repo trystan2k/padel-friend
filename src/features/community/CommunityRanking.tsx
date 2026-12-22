@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeLeagueRank, HomeRankMovement, HomeSection } from '../home/home-contracts';
 import { playerInitials } from '../player/player-initials';
 import { formatDisplayLevel } from '../player/rating-config';
@@ -88,13 +90,12 @@ function LeagueRanking({ league, communityId }: { league: HomeLeagueRank; commun
   return (
     <>
       <h2 {...stylex.props(s.heading)}>
-        <Link
+        <TextLink
           to="/community/$communityId/leagues/$leagueId"
           params={{ communityId, leagueId: league.league_id }}
-          {...stylex.props(s.link)}
         >
           {t('home.ranking.leagueTitle', { name: league.name })}
-        </Link>
+        </TextLink>
       </h2>
       <p {...stylex.props(s.body)}>
         {t(
@@ -149,21 +150,22 @@ export function CommunityRanking({ data, kind }: { data: Props; kind: RankingKin
   const league = data.ranking.status === 'ok' ? data.ranking.value.league : data.ranking;
   return (
     <section aria-label={t('home.ranking.title')} {...stylex.props(s.stack)}>
-      <nav aria-label={t('communitySurface.rankingKind')} {...stylex.props(s.segments)}>
-        {(['skill', 'league'] as const).map((tab) => (
-          <Link
-            key={tab}
-            to="/community/$communityId/ranking"
-            params={params}
-            search={tab === 'league' ? { by: 'league' } : {}}
-            activeOptions={{ exact: true, explicitUndefined: true }}
-            aria-current={kind === tab ? 'page' : undefined}
-            {...stylex.props(s.link, s.compact, kind === tab && s.segmentActive)}
-          >
-            {t(`communitySurface.${tab}`)}
-          </Link>
-        ))}
-      </nav>
+      <SegmentedNav
+        label={t('communitySurface.rankingKind')}
+        items={(['skill', 'league'] as const).map((tab) => ({
+          key: tab,
+          label: t(`communitySurface.${tab}`),
+          current: kind === tab,
+          render: (
+            <Link
+              to="/community/$communityId/ranking"
+              params={params}
+              search={tab === 'league' ? { by: 'league' } : {}}
+              activeOptions={{ exact: true, explicitUndefined: true }}
+            />
+          )
+        }))}
+      />
       {kind === 'skill' ? (
         <SkillRanking data={data} />
       ) : league.status === 'ok' ? (
@@ -171,9 +173,9 @@ export function CommunityRanking({ data, kind }: { data: Props; kind: RankingKin
       ) : (
         <RankingState status={league.status} empty={t('home.ranking.leagueEmpty')} />
       )}
-      <Link to="/community/$communityId/statistics" params={params} {...stylex.props(s.link)}>
+      <TextLink to="/community/$communityId/statistics" params={params}>
         {t('home.ranking.statistics')}
-      </Link>
+      </TextLink>
     </section>
   );
 }

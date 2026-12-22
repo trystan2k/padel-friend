@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Card } from '../../components/ui/Card/Card';
 import { inboxStyles } from './community-inbox.styles';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import {
@@ -64,7 +64,7 @@ export function InvitationDiscoverability() {
     }
   }
   return (
-    <SurfaceCard aria-busy={busy} xstyle={inboxStyles.card}>
+    <Card aria-busy={busy}>
       <label {...stylex.props(styles.consentLabel)}>
         <input
           type="checkbox"
@@ -81,6 +81,6 @@ export function InvitationDiscoverability() {
       </p>
       {error && <p role="alert">{t(`communityInvites.${error}`)}</p>}
       {saved && <p aria-live="polite">{t('communityInvites.discoverabilitySaved')}</p>}
-    </SurfaceCard>
+    </Card>
   );
 }

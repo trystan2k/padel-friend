@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { me as s } from '../player/me.styles';
 
 /**
@@ -10,7 +10,6 @@ import { me as s } from '../player/me.styles';
  */
 export function PlatformAdminEntry({ allowed }: { allowed: boolean }) {
   const { t } = useTranslation();
-  const queueId = useId();
   if (!allowed) return null;
   return (
     <section aria-labelledby="platform-admin-entry" {...stylex.props(s.stack)}>
@@ -19,34 +18,17 @@ export function PlatformAdminEntry({ allowed }: { allowed: boolean }) {
       </h2>
       <ul {...stylex.props(s.list)}>
         <li {...stylex.props(s.listItem)}>
-          <Link
-            to="/platform-admin/level-reviews"
-            aria-labelledby={`${queueId}-title`}
-            aria-describedby={`${queueId}-description`}
-            {...stylex.props(s.row)}
-          >
-            <span {...stylex.props(s.rowText)}>
-              <span id={`${queueId}-title`} {...stylex.props(s.rowTitle)}>
-                {t('levelReview.admin.entryLink')}
-              </span>
-              <span id={`${queueId}-description`} {...stylex.props(s.rowMeta)}>
-                {t('levelReview.admin.entryDescription')}
-              </span>
-            </span>
-            <span aria-hidden="true" {...stylex.props(s.chevron)}>
-              ›
-            </span>
-          </Link>
+          <ListRow
+            title={t('levelReview.admin.entryLink')}
+            meta={t('levelReview.admin.entryDescription')}
+            render={<Link to="/platform-admin/level-reviews" />}
+          />
         </li>
         <li {...stylex.props(s.listItem)}>
-          <Link to="/platform-admin/result-repairs" {...stylex.props(s.row)}>
-            <span {...stylex.props(s.rowText, s.rowTitle)}>
-              {t('matches.corrections.diagnostics.entryLink')}
-            </span>
-            <span aria-hidden="true" {...stylex.props(s.chevron)}>
-              ›
-            </span>
-          </Link>
+          <ListRow
+            title={t('matches.corrections.diagnostics.entryLink')}
+            render={<Link to="/platform-admin/result-repairs" />}
+          />
         </li>
       </ul>
     </section>

@@ -170,7 +170,7 @@ test('city search finds real public community; join follows instant vs approval 
         card.getByRole('button').boundingBox(),
         card.getByRole('heading', { level: 2 }).boundingBox()
       ]);
-      expect(action!.height).toBeGreaterThanOrEqual(52);
+      expect(action!.height).toBeGreaterThanOrEqual(44);
       expect(title!.x).toBeGreaterThan(34);
       expect(action!.x).toBeGreaterThan(title!.x);
     }

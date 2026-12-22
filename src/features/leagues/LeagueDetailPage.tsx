@@ -1,11 +1,12 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import * as stylex from '@stylexjs/stylex';
-import { Link, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type {
   LeagueDetailResult,
   LeagueDto,
@@ -215,7 +216,7 @@ export function LeagueDetailPage({
         )}
 
         {former && (
-          <SurfaceCard xstyle={styles.formerNotice} data-testid="former-participant-notice">
+          <Card xstyle={styles.formerNotice} data-testid="former-participant-notice">
             <span {...stylex.props(styles.formerGlyph)}>
               <svg
                 viewBox="0 0 24 24"
@@ -236,10 +237,10 @@ export function LeagueDetailPage({
               <h2 {...stylex.props(styles.formerTitle)}>{t('leagues.former.title')}</h2>
               <p {...stylex.props(styles.muted)}>{t('leagues.former.body')}</p>
             </div>
-          </SurfaceCard>
+          </Card>
         )}
 
-        <SurfaceCard xstyle={styles.card}>
+        <Card xstyle={styles.card}>
           <div {...stylex.props(styles.itemHeader)}>
             <LeagueStatusBadge status={league.status} />
             <span {...stylex.props(styles.muted)}>{period}</span>
@@ -267,7 +268,7 @@ export function LeagueDetailPage({
               </>
             )}
           </dl>
-        </SurfaceCard>
+        </Card>
 
         {standings === null ? (
           <>
@@ -311,23 +312,23 @@ export function LeagueDetailPage({
           </>
         )}
         {!former && league.status !== 'upcoming' && (
-          <Link
+          <TextLink
             to="/community/$communityId/statistics"
             params={{ communityId: community.id }}
             search={{ leagueId: league.id }}
-            {...stylex.props(styles.actionLink)}
+            xstyle={styles.textLink}
           >
             {t('statistics.community.open')}
-          </Link>
+          </TextLink>
         )}
         {!former && league.status === 'closed' && (
-          <Link
+          <TextLink
             to="/community/$communityId/leagues"
             params={{ communityId: community.id }}
-            {...stylex.props(styles.actionLink)}
+            xstyle={styles.textLink}
           >
             {t('leagues.history.previousLeagues')}
-          </Link>
+          </TextLink>
         )}
 
         {(canActivate || canClose || canEdit) && !editing && (
@@ -413,7 +414,7 @@ export function LeagueDetailPage({
               )}
               <div {...stylex.props(styles.dialogActions)}>
                 <Button
-                  xstyle={styles.destructiveSolid}
+                  variant="destructiveSolid"
                   busy={busy}
                   onClick={async () => {
                     const closed = await run(

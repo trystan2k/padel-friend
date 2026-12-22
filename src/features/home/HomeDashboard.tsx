@@ -1,12 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useState } from 'react';
+import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { rootStyles } from '../../root.styles';
 import { communityStyles } from '../community/community-surface.styles';
 import { formatDisplayLevel } from '../player/rating-config';
 import { NotificationBadge } from '../notifications/NotificationBadge';
-import { CommunitySwitcher } from './CommunitySwitcher';
 import type { HomeData } from './home-contracts';
 import { ActionsSection, NextMatchSection } from './HomeSections';
 import { homeStyles as s } from './home.styles';
@@ -59,34 +62,43 @@ export function HomeDashboard({
 
   const states =
     home === null ? (
-      <div role="alert" {...stylex.props(s.state)}>
-        <p {...stylex.props(s.body)}>{t('home.error')}</p>
-        <button type="button" onClick={onRetry} {...stylex.props(s.button)}>
-          {t('home.retry')}
-        </button>
-      </div>
+      <Notice
+        tone="error"
+        role="alert"
+        action={
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            {t('home.retry')}
+          </Button>
+        }
+      >
+        {t('home.error')}
+      </Notice>
     ) : (
       <>
         {home.communities.status === 'error' && (
-          <p role="alert" {...stylex.props(s.state)}>
+          <Notice tone="error" role="alert">
             {t('home.communitiesError')}
-          </p>
+          </Notice>
         )}
         {home.communities.status === 'empty' && (
-          <section aria-labelledby="home-no-community-heading" {...stylex.props(s.card)}>
+          <Card render={<section />} aria-labelledby="home-no-community-heading" xstyle={s.card}>
             <h2 id="home-no-community-heading" {...stylex.props(s.cardTitle)}>
               {t('home.noCommunity.title')}
             </h2>
             <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-            <Link to="/onboarding/community" {...stylex.props(s.link)}>
-              {t('home.noCommunity.action')}
-            </Link>
-          </section>
+            <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
+          </Card>
         )}
         {home.selection.requestedUnavailable && (
-          <output {...stylex.props(s.notice)}>{t('home.selectionUnavailable')}</output>
+          <Notice tone="neutral" render={<output />}>
+            {t('home.selectionUnavailable')}
+          </Notice>
         )}
-        {switching && <output {...stylex.props(s.state)}>{t('home.switching')}</output>}
+        {switching && (
+          <Notice tone="neutral" render={<output />}>
+            {t('home.switching')}
+          </Notice>
+        )}
       </>
     );
   const ready = home !== null && !switching;
@@ -114,6 +126,7 @@ export function HomeDashboard({
       <div {...stylex.props(s.headerRow, rootStyles.pageHeader)}>
         {home && selectedId !== null && list.length > 0 && (
           <CommunitySwitcher
+            label={t('home.switcherLabel')}
             communities={list}
             value={selectedId}
             onSelect={(target) => {
@@ -136,7 +149,7 @@ export function HomeDashboard({
           {displayName ? t('home.greeting', { name: displayName }) : t('home.title')}
         </h1>
       </div>
-      <section aria-label={t('home.levelTitle')} {...stylex.props(s.levelCard)}>
+      <Card render={<section />} aria-label={t('home.levelTitle')} xstyle={s.levelCard}>
         {level && (
           <>
             <div {...stylex.props(s.levelTop)}>
@@ -184,10 +197,10 @@ export function HomeDashboard({
             />
           </>
         )}
-        <Link to="/players/$playerId" params={{ playerId }} {...stylex.props(s.link, s.statsLink)}>
+        <TextLink to="/players/$playerId" params={{ playerId }} xstyle={s.statsLink}>
           {t('statistics.player.myStatistics')}
-        </Link>
-      </section>
+        </TextLink>
+      </Card>
       {states}
       {ready && (
         <>

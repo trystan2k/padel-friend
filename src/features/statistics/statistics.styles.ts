@@ -43,37 +43,13 @@ export const statisticsStyles = stylex.create({
     marginTop: 'var(--space-6)',
     ':focus-visible': focusRing
   },
+  // Gutter for a page that failed as a whole, so the notice does not touch the screen edges.
+  pageError: { paddingInline: 'var(--space-20)' },
   state: {
     display: 'grid',
     gap: 'var(--space-6)',
     margin: 0,
     fontSize: 'var(--font-size-14)',
     color: 'var(--color-muted)'
-  },
-  errorState: {
-    display: 'grid',
-    gap: 'var(--space-6)',
-    justifyItems: 'start',
-    color: 'var(--color-red)',
-    fontSize: 'var(--font-size-14)'
-  },
-  retry: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: CONTROL,
-    minWidth: TOUCH,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
   }
 });

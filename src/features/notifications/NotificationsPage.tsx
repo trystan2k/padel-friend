@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { controlStyles } from '../../components/ui/control.styles';
+import { Button } from '../../components/ui/Button/Button';
+import { Chip } from '../../components/ui/Chip/Chip';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from '@tanstack/react-router';
-import { TopBar, TopBarActionLink } from '../../components/ui/TopBar';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { TopBar, TopBarActionLink } from '../../components/ui/TopBar/TopBar';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import type { NotificationCategory, NotificationPage } from './notification-model';
 import { groupNotifications } from './notification-model';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
@@ -164,7 +164,7 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
                     onClick={() => {
                       if (!row.read_at) void feed.markRead(row.id);
                     }}
-                    {...stylex.props(legacyStyles.link)}
+                    {...textLinkProps()}
                   >
                     {t(
                       row.resultContext.entry_ready
@@ -180,23 +180,18 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
                     onClick={() => {
                       if (!row.read_at) void feed.markRead(row.id);
                     }}
-                    {...stylex.props(legacyStyles.link)}
+                    {...textLinkProps()}
                   >
                     {t('notifications.match.openEvent')}
                   </a>
                 ) : (
-                  <Link
-                    to="/notifications/$notificationId"
-                    params={{ notificationId: row.id }}
-                    {...stylex.props(legacyStyles.link)}
-                  >
+                  <TextLink to="/notifications/$notificationId" params={{ notificationId: row.id }}>
                     {t('notifications.view')}
-                  </Link>
+                  </TextLink>
                 )}
                 {!row.read_at && (
                   <Button
                     variant="secondary"
-                    size="large"
                     disabled={!feed.online || feed.mutating}
                     onClick={() => void feed.markRead(row.id)}
                   >
@@ -236,20 +231,14 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
           </output>
           <nav aria-label={t('notifications.filters.label')} {...stylex.props(styles.filters)}>
             {categories.map((key) => (
-              <button
+              <Chip
                 key={key}
-                type="button"
+                selected={category === key}
                 aria-current={category === key ? 'page' : undefined}
                 onClick={() => setCategory(key)}
-                {...stylex.props(
-                  styles.filter,
-                  category === key && styles.selected,
-                  controlStyles.focusRing
-                )}
               >
-                {category === key && <span aria-hidden="true">✓</span>}
                 {t(`notifications.filters.${key}`)}
-              </button>
+              </Chip>
             ))}
           </nav>
           <div {...stylex.props(styles.summary)}>
@@ -257,8 +246,8 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
               <StatusBadge appearance="summary">{unreadSummary}</StatusBadge>
             )}
             <Button
-              variant="secondary"
-              xstyle={styles.textButton}
+              variant="ghost"
+              size="sm"
               disabled={!feed.online || feed.mutating || !feed.unreadCount}
               onClick={() => void feed.markAll()}
             >
@@ -270,14 +259,14 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
           {feed.error && (
             <p role="alert">
               {t('notifications.stale')}{' '}
-              <Button variant="secondary" size="large" onClick={() => void feed.refresh()}>
+              <Button variant="secondary" onClick={() => void feed.refresh()}>
                 {t('notifications.retry')}
               </Button>
             </p>
           )}
           {feed.loading && !feed.rows.length && <p>{t('notifications.loading')}</p>}
           {feed.error && !feed.rows.length ? (
-            <Button variant="secondary" size="large" onClick={() => void feed.refresh()}>
+            <Button variant="secondary" onClick={() => void feed.refresh()}>
               {t('notifications.retry')}
             </Button>
           ) : feed.rows.length ? (
@@ -299,7 +288,6 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
               {feed.cursor && (
                 <Button
                   variant="secondary"
-                  size="large"
                   disabled={!feed.online || feed.loading}
                   onClick={() => void feed.loadMore()}
                 >

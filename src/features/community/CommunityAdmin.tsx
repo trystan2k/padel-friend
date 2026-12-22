@@ -2,7 +2,10 @@ import * as stylex from '@stylexjs/stylex';
 import { Link, Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { CommunityAdminScreenProps } from './community-admin.types';
 import { styles } from './community-admin.styles';
 import { CommunityAdminDispatcher } from './CommunityAdminViews';
@@ -37,7 +40,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
   };
   return (
     <section {...stylex.props(styles.page)}>
-      <SurfaceCard role="alert" xstyle={styles.card}>
+      <Card role="alert">
         <h1 {...stylex.props(styles.title)}>
           {t(
             denied
@@ -58,20 +61,15 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
         </p>
         <div {...stylex.props(styles.errorActions)}>
           {!denied && !missing && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={retry}
-              {...stylex.props(styles.errorAction)}
-            >
+            <Button variant="secondary" disabled={busy} onClick={retry} xstyle={styles.errorAction}>
               {t('communityAdmin.retry')}
-            </button>
+            </Button>
           )}
-          <Link to="/dashboard" {...stylex.props(styles.errorAction)}>
+          <ButtonLink to="/dashboard" variant="secondary" xstyle={styles.errorAction}>
             {t('communityAdmin.backToDashboard')}
-          </Link>
+          </ButtonLink>
         </div>
-      </SurfaceCard>
+      </Card>
     </section>
   );
 }
@@ -98,16 +96,21 @@ export function CommunityAdminEntries({
       {...stylex.props(styles.adminEntries)}
     >
       <h2 {...stylex.props(styles.sectionTitle)}>{t('communityAdmin.yourCommunities')}</h2>
-      {communities.map((item) => (
-        <Link
-          key={item.id}
-          to="/community/$communityId/admin/requests"
-          params={{ communityId: item.id }}
-          {...stylex.props(styles.adminEntryLink)}
-        >
-          {item.name}
-        </Link>
-      ))}
+      <ul {...stylex.props(styles.adminEntryList)}>
+        {communities.map((item) => (
+          <li key={item.id} {...stylex.props(styles.adminEntry)}>
+            <ListRow
+              title={item.name}
+              render={
+                <Link
+                  to="/community/$communityId/admin/requests"
+                  params={{ communityId: item.id }}
+                />
+              }
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

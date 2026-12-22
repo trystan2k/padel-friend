@@ -44,40 +44,14 @@ export const matchDetailShellStyles = stylex.create({
     paddingBlockStart: 'var(--space-4)',
     paddingBlockEnd: 'var(--space-20)'
   },
-  // Frame "Sticky actions": white bar, 12/20/24 inset, hairline top edge, bleeding past the content gutter.
+  // StickyActions bleeds past the content gutter.
   actionBar: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-8)',
-    marginBlockStart: 'auto',
     marginBlockEnd: 'calc(var(--space-20) * -1)',
     marginInlineStart: 'calc(max(var(--space-20), env(safe-area-inset-left)) * -1)',
-    marginInlineEnd: 'calc(max(var(--space-20), env(safe-area-inset-right)) * -1)',
-    paddingBlockStart: 'var(--space-12)',
-    paddingBlockEnd: 'max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom))',
-    paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
-    paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
+    marginInlineEnd: 'calc(max(var(--space-20), env(safe-area-inset-right)) * -1)'
   },
   // Mount point for the invitation's Accept / Decline bar: contents, so the bar is a direct item of the column.
   barSlot: { display: 'contents' },
-  barNotice: {
-    margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
-  barAction: { display: 'grid', gap: 'var(--space-8)', justifyItems: 'stretch' },
   shareStatus: { margin: 0, paddingInline: 'max(var(--space-20), env(safe-area-inset-left))' },
   card: {
     boxSizing: 'border-box',

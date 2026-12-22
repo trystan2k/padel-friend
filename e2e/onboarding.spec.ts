@@ -298,13 +298,13 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await skipCommunity(page);
 
-  // The profile header action is a 44×44 icon-only button carrying its own accessible name
+  // The profile header action is a 48×48 icon-only button carrying its own accessible name
   // (round-2 header): no visible text label to target.
   const headerAction = page.getByRole('button', { name: en.profile.edit });
   await expect(headerAction).toHaveAccessibleName(en.profile.edit);
   const actionBox = await headerAction.boundingBox();
-  expect(actionBox?.width).toBe(44);
-  expect(actionBox?.height).toBe(44);
+  expect(actionBox?.width).toBe(48);
+  expect(actionBox?.height).toBe(48);
 
   // The level card is labelled GLOBAL LEVEL (design vARtQ/aWm9C/CKgMi): the label+metric
   // stack and the reliability badge are SIBLINGS in the level row, above the 0.0 /

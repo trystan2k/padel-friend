@@ -2,8 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
+import { Card } from '../../components/ui/Card/Card';
 import { formatSignedDelta } from '../player/rating-format';
 import {
   type HistoryItem,
@@ -89,9 +90,9 @@ export function MatchHistory({
       </div>
       {error && <StatisticsError code={error} onRetry={() => void load(restart ? null : cursor)} />}
       {!error && items.length === 0 && (
-        <SurfaceCard>
+        <Card>
           <StatisticsEmpty>{t('statistics.history.empty')}</StatisticsEmpty>
-        </SurfaceCard>
+        </Card>
       )}
       {items.length > 0 && (
         <ul aria-label={t('statistics.history.listLabel')} {...stylex.props(s.list)}>
@@ -101,15 +102,9 @@ export function MatchHistory({
         </ul>
       )}
       {cursor && (
-        <button
-          type="button"
-          disabled={loading}
-          aria-busy={loading}
-          onClick={() => void load(cursor)}
-          {...stylex.props(s.button)}
-        >
+        <Button variant="secondary" size="sm" busy={loading} onClick={() => void load(cursor)}>
           {t(loading ? 'statistics.history.loadingMore' : 'statistics.history.loadMore')}
-        </button>
+        </Button>
       )}
     </section>
   );

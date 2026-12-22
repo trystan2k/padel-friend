@@ -15,12 +15,21 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   Link: ({
     children,
     params,
-    to
+    to,
+    'aria-label': label
   }: {
     children: import('react').ReactNode;
     params?: { requestId?: string };
     to: string;
-  }) => <a href={params?.requestId ? to.replace('$requestId', params.requestId) : to}>{children}</a>
+    'aria-label'?: string;
+  }) => (
+    <a
+      href={params?.requestId ? to.replace('$requestId', params.requestId) : to}
+      aria-label={label}
+    >
+      {children}
+    </a>
+  )
 }));
 vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationTargetV3: mocks.targetV3,

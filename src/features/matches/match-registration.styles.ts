@@ -40,19 +40,6 @@ export const matchRegistrationStyles = stylex.create({
   },
   positiveBadge: { backgroundColor: 'var(--color-surface)' },
   organizerBadge: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)' },
-  leaveButton: {
-    boxSizing: 'border-box',
-    width: '100%',
-    minHeight: control,
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-red)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-red)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
   overflowButton: {
     width: target,
     minHeight: target,
@@ -135,47 +122,6 @@ export const matchRegistrationStyles = stylex.create({
     gridAutoFlow: 'column',
     gridAutoColumns: 'minmax(0, 1fr)',
     gap: 'var(--space-8)'
-  },
-  secondaryButton: {
-    boxSizing: 'border-box',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: control,
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  link: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: control,
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
   },
   status: {
     display: 'block',

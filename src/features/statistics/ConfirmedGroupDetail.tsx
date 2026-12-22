@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   formatFraction,
   formatLevel,
@@ -78,7 +78,7 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
       </header>
 
       <section aria-labelledby="statistics-detail-result" {...stylex.props(s.section)}>
-        <SurfaceCard xstyle={s.hero}>
+        <Card xstyle={s.hero}>
           <h2 id="statistics-detail-result" {...stylex.props(s.heroLabel)}>
             {t('statistics.detail.sections.result')}
           </h2>
@@ -112,7 +112,7 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
               ))}
             </tbody>
           </table>
-        </SurfaceCard>
+        </Card>
         <div {...stylex.props(s.heroLine)}>
           <span>{t(`statistics.detail.winner.${result.winner ?? 'incomplete'}`)}</span>
           <span>
@@ -123,7 +123,7 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
       </section>
 
       <section aria-labelledby="statistics-detail-players">
-        <SurfaceCard>
+        <Card>
           <h2 id="statistics-detail-players" {...stylex.props(s.subheading)}>
             {t('statistics.detail.sections.teams')}
           </h2>
@@ -148,11 +148,11 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
               ))}
             </section>
           ))}
-        </SurfaceCard>
+        </Card>
       </section>
 
       <section aria-labelledby="statistics-detail-sets">
-        <SurfaceCard>
+        <Card>
           <h2 id="statistics-detail-sets" {...stylex.props(s.subheading)}>
             {t('statistics.detail.sections.sets')}
           </h2>
@@ -176,11 +176,11 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
             ))}
           </ol>
           {incomplete && <p {...stylex.props(s.copy)}>{t('statistics.detail.incompleteNote')}</p>}
-        </SurfaceCard>
+        </Card>
       </section>
 
       <section aria-labelledby="statistics-detail-matchup">
-        <SurfaceCard>
+        <Card>
           <h2 id="statistics-detail-matchup" {...stylex.props(s.subheading)}>
             {t('statistics.detail.matchup.title')}
           </h2>
@@ -227,10 +227,10 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
               {t(`statistics.detail.rating.absent.${detail.matchup.reason ?? 'missing_evidence'}`)}
             </p>
           )}
-        </SurfaceCard>
+        </Card>
       </section>
 
-      <SurfaceCard>
+      <Card>
         <dl {...stylex.props(s.facts)}>
           <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.community')}</dt>
           <dd {...stylex.props(s.factValue)}>{detail.community.name}</dd>
@@ -263,10 +263,10 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
             </>
           )}
         </dl>
-      </SurfaceCard>
+      </Card>
 
       <section aria-labelledby="statistics-detail-confirmation">
-        <SurfaceCard>
+        <Card>
           <h2 id="statistics-detail-confirmation" {...stylex.props(s.subheading)}>
             {t('statistics.detail.sections.confirmation')}
           </h2>
@@ -291,11 +291,11 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
               date: stamp(detail.submitter.submitted_at)
             })}
           </p>
-        </SurfaceCard>
+        </Card>
       </section>
 
       <section aria-labelledby="statistics-detail-timeline">
-        <SurfaceCard>
+        <Card>
           <h2 id="statistics-detail-timeline" {...stylex.props(s.subheading)}>
             {t('statistics.detail.sections.timeline')}
           </h2>
@@ -306,7 +306,7 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
               </li>
             ))}
           </ol>
-        </SurfaceCard>
+        </Card>
       </section>
     </main>
   );

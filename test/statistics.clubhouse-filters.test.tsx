@@ -26,7 +26,7 @@ function renderFilters(onApply: (next: Filters) => void, locale: 'en' | 'pt-BR' 
 }
 
 describe('statistics filter chips (Clubhouse m8Loju)', () => {
-  it('keeps the radio semantics and marks only the selected chip with a decorative check', async () => {
+  it('keeps the radio semantics and checks only the selected chip', async () => {
     const user = userEvent.setup();
     renderFilters(vi.fn());
     const group = screen.getByRole('radiogroup', { name: 'Match type' });
@@ -36,16 +36,12 @@ describe('statistics filter chips (Clubhouse m8Loju)', () => {
       'false',
       'false'
     ]);
-    expect(group.textContent?.match(/✓/g)).toHaveLength(1);
-    expect(within(group).getByText('✓').getAttribute('aria-hidden')).toBe('true');
     await user.click(within(group).getByRole('radio', { name: 'Friendly' }));
     expect(
       within(group)
         .getAllByRole('radio')
         .map((radio) => radio.getAttribute('aria-checked'))
     ).toEqual(['false', 'false', 'true']);
-    expect(group.textContent?.match(/✓/g)).toHaveLength(1);
-    expect(within(group).getByText('✓').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('writes the same filter values on Apply and clears them on Reset (URL semantics unchanged)', async () => {

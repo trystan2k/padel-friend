@@ -22,7 +22,7 @@ import { RefreshStatusProvider } from '../components/RefreshStatusProvider';
 import { SkipLink } from '../components/SkipLink';
 import { accessibilityStyles } from '../components/accessibility.styles';
 import { rootStyles } from '../root.styles';
-import { appShellStyles } from '../features/app-shell/app-shell.styles';
+import { tabBarStyles } from '../components/ui/TabBar/tab-bar.styles';
 import { AppPreferencesContext, type AppTheme } from '../features/preferences/app-preferences';
 
 export const Route = createRootRoute({
@@ -143,7 +143,7 @@ function Root() {
     void saveTheme({ data: next });
   };
   return (
-    <html lang={locale} data-theme={theme} {...stylex.props(appShellStyles.documentInset)}>
+    <html lang={locale} data-theme={theme} {...stylex.props(tabBarStyles.documentInset)}>
       <head>
         <HeadContent />
         <DevStyleXInject />

@@ -212,7 +212,7 @@ describe('Home dashboard', () => {
     const pill = screen.getByRole('combobox', { name: /Switch community/ });
     expect(pill.textContent).toContain('Alpha Club');
     expect(pill.querySelector('[aria-hidden="true"]')?.textContent).toBe('A');
-    expect(pill.textContent).toContain('▾');
+    expect(pill.querySelectorAll('svg')).toHaveLength(1);
   });
 
   it('keeps the full profile, management entries and inbox off Home', () => {
@@ -389,8 +389,7 @@ describe('Home dashboard', () => {
       name: /1 result awaiting review at Centre Court/
     });
     expect(first.getAttribute('href')).toBe(`/matches/${EVENT}`);
-    expect(first.textContent).toContain('›');
-    expect(first.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(first.querySelectorAll(':scope > [aria-hidden="true"]')).toHaveLength(2);
     expect(
       within(items[1]!)
         .getByRole('link', { name: /You are on the Reserve list at Side Court/ })
@@ -410,7 +409,8 @@ describe('Home dashboard', () => {
         actions: { status: 'empty' }
       })
     );
-    expect(screen.getByRole('alert').textContent).toBe('This section could not be loaded.');
+    // The leading ! is the notice's aria-hidden glyph.
+    expect(screen.getByRole('alert').textContent).toBe('!This section could not be loaded.');
     expect(screen.getByText('Nothing needs your attention.')).toBeTruthy();
   });
 
@@ -438,7 +438,7 @@ describe('Home dashboard', () => {
   it('shows a generic notice for a revoked selection without any private name', () => {
     view(home({ selection: { selectedId: A, requestedUnavailable: true } }));
     expect(screen.getByRole('status').textContent).toBe(
-      'That community is not available to you. Showing your default community instead.'
+      'iThat community is not available to you. Showing your default community instead.'
     );
   });
 
@@ -518,8 +518,6 @@ describe('Home dashboard', () => {
 
 describe('Home layout contract', () => {
   const styles = readFileSync('src/features/home/home.styles.ts', 'utf8');
-  const block = (name: string) =>
-    styles.slice(styles.indexOf(`  ${name}: {`)).split('\n  },')[0] ?? '';
 
   it('leaves the bottom navigation to the protected shell instead of mounting its own bar', () => {
     expect(styles).not.toContain('navigation:');
@@ -550,20 +548,7 @@ describe('Home layout contract', () => {
       expect(entries).toContain(`<${entry}`);
   });
 
-  it('guarantees a token-backed minimum width as well as height for text links', () => {
-    const link = block('link');
-    expect(link).toContain('minHeight: target');
-    expect(link).toContain('minWidth: target');
-  });
-
-  it('keeps the pill, bell, attention rows and open button at 44px or larger and token-driven', () => {
-    expect(block('pill')).toContain('minHeight: target');
-    expect(block('openButton')).toContain('minHeight: bell');
-    expect(block('attentionLink')).toContain('minHeight:');
-    const bellStyles = readFileSync('src/features/notifications/notifications.styles.ts', 'utf8');
-    expect(bellStyles).toMatch(
-      /badgeLink: \{[^}]*width: 'calc\(var\(--space-40\) \+ var\(--space-8\)\)'/s
-    );
+  it('keeps the Home styles token-driven', () => {
     expect(styles).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

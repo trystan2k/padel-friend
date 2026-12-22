@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Link, createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../components/ui/Button/Button';
+import { TextLink } from '../components/ui/TextLink/TextLink';
 import { NotificationDetailPage } from '../features/notifications/NotificationDetailPage';
 import {
   getMyMatchNotificationContext,
@@ -34,17 +36,10 @@ function Failed({ reset }: ErrorComponentProps) {
     <main {...stylex.props(styles.page)}>
       <section {...stylex.props(styles.panel)}>
         <p role="alert">{t('notifications.error')}</p>
-        <button
-          type="button"
-          {...stylex.props(styles.button)}
-          disabled={pending}
-          onClick={() => void retry()}
-        >
+        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void retry()}>
           {t('notifications.retry')}
-        </button>
-        <Link {...stylex.props(styles.link)} to="/notifications">
-          {t('notifications.back')}
-        </Link>
+        </Button>
+        <TextLink to="/notifications">{t('notifications.back')}</TextLink>
       </section>
     </main>
   );

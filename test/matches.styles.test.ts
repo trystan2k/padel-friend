@@ -26,16 +26,14 @@ describe('match styles', () => {
       /initials: \{[^}]*width: 'calc\(var\(--space-20\) \+ var\(--space-16\)\)'/
     );
   });
-  it('uses flat surface edit fields and unbevelled buttons despite StyleX shorthand resets', () => {
+  it('uses flat surface edit fields despite StyleX shorthand resets', () => {
+    const control = readFileSync('src/components/ui/control.styles.ts', 'utf8');
+    expect(control).toMatch(/field: \{[^}]*backgroundColor: 'var\(--color-surface\)'/);
+    expect(control).toMatch(
+      /field: \{[^}]*borderWidth: 'var\(--border-width-md\)'[^}]*borderStyle: 'solid'[^}]*borderColor: 'var\(--color-line\)'/
+    );
     const edit = readFileSync('src/features/matches/match-edit.styles.ts', 'utf8');
-    expect(edit).toMatch(/input: \{[^}]*backgroundColor: 'var\(--color-surface\)'/);
-    expect(edit).toMatch(
-      /input: \{[^}]*borderWidth: 'var\(--border-width-sm\)'[^}]*borderStyle: 'solid'[^}]*borderColor: 'var\(--color-line\)'/
-    );
-    expect(edit).toMatch(/input: \{[^}]*appearance: 'none'[^}]*boxShadow: 'none'/);
-    expect(edit).toMatch(
-      /button: \{[^}]*appearance: 'none'[^}]*borderWidth: 0[^}]*borderStyle: 'none'/
-    );
+    expect(edit).toMatch(/select: \{[^}]*appearance: 'none'[^}]*boxShadow: 'none'/);
     const management = readFileSync('src/features/matches/match-management.styles.ts', 'utf8');
     expect(management).toMatch(/popup: \{[^}]*overscrollBehavior: 'contain'/);
   });
@@ -141,7 +139,7 @@ describe('match styles', () => {
       ];
       for (const control of controls)
         expect(control[2], `Control style: ${component}`).toMatch(
-          /stylex\.props\((?:s\.(?:button|input|menuItem)|page\.back|(?:buttons|card)\.(?:primaryButton|secondaryButton))|render=\{<Button/
+          /stylex\.props\((?:s\.(?:button|input|menuItem)|page\.back|(?:buttons|card)\.(?:primaryButton|secondaryButton))|stylex\.props\(\s*controlStyles\.field,\s*controlStyles\.size|render=\{<Button/
         );
     }
   });
@@ -174,24 +172,29 @@ describe('match styles', () => {
     const list = readFileSync('src/features/matches/match-list.styles.ts', 'utf8');
     const createStyles = readFileSync('src/features/matches/create-match.styles.ts', 'utf8');
     // Clubhouse lists (ENn8Q/uePpj/w25dY): 20px safe-area gutter, 12px rhythm, 56px segment track
-    // on surface-2 holding surface pills, 18px cards.
+    // on surface-2 holding surface pills (shared SegmentedNav), 18px cards.
     expect(list).toContain("paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))'");
     expect(list).toContain("gap: 'var(--space-12)',\n    width: '100%'");
-    expect(list).toMatch(/segments: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
-    expect(list).toMatch(/segmentActive: \{ backgroundColor: 'var\(--color-surface\)'/);
-    expect(list).toMatch(/card: \{[^}]*borderRadius: 'var\(--radius-18\)'/);
-    expect(list).toMatch(
-      /segment: \{[^}]*minHeight: 'calc\(var\(--space-40\) \+ var\(--space-8\)\)'/
+    const segmented = readFileSync(
+      'src/components/ui/SegmentedControl/segmented-control.styles.ts',
+      'utf8'
     );
+    expect(segmented).toMatch(/track: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
+    expect(segmented).toMatch(/'\[aria-current="page"\]': 'var\(--color-surface\)'/);
+    expect(list).toMatch(/card: \{[^}]*borderRadius: 'var\(--radius-18\)'/);
+    expect(segmented).toMatch(/minHeight: 'calc\(var\(--space-40\) \+ var\(--space-8\)\)'/);
     // Create wizard (wHaAb/vAxZh/b5RR4/RDV2r): 20-unit safe-area gutter, 14-unit content rhythm, 52-unit
-    // controls, surface-2 segmented tracks, 18-unit list cards and a sticky surface action bar.
+    // controls, 18-unit list cards and the shared sticky action bar.
     expect(createStyles).toContain(
       "const gutterStart = 'max(var(--space-20), env(safe-area-inset-left))'"
     );
     expect(createStyles).toMatch(/content: \{[^}]*gap: 'var\(--space-14\)'/);
-    expect(createStyles).toMatch(/segmented: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
     expect(createStyles).toMatch(/list: \{[^}]*borderRadius: 'var\(--radius-18\)'/);
-    expect(createStyles).toMatch(/actions: \{[^}]*position: 'sticky'/);
+    const stickyStyles = readFileSync(
+      'src/components/ui/StickyActions/sticky-actions.styles.ts',
+      'utf8'
+    );
+    expect(stickyStyles).toMatch(/bar: \{[^}]*position: 'sticky'/);
     const page = readFileSync('src/features/matches/CreateMatchPage.tsx', 'utf8');
     expect(page).toContain('xstyle={s.primaryAction}');
     expect(page).toContain('xstyle={s.secondaryAction}');
@@ -216,16 +219,11 @@ describe('match styles', () => {
   it('uses the theme-aware background foreground against green primary actions', () => {
     for (const file of ['match-management', 'match-edit']) {
       const styles = readFileSync(`src/features/matches/${file}.styles.ts`, 'utf8');
-      expect(styles).toMatch(
-        /backgroundColor: 'var\(--color-green\)',\s*color: 'var\(--color-on-green\)'/
-      );
       expect(styles).not.toContain('var(--color-on-hero)');
     }
     const styles = readFileSync('src/features/matches/matches.styles.ts', 'utf8');
     const createStyles = readFileSync('src/features/matches/create-match.styles.ts', 'utf8');
-    expect(
-      styles.match(/backgroundColor: 'var\(--color-green\)',\s*color: 'var\(--color-bg\)'/g)
-    ).toHaveLength(2);
+    expect(styles).not.toContain("backgroundColor: 'var(--color-green)'");
     // The wizard's primary action is the shared Button primitive (green fill, on-green label); the
     // background foreground is only used for the inverted selected chip (text fill), never on green.
     expect(createStyles).not.toMatch(/color-green\)',\s*color: 'var\(--color-bg\)'/);

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { Card } from '../../components/ui/Card/Card';
 import {
   listMyCommunityNotifications,
   markCommunityNotificationRead
@@ -179,13 +179,13 @@ export function CommunityInbox({
           <Button onClick={() => void loadInitial()}>{t('communityInbox.retry')}</Button>
         </div>
       ) : !items.length ? (
-        <SurfaceCard xstyle={inboxStyles.card}>
+        <Card>
           <p {...stylex.props(inboxStyles.body)}>{t('communityInbox.empty')}</p>
-        </SurfaceCard>
+        </Card>
       ) : (
         items.map((item) => (
           <article key={item.notification_id}>
-            <SurfaceCard xstyle={inboxStyles.card}>
+            <Card>
               <p {...stylex.props(inboxStyles.body)}>{item.body}</p>
               <time dateTime={item.created_at} {...stylex.props(inboxStyles.notice)}>
                 {formatCommunityRequestTimestamp(item.created_at, locale, item.time_zone)}
@@ -211,7 +211,7 @@ export function CommunityInbox({
                   {t('communityInbox.markRead')}
                 </Button>
               )}
-            </SurfaceCard>
+            </Card>
           </article>
         ))
       )}

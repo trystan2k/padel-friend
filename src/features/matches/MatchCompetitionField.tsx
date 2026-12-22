@@ -2,7 +2,7 @@ import { Switch } from '@base-ui/react/switch';
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { createMatchStyles as s } from './create-match.styles';
 import { formatMatchLeaguePeriod, type MatchCompetitionState } from './match-league-selection';
 import type { MatchDraft } from './match-contracts';

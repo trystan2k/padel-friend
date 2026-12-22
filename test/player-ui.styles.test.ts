@@ -90,12 +90,4 @@ describe('player dashboard state-card and metric styling contract', () => {
     expect(styleBlock('progressTrack', meSource)).toContain("height: 'var(--space-14)'");
     expect(tokenValue(primitiveTokens, ['space', '14', '$value'])).toBe('14px');
   });
-
-  it('keeps the profile header action at the 44px touch-target tokens', () => {
-    const headerAction = styleBlock('editButton', meSource);
-    for (const property of ['width', 'height'])
-      expect(headerAction).toContain(`${property}: 'calc(var(--space-40) + var(--space-4))'`);
-    expect(tokenValue(primitiveTokens, ['space', '40', '$value'])).toBe('40px');
-    expect(tokenValue(primitiveTokens, ['space', '4', '$value'])).toBe('4px');
-  });
 });

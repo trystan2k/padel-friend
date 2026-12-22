@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Link, createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../components/ui/Button/Button';
+import { TextLink } from '../components/ui/TextLink/TextLink';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { listMyNotifications } from '../features/notifications/notifications.functions';
 import { styles } from '../features/notifications/notifications.styles';
@@ -26,17 +28,10 @@ function Failed({ reset }: ErrorComponentProps) {
     <main {...stylex.props(styles.page)}>
       <section {...stylex.props(styles.panel)}>
         <p role="alert">{t('notifications.error')}</p>
-        <button
-          type="button"
-          {...stylex.props(styles.button)}
-          disabled={pending}
-          onClick={() => void retry()}
-        >
+        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void retry()}>
           {t('notifications.retry')}
-        </button>
-        <Link {...stylex.props(styles.link)} to="/dashboard">
-          {t('communityAdmin.backToDashboard')}
-        </Link>
+        </Button>
+        <TextLink to="/dashboard">{t('communityAdmin.backToDashboard')}</TextLink>
       </section>
     </main>
   );

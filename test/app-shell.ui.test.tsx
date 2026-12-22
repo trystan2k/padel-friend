@@ -86,7 +86,7 @@ describe('AppShell', () => {
   });
 
   it('gives Create and every tab a target of at least 44px through tokens', () => {
-    const styles = readFileSync('src/features/app-shell/app-shell.styles.ts', 'utf8');
+    const styles = readFileSync('src/components/ui/TabBar/tab-bar.styles.ts', 'utf8');
     expect(styles).toContain("const target = 'calc(var(--space-40) + var(--space-16))'");
     expect(styles).toMatch(/minHeight: target/);
     expect(styles).toMatch(/width: target,\s+height: target/);
@@ -166,7 +166,7 @@ describe('protected shell wiring', () => {
   it('keeps the shared bar inset in sync across shell, scroll padding and the PWA banner', () => {
     const inset =
       'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom))';
-    expect(read('src/features/app-shell/app-shell.styles.ts')).toContain(inset);
+    expect(read('src/components/ui/TabBar/tab-bar.styles.ts')).toContain(inset);
     expect(read('src/features/pwa/pwa.styles.ts')).toContain(inset);
     expect(read('src/routes/__root.tsx')).toContain('viewport-fit=cover');
   });

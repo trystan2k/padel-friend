@@ -1,5 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import type { MetricState } from './statistics-contracts';
 import type { StatisticsErrorCode } from './statistics-history-contracts';
 import { playerStyles as s } from './statistics-player.styles';
@@ -67,13 +69,19 @@ export function StatisticsError({
 }) {
   const { t } = useTranslation();
   return (
-    <div role="alert" {...stylex.props(c.errorState)}>
-      <p {...stylex.props(s.error)}>{t(`statistics.errors.${code}`)}</p>
-      {onRetry && RETRYABLE.includes(code) && (
-        <button type="button" onClick={onRetry} {...stylex.props(c.retry)}>
-          {t('statistics.states.retry')}
-        </button>
-      )}
-    </div>
+    <Notice
+      tone="error"
+      role="alert"
+      action={
+        onRetry &&
+        RETRYABLE.includes(code) && (
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            {t('statistics.states.retry')}
+          </Button>
+        )
+      }
+    >
+      {t(`statistics.errors.${code}`)}
+    </Notice>
   );
 }

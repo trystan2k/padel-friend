@@ -1,17 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountPrompt } from '../../components/ui/AccountPrompt';
-import { Button } from '../../components/ui/Button';
-import { PasswordField } from '../../components/ui/PasswordField';
-import { PrivacyLink } from '../../components/ui/PrivacyLink';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TextField } from '../../components/ui/TextField';
-import { TurnstileWidget } from '../../components/ui/TurnstileWidget';
+import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
+import { Button } from '../../components/ui/Button/Button';
+import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
+import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
+import { Card } from '../../components/ui/Card/Card';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './account-signup.styles';
 import { navigateAfterAuth } from './navigate';
@@ -81,12 +83,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
 
   const intro = (
     <>
-      <div aria-hidden="true" {...stylex.props(styles.progress)}>
-        <span {...stylex.props(styles.segment, styles.segmentActive)} />
-        <span {...stylex.props(styles.segment)} />
-        <span {...stylex.props(styles.segment)} />
-      </div>
-      <p {...stylex.props(styles.step)}>{t('auth.accountStep')}</p>
+      <Stepper current={1} total={3} label={t('auth.accountStep')} />
       <h1 {...stylex.props(chromeStyles.title)}>{t('auth.accountTitle')}</h1>
       <p {...stylex.props(chromeStyles.body)}>{t('auth.accountSubtitle')}</p>
     </>
@@ -112,13 +109,17 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
   return (
     <>
       <main {...stylex.props(chromeStyles.page)}>
-        <AuthTopBar title={t('auth.accountBarTitle')} back={{ to: '/login', search: { next } }} />
+        <TopBar
+          titleAs="p"
+          title={t('auth.accountBarTitle')}
+          back={{ to: '/login', search: { next }, label: t('auth.back') }}
+        />
         {confirmationRequired ? (
           <div {...stylex.props(chromeStyles.content)}>
             {intro}
-            <SurfaceCard>
+            <Card>
               <output>{t('checkEmail')}</output>
-            </SurfaceCard>
+            </Card>
             {outro}
           </div>
         ) : (
@@ -144,7 +145,6 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 disabled={!ready || busy}
                 label={t('auth.signupPasswordLabel')}
                 helper={t('auth.passwordRequirements', { min: PASSWORD_MIN_LENGTH })}
-                helperXstyle={chromeStyles.meta}
                 placeholder={t('auth.signupPasswordPlaceholder')}
                 error={
                   passwordInvalid
@@ -155,8 +155,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
               />
               {outro}
             </div>
-            <AuthActionBar>
-              <p {...stylex.props(chromeStyles.barNote)}>{t('auth.profileFollows')}</p>
+            <StickyActions helper={t('auth.profileFollows')}>
               <Button
                 ref={submitRef}
                 type="submit"
@@ -167,7 +166,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.signupSubmit')}
               </Button>
               <TurnstileWidget {...captcha.widgetProps} purpose="signup" />
-            </AuthActionBar>
+            </StickyActions>
           </form>
         )}
       </main>

@@ -1,15 +1,20 @@
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState, type HTMLInputTypeAttribute, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RadioChip } from '../../components/ui/Chip/RadioChip';
+import { controlStyles } from '../../components/ui/control.styles';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
+import { TextField } from '../../components/ui/TextField/TextField';
 import type { MatchCreationOptions, MatchDraft } from './match-contracts';
 import { createMatchStyles as s } from './create-match.styles';
 import { matchEditStyles as edit } from './match-edit.styles';
-import { MatchChoiceGroup } from './MatchChoiceGroup';
+import { ChoiceField } from './ChoiceField';
 import { MatchCompetitionField } from './MatchCompetitionField';
 import { matchDatePresets } from './match-date-presets';
 import type { MatchCompetitionState } from './match-league-selection';
 
-type TextField =
+type DetailField =
   | 'date'
   | 'startTime'
   | 'venueName'
@@ -35,41 +40,28 @@ export function MatchDetailTextField({
   error,
   type = 'text',
   constraints = {},
-  fieldStyle,
-  inputStyle,
   placeholder
 }: {
-  name: TextField | 'startsAt';
+  name: DetailField | 'startsAt';
   value: string;
   onChange: (value: string) => void;
   error?: string;
   type?: HTMLInputTypeAttribute;
   constraints?: Pick<InputHTMLAttributes<HTMLInputElement>, 'min' | 'max' | 'step'>;
-  fieldStyle?: stylex.StyleXStyles;
-  inputStyle?: stylex.StyleXStyles;
   placeholder?: string;
 }) {
   const { t } = useTranslation();
-  const id = useId();
   return (
-    <label {...stylex.props(fieldStyle ? edit.sharedField : s.field, fieldStyle)}>
-      {t(`matchCreate.fields.${name}`)}
-      <input
-        {...stylex.props(inputStyle ? edit.sharedInput : s.input, inputStyle)}
-        placeholder={placeholder}
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...constraints}
-      />
-      {error && (
-        <span id={`${id}-error`} role="alert" {...stylex.props(!fieldStyle && s.fieldError)}>
-          {t(`matchCreate.errors.${error}`)}
-        </span>
-      )}
-    </label>
+    <TextField
+      label={t(`matchCreate.fields.${name}`)}
+      placeholder={placeholder}
+      type={type}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+      error={error ? t(`matchCreate.errors.${error}`) : undefined}
+      xstyle={s.textFieldScroll}
+      {...constraints}
+    />
   );
 }
 export function MatchDetailCurrencyField({
@@ -91,7 +83,17 @@ export function MatchDetailCurrencyField({
     <label {...stylex.props(fieldStyle ? edit.sharedField : s.field, fieldStyle)}>
       {t('matchCreate.fields.currency')}
       <select
-        {...stylex.props(inputStyle ? edit.sharedInput : s.input, inputStyle)}
+        {...stylex.props(
+          inputStyle
+            ? [
+                controlStyles.field,
+                controlStyles.size,
+                controlStyles.focusRing,
+                inputStyle,
+                Boolean(error) && controlStyles.fieldInvalid
+              ]
+            : s.input
+        )}
         value={value}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -113,7 +115,7 @@ export function MatchDetailCurrencyField({
   );
 }
 
-function fieldValue(value: MatchDraft, key: TextField): string {
+function fieldValue(value: MatchDraft, key: DetailField): string {
   return value[key];
 }
 
@@ -134,7 +136,7 @@ export function MatchDetailsForm({
   // Presets are relative to the moment the step mounts; the date input covers every other day.
   const [now] = useState(Date.now);
   const field = (
-    key: TextField,
+    key: DetailField,
     type: HTMLInputTypeAttribute = 'text',
     constraints: Pick<InputHTMLAttributes<HTMLInputElement>, 'min' | 'max' | 'step'> = {}
   ) => (
@@ -167,16 +169,16 @@ export function MatchDetailsForm({
           ))}
         </select>
       </label>
-      <MatchChoiceGroup
-        variant="segmented"
-        legend={t('matchCreate.fields.type')}
-        value={value.type}
-        choices={eventTypes.map((type) => ({ value: type, label: t(`matches.type.${type}`) }))}
-        onChange={(next) => {
-          const selected = eventTypes.find((candidate) => candidate === next);
-          if (selected) change('type', selected);
-        }}
-      />
+      <ChoiceField legend={t('matchCreate.fields.type')}>
+        {(labelId) => (
+          <SegmentedControl<MatchDraft['type']>
+            aria-labelledby={labelId}
+            value={value.type}
+            options={eventTypes.map((type) => ({ value: type, label: t(`matches.type.${type}`) }))}
+            onValueChange={(next) => change('type', next)}
+          />
+        )}
+      </ChoiceField>
       {value.type === 'competitive' && (
         <MatchCompetitionField
           competition={competition}
@@ -186,13 +188,25 @@ export function MatchDetailsForm({
         />
       )}
       {datePresets.length > 0 && (
-        <MatchChoiceGroup
-          variant="chips"
-          legend={t('matchCreate.helpers.suggestedDays')}
-          value={value.date}
-          choices={datePresets.map((preset) => ({ value: preset.date, label: preset.label }))}
-          onChange={(next) => change('date', next)}
-        />
+        <ChoiceField legend={t('matchCreate.helpers.suggestedDays')}>
+          {(labelId) => (
+            <RadioGroup
+              aria-labelledby={labelId}
+              value={value.date}
+              onValueChange={(next) => {
+                const preset = datePresets.find((candidate) => candidate.date === next);
+                if (preset) change('date', preset.date);
+              }}
+              {...stylex.props(s.chips)}
+            >
+              {datePresets.map((preset) => (
+                <RadioChip key={preset.date} value={preset.date}>
+                  {preset.label}
+                </RadioChip>
+              ))}
+            </RadioGroup>
+          )}
+        </ChoiceField>
       )}
       {field('date', 'date')}
       <p {...stylex.props(s.muted)}>

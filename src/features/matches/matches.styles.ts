@@ -60,34 +60,6 @@ export const matchesStyles = stylex.create({
   },
   row: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center' },
   muted: { color: 'var(--color-muted)' },
-  button: {
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-3)',
-    borderRadius: 'var(--radius-8)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    cursor: 'pointer',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    }
-  },
-  primaryAction: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-4)',
-    borderRadius: 'var(--radius-8)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    textDecoration: 'none',
-    fontWeight: 'var(--font-weight-semibold)',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-text)',
-      outlineOffset: 'var(--space-1)'
-    }
-  },
   cardLink: {
     color: 'var(--color-green)',
     textDecoration: 'underline',
@@ -103,11 +75,5 @@ export const matchesStyles = stylex.create({
     borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)'
-  },
-  backLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-3)'
   }
 });

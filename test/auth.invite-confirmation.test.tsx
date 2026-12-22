@@ -37,7 +37,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
     expect(screen.getByRole('button', { name: en.auth.inviteConfirm }).getAttribute('type')).toBe(
       'submit'
     );
-    expect(screen.getByRole('button', { name: en.auth.inviteCancel }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: en.auth.inviteCancel }).getAttribute('href')).toBe(
       '/login'
     );
     expect(screen.queryByRole('alert')).toBeNull();
@@ -50,7 +50,8 @@ describe('invite confirmation (Clubhouse frames)', () => {
     expect(screen.getByRole('button', { name: en.auth.inviteSwitchConfirm })).toBeTruthy();
     cleanup();
     mount({ csrf: 'token-3', account: 'user-1', email: null });
-    expect(screen.getByRole('alert').textContent).toBe(en.auth.inviteAccountWarningUnknown);
+    // The leading ! is the notice's aria-hidden glyph.
+    expect(screen.getByRole('alert').textContent).toBe(`!${en.auth.inviteAccountWarningUnknown}`);
   });
 
   it('busy: submit keeps the form posting but shows the pending state and disables the action', () => {
@@ -78,7 +79,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
       `mailto:${PRIVACY_CONTACT_EMAIL}`
     );
     expect(
-      screen.getByRole('button', { name: en.auth.inviteBackToSignIn }).getAttribute('href')
+      screen.getByRole('link', { name: en.auth.inviteBackToSignIn }).getAttribute('href')
     ).toBe('/login');
   });
 
@@ -89,7 +90,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
     ).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe(en.auth.inviteConfirmExpired);
     expect(document.querySelector('form')).toBeNull();
-    expect(screen.getByRole('button', { name: en.auth.inviteBackToSignIn })).toBeTruthy();
+    expect(screen.getByRole('link', { name: en.auth.inviteBackToSignIn })).toBeTruthy();
   });
 
   it.each([

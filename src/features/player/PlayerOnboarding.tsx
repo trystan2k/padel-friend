@@ -1,12 +1,16 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
+import { Button } from '../../components/ui/Button/Button';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
-import { StepBadge } from '../../components/ui/StepBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TextField } from '../../components/ui/TextField';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
+import { Card } from '../../components/ui/Card/Card';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { ClaimPasswordStep } from './ClaimPasswordStep';
 import { AvailabilityFields } from './AvailabilityFields';
@@ -50,7 +54,7 @@ export function PlayerOnboarding({
 }) {
   const { t, i18n } = useTranslation();
   const nameRef = useRef<HTMLInputElement>(null);
-  const sideRef = useRef<HTMLInputElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
   const levelRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(claim?.displayName ?? '');
   const [side, setSide] = useState<PreferredSide | null>(null);
@@ -307,25 +311,27 @@ export function PlayerOnboarding({
     </>
   );
   const claimNotice = claim && claim.matchCount > 0 && (
-    <div {...stylex.props(styles.notice)}>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        data-testid="claim-notice-icon"
-        {...stylex.props(styles.noticeIcon)}
-      >
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="m3 7 9 6 9-6" />
-      </svg>
-      <p {...stylex.props(styles.noticeText)}>
-        {t('auth.claim.invitedNotice', { count: claim.matchCount })}
-      </p>
-    </div>
+    <Notice
+      tone="success"
+      glyph={
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          data-testid="claim-notice-icon"
+          {...stylex.props(styles.noticeIcon)}
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      }
+    >
+      {t('auth.claim.invitedNotice', { count: claim.matchCount })}
+    </Notice>
   );
   const sideField = (
     <fieldset
@@ -334,40 +340,23 @@ export function PlayerOnboarding({
       {...stylex.props(ui.fieldset, ui.bareFieldset, styles.fieldset)}
     >
       <legend {...stylex.props(ui.srOnly)}>{t('onboarding.side')}</legend>
-      <span aria-hidden="true" {...stylex.props(styles.label)}>
+      <span id="player-side-label" aria-hidden="true" {...stylex.props(styles.label)}>
         {t('onboarding.side')}
       </span>
-      <div {...stylex.props(styles.choices)}>
-        {(['LEFT', 'RIGHT', 'EITHER'] as const).map((value, index) => (
-          <label
-            key={value}
-            {...stylex.props(
-              styles.choice,
-              side === value && styles.chosen,
-              locked && styles.disabled
-            )}
-          >
-            <input
-              ref={index === 0 ? sideRef : undefined}
-              type="radio"
-              name="side"
-              value={value}
-              checked={side === value}
-              disabled={locked}
-              onChange={() => setSide(value)}
-              aria-describedby={errors.side ? 'player-side-error' : undefined}
-              {...stylex.props(ui.radio)}
-            />
-            {t(
-              value === 'LEFT'
-                ? 'onboarding.sideLeftShort'
-                : value === 'RIGHT'
-                  ? 'onboarding.sideRightShort'
-                  : 'onboarding.sideEitherShort'
-            )}
-          </label>
-        ))}
-      </div>
+      <SegmentedControl
+        aria-labelledby="player-side-label"
+        aria-describedby={errors.side ? 'player-side-error' : undefined}
+        firstOptionRef={sideRef}
+        name="side"
+        value={side}
+        disabled={locked}
+        options={[
+          { value: 'LEFT', label: t('onboarding.sideLeftShort') },
+          { value: 'RIGHT', label: t('onboarding.sideRightShort') },
+          { value: 'EITHER', label: t('onboarding.sideEitherShort') }
+        ]}
+        onValueChange={setSide}
+      />
       {errors.side && (
         <p id="player-side-error" role="alert" {...stylex.props(ui.error)}>
           {t(errors.side)}
@@ -378,61 +367,43 @@ export function PlayerOnboarding({
   const handField = (
     <fieldset {...stylex.props(ui.fieldset, ui.bareFieldset, styles.fieldset)}>
       <legend {...stylex.props(ui.srOnly)}>{t('onboarding.hand')}</legend>
-      <span aria-hidden="true" {...stylex.props(styles.label)}>
+      <span id="player-hand-label" aria-hidden="true" {...stylex.props(styles.label)}>
         {t('onboarding.hand')}
       </span>
-      <div id="player-hand-options" {...stylex.props(styles.choices)}>
-        {[
-          { value: 'LEFT' as const, label: t('onboarding.handLeft') },
-          { value: 'RIGHT' as const, label: t('onboarding.handRight') },
-          { value: null, label: t('onboarding.handPreferNot') }
-        ].map(({ value, label }) => (
-          <label
-            key={value ?? 'prefer-not'}
-            {...stylex.props(
-              styles.choice,
-              hand === value && styles.chosen,
-              locked && styles.disabled
-            )}
-          >
-            <input
-              type="radio"
-              name="dominant_hand"
-              value={value ?? ''}
-              checked={hand === value}
-              disabled={locked}
-              onChange={() => setHand(value)}
-              {...stylex.props(ui.radio)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
+      <SegmentedControl<'LEFT' | 'RIGHT' | ''>
+        id="player-hand-options"
+        aria-labelledby="player-hand-label"
+        name="dominant_hand"
+        value={hand ?? ''}
+        disabled={locked}
+        options={[
+          { value: 'LEFT', label: t('onboarding.handLeft') },
+          { value: 'RIGHT', label: t('onboarding.handRight') },
+          { value: '', label: t('onboarding.handPreferNot') }
+        ]}
+        onValueChange={(next) => setHand(next || null)}
+      />
     </fieldset>
   );
 
   return (
     <main {...stylex.props(chrome.page, styles.page)}>
-      <AuthTopBar title={t('onboarding.barTitle')} />
+      <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
         <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>
-          <div
+          <Stepper
+            current={2}
+            total={3}
+            label={t('onboarding.step')}
             data-testid="onboarding-progress"
-            aria-hidden="true"
-            {...stylex.props(styles.progress)}
-          >
-            <span {...stylex.props(styles.segment, styles.completeSegment)} />
-            <span {...stylex.props(styles.segment, styles.completeSegment)} />
-            <span {...stylex.props(styles.segment)} />
-          </div>
-          <p {...stylex.props(styles.step)}>{t('onboarding.step')}</p>
+          />
           {!levelLocked && claimNotice}
           <h1 {...stylex.props(chrome.title)}>
             {t(levelLocked ? 'auth.claim.lockedLevelTitle' : 'onboarding.title')}
           </h1>
           {!claim && <p {...stylex.props(chrome.body)}>{t('onboarding.subtitle')}</p>}
           {levelLocked ? (
-            <SurfaceCard data-testid="onboarding-level" xstyle={styles.levelCard}>
+            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
               <div {...stylex.props(styles.valueRow)}>
                 {levelValue}
                 <span {...stylex.props(styles.locked)}>
@@ -454,7 +425,7 @@ export function PlayerOnboarding({
               <p id="claim-level-locked" {...stylex.props(chrome.meta)}>
                 {t('auth.claim.levelLocked')}
               </p>
-            </SurfaceCard>
+            </Card>
           ) : claim ? (
             <div data-testid="onboarding-level" {...stylex.props(styles.estimated)}>
               <div {...stylex.props(styles.estimatedRow)}>
@@ -465,13 +436,13 @@ export function PlayerOnboarding({
               <p {...stylex.props(chrome.meta)}>{t('auth.claim.levelNote')}</p>
             </div>
           ) : (
-            <SurfaceCard data-testid="onboarding-level" xstyle={styles.levelCard}>
+            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
               <div {...stylex.props(styles.valueRow)}>
                 {levelValue}
                 <span {...stylex.props(styles.label)}>{t('onboarding.level')}</span>
               </div>
               {slider}
-            </SurfaceCard>
+            </Card>
           )}
           {levelLocked ? (
             <>
@@ -500,7 +471,7 @@ export function PlayerOnboarding({
             error={errors.name ? t(errors.name) : undefined}
           />
           <OnboardingAvatar name={name} file={photo} onFileChange={setPhoto} disabled={locked} />
-          <SurfaceCard>
+          <Card>
             {levelLocked && slider}
             <label htmlFor="player-level" {...stylex.props(styles.label)}>
               {t('onboarding.preciseLevel')}
@@ -526,8 +497,8 @@ export function PlayerOnboarding({
                 {t(errors.level)}
               </p>
             )}
-          </SurfaceCard>
-          <SurfaceCard>
+          </Card>
+          <Card>
             <label htmlFor="onboard-bio" {...stylex.props(styles.label)}>
               {t('onboarding.bio')}
             </label>
@@ -539,8 +510,8 @@ export function PlayerOnboarding({
               disabled={locked}
               {...stylex.props(ui.input, ui.textarea, styles.extraInput)}
             />
-          </SurfaceCard>
-          <SurfaceCard>
+          </Card>
+          <Card>
             <h2 {...stylex.props(styles.label)}>{t('profile.availability')}</h2>
             <AvailabilityFields
               onboarding
@@ -550,16 +521,16 @@ export function PlayerOnboarding({
               onTimesChange={setTimes}
               disabled={locked}
             />
-          </SurfaceCard>
+          </Card>
 
-          <SurfaceCard>
-            <StepBadge>
+          <Card>
+            <StatusBadge tone="positive" xstyle={styles.reliability}>
               {t('onboarding.reliabilityLabel', { value: INITIAL_RELIABILITY_PERCENT })}
-            </StepBadge>
+            </StatusBadge>
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
-          </SurfaceCard>
+          </Card>
         </div>
-        <AuthActionBar xstyle={styles.actions}>
+        <StickyActions>
           {failed && (
             <p role="alert" {...stylex.props(ui.error)}>
               {t(claim ? 'auth.claim.failed' : 'onboarding.failed')}
@@ -598,7 +569,7 @@ export function PlayerOnboarding({
               {t(saving ? 'onboarding.saving' : claim ? 'auth.claim.submit' : 'onboarding.save')}
             </Button>
           )}
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

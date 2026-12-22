@@ -1,13 +1,17 @@
 import { useUpdateGuard } from '../pwa/update-guard';
-import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { CommunityCard } from '../../components/ui/CommunityCard/CommunityCard';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { createCommunity, joinCommunity, listPublicCommunities } from './community.functions';
 import type { PublicCommunity } from './community.validators';
@@ -192,29 +196,14 @@ export function CommunityOnboarding({
   const create = search.view === 'create';
   return (
     <main {...stylex.props(ui.page)} data-community-screen={create ? 'creation' : 'discovery'}>
+      {/* Back leaves discovery for the validated return path (default dashboard), never history. */}
       {!create && (
-        <header {...stylex.props(ui.top)}>
-          {/* Back leaves discovery for the validated return path (default dashboard), never history. */}
-          <Button
-            variant="secondary"
-            xstyle={ui.back}
-            onClick={finish}
-            aria-label={t('communityOnboarding.discoveryBack')}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <path
-                d="m15 6-6 6 6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-          <p {...stylex.props(ui.topTitle, ui.discoveryTopTitle)}>
-            {t('communityOnboarding.title')}
-          </p>
-        </header>
+        <TopBar
+          xstyle={ui.bar}
+          titleAs="p"
+          title={t('communityOnboarding.title')}
+          backAction={{ label: t('communityOnboarding.discoveryBack'), onClick: finish }}
+        />
       )}
       {create ? (
         <CreateCommunityView
@@ -232,35 +221,19 @@ export function CommunityOnboarding({
         />
       ) : (
         <div {...stylex.props(ui.content)}>
-          <div aria-hidden="true" {...stylex.props(ui.progress)}>
-            <span {...stylex.props(ui.segment)} />
-            <span {...stylex.props(ui.segment)} />
-            <span {...stylex.props(ui.segment)} />
-          </div>
-          <p aria-current="step" {...stylex.props(ui.step)}>
-            {t('communityOnboarding.step')}
-          </p>
+          <Stepper current={3} total={3} label={t('communityOnboarding.step')} />
           <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.lead')}</h1>
           <p {...stylex.props(ui.help)}>{t('communityOnboarding.help')}</p>
-          <search {...stylex.props(ui.search)}>
-            <label htmlFor="community-search" {...stylex.props(ui.hidden)}>
-              {t('communityOnboarding.searchLabel')}
-            </label>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              {...stylex.props(ui.searchIcon)}
-            >
-              <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="2" />
-              <path d="m16 16 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <input
+          <search>
+            <TextField
               id="community-search"
               name="q"
               autoCapitalize="none"
               spellCheck={false}
               type="search"
+              label={t('communityOnboarding.searchLabel')}
+              hideLabel
+              leadingIcon={<Icon name="search" />}
               value={draft}
               maxLength={80}
               placeholder={t('communityOnboarding.searchPlaceholder')}
@@ -271,7 +244,6 @@ export function CommunityOnboarding({
                 setDraft(event.target.value);
                 setPageError(null);
               }}
-              {...stylex.props(ui.searchInput)}
             />
           </search>
           {listError && (
@@ -301,13 +273,14 @@ export function CommunityOnboarding({
               </output>
             )}
             {rows.map((community) => (
-              <SurfaceCard key={community.id} xstyle={ui.card}>
-                <span aria-hidden="true" {...stylex.props(ui.glyph)}>
-                  {Array.from(community.name)[0]?.toLocaleUpperCase(i18n.resolvedLanguage)}
-                </span>
-                <div {...stylex.props(ui.cardDetails)}>
-                  <h2 {...stylex.props(ui.cardTitle)}>{community.name}</h2>
-                  <p {...stylex.props(ui.meta)}>
+              <CommunityCard
+                key={community.id}
+                glyph={
+                  Array.from(community.name)[0]?.toLocaleUpperCase(i18n.resolvedLanguage) ?? ''
+                }
+                name={community.name}
+                meta={
+                  <>
                     <span>
                       {t('communityOnboarding.cityPolicy', {
                         city: community.city_label || t('communityOnboarding.cityUnknown'),
@@ -327,31 +300,33 @@ export function CommunityOnboarding({
                         )
                       })}
                     </span>
-                  </p>
-                </div>
-                <Button
-                  xstyle={ui.cardAction}
-                  busy={joining === community.id}
-                  disabled={
-                    Boolean(results[community.id]) &&
-                    !['joinFailed', 'offline'].includes(results[community.id] ?? '')
-                  }
-                  onClick={() => void join(community)}
-                >
-                  {t(
-                    joining === community.id
-                      ? community.join_policy === 'instant'
-                        ? 'communityOnboarding.joining'
-                        : 'communityOnboarding.requesting'
-                      : community.join_policy === 'instant'
-                        ? 'communityOnboarding.join'
-                        : 'communityOnboarding.requestToJoin'
-                  )}
-                </Button>
+                  </>
+                }
+                action={
+                  <Button
+                    size="sm"
+                    busy={joining === community.id}
+                    disabled={
+                      Boolean(results[community.id]) &&
+                      !['joinFailed', 'offline'].includes(results[community.id] ?? '')
+                    }
+                    onClick={() => void join(community)}
+                  >
+                    {t(
+                      joining === community.id
+                        ? community.join_policy === 'instant'
+                          ? 'communityOnboarding.joining'
+                          : 'communityOnboarding.requesting'
+                        : community.join_policy === 'instant'
+                          ? 'communityOnboarding.join'
+                          : 'communityOnboarding.requestToJoin'
+                    )}
+                  </Button>
+                }
+              >
                 {results[community.id] && (
                   <output
                     {...stylex.props(
-                      ui.cardStatus,
                       ['joinFailed', 'offline'].includes(results[community.id] ?? '')
                         ? ui.error
                         : ui.status
@@ -360,7 +335,7 @@ export function CommunityOnboarding({
                     {t(`communityOnboarding.${results[community.id]}`)}
                   </output>
                 )}
-              </SurfaceCard>
+              </CommunityCard>
             ))}
           </div>
           {nextOffset !== null && (
@@ -384,13 +359,13 @@ export function CommunityOnboarding({
           >
             {t('communityOnboarding.createEntry')}
           </Button>
-          <footer {...stylex.props(ui.actions)} data-community-actions>
+          <StickyActions as="footer" xstyle={ui.actions} data-community-actions>
             {/* One Finish with the same finish/return semantics as skip; skip stays available. */}
             <Button onClick={finish}>{t('communityOnboarding.done')}</Button>
-            <Button variant="secondary" xstyle={ui.transparentAction} onClick={finish}>
+            <Button variant="ghost" size="md" onClick={finish}>
               {t('communityOnboarding.skip')}
             </Button>
-          </footer>
+          </StickyActions>
         </div>
       )}
     </main>
@@ -450,27 +425,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
 
   return (
     <>
-      <header {...stylex.props(ui.top)}>
-        {!created && (
-          <Button
-            variant="secondary"
-            xstyle={ui.back}
-            onClick={onBack}
-            aria-label={t('communityOnboarding.back')}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <path
-                d="m15 6-6 6 6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-        )}
-        <p {...stylex.props(ui.topTitle)}>{t('communityOnboarding.createTitle')}</p>
-      </header>
+      <TopBar
+        xstyle={ui.bar}
+        titleAs="p"
+        title={t('communityOnboarding.createTitle')}
+        backAction={created ? undefined : { label: t('communityOnboarding.back'), onClick: onBack }}
+      />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(ui.form)}>
         <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.createLead')}</h1>
         {created ? (
@@ -522,30 +482,21 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
                 {...stylex.props(ui.radioGroup)}
               >
                 {(['public', 'private'] as const).map((option) => (
-                  <label
+                  <OptionCard
                     key={option}
-                    htmlFor={`visibility-${option}`}
-                    {...stylex.props(ui.option, visibility === option && ui.selected)}
-                  >
-                    <Radio.Root
-                      id={`visibility-${option}`}
-                      value={option}
-                      {...stylex.props(ui.radio)}
-                    />
-                    <span {...stylex.props(ui.optionText)}>
-                      <span {...stylex.props(ui.optionTitle)}>
-                        {t(`communityOnboarding.${option}`)}
-                      </span>
-                      <span {...stylex.props(ui.optionHelp)}>
-                        {t(`communityOnboarding.${option}Help`)}
-                      </span>
-                    </span>
-                  </label>
+                    value={option}
+                    title={t(`communityOnboarding.${option}`)}
+                    meta={t(`communityOnboarding.${option}Help`)}
+                  />
                 ))}
               </RadioGroup>
             </div>
-            <footer {...stylex.props(ui.actions)} data-community-actions>
-              <p {...stylex.props(ui.adminNote)}>{t('communityOnboarding.adminNote')}</p>
+            <StickyActions
+              as="footer"
+              helper={t('communityOnboarding.adminNote')}
+              xstyle={ui.actions}
+              data-community-actions
+            >
               {createError && (
                 <p role="alert" {...stylex.props(ui.error)}>
                   {t(`communityOnboarding.${createError}`)}
@@ -554,7 +505,7 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
               <Button type="submit" busy={creating}>
                 {t(creating ? 'communityOnboarding.creating' : 'communityOnboarding.createSubmit')}
               </Button>
-            </footer>
+            </StickyActions>
           </>
         )}
       </form>

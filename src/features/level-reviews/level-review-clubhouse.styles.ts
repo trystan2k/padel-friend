@@ -90,35 +90,8 @@ export const levelReviewClubhouse = stylex.create({
     fontWeight: 'var(--font-weight-bold)'
   },
   modes: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  mode: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flex: '1 1 0',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    minHeight: touchTarget,
-    minWidth: 'calc(var(--space-40) * 3)',
-    padding: 'var(--space-8) var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-within': focusRing
-  },
-  modeSelected: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  radio: {
-    flexShrink: 0,
-    width: 'var(--space-16)',
-    height: 'var(--space-16)',
-    margin: 0,
-    accentColor: 'var(--color-green)',
-    ':focus-visible': focusRing
-  },
+  // Cards share the row and wrap under each other when their labels no longer fit.
+  mode: { flex: '1 1 0', minWidth: 'calc(var(--space-40) * 3)' },
   levelFields: { display: 'grid', gap: 'var(--space-10)', gridTemplateColumns: 'minmax(0, 1fr)' },
   textarea: {
     minHeight: 'calc(var(--space-40) * 3)',
@@ -153,19 +126,6 @@ export const levelReviewClubhouse = stylex.create({
     gap: 'var(--space-6)',
     paddingBlockStart: 'var(--space-10)'
   },
-  alert: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 'var(--space-8)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-red)',
-    backgroundColor: 'var(--color-surface)',
-    minWidth: 0
-  },
   alertText: {
     margin: 0,
     color: 'var(--color-red)',
@@ -173,69 +133,11 @@ export const levelReviewClubhouse = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     overflowWrap: 'anywhere'
   },
-  notice: {
-    margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  actionLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'underline',
-    ':focus-visible': focusRing
-  },
-  textButton: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    paddingInline: 'var(--space-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  // Status notice (OKYtp): tone-soft row with a glyph, the state and its one-line summary.
-  statusNotice: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-    ':focus-visible': focusRing
-  },
   toneAmber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
   toneGreen: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
   toneRed: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
   toneMuted: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)' },
-  noticeGlyph: {
-    flexShrink: 0,
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  noticeCopy: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
   statusLabel: {
     margin: 0,
     fontSize: 'var(--font-size-15)',
@@ -243,7 +145,12 @@ export const levelReviewClubhouse = stylex.create({
     overflowWrap: 'anywhere',
     ':focus-visible': focusRing
   },
-  statusText: { margin: 0, fontSize: 'var(--font-size-14)', overflowWrap: 'anywhere' },
+  statusText: {
+    margin: 0,
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-regular)',
+    overflowWrap: 'anywhere'
+  },
   timeline: {
     display: 'flex',
     flexDirection: 'column',
@@ -413,14 +320,6 @@ export const levelReviewClubhouse = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)',
     overflowWrap: 'anywhere'
   },
-  divider: {
-    height: 0,
-    margin: 0,
-    borderWidth: 0,
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  },
   linkRow: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -435,25 +334,6 @@ export const levelReviewClubhouse = stylex.create({
     ':focus-visible': focusRing
   },
   linkIcon: { flexShrink: 0, width: 'var(--space-16)', height: 'var(--space-16)' },
-  action: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    padding: 'var(--space-12)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
   avatar: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -532,21 +412,10 @@ export const levelReviewClubhouse = stylex.create({
   },
   stack: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
   eventTitle: { margin: 0, fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
+  // StickyActions bleeds past the page gutter.
   actionBar: {
-    position: 'sticky',
-    insetBlockEnd: 0,
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-8)',
     marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockEnd: 'calc(-1 * var(--space-20))',
-    padding:
-      'var(--space-12) var(--space-20) max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom))',
-    backgroundColor: 'var(--color-surface)',
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
+    marginBlockEnd: 'calc(-1 * var(--space-20))'
   },
   barSecondary: { flex: '0 0 auto', width: 'calc(var(--space-40) * 2 + var(--space-14) * 2)' },
   // At 200% zoom the confirm action wraps below Deny / Cancel instead of shrinking under 44px.

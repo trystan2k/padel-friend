@@ -1,21 +1,20 @@
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { invitationStyles } from '../community/community-invitation.styles';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
   notificationRepairDiagnosticsHref,
   notificationResultHref,
   notificationRosterPosition
 } from './notification-target';
-import {
-  NotificationDetailActionIcon,
-  NotificationDetailMeta,
-  NotificationDetailRow,
-  NotificationDetailTopBar
-} from './NotificationDetailChrome';
+import { NotificationDetailMeta, NotificationDetailRow } from './NotificationDetailChrome';
 import { NotificationLevelReviewOutcome } from './NotificationLevelReviewOutcome';
 import { notificationGlyph } from './notification-presentation';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
@@ -526,11 +525,11 @@ export function NotificationDetailPage({
               <h1 {...stylex.props(invitationStyles.title)}>
                 {t('notifications.targetUnavailable')}
               </h1>
-              <SurfaceCard xstyle={invitationStyles.notice}>
+              <Card xstyle={invitationStyles.notice}>
                 <p {...stylex.props(invitationStyles.body)}>
                   {t('communityInvites.unavailableHelp')}
                 </p>
-              </SurfaceCard>
+              </Card>
             </>
           ) : (
             <>
@@ -567,7 +566,7 @@ export function NotificationDetailPage({
                 )}
               </p>
               {(invitationState === 'available' || invitationState === 'pending') && (
-                <SurfaceCard xstyle={invitationStyles.notice}>
+                <Card xstyle={invitationStyles.notice}>
                   <p {...stylex.props(invitationStyles.body)}>
                     {t(
                       invitationState === 'pending'
@@ -575,7 +574,7 @@ export function NotificationDetailPage({
                         : 'communityInvites.approvalNotice'
                     )}
                   </p>
-                </SurfaceCard>
+                </Card>
               )}
             </>
           )}
@@ -593,7 +592,7 @@ export function NotificationDetailPage({
               </Button>
             )}
             {target.target_status === 'membership_available' && target.community_id && (
-              <a href={'/community/' + target.community_id} {...stylex.props(styles.link)}>
+              <a href={'/community/' + target.community_id} {...textLinkProps()}>
                 {t('notifications.openTarget')}
               </a>
             )}
@@ -607,9 +606,7 @@ export function NotificationDetailPage({
                 {t('notifications.retry')}
               </Button>
             )}
-            <Link {...stylex.props(styles.link)} to="/notifications">
-              {t('notifications.back')}
-            </Link>
+            <TextLink to="/notifications">{t('notifications.back')}</TextLink>
           </footer>
         </section>
       </main>
@@ -648,7 +645,11 @@ export function NotificationDetailPage({
   );
   return (
     <main {...stylex.props(detail.page)} data-route-chrome="navigation">
-      <NotificationDetailTopBar />
+      <TopBar
+        titleAs="p"
+        title={t('notifications.title')}
+        back={{ to: '/notifications', label: t('notifications.back') }}
+      />
       {liveRegion}
       {unconfirmedAlert}
       <section {...stylex.props(detail.content)}>
@@ -660,10 +661,13 @@ export function NotificationDetailPage({
         {target.target_status === 'destination_available' && target.destination_href ? (
           <>
             <h1 {...stylex.props(detail.title)}>{t('notifications.generic')}</h1>
-            <a href={target.destination_href} {...stylex.props(detail.action)}>
-              <NotificationDetailActionIcon />
+            <ButtonAnchor
+              href={target.destination_href}
+              variant="secondary"
+              leadingIcon={<Icon name="arrow-up-right" />}
+            >
               {t('notifications.openTarget')}
-            </a>
+            </ButtonAnchor>
           </>
         ) : target.target_status === 'level_review_available' && target.level_review_context ? (
           <>
@@ -685,7 +689,7 @@ export function NotificationDetailPage({
                 {t('notifications.result.entryReady', { venue: target.result_context.venue })}
               </p>
             ) : (
-              <SurfaceCard xstyle={detail.card}>
+              <Card xstyle={detail.card}>
                 <div {...stylex.props(detail.cardHeader)}>
                   <h2 {...stylex.props(detail.cardTitle)}>{t('notifications.result.cardTitle')}</h2>
                   <NotificationResultOutcome context={target.result_context} />
@@ -702,7 +706,7 @@ export function NotificationDetailPage({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <hr {...stylex.props(detail.divider)} />
+                <Divider />
                 <p {...stylex.props(detail.note)}>
                   {t('notifications.result.group', {
                     number: target.result_context.group_number
@@ -741,14 +745,14 @@ export function NotificationDetailPage({
                     })}
                   </p>
                 )}
-              </SurfaceCard>
+              </Card>
             )}
             {feedback}
-            <a
+            <ButtonAnchor
               href={notificationResultHref(target.result_context)}
-              {...stylex.props(detail.action)}
+              variant="secondary"
+              leadingIcon={<Icon name="arrow-up-right" />}
             >
-              <NotificationDetailActionIcon />
               {t(
                 target.result_context.entry_ready
                   ? 'notifications.result.openEvent'
@@ -756,15 +760,15 @@ export function NotificationDetailPage({
                     ? 'notifications.result.openResult'
                     : 'notifications.result.reviewCurrent'
               )}
-            </a>
+            </ButtonAnchor>
             {notificationRepairDiagnosticsHref(target.result_context) && (
-              <a
+              <ButtonAnchor
                 href={notificationRepairDiagnosticsHref(target.result_context) ?? undefined}
-                {...stylex.props(detail.action)}
+                variant="secondary"
+                leadingIcon={<Icon name="arrow-up-right" />}
               >
-                <NotificationDetailActionIcon />
                 {t('notifications.result.openRepairs')}
-              </a>
+              </ButtonAnchor>
             )}
           </>
         ) : target.target_status === 'match_available' &&
@@ -777,7 +781,7 @@ export function NotificationDetailPage({
             {currentMatchContext ? (
               <>
                 {matchBody && <p {...stylex.props(detail.body)}>{matchBody}</p>}
-                <SurfaceCard xstyle={detail.card}>
+                <Card xstyle={detail.card}>
                   <NotificationDetailRow
                     label={t('notifications.match.venue')}
                     value={currentMatchContext.venue}
@@ -790,19 +794,19 @@ export function NotificationDetailPage({
                       i18n.language
                     )}
                   />
-                </SurfaceCard>
+                </Card>
               </>
             ) : (
               <p {...stylex.props(detail.body)}>{t('notifications.match.unavailable')}</p>
             )}
             {feedback}
-            <a
+            <ButtonAnchor
               href={`/matches/${encodeURIComponent(target.match_event_id)}`}
-              {...stylex.props(detail.action)}
+              variant="secondary"
+              leadingIcon={<Icon name="arrow-up-right" />}
             >
-              <NotificationDetailActionIcon />
               {t('notifications.match.openEvent')}
-            </a>
+            </ButtonAnchor>
           </>
         ) : target.target_status === 'unavailable' ? (
           <h1 {...stylex.props(detail.title)}>{t('notifications.targetUnavailable')}</h1>
@@ -818,10 +822,13 @@ export function NotificationDetailPage({
             </p>
             {feedback}
             {target.target_status === 'membership_available' && target.community_id && (
-              <a href={'/community/' + target.community_id} {...stylex.props(detail.action)}>
-                <NotificationDetailActionIcon />
+              <ButtonAnchor
+                href={'/community/' + target.community_id}
+                variant="secondary"
+                leadingIcon={<Icon name="arrow-up-right" />}
+              >
                 {t('notifications.openTarget')}
-              </a>
+              </ButtonAnchor>
             )}
           </>
         )}

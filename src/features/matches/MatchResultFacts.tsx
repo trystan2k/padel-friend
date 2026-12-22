@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import type { ResultPlayer, ResultSetRow } from './match-result-model';
 import { matchResultStyles as s } from './match-result.styles';
 import { recordResultStyles as r } from './record-match-result.styles';
@@ -19,7 +20,7 @@ export function MatchResultTeams({
 }) {
   const { t } = useTranslation();
   return (
-    <section {...stylex.props(s.card, s.teamCard)} aria-label={t('matches.results.confirmPlayers')}>
+    <Card render={<section />} xstyle={s.card} aria-label={t('matches.results.confirmPlayers')}>
       <h2 {...stylex.props(s.heading)}>{t('matches.results.confirmPlayers')}</h2>
       {(['team_a', 'team_b'] as const).map((side) => (
         <section key={side} {...stylex.props(s.teamGroup)}>
@@ -37,7 +38,7 @@ export function MatchResultTeams({
       {[...teams.team_a, ...teams.team_b].some((player) => player.is_provisional) && (
         <p {...stylex.props(s.copy)}>{t('player.provisional.reviewNote')}</p>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -50,9 +51,10 @@ export function MatchResultScores({
 }) {
   const { t } = useTranslation();
   return (
-    <section
+    <Card
+      render={<section />}
       data-result-section="score-summary"
-      {...stylex.props(s.card, r.card)}
+      xstyle={s.card}
       aria-label={t('matches.results.setScores')}
     >
       <p {...stylex.props(s.copy)}>
@@ -77,6 +79,6 @@ export function MatchResultScores({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

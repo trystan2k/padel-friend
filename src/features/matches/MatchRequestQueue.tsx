@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
-import { Button } from '../../components/ui/Button';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { RosterRow } from '../../components/ui/RosterRow';
+import { Button } from '../../components/ui/Button/Button';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { RosterRow } from '../../components/ui/RosterRow/RosterRow';
 import { useTranslation } from 'react-i18next';
 import type { MatchRegistrationQueue, MatchRegistrationRequest } from './match-registration-model';
 import { matchRegistrationErrorKey } from './match-registration-error-copy';

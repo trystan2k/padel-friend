@@ -1,17 +1,18 @@
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { useAppPreferences, type AppTheme } from '../preferences/app-preferences';
 import { AvailabilityFields } from './AvailabilityFields';
 import { AvatarUpload } from './AvatarUpload';
 import { getMyPlayerProfile, updateMyPlayerProfile } from './player.functions';
-import { onboardingStyles as choiceStyles } from './player-onboarding.styles';
 import { profileEdit as s } from './profile-edit.styles';
-import { ui } from './player-ui.styles';
 
 type Profile = Awaited<ReturnType<typeof updateMyPlayerProfile>>;
 
@@ -109,28 +110,11 @@ export function ProfileEditForm({
 
   return (
     <main data-route-chrome="navigation" data-app-chrome="hidden" {...stylex.props(s.page)}>
-      <header {...stylex.props(s.topBar)}>
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label={t('profile.backToProfile')}
-          {...stylex.props(s.back)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            {...stylex.props(s.backIcon)}
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <p {...stylex.props(s.navTitle)}>{t('profile.navTitle')}</p>
-      </header>
+      <TopBar
+        titleAs="p"
+        title={t('profile.navTitle')}
+        backAction={{ label: t('profile.backToProfile'), onClick: onCancel }}
+      />
       <form onSubmit={(event) => void save(event)} noValidate {...stylex.props(s.form)}>
         <div {...stylex.props(s.content)}>
           <h1 {...stylex.props(s.title)}>{t('profile.edit')}</h1>
@@ -164,27 +148,19 @@ export function ProfileEditForm({
             <section {...stylex.props(s.group)}>
               <h2 {...stylex.props(s.groupTitle)}>{t('profile.preferences')}</h2>
               <fieldset {...stylex.props(s.subgroup)}>
-                <legend {...stylex.props(s.legend)}>{t('theme')}</legend>
-                <div {...stylex.props(choiceStyles.choices)}>
-                  {(['light', 'dark'] as const).map((value) => (
-                    <label
-                      key={value}
-                      {...stylex.props(
-                        choiceStyles.choice,
-                        chosenTheme === value && choiceStyles.chosen
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="edit-theme"
-                        checked={chosenTheme === value}
-                        onChange={() => setTheme(value)}
-                        {...stylex.props(ui.radio)}
-                      />
-                      {t(value)}
-                    </label>
-                  ))}
-                </div>
+                <legend id="edit-theme-legend" {...stylex.props(s.legend)}>
+                  {t('theme')}
+                </legend>
+                <SegmentedControl
+                  aria-labelledby="edit-theme-legend"
+                  name="edit-theme"
+                  value={chosenTheme}
+                  options={(['light', 'dark'] as const).map((value) => ({
+                    value,
+                    label: t(value)
+                  }))}
+                  onValueChange={setTheme}
+                />
               </fieldset>
               <div {...stylex.props(s.subgroup)}>
                 <label htmlFor="edit-language" {...stylex.props(s.label)}>
@@ -205,24 +181,16 @@ export function ProfileEditForm({
           )}
           {/* Not drawn in the frames; kept so the saved profile fields are unchanged. */}
           <fieldset {...stylex.props(s.subgroup)}>
-            <legend {...stylex.props(s.legend)}>{t('onboarding.side')}</legend>
-            <div {...stylex.props(choiceStyles.choices)}>
-              {SIDES.map(([value, key]) => (
-                <label
-                  key={value}
-                  {...stylex.props(choiceStyles.choice, side === value && choiceStyles.chosen)}
-                >
-                  <input
-                    type="radio"
-                    name="edit-side"
-                    checked={side === value}
-                    onChange={() => setSide(value)}
-                    {...stylex.props(ui.radio)}
-                  />
-                  {t(key)}
-                </label>
-              ))}
-            </div>
+            <legend id="edit-side-legend" {...stylex.props(s.legend)}>
+              {t('onboarding.side')}
+            </legend>
+            <SegmentedControl
+              aria-labelledby="edit-side-legend"
+              name="edit-side"
+              value={side}
+              options={SIDES.map(([value, key]) => ({ value, label: t(key) }))}
+              onValueChange={setSide}
+            />
           </fieldset>
           <div {...stylex.props(s.subgroup)}>
             <label htmlFor="edit-hand" {...stylex.props(s.label)}>
@@ -257,14 +225,14 @@ export function ProfileEditForm({
             </p>
           )}
         </div>
-        <div {...stylex.props(s.actions)}>
+        <StickyActions layout="row">
           <Button variant="secondary" onClick={onCancel} xstyle={s.cancel}>
             {t('profile.cancel')}
           </Button>
           <Button type="submit" disabled={saving} xstyle={s.save}>
             {saving ? t('onboarding.saving') : t('profile.save')}
           </Button>
-        </div>
+        </StickyActions>
       </form>
     </main>
   );

@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { Card } from '../../components/ui/Card/Card';
 import type { MatchEventRatingChanges, RatingErrorCode } from '../player/rating-contracts';
 import {
   formatLevel,
@@ -74,7 +75,7 @@ export function MatchResultRatingChanges({
   };
 
   return (
-    <SurfaceCard xstyle={s.card}>
+    <Card xstyle={s.card}>
       <h2 {...stylex.props(s.subheading)}>{t('rating.changes.title')}</h2>
       {load.status === 'loading' && (
         <output aria-busy="true" {...stylex.props(s.copy)}>
@@ -124,8 +125,9 @@ export function MatchResultRatingChanges({
                         {formatSignedDelta(player.applied_delta, locale)}
                       </strong>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       aria-label={t('rating.changes.explainLabel', {
                         name: player.display_name || t('player.formerPlayer'),
                         number: group.game_group_number
@@ -138,10 +140,9 @@ export function MatchResultRatingChanges({
                           focus: { userId: player.user_id }
                         });
                       }}
-                      {...stylex.props(s.textButton)}
                     >
                       {t('rating.history.explain')}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -159,6 +160,6 @@ export function MatchResultRatingChanges({
           />
         </>
       )}
-    </SurfaceCard>
+    </Card>
   );
 }

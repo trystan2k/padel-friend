@@ -1,6 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { TopBar } from '../components/ui/TopBar';
+import { TopBar } from '../components/ui/TopBar/TopBar';
 import { OpponentRecords } from '../features/statistics/OpponentRecords';
 import { PartnerRecords } from '../features/statistics/PartnerRecords';
 import { PlayerStatistics } from '../features/statistics/PlayerStatistics';
@@ -18,6 +19,7 @@ import {
 } from '../features/statistics/statistics-relationships.functions';
 import { validateStatisticsPlayerInput } from '../features/statistics/statistics.validators';
 import { StatisticsError, StatisticsLoading } from '../features/statistics/StatisticsStates';
+import { statisticsStyles } from '../features/statistics/statistics.styles';
 import { createI18n, resolveLocale } from '../i18n/config';
 
 export const Route = createFileRoute('/_protected/players/$playerId/')({
@@ -127,7 +129,9 @@ function PlayerStatisticsPage() {
         title={t('statistics.navigation.player')}
         back={{ to: '/me', label: t('statistics.player.backToProfile') }}
       />
-      <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      <div {...stylex.props(statisticsStyles.pageError)}>
+        <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      </div>
     </main>
   );
 }

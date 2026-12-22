@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { Card } from '../../components/ui/Card/Card';
 import type { LeagueStandingEntry, LeagueStandingsResult } from './league-standings-contracts';
 import { styles as leagueStyles } from './league.styles';
 import { styles } from './league-standings.styles';
@@ -106,7 +107,7 @@ export function LeagueStandings({
       </div>
 
       {entries.length === 0 ? (
-        <SurfaceCard xstyle={leagueStyles.card}>
+        <Card xstyle={leagueStyles.card}>
           {standings.source === 'final' ? (
             <>
               <p {...stylex.props(leagueStyles.strongText)}>
@@ -119,7 +120,7 @@ export function LeagueStandings({
               {t('leagues.standings.empty.noEligibleResults')}
             </p>
           )}
-        </SurfaceCard>
+        </Card>
       ) : (
         <>
           {own ? (
@@ -284,9 +285,9 @@ export function LeagueStandings({
             </section>
           </details>
           {own && (
-            <p {...stylex.props(styles.callout)}>
+            <Notice tone="success">
               {t(calloutKey(standings, own), { count: own.matches_remaining })}
-            </p>
+            </Notice>
           )}
         </>
       )}

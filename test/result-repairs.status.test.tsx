@@ -72,7 +72,8 @@ describe('diagnostics load error', () => {
       );
       expect(screen.getByRole('heading', { name: title })).toBeTruthy();
       expect(screen.getByRole('alert').textContent?.trim()).toBe(
-        i18n.t('matches.corrections.diagnostics.denied')
+        // The leading ! is the notice's aria-hidden glyph.
+        `!${i18n.t('matches.corrections.diagnostics.denied')}`
       );
       expect(screen.queryByRole('button')).toBeNull();
       rerender(
@@ -81,7 +82,7 @@ describe('diagnostics load error', () => {
         </I18nextProvider>
       );
       expect(screen.getByRole('alert').textContent?.trim()).toBe(
-        i18n.t('matches.corrections.diagnostics.unavailable')
+        `!${i18n.t('matches.corrections.diagnostics.unavailable')}`
       );
       await userEvent.click(screen.getByRole('button', { name: retry }));
       expect(onRetry).toHaveBeenCalledOnce();

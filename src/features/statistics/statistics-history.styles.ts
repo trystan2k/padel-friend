@@ -102,27 +102,6 @@ export const historyStyles = stylex.create({
     textDecoration: 'underline',
     ':focus-visible': focusRing
   },
-  button: {
-    justifySelf: 'start',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: CONTROL,
-    minWidth: TOUCH,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing,
-    ':disabled': { cursor: 'not-allowed', opacity: 0.6 }
-  },
   // Clubhouse page (BcpYH): page background, 20px gutters, 14px rhythm.
   page: {
     boxSizing: 'border-box',

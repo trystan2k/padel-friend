@@ -6,24 +6,26 @@ import { describe, expect, it } from 'vitest';
 // token usage rather than a rendered pixel value.
 const read = (name: string) => readFileSync(`src/components/ui/${name}`, 'utf8');
 const control = read('control.styles.ts');
-const button = read('button.styles.ts');
-const field = read('text-field.styles.ts');
-const link = read('text-link.styles.ts');
-const card = read('surface-card.styles.ts');
-const badge = read('status-badge.styles.ts');
-const step = read('step-badge.styles.ts');
+const button = read('Button/button.styles.ts');
+const field = read('TextField/text-field.styles.ts');
+const link = read('TextLink/text-link.styles.ts');
+const card = read('Card/card.styles.ts');
+const badge = read('StatusBadge/status-badge.styles.ts');
 
-const CONSUMES_CONTROL = ['Button.tsx', 'TextField.tsx', 'TextLink.tsx'];
+const CONSUMES_CONTROL = [
+  'Button/button-appearance.tsx',
+  'TextField/TextField.tsx',
+  'TextLink/TextLink.tsx'
+];
 const stylesFor = [
-  'button.styles.ts',
-  'text-field.styles.ts',
-  'text-link.styles.ts',
-  'status-badge.styles.ts',
-  'step-badge.styles.ts',
-  'surface-card.styles.ts',
-  'roster-row.styles.ts',
-  'or-divider.styles.ts',
-  'account-prompt.styles.ts',
+  'Button/button.styles.ts',
+  'TextField/text-field.styles.ts',
+  'TextLink/text-link.styles.ts',
+  'StatusBadge/status-badge.styles.ts',
+  'Card/card.styles.ts',
+  'RosterRow/roster-row.styles.ts',
+  'Divider/divider.styles.ts',
+  'AccountPrompt/account-prompt.styles.ts',
   'control.styles.ts'
 ];
 
@@ -45,8 +47,39 @@ describe('control sizing and focus', () => {
     expect(read(name)).toContain('controlStyles.focusRing');
   });
 
+  it('keeps the top bar back target at 48px', () => {
+    const topBar = read('TopBar/top-bar.styles.ts');
+    expect(topBar).toContain("const target = 'calc(var(--space-40) + var(--space-8))'");
+    expect(topBar).toMatch(/back: \{[^}]*width: target,\s*height: target/);
+  });
+
   it('keeps links at the 44px touch-target floor', () => {
     expect(link).toContain("minHeight: 'calc(var(--space-40) + var(--space-4))'");
+  });
+
+  it.each([
+    [
+      'Chip/chip.styles.ts',
+      /chip: \{[^}]*minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
+    ],
+    [
+      'IconButton/icon-button.styles.ts',
+      /const size = 'calc\(var\(--space-40\) \+ var\(--space-8\)\)';[\s\S]*width: size,\s*height: size/
+    ],
+    [
+      'ListRow/list-row.styles.ts',
+      /minHeight: 'calc\(var\(--space-40\) \+ var\(--space-20\) \+ var\(--space-8\)\)'/
+    ],
+    [
+      'OptionCard/option-card.styles.ts',
+      /card: \{[\s\S]*?minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
+    ],
+    [
+      'CommunitySwitcher/community-switcher.styles.ts',
+      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target[\s\S]*item: \{[\s\S]*?minHeight: target/
+    ]
+  ])('%s keeps a touch target of at least 44px', (name, floor) => {
+    expect(read(name)).toMatch(floor);
   });
 });
 
@@ -55,12 +88,11 @@ describe('typography', () => {
     expect(field).toMatch(/label: \{[^}]*font-size-15/s);
     expect(link).toContain("fontSize: 'var(--font-size-15)'");
     expect(button).toContain("fontSize: 'var(--font-size-16)'");
-    expect(field).toMatch(/control: \{[^}]*font-size-16/s);
+    expect(field).toMatch(/input: \{[^}]*font-size-16/s);
   });
 
   it('renders chips at 13px with no CSS casing transform or tracking', () => {
     expect(badge).toContain("fontSize: 'var(--font-size-13)'");
-    expect(step).toContain("fontSize: 'var(--font-size-13)'");
     for (const name of stylesFor) {
       expect(read(name)).not.toMatch(/textTransform|letter-spacing/);
     }
@@ -69,13 +101,12 @@ describe('typography', () => {
 
 describe('semantic colour', () => {
   it('puts primary button text on the on-green token', () => {
-    expect(button).toContain("color: 'var(--color-on-green)'");
+    expect(button).toContain("default: 'var(--color-on-green)'");
     expect(button).not.toContain("color: 'var(--color-bg)'");
   });
 
   it('uses green-ink on soft-green chips', () => {
     expect(badge).toContain("color: 'var(--color-green-ink)'");
-    expect(step).toContain("color: 'var(--color-green-ink)'");
   });
 
   it('never places the theme text token on lime', () => {
@@ -84,9 +115,8 @@ describe('semantic colour', () => {
     }
   });
 
-  it('keeps legacy hero tokens only in the hero card until page units migrate them', () => {
-    expect(card).toContain('--color-green-deep');
-    for (const name of stylesFor.filter((n) => n !== 'surface-card.styles.ts')) {
+  it('keeps the legacy hero tokens out of the shared primitives', () => {
+    for (const name of stylesFor) {
       expect(read(name)).not.toMatch(/--color-(green-deep|on-hero|hero-)/);
     }
   });
@@ -99,11 +129,30 @@ describe('semantic colour', () => {
 
 describe('invalid and destructive states', () => {
   it('flags invalid fields with the red token', () => {
-    expect(field).toContain('[aria-invalid="true"]');
-    expect(field).toContain("borderColor: 'var(--color-red)'");
+    expect(control).toContain("fieldInvalid: { borderColor: 'var(--color-red)' }");
+    expect(read('TextField/TextField.tsx')).toContain('invalid && controlStyles.fieldInvalid');
   });
 
   it('outlines the destructive button in red', () => {
     expect(button).toMatch(/destructive: \{[^}]*--color-red/s);
+  });
+
+  it('fills the confirming destructive button with red', () => {
+    expect(button).toMatch(/destructiveSolid: \{\s*backgroundColor: 'var\(--color-red\)'/);
+  });
+});
+
+describe('component geometry from the design', () => {
+  it('wraps the community name to two lines instead of truncating it', () => {
+    const switcher = read('CommunitySwitcher/community-switcher.styles.ts');
+    expect(switcher).toContain('WebkitLineClamp: 2');
+    expect(switcher).not.toMatch(/nowrap|textOverflow/);
+  });
+
+  it('draws the text field leading icon at 16px with an 8px gap', () => {
+    expect(field).toMatch(
+      /leadingIcon: \{[^}]*width: 'var\(--space-16\)',\s*height: 'var\(--space-16\)'/
+    );
+    expect(field).toContain("inputAfterIcon: { paddingInlineStart: 'var(--space-8)' }");
   });
 });

@@ -1,6 +1,7 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
-import * as stylex from '@stylexjs/stylex';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../components/ui/Button/Button';
+import { TextLink } from '../components/ui/TextLink/TextLink';
 import { NotificationPreferencesPage } from '../features/notifications/NotificationPreferencesPage';
 import { getMyNotificationPreferences } from '../features/notifications/notifications.functions';
 
@@ -14,18 +15,13 @@ function Failed() {
   return (
     <main>
       <p role="alert">{t('notifications.error')}</p>
-      <button
-        type="button"
-        onClick={() => void router.invalidate()}
-        {...stylex.props(routeStyles.retry)}
-      >
+      <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
         {t('notifications.retry')}
-      </button>
-      <Link to="/notifications">{t('notificationPreferences.back')}</Link>
+      </Button>
+      <TextLink to="/notifications">{t('notificationPreferences.back')}</TextLink>
     </main>
   );
 }
-const routeStyles = stylex.create({ retry: { minHeight: '44px' } });
 export const Route = createFileRoute('/_protected/notifications/preferences')({
   loader: () => getMyNotificationPreferences(),
   pendingComponent: Pending,

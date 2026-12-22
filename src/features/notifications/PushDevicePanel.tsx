@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { preferenceStyles as styles } from './notification-preferences.styles';
@@ -78,7 +78,6 @@ export function PushDevicePanel({ savedIntent }: { savedIntent: boolean }) {
           disabled={busy}
           focusableWhenDisabled
           onClick={() => void controller.enable()}
-          size="large"
           xstyle={styles.deviceAction}
         >
           {pending === 'enabling' ? t('push.enabling') : t('push.enable')}
@@ -90,7 +89,6 @@ export function PushDevicePanel({ savedIntent }: { savedIntent: boolean }) {
           disabled={busy}
           focusableWhenDisabled
           onClick={() => void controller.disableDevice()}
-          size="large"
           variant="secondary"
           xstyle={styles.deviceAction}
         >
@@ -103,7 +101,6 @@ export function PushDevicePanel({ savedIntent }: { savedIntent: boolean }) {
           disabled={busy}
           focusableWhenDisabled
           onClick={retry}
-          size="large"
           variant="secondary"
           xstyle={styles.deviceAction}
         >

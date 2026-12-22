@@ -26,32 +26,8 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-12)',
     color: 'var(--color-text)'
   },
-  routeBack: {
-    position: 'absolute',
-    top: 'calc(0px - var(--space-10))',
-    left: 'calc(0px - var(--space-18))',
-    display: 'grid',
-    placeItems: 'center',
-    width: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    color: 'var(--color-text)',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    textDecoration: 'none',
-    fontSize: 'var(--font-size-24)'
-  },
-  card: {
-    display: 'grid',
-    gap: 'var(--space-10)',
-    minWidth: 0,
-    margin: 0,
-    padding: 'var(--space-14)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-16)',
-    backgroundColor: 'var(--color-surface)'
-  },
+  card: { display: 'grid', minWidth: 0, margin: 0 },
   form: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
-  teamCard: { gap: 'var(--space-10)' },
   teamGroup: { display: 'grid', gap: 'var(--space-10)' },
   chipGap: { gap: 'var(--space-6)' },
   chipRow: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
@@ -152,7 +128,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  detailsCard: { gap: 'var(--space-12)' },
   inputField: { display: 'grid', gap: 'var(--space-6)', fontWeight: 'var(--font-weight-semibold)' },
   pendingRows: { display: 'grid', gap: 'var(--space-8)' },
   pendingProgress: {
@@ -169,14 +144,7 @@ export const matchResultStyles = stylex.create({
     borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-amber-soft)'
   },
-  pendingCard: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)'
-  },
+  pendingCard: { flexDirection: 'row', alignItems: 'center' },
   statusGlyph: {
     display: 'grid',
     placeItems: 'center',
@@ -353,42 +321,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-16)',
     minHeight: 'calc(var(--space-40) + var(--space-4))'
   },
-  button: {
-    display: 'inline-flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 'var(--space-4)',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 0,
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    },
-    ':disabled': { cursor: 'default', opacity: 0.6 }
-  },
-  primary: {
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    width: '100%',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    textTransform: 'uppercase',
-    ':disabled': {
-      backgroundColor: 'var(--color-surface-2)',
-      color: 'var(--color-muted)',
-      opacity: 1
-    }
-  },
   positive: {
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
@@ -410,18 +342,7 @@ export const matchResultStyles = stylex.create({
 });
 
 export const matchResultReviewStyles = stylex.create({
-  resultCard: {
-    display: 'grid',
-    gap: 'var(--space-10)',
-    minWidth: 0,
-    padding: 'var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    overflowWrap: 'anywhere'
-  },
+  resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
   pendingDetailCard: {
     gap: 'var(--space-8)',
     padding: 0,
@@ -561,36 +482,8 @@ export const matchResultReviewStyles = stylex.create({
   disputeCopy: { margin: 0, color: 'var(--color-red)', overflowWrap: 'anywhere' },
   impactCopy: { margin: 0, color: 'var(--color-muted)', overflowWrap: 'anywhere' },
   actionRow: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
-  action: {
-    flex: '1 1 calc(var(--space-40) * 4)',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  reviewApprove: { backgroundColor: 'var(--color-green)', color: 'var(--color-on-green)' },
-  rejectAction: { color: 'var(--color-red)' },
-  correctionAction: {
-    display: 'inline-flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flex: '1 1 calc(var(--space-40) * 4)',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    }
-  },
+  action: { flex: '1 1 calc(var(--space-40) * 4)', minWidth: 0 },
+  correctionAction: { flex: '1 1 calc(var(--space-40) * 4)', minWidth: 0 },
   inlineFeedback: {
     margin: 0,
     padding: 'var(--space-8)',
@@ -687,26 +580,7 @@ export const matchResultReviewStyles = stylex.create({
     overflowWrap: 'anywhere',
     cursor: 'pointer'
   },
-  sheetNotice: {
-    margin: 0,
-    paddingBlock: 'var(--space-12)',
-    paddingInline: 'var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-amber-soft)',
-    color: 'var(--color-amber)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
   sheetActions: { display: 'grid', gap: 'var(--space-8)' },
-  sheetAction: {
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  sheetDanger: { backgroundColor: 'var(--color-red)', color: 'var(--color-on-green)' },
   dialogHeader: { display: 'grid', gap: 'var(--space-3)' },
   dialogTitle: {
     margin: 0,

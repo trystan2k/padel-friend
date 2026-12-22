@@ -1,9 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   LEVEL_REVIEW_STATUSES,
   type LevelReviewErrorCode,
@@ -15,6 +17,7 @@ import { levelReviewErrorCode } from './level-review-errors';
 import { formatRequestedRange, formatReviewDate } from './level-review-format';
 import { levelReviewErrorKind } from './level-review-form';
 import { listLevelReviewQueueRequests } from './level-review.functions';
+import { Button } from '../../components/ui/Button/Button';
 import { LevelReviewAvatar, LevelReviewLinkIcon, LevelReviewStatusChip } from './LevelReviewParts';
 import { formatLevel } from '../player/rating-format';
 
@@ -101,32 +104,31 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
       </div>
       {loading && <output {...stylex.props(c.meta)}>{t('levelReview.admin.loading')}</output>}
       {error && (
-        <div role="alert" {...stylex.props(c.alert)}>
-          <p {...stylex.props(c.alertText)}>
-            {t(`levelReview.errors.${levelReviewErrorKind(error)}`)}
-          </p>
-          <button
-            type="button"
-            {...stylex.props(c.textButton)}
-            onClick={() => void load(filter, retryMore)}
-          >
-            {t('levelReview.errors.retry')}
-          </button>
-        </div>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void load(filter, retryMore)}>
+              {t('levelReview.errors.retry')}
+            </Button>
+          }
+        >
+          {t(`levelReview.errors.${levelReviewErrorKind(error)}`)}
+        </Notice>
       )}
       {(!error || retryMore) &&
         (!loading || retryMore) &&
         (page.items.length === 0 ? (
-          <SurfaceCard xstyle={c.card}>
+          <Card xstyle={c.card}>
             <h2 {...stylex.props(c.cardHeading)}>{t('levelReview.admin.empty')}</h2>
-          </SurfaceCard>
+          </Card>
         ) : (
           <ul {...stylex.props(c.cardList)}>
             {page.items.map((item) => {
               const name = item.owner_display_name || item.owner_id;
               return (
                 <li key={item.id}>
-                  <SurfaceCard xstyle={c.card}>
+                  <Card xstyle={c.card}>
                     <div {...stylex.props(c.cardHeader)}>
                       <LevelReviewAvatar name={name} locale={i18n.language} />
                       <div {...stylex.props(c.player)}>
@@ -140,7 +142,7 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
                       </div>
                       <LevelReviewStatusChip status={item.status} />
                     </div>
-                    <hr {...stylex.props(c.divider)} />
+                    <Divider />
                     <p {...stylex.props(c.levelRow)}>
                       <span {...stylex.props(c.meta)}>{t('levelReview.admin.requestedRange')}</span>
                       <span {...stylex.props(c.rowValue)}>
@@ -161,20 +163,16 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
                       <LevelReviewLinkIcon />
                       {t('levelReview.admin.review')}
                     </Link>
-                  </SurfaceCard>
+                  </Card>
                 </li>
               );
             })}
           </ul>
         ))}
       {page.next_cursor && !loading && !error && (
-        <button
-          type="button"
-          {...stylex.props(c.textButton)}
-          onClick={() => void load(filter, true)}
-        >
+        <Button variant="secondary" size="sm" onClick={() => void load(filter, true)}>
           {t('levelReview.history.loadMore')}
-        </button>
+        </Button>
       )}
     </main>
   );

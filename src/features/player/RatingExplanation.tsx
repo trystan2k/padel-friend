@@ -2,7 +2,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { Button } from '../../components/ui/Button/Button';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { MAX_LEVEL, MIN_LEVEL } from './rating-config';
 import type {
   RatingErrorCode,
@@ -262,7 +263,7 @@ export function RatingExplanation({
                 returnPath={returnPath}
               />
             )}
-            <Dialog.Close {...stylex.props(s.textButton)}>
+            <Dialog.Close render={<Button variant="secondary" size="sm" />}>
               {t('rating.explanation.close')}
             </Dialog.Close>
           </Dialog.Popup>

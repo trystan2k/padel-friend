@@ -13,7 +13,7 @@ import {
 import { createElement } from 'react';
 import { jsx } from 'react/jsx-runtime';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TextLink } from '../src/components/ui/TextLink';
+import { TextLink } from '../src/components/ui/TextLink/TextLink';
 
 afterEach(cleanup);
 

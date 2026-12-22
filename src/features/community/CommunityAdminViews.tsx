@@ -15,7 +15,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -23,10 +22,14 @@ import {
   type ReactNode
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TextField } from '../../components/ui/TextField';
-import { TopBar } from '../../components/ui/TopBar';
+import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { Button } from '../../components/ui/Button/Button';
+import { Chip } from '../../components/ui/Chip/Chip';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { Card } from '../../components/ui/Card/Card';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   addCommunityVenue,
   archiveCommunityVenue,
@@ -202,11 +205,9 @@ function MembersView({ community, members }: ViewProps<'members'>) {
         <div {...stylex.props(styles.searchField)}>
           <TextField
             id="admin-member-search"
-            label={
-              <span {...stylex.props(styles.visuallyHidden)}>
-                {t('communityAdmin.searchLabel')}
-              </span>
-            }
+            label={t('communityAdmin.searchLabel')}
+            hideLabel
+            leadingIcon={<Icon name="search" />}
             type="search"
             value={query}
             placeholder={t('communityAdmin.searchPlaceholder')}
@@ -216,17 +217,15 @@ function MembersView({ community, members }: ViewProps<'members'>) {
       </form>
       <fieldset aria-label={t('communityAdmin.memberFilters')} {...stylex.props(styles.filterTabs)}>
         {(['active', 'pending', 'inactive'] as const).map((status) => (
-          <button
+          <Chip
             key={status}
-            type="button"
+            selected={memberFilter === status}
             aria-pressed={memberFilter === status}
             onClick={() => {
               setKnownCounts(counts);
               setMemberFilter(status);
             }}
-            {...stylex.props(styles.filterTab, memberFilter === status && styles.filterTabSelected)}
           >
-            {memberFilter === status && <span aria-hidden="true">✓ </span>}
             {counts[status]
               ? t(
                   counts[status].exact
@@ -238,7 +237,7 @@ function MembersView({ community, members }: ViewProps<'members'>) {
                   }
                 )
               : t(`communityAdmin.status.${status}`)}
-          </button>
+          </Chip>
         ))}
       </fieldset>
       {searchingMembers && (
@@ -249,10 +248,10 @@ function MembersView({ community, members }: ViewProps<'members'>) {
       {visibleMembers.length > 0 && (
         <div {...stylex.props(styles.listSurface)}>
           {visibleMembers.map((person) => (
-            <SurfaceCard
+            <Card
               key={person.membership_id}
               data-testid="community-member-card"
-              xstyle={[styles.card, styles.listRow]}
+              xstyle={styles.listRow}
             >
               <span aria-hidden="true" {...stylex.props(styles.avatar)}>
                 {initials(person.display_name)}
@@ -286,7 +285,7 @@ function MembersView({ community, members }: ViewProps<'members'>) {
                 </p>
                 <p {...stylex.props(styles.copy)}>{ratingLabel(person, t, locale)}</p>
               </div>
-            </SurfaceCard>
+            </Card>
           ))}
         </div>
       )}
@@ -451,11 +450,7 @@ function RequestsView(props: ViewProps<'requests'>) {
       <p {...stylex.props(styles.banner)}>{t('communityAdmin.requestBanner')}</p>
       <div {...stylex.props(styles.list)}>
         {[...members, ...additionalRequests].map((person) => (
-          <SurfaceCard
-            key={person.membership_id}
-            data-testid="community-request-card"
-            xstyle={[styles.card, styles.requestCard]}
-          >
+          <Card key={person.membership_id} data-testid="community-request-card">
             <div {...stylex.props(styles.requestHeader)}>
               <span aria-hidden="true" {...stylex.props(styles.avatar, styles.avatarLarge)}>
                 {initials(person.display_name)}
@@ -491,7 +486,7 @@ function RequestsView(props: ViewProps<'requests'>) {
                 privacy: t('communityAdmin.requestPrivacy')
               })}
             </p>
-          </SurfaceCard>
+          </Card>
         ))}
         {!members.length && !additionalRequests.length && (
           <p {...stylex.props(styles.copy, styles.emptyState)}>
@@ -741,39 +736,29 @@ function MemberSheetRow({
   rowRef?: React.Ref<HTMLButtonElement>;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
-  const titleId = useId();
-  const hintId = useId();
   return (
-    <button
-      ref={rowRef}
-      type="button"
-      data-sheet-row=""
-      aria-labelledby={titleId}
-      aria-describedby={hint === undefined ? undefined : hintId}
-      aria-disabled={busy || undefined}
-      aria-busy={busy || undefined}
-      onClick={(event) => {
-        if (!busy) onClick(event);
-      }}
-      {...stylex.props(styles.sheetRow, hint !== undefined && styles.sheetRowDescribed)}
-    >
-      <span aria-hidden="true" {...stylex.props(styles.sheetGlyph)}>
-        {glyph}
-      </span>
-      <span {...stylex.props(styles.sheetRowText)}>
-        <span
-          id={titleId}
-          {...stylex.props(styles.sheetRowTitle, destructive && styles.sheetRowTitleDanger)}
-        >
-          {title}
-        </span>
-        {hint !== undefined && (
-          <span id={hintId} {...stylex.props(styles.sheetRowHint)}>
-            {hint}
-          </span>
-        )}
-      </span>
-    </button>
+    <ListRow
+      title={
+        destructive ? <span {...stylex.props(styles.sheetRowTitleDanger)}>{title}</span> : title
+      }
+      meta={hint}
+      glyph={glyph}
+      chevron={false}
+      render={
+        // ListRow supplies the name from its title.
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+        <button
+          ref={rowRef}
+          type="button"
+          data-sheet-row=""
+          aria-disabled={busy || undefined}
+          aria-busy={busy || undefined}
+          onClick={(event) => {
+            if (!busy) onClick(event);
+          }}
+        />
+      }
+    />
   );
 }
 
@@ -977,19 +962,14 @@ function MemberView(props: ViewProps<'member'>) {
       }
     >
       {member.status === 'active' && (
-        <Link
-          to="/players/$playerId"
-          params={{ playerId: member.user_id }}
-          data-sheet-row=""
-          {...stylex.props(styles.sheetRow)}
-        >
-          <span aria-hidden="true" {...stylex.props(styles.sheetGlyph)}>
-            ↗
-          </span>
-          <span {...stylex.props(styles.sheetRowText)}>
-            <span {...stylex.props(styles.sheetRowTitle)}>{t('communityAdmin.viewProfile')}</span>
-          </span>
-        </Link>
+        <ListRow
+          title={t('communityAdmin.viewProfile')}
+          glyph="↗"
+          chevron={false}
+          render={
+            <Link to="/players/$playerId" params={{ playerId: member.user_id }} data-sheet-row="" />
+          }
+        />
       )}
       {actions.map((action) => (
         <MemberSheetRow
@@ -1155,11 +1135,11 @@ function SettingsView(props: ViewProps<'settings'>) {
           onChange={(event) => setSettings({ ...settings, name: event.target.value })}
           required
         />
-        <SurfaceCard data-testid="settings-visibility-label" xstyle={styles.settingsCard}>
+        <Card data-testid="settings-visibility-label" xstyle={styles.settingsCard}>
           <span {...stylex.props(styles.fieldLabel)}>
             {t('communityAdmin.settings.visibility')}
           </span>
-        </SurfaceCard>
+        </Card>
         <select
           id="community-visibility"
           data-testid="settings-visibility-control"
@@ -1192,7 +1172,7 @@ function SettingsView(props: ViewProps<'settings'>) {
           <option value="instant">{t('communityAdmin.joinPolicy.instant')}</option>
           <option value="admin_approval">{t('communityAdmin.joinPolicy.adminApproval')}</option>
         </select>
-        <SurfaceCard xstyle={styles.settingsDefaultsCard}>
+        <Card xstyle={styles.settingsDefaultsCard}>
           <div {...stylex.props(styles.settingsTimezoneRow)}>
             <label {...stylex.props(styles.fieldLabel)}>
               {t('communityAdmin.settings.timezone')}
@@ -1283,7 +1263,7 @@ function SettingsView(props: ViewProps<'settings'>) {
               />
             </Switch.Root>
           </div>
-        </SurfaceCard>
+        </Card>
         <Button type="submit" busy={busy} xstyle={styles.settingsSaveControl}>
           {t('communityAdmin.save')}
         </Button>
@@ -1486,18 +1466,13 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
               </div>
               <div {...stylex.props(styles.venueActions)}>
                 {venue.maps_url && (
-                  <a
-                    href={venue.maps_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    {...stylex.props(styles.memberLink, styles.inlineLink, styles.venueAction)}
-                  >
+                  <a href={venue.maps_url} target="_blank" rel="noreferrer" {...textLinkProps()}>
                     {t('communityAdmin.venue.openMap')}
                   </a>
                 )}
                 <Button
                   variant="secondary"
-                  xstyle={styles.venueButton}
+                  size="sm"
                   busy={busy || paginationPending}
                   onClick={() => {
                     setVenueDraft({
@@ -1512,7 +1487,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
                 </Button>
                 <Button
                   variant="secondary"
-                  xstyle={styles.venueButton}
+                  size="sm"
                   busy={busy || paginationPending}
                   onClick={() =>
                     void run(
@@ -1533,7 +1508,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
       ) : (
         <p {...stylex.props(styles.copy, styles.emptyState)}>{t('communityAdmin.empty.venues')}</p>
       )}
-      <SurfaceCard xstyle={styles.card}>
+      <Card>
         <h3 {...stylex.props(styles.cardTitle)}>
           {t(editing ? 'communityAdmin.venue.edit' : 'communityAdmin.venue.add')}
         </h3>
@@ -1581,7 +1556,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
             {t('communityAdmin.cancel')}
           </Button>
         )}
-      </SurfaceCard>
+      </Card>
       {hasMoreVenues ? (
         <Button
           variant="secondary"
@@ -1811,11 +1786,7 @@ function AuditView(props: ViewProps<'audit'>) {
         {auditRows.length > 0 && (
           <div {...stylex.props(styles.listSurface)}>
             {auditRows.map((event) => (
-              <SurfaceCard
-                key={event.id}
-                data-testid="community-audit-event"
-                xstyle={[styles.card, styles.listRow]}
-              >
+              <Card key={event.id} data-testid="community-audit-event" xstyle={styles.listRow}>
                 <span aria-hidden="true" {...stylex.props(styles.auditDot)} />
                 <div {...stylex.props(styles.memberDetails)}>
                   <p {...stylex.props(styles.auditAction)}>
@@ -1828,16 +1799,15 @@ function AuditView(props: ViewProps<'audit'>) {
                     {auditDateLabel(event.occurred_at, locale)}
                   </p>
                   {event.entity === 'community_members' && (
-                    <Link
+                    <TextLink
                       to="/community/$communityId/admin/members/$membershipId"
                       params={{ communityId, membershipId: event.entity_id }}
-                      {...stylex.props(styles.memberLink, styles.inlineLink)}
                     >
                       {t('communityAdmin.audit.openMember')}
-                    </Link>
+                    </TextLink>
                   )}
                 </div>
-              </SurfaceCard>
+              </Card>
             ))}
           </div>
         )}

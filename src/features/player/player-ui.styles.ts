@@ -131,48 +131,8 @@ export const ui = stylex.create({
     }
   },
   textarea: { resize: 'vertical' },
-  button: {
-    fontFamily: 'var(--font-family-body)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    borderWidth: 0,
-    borderStyle: 'none',
-    borderRadius: 'var(--radius-12)',
-    padding: 'var(--space-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    cursor: 'pointer',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    },
-    ':disabled': { cursor: 'not-allowed', opacity: 0.6 }
-  },
   fieldset: { borderWidth: 0, borderStyle: 'none', margin: 0, minWidth: 0 },
   bareFieldset: { padding: 0 },
-  choices: { display: 'flex', gap: 'var(--space-8)', marginTop: 'var(--space-10)' },
-  choice: {
-    display: 'flex',
-    flex: 1,
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 'var(--space-10)',
-    gap: 'var(--space-2)',
-    backgroundColor: 'var(--color-surface-2)',
-    borderRadius: 'var(--radius-10)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-within': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    }
-  },
-  selected: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green)' },
-  radio: { position: 'absolute', opacity: 0, width: 'var(--space-1)', height: 'var(--space-1)' },
   stateCard: {
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-12)',
@@ -215,37 +175,6 @@ export const ui = stylex.create({
     gap: 'var(--space-8)',
     marginTop: 'var(--space-10)'
   },
-  availabilityChoice: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--space-3)',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-10)',
-    backgroundColor: 'var(--color-surface-2)',
-    borderWidth: 'var(--border-width-lg)',
-    borderStyle: 'solid',
-    borderColor: 'transparent',
-    borderRadius: 'var(--radius-10)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textAlign: 'center',
-    cursor: 'pointer',
-    ':focus-within': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    }
-  },
-  availabilityChoiceSelected: {
-    backgroundColor: 'var(--color-green-soft)',
-    borderColor: 'var(--color-green)',
-    color: 'var(--color-green)'
-  },
-  availabilityChoiceDisabled: { cursor: 'default', opacity: 0.6 },
-  availabilityChoiceMark: { display: 'inline-block', width: '1em', textAlign: 'center' },
-  availabilityChoiceMarkHidden: { visibility: 'hidden' },
   availabilitySummaryValue: { overflowWrap: 'anywhere', textAlign: 'end' },
   srOnly: {
     position: 'absolute',

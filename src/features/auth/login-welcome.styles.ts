@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames wzWLt / FZlHy: 28/24px insets, 14px rhythm, brand tile + wordmark above the title, then
+// Frames wzWLt / FZlHy: 24px side insets, 14px rhythm, the app header above the title, then
 // email, password, forgot link, Log in, "or", Google, sign-up prompt.
 export const styles = stylex.create({
   page: {
@@ -12,34 +12,14 @@ export const styles = stylex.create({
     boxSizing: 'border-box',
     maxWidth: 'calc(var(--space-40) * 12)',
     marginInline: 'auto',
-    paddingBlockStart: 'calc(var(--space-20) + var(--space-8) + env(safe-area-inset-top))',
     paddingInline: 'calc(var(--space-20) + var(--space-4))',
     paddingBlockEnd: 'max(calc(var(--space-20) + var(--space-4)), env(safe-area-inset-bottom))',
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-14)'
   },
-  brandBlock: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
-  logo: {
-    boxSizing: 'border-box',
-    display: 'block',
-    width: 'calc(var(--space-40) + var(--space-20) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-20) + var(--space-4))',
-    borderRadius: 'var(--radius-20)',
-    objectFit: 'contain'
-  },
-  brand: {
-    color: 'var(--color-green)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  googleMark: {
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
+  // The page already provides the side rails, so the app header drops its own.
+  header: { paddingInlineStart: 0, paddingInlineEnd: 0 },
   form: {
     display: 'flex',
     flexDirection: 'column',
@@ -56,25 +36,5 @@ export const styles = stylex.create({
     alignItems: 'center'
   },
   forgotLink: { position: 'relative' },
-  notice: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)'
-  },
-  noticeIcon: {
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  noticeCopy: {
-    flex: 1,
-    margin: 0,
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   promptText: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-regular)' }
 });

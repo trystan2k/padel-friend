@@ -2,13 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 // Me page (Clubhouse frame vARtQ): flat identity header on the page background, a level card,
 // a hairline list of destination rows, then the existing settings/edit surfaces. Tokens only;
-// tap targets are 48px rows / 52px actions.
-const TAP = 'calc(var(--space-40) + var(--space-8))';
-const ROW = 'calc(var(--space-40) + var(--space-20))';
-const focusRing = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-2)'
-};
+// rows come from ui/ListRow.
 
 export const me = stylex.create({
   page: {
@@ -99,25 +93,6 @@ export const me = stylex.create({
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
-  editButton: {
-    boxSizing: 'border-box',
-    width: 'calc(var(--space-40) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-4))',
-    flexShrink: 0,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 0,
-    borderWidth: 0,
-    borderStyle: 'none',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  editButtonOn: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  editIcon: { width: 'var(--space-16)', height: 'var(--space-16)' },
   levelTop: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -190,56 +165,18 @@ export const me = stylex.create({
     borderBlockStartColor: 'var(--color-hairline)',
     ':first-child': { borderBlockStartWidth: 0 }
   },
-  row: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    minHeight: ROW,
-    paddingBlock: 'var(--space-8)',
-    paddingInline: 'var(--space-16)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    ':focus-visible': { ...focusRing, outlineOffset: 'calc(-1 * var(--space-4))' }
-  },
   rowIcon: {
     width: 'calc(var(--space-20) + var(--space-2))',
     height: 'calc(var(--space-20) + var(--space-2))',
     flexShrink: 0,
     color: 'var(--color-muted)'
   },
-  rowText: { display: 'grid', gap: 'var(--space-2)', minWidth: 0, flex: 1 },
-  rowTitle: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-bold)' },
-  rowMeta: {
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-regular)'
-  },
-  chevron: { color: 'var(--color-muted)', fontSize: 'var(--font-size-18)', flexShrink: 0 },
-  primaryRow: { color: 'var(--color-green-ink)' },
   stack: { display: 'grid', gap: 'var(--space-12)' },
   sectionTitle: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
-  },
-  actionButton: {
-    boxSizing: 'border-box',
-    width: '100%',
-    minHeight: TAP,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
   },
   error: { margin: 0, color: 'var(--color-red)', fontSize: 'var(--font-size-14)' }
 });

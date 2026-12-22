@@ -130,39 +130,9 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere'
   },
   list: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)'
-  },
   emptyState: { color: 'var(--color-muted)', textAlign: 'center' },
   errorActions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  errorAction: {
-    boxSizing: 'border-box',
-    minHeight: control,
-    flex: '1 1 auto',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focus,
-    ':disabled': { opacity: 0.6 }
-  },
-  requestCard: { gap: 'var(--space-12)' },
+  errorAction: { flex: '1 1 auto', width: 'auto' },
   requestHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   requestIdentity: {
     display: 'flex',
@@ -260,59 +230,7 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
-  sheetRow: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingBlock: 'var(--space-8)',
-    paddingInline: 'var(--space-12)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    textAlign: 'start',
-    textDecoration: 'none',
-    cursor: 'pointer',
-    ':focus-visible': focus,
-    '[aria-disabled="true"]': { cursor: 'default', opacity: 0.6 }
-  },
-  sheetRowDescribed: { minHeight: 'calc(var(--space-40) + var(--space-20))' },
-  sheetGlyph: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'calc(var(--space-40) - var(--space-4))',
-    height: 'calc(var(--space-40) - var(--space-4))',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 1
-  },
-  sheetRowText: {
-    display: 'flex',
-    flexDirection: 'column',
-    flexGrow: 1,
-    gap: 'var(--space-1)',
-    minWidth: 0
-  },
-  sheetRowTitle: {
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
   sheetRowTitleDanger: { color: 'var(--color-red)' },
-  sheetRowHint: {
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
   sheetClose: {
     position: 'absolute',
     width: 'var(--space-1)',
@@ -331,13 +249,6 @@ export const styles = stylex.create({
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   requestActions: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   searchForm: { display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 'var(--space-8)' },
-  visuallyHidden: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)'
-  },
   listSurface: {
     boxSizing: 'border-box',
     display: 'flex',
@@ -398,27 +309,6 @@ export const styles = stylex.create({
     padding: 0,
     borderWidth: 0
   },
-  filterTab: {
-    boxSizing: 'border-box',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-visible': focus
-  },
-  filterTabSelected: {
-    borderColor: 'var(--color-text)',
-    backgroundColor: 'var(--color-text)',
-    color: 'var(--color-bg)'
-  },
   memberRowHeader: {
     display: 'flex',
     alignItems: 'center',
@@ -459,12 +349,6 @@ export const styles = stylex.create({
       paddingInline: 'var(--space-4)'
     }
   },
-  inlineLink: {
-    color: 'var(--color-green-ink)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textDecoration: 'underline',
-    textUnderlineOffset: 'var(--space-2)'
-  },
   plainList: { listStyle: 'none', margin: 0, paddingInline: 0 },
   // A5Vio: venues are hairline-separated rows inside one surface, not a card per venue.
   venueRow: {
@@ -481,19 +365,6 @@ export const styles = stylex.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 'var(--space-8)'
-  },
-  venueAction: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: tap,
-    paddingInline: 'var(--space-4)'
-  },
-  venueButton: {
-    width: 'auto',
-    minHeight: tap,
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-12)',
-    fontSize: 'var(--font-size-14)'
   },
   venueHead: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   venuePhoto: {
@@ -695,21 +566,26 @@ export const styles = stylex.create({
     width: '100%',
     maxWidth: 'calc(var(--space-40) * 16)',
     marginInline: 'auto',
-    padding: 'var(--space-10) var(--space-20)',
+    paddingBlock: 'var(--space-10)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface)'
+    gap: 'var(--space-4)'
   },
-  adminEntryLink: {
-    minHeight: tap,
-    display: 'flex',
-    alignItems: 'center',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focus
+  adminEntryList: {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+    borderWidth: 'var(--border-width-sm)',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-hairline)',
+    borderRadius: 'var(--radius-18)',
+    backgroundColor: 'var(--color-surface)',
+    overflow: 'hidden'
+  },
+  adminEntry: {
+    borderBlockStartWidth: { default: 'var(--border-width-sm)', ':first-child': 0 },
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: 'var(--color-hairline)'
   },
   bottomNav: {
     position: 'fixed',

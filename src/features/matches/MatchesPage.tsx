@@ -1,8 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { listMatchEvents } from './matches.functions';
 import type { MatchEventListItem } from './match-model';
@@ -138,40 +142,52 @@ export function MatchesPage({
     <main {...stylex.props(s.page)}>
       <header {...stylex.props(s.header, rootStyles.pageHeader)}>
         <h1 {...stylex.props(s.title)}>{t('matches.title')}</h1>
-        <Link to="/matches/create" {...stylex.props(s.newAction)}>
-          <span aria-hidden="true">+</span> {t('matches.new')}
-        </Link>
+        <ButtonLink
+          to="/matches/create"
+          variant="secondary"
+          size="sm"
+          leadingIcon={<Icon name="plus" />}
+          xstyle={s.newAction}
+        >
+          {t('matches.new')}
+        </ButtonLink>
       </header>
-      <nav aria-label={t('matches.navigationLabel')} {...stylex.props(s.segments)}>
-        {(['available', 'my', 'past'] as const).map((tab) => (
-          <Link
-            key={tab}
-            to={tabPaths[tab]}
-            activeOptions={{ exact: true }}
-            aria-current={entry === tab ? 'page' : undefined}
-            {...stylex.props(s.segment, entry === tab && s.segmentActive)}
-          >
-            {t(`matches.tabs.${tab}`)}
-          </Link>
-        ))}
-      </nav>
+      <SegmentedNav
+        label={t('matches.navigationLabel')}
+        items={(['available', 'my', 'past'] as const).map((tab) => ({
+          key: tab,
+          label: t(`matches.tabs.${tab}`),
+          current: entry === tab,
+          render: <Link to={tabPaths[tab]} activeOptions={{ exact: true }} />
+        }))}
+      />
       {initialError && (
-        <section role="alert" {...stylex.props(s.alert)}>
-          <p>{t('matches.error')}</p>
-          <Button variant="secondary" onClick={() => void router.invalidate()}>
-            {t('matches.retry')}
-          </Button>
-        </section>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
+              {t('matches.retry')}
+            </Button>
+          }
+        >
+          {t('matches.error')}
+        </Notice>
       )}
       {history}
       {offline && <output>{t('matches.offline')}</output>}
       {error && !initialError && !offline && (
-        <section role="alert" {...stylex.props(s.alert)}>
-          <p>{t('matches.error')}</p>
-          <Button variant="secondary" onClick={() => void loadMore()}>
-            {t('matches.retry')}
-          </Button>
-        </section>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void loadMore()}>
+              {t('matches.retry')}
+            </Button>
+          }
+        >
+          {t('matches.error')}
+        </Notice>
       )}
       {!initialError && items.length === 0 && (
         <section {...stylex.props(s.empty)}>
@@ -191,9 +207,9 @@ export function MatchesPage({
           </span>
           <p {...stylex.props(s.emptyTitle)}>{t(`matches.empty.${entry}`)}</p>
           <p {...stylex.props(s.meta)}>{t(`matches.emptyHint.${entry}`)}</p>
-          <Link to="/matches/create" {...stylex.props(s.primary)}>
+          <ButtonLink to="/matches/create" size="md" xstyle={s.emptyAction}>
             {t('matches.create')}
-          </Link>
+          </ButtonLink>
         </section>
       )}
       <section aria-label={t(`matches.tabs.${entry}`)} {...stylex.props(s.list)}>

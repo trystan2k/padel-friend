@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PairStatistics } from '../features/statistics/PairStatistics';
@@ -13,6 +14,7 @@ import {
 import { getPairStatistics } from '../features/statistics/statistics-relationships.functions';
 import { validateStatisticsRelationshipInput } from '../features/statistics/statistics.validators';
 import { StatisticsError, StatisticsLoading } from '../features/statistics/StatisticsStates';
+import { statisticsStyles } from '../features/statistics/statistics.styles';
 import { createI18n, resolveLocale } from '../i18n/config';
 
 export const Route = createFileRoute('/_protected/players/$playerId/partners/$partnerId')({
@@ -98,7 +100,9 @@ function PairStatisticsPage() {
   return (
     <main>
       <h1>{t('statistics.navigation.pair')}</h1>
-      <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      <div {...stylex.props(statisticsStyles.pageError)}>
+        <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      </div>
     </main>
   );
 }

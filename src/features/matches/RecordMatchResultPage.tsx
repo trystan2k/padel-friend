@@ -1,10 +1,15 @@
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { controlStyles } from '../../components/ui/control.styles';
 import { NumberField } from '@base-ui/react/number-field';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Card } from '../../components/ui/Card/Card';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextField } from '../../components/ui/TextField/TextField';
 import type { MatchEventDetail } from './match-contracts';
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchRosterEntry } from './match-registration-model';
@@ -112,13 +117,9 @@ export function RecordMatchResultPage(props: Props) {
                 : 'unavailable'
           }
         />
-        <Link
-          to="/matches/$eventId"
-          params={{ eventId: event.event_id }}
-          {...stylex.props(s.button)}
-        >
+        <ButtonLink variant="secondary" to="/matches/$eventId" params={{ eventId: event.event_id }}>
           {t('matches.management.unavailable.backToMatch')}
-        </Link>
+        </ButtonLink>
       </main>
     );
   const players = resultGroupPlayers(roster, participants, group);
@@ -128,30 +129,25 @@ export function RecordMatchResultPage(props: Props) {
       data-route-chrome="navigation"
       {...stylex.props(s.page, r.page)}
     >
-      <header {...stylex.props(r.header)}>
-        {step > 0 ? (
-          <Button
-            aria-label={t('matches.results.back')}
-            xstyle={r.back}
-            variant="secondary"
-            onClick={() => setStep(step - 1)}
-          >
-            <span aria-hidden="true">‹</span>
-          </Button>
-        ) : (
-          <Link
-            to="/matches/$eventId"
-            params={{ eventId: event.event_id }}
-            aria-label={t('matches.management.unavailable.backToMatch')}
-            {...stylex.props(s.routeBack, r.back, controlStyles.focusRing)}
-          >
-            <span aria-hidden="true">‹</span>
-          </Link>
-        )}
-        <h1 ref={heading} tabIndex={-1} {...stylex.props(r.title)}>
-          {t(correctionRequested ? 'matches.results.correctTitle' : 'matches.results.title')}
-        </h1>
-      </header>
+      <TopBar
+        xstyle={r.bar}
+        headingRef={heading}
+        title={t(correctionRequested ? 'matches.results.correctTitle' : 'matches.results.title')}
+        back={
+          step > 0
+            ? undefined
+            : {
+                to: '/matches/$eventId',
+                params: { eventId: event.event_id },
+                label: t('matches.management.unavailable.backToMatch')
+              }
+        }
+        backAction={
+          step > 0
+            ? { label: t('matches.results.back'), onClick: () => setStep(step - 1) }
+            : undefined
+        }
+      />
       {!correctionRequested && groups.length > 1 && (
         <label {...stylex.props(s.field)}>
           {t('matches.results.groupLabel')}
@@ -234,6 +230,7 @@ function ResultForm({
       : players.map((p) => p.user_id)
   );
   const [editing, setEditing] = useState(false);
+  const stepKeys = ['players', 'score', 'review'] as const;
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
@@ -408,19 +405,15 @@ function ResultForm({
     );
   if (correctionSuccess)
     return (
-      <section aria-live="polite" {...stylex.props(s.card)}>
+      <Card render={<section />} aria-live="polite" xstyle={s.card}>
         <h2 {...stylex.props(s.heading)}>
           {t('matches.results.correctionSubmitted', { version: correctionSuccess.version })}
         </h2>
         <p {...stylex.props(s.copy)}>{t('matches.results.pendingDescription')}</p>
-        <Link
-          to="/matches/$eventId"
-          params={{ eventId: event.event_id }}
-          {...stylex.props(s.button)}
-        >
+        <ButtonLink variant="secondary" to="/matches/$eventId" params={{ eventId: event.event_id }}>
           {t('matches.results.reviewUpdatedResult')}
-        </Link>
-      </section>
+        </ButtonLink>
+      </Card>
     );
   const visibleFailure = failure ?? scoreFailure;
   const scoreBlocked =
@@ -460,15 +453,15 @@ function ResultForm({
     )
   );
   const preview = step > 0 && !scoreBlocked && (
-    <section
+    <Card
+      render={<section />}
       data-result-section="outcome"
-      {...stylex.props(
+      xstyle={[
         s.card,
-        r.card,
         r.outcome,
         competitiveEffect && r.outcomeWin,
         !friendly && incomplete && r.outcomeIncomplete
-      )}
+      ]}
       aria-live="polite"
       aria-atomic="true"
     >
@@ -497,7 +490,7 @@ function ResultForm({
           )}
         </p>
       </div>
-    </section>
+    </Card>
   );
   const playedLabel =
     date && time
@@ -548,17 +541,11 @@ function ResultForm({
         else void submit();
       }}
     >
-      <ol {...stylex.props(r.progress)}>
-        {(['players', 'score', 'review'] as const).map((key, index) => (
-          <li
-            key={key}
-            aria-current={step === index ? 'step' : undefined}
-            {...stylex.props(r.progressSegment, index <= step && r.progressReached)}
-          >
-            <span {...stylex.props(s.srOnly)}>{t(`matches.results.steps.${key}`)}</span>
-          </li>
-        ))}
-      </ol>
+      <Stepper
+        current={step + 1}
+        total={stepKeys.length}
+        label={`${t('matchCreate.stepOf', { current: step + 1, total: stepKeys.length })} · ${t(`matches.results.steps.${stepKeys[step]}`)}`}
+      />
       <h2 ref={stepHeading} tabIndex={-1} {...stylex.props(r.sectionTitle)}>
         {t(
           step === 0
@@ -576,7 +563,7 @@ function ResultForm({
       )}
       <fieldset disabled={pending || blocked} {...stylex.props(s.setRow, s.form)}>
         {step === 0 && (
-          <section data-result-section="teams" {...stylex.props(s.card, r.card, r.selection)}>
+          <Card render={<section />} data-result-section="teams" xstyle={[s.card, r.selection]}>
             <p {...stylex.props(s.copy, r.selectionWide)}>{t('matches.results.suggested')}</p>
             {sides.map((side, sideIndex) => (
               <section key={side} {...stylex.props(s.teamGroup)}>
@@ -653,7 +640,7 @@ function ResultForm({
                 {t('matches.results.removeSet')}
               </Button>
             )}
-          </section>
+          </Card>
         )}
         {step === 1 && (
           <>
@@ -831,7 +818,7 @@ function ResultForm({
                   </div>
                 ))}
             </section>
-            <section data-result-section="details" {...stylex.props(s.card, r.card, s.detailsCard)}>
+            <Card render={<section />} data-result-section="details" xstyle={s.card}>
               <h2 {...stylex.props(s.heading)}>{t('matches.results.matchDetails')}</h2>
               <div {...stylex.props(s.inputField)}>
                 <span>{t('matches.results.playedAtLabel')}</span>
@@ -884,25 +871,23 @@ function ResultForm({
                   </select>
                 </label>
               )}
-              <label {...stylex.props(s.inputField)}>
-                {t('matches.results.courtLabel')}
-                <input
-                  {...stylex.props(s.input, controlStyles.size)}
-                  maxLength={100}
-                  value={court}
-                  onChange={(e) => setCourt(e.target.value)}
-                />
-              </label>
-            </section>
+              <TextField
+                label={t('matches.results.courtLabel')}
+                maxLength={100}
+                value={court}
+                onChange={(e) => setCourt(e.target.value)}
+              />
+            </Card>
           </>
         )}
         {step === 2 && (
           <>
             <MatchResultScores sets={sets} teamNames={teamNames} />
             {preview}
-            <section
+            <Card
+              render={<section />}
               data-result-section="facts"
-              {...stylex.props(s.card, r.card, r.recapCard)}
+              xstyle={[s.card, r.recapCard]}
               aria-label={t('matches.results.matchRecap')}
             >
               <dl {...stylex.props(s.recap, r.recap)}>
@@ -945,7 +930,7 @@ function ResultForm({
                   </dd>
                 </div>
               </dl>
-            </section>
+            </Card>
             <p {...stylex.props(s.copy)}>{t('matches.results.record.confirmationNote')}</p>
           </>
         )}
@@ -1016,7 +1001,7 @@ function MatchResultNavigation({
 }) {
   const { t } = useTranslation();
   return (
-    <footer data-result-section="actions" {...stylex.props(r.sticky)}>
+    <StickyActions as="footer" layout="row" xstyle={r.footer} data-result-section="actions">
       {blocked ? (
         <Button onClick={onReload}>{t('matches.results.reload')}</Button>
       ) : (
@@ -1043,6 +1028,6 @@ function MatchResultNavigation({
           </Button>
         </>
       )}
-    </footer>
+    </StickyActions>
   );
 }

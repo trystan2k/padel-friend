@@ -1,15 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
-import { AccountPrompt } from '../../components/ui/AccountPrompt';
-import { Button } from '../../components/ui/Button';
-import { OrDivider } from '../../components/ui/OrDivider';
-import { PrivacyLink } from '../../components/ui/PrivacyLink';
-import { PasswordField } from '../../components/ui/PasswordField';
-import { TextField } from '../../components/ui/TextField';
-import { TextLink } from '../../components/ui/TextLink';
-import { TurnstileWidget } from '../../components/ui/TurnstileWidget';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
+import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
+import { Button } from '../../components/ui/Button/Button';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
+import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
+import { TextField } from '../../components/ui/TextField/TextField';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
@@ -101,20 +103,14 @@ export function LoginWelcome({
   return (
     <>
       <main {...stylex.props(styles.page)}>
-        <div {...stylex.props(styles.brandBlock)}>
-          <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
-          <span {...stylex.props(styles.brand)}>{t('auth.loginBrand')}</span>
-        </div>
+        <AppHeader as="div" controls={false} brand={t('auth.loginBrand')} xstyle={styles.header} />
         <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
         <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
 
         {resetSent && (
-          <output aria-live="polite" {...stylex.props(styles.notice)}>
-            <span aria-hidden="true" {...stylex.props(styles.noticeIcon)}>
-              ✉
-            </span>
-            <p {...stylex.props(styles.noticeCopy)}>{t('auth.inboxNoticeCopy')}</p>
-          </output>
+          <Notice tone="success" glyph="✉" render={<output aria-live="polite" />}>
+            {t('auth.inboxNoticeCopy')}
+          </Notice>
         )}
 
         <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
@@ -171,11 +167,13 @@ export function LoginWelcome({
             {t(message || (expired ? 'auth.sessionExpired' : 'googleSignInError'))}
           </p>
         )}
-        <OrDivider label={t('auth.or')} />
-        <Button variant="secondary" busy={busy} onClick={() => void signInWithGoogle()}>
-          <span aria-hidden="true" {...stylex.props(styles.googleMark)}>
-            G
-          </span>
+        <Divider label={t('auth.or')} />
+        <Button
+          variant="secondary"
+          leadingIcon={<Icon name="google" />}
+          busy={busy}
+          onClick={() => void signInWithGoogle()}
+        >
           {t('signInWithGoogle')}
         </Button>
 

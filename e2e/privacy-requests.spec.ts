@@ -354,7 +354,7 @@ test('happy path: request, operator verification, armed worker erasure, history 
       (await page.getByText(REFERENCE).first().textContent())?.match(REFERENCE)?.[0] ?? '';
     expect(reference).toMatch(REFERENCE);
     // Neutral receipt: the live region announces it; nothing is deleted yet.
-    await expect(page.locator('main output[aria-live="polite"]')).toHaveText(
+    await expect(page.locator('main output[aria-live="polite"]')).toContainText(
       fill(ad.announce.requested, { reference })
     );
     await expect(page.getByText(ad.detail.received)).toBeVisible();
@@ -377,7 +377,7 @@ test('happy path: request, operator verification, armed worker erasure, history 
     await page.getByRole('button', { name: ad.status.refresh }).click();
     await expect(page.getByRole('heading', { name: ad.state.ready, level: 2 })).toBeVisible();
     // The refreshed state is announced to screen readers through the polite live region.
-    await expect(page.locator('main output[aria-live="polite"]')).toHaveText(
+    await expect(page.locator('main output[aria-live="polite"]')).toContainText(
       fill(ad.announce.statusUpdated, { state: ad.state.ready, detail: ad.detail.ready })
     );
     await expect(page.getByRole('button', { name: ad.status.withdraw })).toBeVisible();

@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
 import { playerInitials } from './player-initials';
 import { validateAvatarFile } from './player.validators';
 import { ui } from './player-ui.styles';
@@ -66,7 +66,7 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false }:
   }
 
   return (
-    <SurfaceCard data-testid="onboarding-avatar">
+    <Card data-testid="onboarding-avatar">
       <div {...stylex.props(styles.avatar)}>
         {file && preview ? (
           <img src={preview} alt={alt} {...stylex.props(ui.avatar)} />
@@ -109,6 +109,6 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false }:
           </Button>
         </div>
       </div>
-    </SurfaceCard>
+    </Card>
   );
 }

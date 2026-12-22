@@ -1,13 +1,16 @@
 import { Collapsible } from '@base-ui/react/collapsible';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
-import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { MAX_LEVEL, MIN_LEVEL } from '../player/rating-config';
 import { formatLevel, formatPercentPoints } from '../player/rating-format';
 import { RatingError } from '../player/RatingError';
@@ -192,23 +195,23 @@ export function PlayerLevelReviewRequest({
         <p {...stylex.props(c.body)}>{t('levelReview.request.intro')}</p>
       )}
       {current.status === 'error' && (
-        <SurfaceCard xstyle={c.card}>
+        <Card xstyle={c.card}>
           <RatingError
             code={current.code}
             onRetry={onRetryCurrent}
             returnPath="/level-reviews/new"
           />
-        </SurfaceCard>
+        </Card>
       )}
       {current.status === 'ok' && !current.current && (
-        <p role="alert" {...stylex.props(c.alert, c.alertText)}>
+        <Notice tone="error" role="alert">
           {t('levelReview.request.unavailable')}
-        </p>
+        </Notice>
       )}
       {current.status === 'ok' && current.current && (
         <form noValidate onSubmit={(event) => void submit(event)} {...stylex.props(c.form)}>
           <section aria-labelledby={`${id}-current`}>
-            <SurfaceCard xstyle={c.card}>
+            <Card xstyle={c.card}>
               <div {...stylex.props(c.levelRow)}>
                 <h2 id={`${id}-current`} {...stylex.props(c.meta)}>
                   {t('levelReview.request.currentLabel')}
@@ -221,30 +224,33 @@ export function PlayerLevelReviewRequest({
                 </p>
               </div>
               <p {...stylex.props(c.meta)}>{t('levelReview.request.currentHelper')}</p>
-            </SurfaceCard>
+            </Card>
           </section>
           <fieldset {...stylex.props(c.fieldset)}>
-            <legend {...stylex.props(c.legend)}>{t('levelReview.request.modeLegend')}</legend>
-            <div {...stylex.props(c.modes)}>
+            <legend id={`${id}-mode`} {...stylex.props(c.legend)}>
+              {t('levelReview.request.modeLegend')}
+            </legend>
+            <RadioGroup
+              aria-labelledby={`${id}-mode`}
+              name={`${id}-mode`}
+              value={values.mode}
+              disabled={phase !== 'idle'}
+              onValueChange={(next) => change('mode', next)}
+              {...stylex.props(c.modes)}
+            >
               {(['exact', 'range'] as const satisfies readonly LevelMode[]).map((mode) => (
-                <label key={mode} {...stylex.props(c.mode, values.mode === mode && c.modeSelected)}>
-                  <input
-                    type="radio"
-                    name={`${id}-mode`}
-                    value={mode}
-                    checked={values.mode === mode}
-                    disabled={phase !== 'idle'}
-                    onChange={() => change('mode', mode)}
-                    {...stylex.props(c.radio)}
-                  />
-                  {t(
+                <OptionCard
+                  key={mode}
+                  value={mode}
+                  title={t(
                     mode === 'exact'
                       ? 'levelReview.request.modeExact'
                       : 'levelReview.request.modeRange'
                   )}
-                </label>
+                  xstyle={c.mode}
+                />
               ))}
-            </div>
+            </RadioGroup>
             <div {...stylex.props(c.levelFields)}>
               {values.mode === 'exact' ? (
                 <TextField
@@ -330,44 +336,48 @@ export function PlayerLevelReviewRequest({
             </Collapsible.Panel>
           </Collapsible.Root>
           <p {...stylex.props(c.meta)}>{t('levelReview.request.forwardOnly')}</p>
-          <output aria-live="polite" {...stylex.props(phase === 'idle' ? c.srOnly : c.notice)}>
-            {phase === 'pending'
-              ? t('levelReview.request.submitting')
-              : phase === 'done'
-                ? t('levelReview.request.submitted')
-                : ''}
+          <output aria-live="polite" {...stylex.props(phase === 'idle' && c.srOnly)}>
+            {phase !== 'idle' && (
+              <Notice tone={phase === 'done' ? 'success' : 'neutral'}>
+                {phase === 'done'
+                  ? t('levelReview.request.submitted')
+                  : t('levelReview.request.submitting')}
+              </Notice>
+            )}
           </output>
           {failure && (
-            <div role="alert" {...stylex.props(c.alert)}>
-              <p {...stylex.props(c.alertText)}>{t(`levelReview.errors.${failure.kind}`)}</p>
-              <div {...stylex.props(c.actions)}>
-                {failure.kind === 'duplicate' && failure.existingId && (
-                  <Link
-                    to="/level-reviews/$requestId"
-                    params={{ requestId: failure.existingId }}
-                    {...stylex.props(c.actionLink)}
-                  >
-                    {t('levelReview.errors.viewActive')}
-                  </Link>
-                )}
-                {failure.kind === 'unconfirmed' && (
-                  <Link to="/level-reviews" {...stylex.props(c.actionLink)}>
-                    {t('levelReview.errors.checkRequests')}
-                  </Link>
-                )}
-                {failure.kind === 'unauthenticated' && (
-                  <button
-                    type="button"
-                    onClick={() => window.location.assign('/login?next=%2Flevel-reviews%2Fnew')}
-                    {...stylex.props(c.textButton)}
-                  >
-                    {t('signIn')}
-                  </button>
-                )}
-              </div>
-            </div>
+            <Notice
+              tone="error"
+              role="alert"
+              action={
+                <div {...stylex.props(c.actions)}>
+                  {failure.kind === 'duplicate' && failure.existingId && (
+                    <TextLink
+                      to="/level-reviews/$requestId"
+                      params={{ requestId: failure.existingId }}
+                    >
+                      {t('levelReview.errors.viewActive')}
+                    </TextLink>
+                  )}
+                  {failure.kind === 'unconfirmed' && (
+                    <TextLink to="/level-reviews">{t('levelReview.errors.checkRequests')}</TextLink>
+                  )}
+                  {failure.kind === 'unauthenticated' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => window.location.assign('/login?next=%2Flevel-reviews%2Fnew')}
+                    >
+                      {t('signIn')}
+                    </Button>
+                  )}
+                </div>
+              }
+            >
+              {t(`levelReview.errors.${failure.kind}`)}
+            </Notice>
           )}
-          <Button type="submit" size="large" busy={phase === 'pending'} disabled={phase === 'done'}>
+          <Button type="submit" busy={phase === 'pending'} disabled={phase === 'done'}>
             {t(
               phase === 'pending' ? 'levelReview.request.submitting' : 'levelReview.request.submit'
             )}

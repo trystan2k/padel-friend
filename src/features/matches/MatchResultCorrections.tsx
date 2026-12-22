@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { MatchResultAmendmentCard, scoreLine } from './MatchResultAmendmentCard';
@@ -143,14 +144,9 @@ function RequestCorrection({
         </output>
       )}
       <div {...stylex.props(c.actions)}>
-        <button
-          ref={trigger}
-          type="button"
-          {...stylex.props(c.action, c.primary)}
-          onClick={() => setOpen(true)}
-        >
+        <Button size="md" xstyle={c.action} ref={trigger} onClick={() => setOpen(true)}>
           {t('matches.corrections.request.open')}
-        </button>
+        </Button>
       </div>
       {open && (
         <ResultCorrectionDialog
@@ -221,14 +217,15 @@ function FirstConfirmationResolution({
         </output>
       )}
       <div {...stylex.props(c.actions)}>
-        <button
+        <Button
+          variant="secondary"
+          size="md"
+          xstyle={c.action}
           ref={trigger}
-          type="button"
-          {...stylex.props(c.action)}
           onClick={() => setOpen(true)}
         >
           {t('matches.corrections.resolve.open')}
-        </button>
+        </Button>
       </div>
       {open && (
         <ResultCorrectionDialog

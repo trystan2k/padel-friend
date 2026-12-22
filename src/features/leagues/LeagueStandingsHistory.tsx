@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
 import type { LeagueDto } from './league-contracts';
 import { formatLeagueInstant } from './league-form';
 import type {
@@ -241,7 +242,7 @@ export function LeagueStandingsHistory({
         </p>
       )}
 
-      <SurfaceCard xstyle={leagueStyles.card}>
+      <Card xstyle={leagueStyles.card}>
         <p {...stylex.props(leagueStyles.strongText)}>{label(standings.standings_version)}</p>
         <p {...stylex.props(leagueStyles.muted)}>
           {t('leagues.history.generatedAt', { date: when(standings.generated_at) })}
@@ -252,12 +253,9 @@ export function LeagueStandingsHistory({
           </p>
         )}
         {corrected && (
-          <p
-            data-standings-correction={selected?.cause}
-            {...stylex.props(leagueStyles.correctionNotice)}
-          >
+          <Notice tone="warning" data-standings-correction={selected?.cause}>
             {t('leagues.history.correctionBanner')}
-          </p>
+          </Notice>
         )}
         {selected?.cause === 'late_first_confirmation' && selected.confirmation ? (
           <>
@@ -301,7 +299,7 @@ export function LeagueStandingsHistory({
             </div>
           </>
         )}
-      </SurfaceCard>
+      </Card>
 
       {auditFailed && !audit && (
         <section aria-labelledby="league-audit-heading" {...stylex.props(leagueStyles.content)}>

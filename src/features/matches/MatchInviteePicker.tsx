@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { searchMatchInvitees } from './matches.functions';
 import { playerInitials } from '../player/player-initials';
 import { createMatchStyles as s } from './create-match.styles';
@@ -49,18 +50,16 @@ export function MatchInviteePicker({
   const results = response.query === query ? response.items : [];
   return (
     <section {...stylex.props(s.fields)}>
-      <label {...stylex.props(s.field)}>
-        {t('matchCreate.invitees.search')}
-        <input
-          {...stylex.props(s.input)}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setLoading(e.target.value.trim().length >= 3);
-            setError(false);
-          }}
-        />
-      </label>
+      <TextField
+        label={t('matchCreate.invitees.search')}
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setLoading(e.target.value.trim().length >= 3);
+          setError(false);
+        }}
+        xstyle={s.textFieldScroll}
+      />
       {loading && (
         <p aria-live="polite" {...stylex.props(s.muted)}>
           {t('matchCreate.invitees.loading')}

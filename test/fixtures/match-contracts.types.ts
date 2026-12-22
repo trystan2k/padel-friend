@@ -10,7 +10,7 @@ import type {
   MatchInvitee,
   MatchPublishInput
 } from '../../src/features/matches/match-contracts';
-import { StatusBadge } from '../../src/components/ui/StatusBadge';
+import { StatusBadge } from '../../src/components/ui/StatusBadge/StatusBadge';
 import type { ComponentProps } from 'react';
 import {
   makeMatchCard,

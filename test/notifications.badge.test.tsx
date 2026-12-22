@@ -76,7 +76,6 @@ describe('notification badge', () => {
 
     expect(screen.getByRole('link', { name: 'Notifications' })).toBeTruthy();
     expect(screen.queryByText('0')).toBeNull();
-    expect(screen.getByText('Notifications')).toBeTruthy();
   });
 
   it('keeps the count unknown when a refresh fails', async () => {

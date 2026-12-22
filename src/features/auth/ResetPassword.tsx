@@ -2,12 +2,13 @@ import * as stylex from '@stylexjs/stylex';
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { PasswordField } from '../../components/ui/PasswordField';
+import { Button } from '../../components/ui/Button/Button';
+import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from './password-policy';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './reset-password.styles';
 
@@ -73,7 +74,7 @@ export function ResetPassword() {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.resetBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.resetBarTitle')} />
       <form onSubmit={(event) => void submit(event)} {...stylex.props(chromeStyles.form)}>
         <div {...stylex.props(chromeStyles.content)}>
           <h1 {...stylex.props(chromeStyles.title)}>{t('auth.resetTitle')}</h1>
@@ -131,11 +132,11 @@ export function ResetPassword() {
             </p>
           )}
         </div>
-        <AuthActionBar>
+        <StickyActions>
           <Button type="submit" disabled={!ready} busy={busy}>
             {t('auth.resetSubmit')}
           </Button>
-        </AuthActionBar>
+        </StickyActions>
       </form>
     </main>
   );

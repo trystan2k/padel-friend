@@ -1,11 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 
 const target = 'calc(var(--space-40) + var(--space-4))';
-const control = 'calc(var(--space-40) + var(--space-12))';
 
-// Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, a 56px
-// segmented track holding three 48px segments, day headers, and 18px-radius cards whose content
-// reads time/price, venue, chips, participation.
+// Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, the shared
+// SegmentedNav, day headers, and 18px-radius cards whose content reads time/price, venue, chips,
+// participation.
 export const matchListStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -37,60 +36,7 @@ export const matchListStyles = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)'
   },
-  newAction: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    gap: 'var(--space-4)',
-    minHeight: target,
-    minWidth: target,
-    paddingInline: 'var(--space-16)',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  segments: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    gridAutoFlow: 'column',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  segment: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingInline: 'var(--space-4)',
-    borderRadius: 'var(--radius-11)',
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  segmentActive: { backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' },
+  newAction: { flexShrink: 0 },
   list: { display: 'grid', gap: 'var(--space-12)' },
   group: { display: 'grid', gap: 'var(--space-8)' },
   day: {
@@ -214,33 +160,6 @@ export const matchListStyles = stylex.create({
     color: 'var(--color-muted)'
   },
   emptyTitle: { margin: 0, fontSize: 'var(--font-size-18)', fontWeight: 'var(--font-weight-bold)' },
-  alert: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    justifyItems: 'start',
-    gap: 'var(--space-8)',
-    padding: 'var(--space-16)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-red-soft)',
-    color: 'var(--color-text)'
-  },
-  primary: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: control,
-    paddingInline: 'var(--space-16)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
+  emptyAction: { width: 'fit-content' },
   fullWidth: { width: '100%' }
 });

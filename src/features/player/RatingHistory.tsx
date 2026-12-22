@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Card } from '../../components/ui/Card/Card';
 import type {
   RatingAdjustmentHistoryItem,
   RatingErrorCode,
@@ -73,7 +74,7 @@ export function RatingHistory({
   return (
     <section aria-label={t('rating.history.title')} {...stylex.props(j.recent)}>
       <h3 {...stylex.props(j.recentTitle)}>{t('rating.history.title')}</h3>
-      <SurfaceCard xstyle={j.card}>
+      <Card xstyle={j.card}>
         {items.length === 0 ? (
           <p {...stylex.props(j.emptyBody)}>{t('profile.historyEmpty')}</p>
         ) : (
@@ -100,18 +101,12 @@ export function RatingHistory({
           )}
           {error && <RatingError code={error} />}
           {cursor && (
-            <button
-              type="button"
-              disabled={loading}
-              aria-busy={loading}
-              onClick={() => void loadMore()}
-              {...stylex.props(s.textButton)}
-            >
+            <Button variant="secondary" size="sm" busy={loading} onClick={() => void loadMore()}>
               {t(loading ? 'rating.history.loadingMore' : 'rating.history.loadMore')}
-            </button>
+            </Button>
           )}
         </div>
-      </SurfaceCard>
+      </Card>
     </section>
   );
 }
@@ -191,13 +186,14 @@ function AdjustmentRow({
           {t('rating.history.adjustmentNote', { note: item.reason })}
         </p>
       </div>
-      <Link
+      <ButtonLink
         to="/level-reviews/$requestId"
         params={{ requestId: item.level_review_request_id }}
-        {...stylex.props(s.textButton)}
+        variant="secondary"
+        size="sm"
       >
         {t('rating.history.adjustmentView')}
-      </Link>
+      </ButtonLink>
     </li>
   );
 }
@@ -249,14 +245,14 @@ function HistoryRow({
           })}
         </span>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         aria-label={t('rating.history.explainLabel', { number: item.game_group_number, date })}
         onClick={(event) => onExplain(item.game_group_id, { team: item.team }, event.currentTarget)}
-        {...stylex.props(s.textButton)}
       >
         {t('rating.history.explain')}
-      </button>
+      </Button>
     </li>
   );
 }

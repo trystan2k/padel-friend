@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { Link } from '@tanstack/react-router';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { Button } from '../../components/ui/Button/Button';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchEventCounts } from './match-model';
@@ -433,9 +435,9 @@ export function MatchRegistrationPanel({
           })}
         </p>
         <div {...stylex.props(s.actions)}>
-          <Link to="/matches/$eventId" params={{ eventId }} {...stylex.props(s.link)}>
+          <ButtonLink to="/matches/$eventId" params={{ eventId }} variant="secondary">
             {t('matchRegistration.request.viewMatch')}
-          </Link>
+          </ButtonLink>
         </div>
         <FeedbackOutput
           message={feedbackMessage}
@@ -494,9 +496,9 @@ export function MatchRegistrationPanel({
         </div>
         <p {...stylex.props(s.copy)}>{t('matchRegistration.request.declinedCopy')}</p>
         <div {...stylex.props(s.actions)}>
-          <Link to="/matches/$eventId" params={{ eventId }} {...stylex.props(s.link)}>
+          <ButtonLink to="/matches/$eventId" params={{ eventId }} variant="secondary">
             {t('matchRegistration.request.viewMatch')}
-          </Link>
+          </ButtonLink>
         </div>
         {!cta && feedbackOutput}
         <p {...stylex.props(s.note)}>{t('matchRegistration.request.note')}</p>
@@ -512,9 +514,9 @@ export function MatchRegistrationPanel({
         </div>
         <p {...stylex.props(s.copy)}>{t('matchRegistration.request.expiredCopy')}</p>
         <div {...stylex.props(s.actions)}>
-          <Link to="/matches/$eventId" params={{ eventId }} {...stylex.props(s.link)}>
+          <ButtonLink to="/matches/$eventId" params={{ eventId }} variant="secondary">
             {t('matchRegistration.request.viewMatchHistory')}
-          </Link>
+          </ButtonLink>
         </div>
         <FeedbackOutput
           message={feedbackMessage}
@@ -609,13 +611,11 @@ export function MatchRegistrationPanel({
       {rosterBlock}
       {lowerPanels}
       {cta && !(invitationPending && (action === 'join' || action === 'request')) && (
-        <div data-match-action-bar="" {...stylex.props(shell.actionBar)}>
-          {notice && <p {...stylex.props(shell.barNotice)}>{notice}</p>}
-          <div {...stylex.props(shell.barAction)}>
-            {cta}
-            {feedbackOutput}
-          </div>
-        </div>
+        <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
+          {notice && <Notice tone="neutral">{notice}</Notice>}
+          {cta}
+          {feedbackOutput}
+        </StickyActions>
       )}
     </>
   );
