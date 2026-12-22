@@ -8,21 +8,7 @@ export const onboardingStyles = stylex.create({
     scrollPaddingBlock: 'var(--space-20)'
   },
   claimContent: { gap: 'var(--space-12)' },
-  progress: { display: 'flex', gap: 'var(--space-6)' },
-  segment: {
-    flex: 1,
-    height: 'var(--space-6)',
-    borderRadius: 'var(--space-3)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  completeSegment: { backgroundColor: 'var(--color-green)' },
-  step: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
+  reliability: { alignSelf: 'flex-start' },
   label: {
     color: 'var(--color-text)',
     fontSize: 'var(--font-size-15)',

@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
-import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
@@ -390,16 +391,12 @@ export function PlayerOnboarding({
       <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
         <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>
-          <div
+          <Stepper
+            current={2}
+            total={3}
+            label={t('onboarding.step')}
             data-testid="onboarding-progress"
-            aria-hidden="true"
-            {...stylex.props(styles.progress)}
-          >
-            <span {...stylex.props(styles.segment, styles.completeSegment)} />
-            <span {...stylex.props(styles.segment, styles.completeSegment)} />
-            <span {...stylex.props(styles.segment)} />
-          </div>
-          <p {...stylex.props(styles.step)}>{t('onboarding.step')}</p>
+          />
           {!levelLocked && claimNotice}
           <h1 {...stylex.props(chrome.title)}>
             {t(levelLocked ? 'auth.claim.lockedLevelTitle' : 'onboarding.title')}
@@ -527,9 +524,9 @@ export function PlayerOnboarding({
           </Card>
 
           <Card>
-            <StepBadge>
+            <StatusBadge tone="positive" xstyle={styles.reliability}>
               {t('onboarding.reliabilityLabel', { value: INITIAL_RELIABILITY_PERCENT })}
-            </StepBadge>
+            </StatusBadge>
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
           </Card>
         </div>

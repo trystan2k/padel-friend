@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
@@ -38,7 +37,7 @@ export function ProvisionalClaimVerify() {
     <main {...stylex.props(chromeStyles.page)}>
       <TopBar titleAs="p" title={t('auth.claim.verifyBarTitle')} />
       <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
-        <StepBadge>{t('auth.claim.step')}</StepBadge>
+        <p {...stylex.props(styles.step)}>{t('auth.claim.step')}</p>
         <header {...stylex.props(chromeStyles.heading)}>
           <h1 {...stylex.props(chromeStyles.title)}>{t('auth.claim.verifyTitle')}</h1>
           <p {...stylex.props(chromeStyles.body)}>{t('auth.claim.verifySubtitle')}</p>

@@ -19,20 +19,6 @@ export const recordResultStyles = stylex.create({
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
-  progress: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    gap: 'var(--space-6)'
-  },
-  progressSegment: {
-    minHeight: 'var(--space-6)',
-    borderRadius: 'var(--radius-10)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  progressReached: { backgroundColor: 'var(--color-green)' },
   selection: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',

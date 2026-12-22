@@ -13,6 +13,7 @@ import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './account-signup.styles';
 import { navigateAfterAuth } from './navigate';
@@ -82,12 +83,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
 
   const intro = (
     <>
-      <div aria-hidden="true" {...stylex.props(styles.progress)}>
-        <span {...stylex.props(styles.segment, styles.segmentActive)} />
-        <span {...stylex.props(styles.segment)} />
-        <span {...stylex.props(styles.segment)} />
-      </div>
-      <p {...stylex.props(styles.step)}>{t('auth.accountStep')}</p>
+      <Stepper current={1} total={3} label={t('auth.accountStep')} />
       <h1 {...stylex.props(chromeStyles.title)}>{t('auth.accountTitle')}</h1>
       <p {...stylex.props(chromeStyles.body)}>{t('auth.accountSubtitle')}</p>
     </>

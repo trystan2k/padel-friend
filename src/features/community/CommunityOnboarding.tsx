@@ -9,6 +9,7 @@ import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { CommunityCard } from '../../components/ui/CommunityCard/CommunityCard';
 import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
@@ -220,14 +221,7 @@ export function CommunityOnboarding({
         />
       ) : (
         <div {...stylex.props(ui.content)}>
-          <div aria-hidden="true" {...stylex.props(ui.progress)}>
-            <span {...stylex.props(ui.segment)} />
-            <span {...stylex.props(ui.segment)} />
-            <span {...stylex.props(ui.segment)} />
-          </div>
-          <p aria-current="step" {...stylex.props(ui.step)}>
-            {t('communityOnboarding.step')}
-          </p>
+          <Stepper current={3} total={3} label={t('communityOnboarding.step')} />
           <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.lead')}</h1>
           <p {...stylex.props(ui.help)}>{t('communityOnboarding.help')}</p>
           <search>

@@ -92,7 +92,7 @@ const rankedSwitch = (page: Page) =>
 
 async function continueToReview(page: Page) {
   await page.getByRole('button', { name: mc.next }).click();
-  await expect(page.getByText(mc.steps.players, { exact: true })).toBeVisible();
+  await expect(page.getByText(`· ${mc.steps.players}`)).toBeVisible();
   await page.getByRole('button', { name: mc.next }).click();
   await expect(page.getByText(mc.steps.teams, { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: m.teamMode.POST_MATCH_TEAMS }).check();

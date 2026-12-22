@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -639,19 +640,11 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
       )}
       <div ref={formRef} {...stylex.props(s.form)}>
         <div {...stylex.props(s.content)}>
-          <ol aria-hidden="true" {...stylex.props(s.progress)}>
-            {headingLabels.map((label, index) => (
-              <li
-                key={label}
-                data-step-state={index < step ? 'done' : index === step ? 'current' : 'todo'}
-                {...stylex.props(index <= step ? s.segmentDone : s.segmentTodo)}
-              />
-            ))}
-          </ol>
-          <p {...stylex.props(s.stepLabel)}>
-            {t('matchCreate.stepOf', { current: step + 1, total: headingLabels.length })} ·{' '}
-            <span>{t(`matchCreate.steps.${headingLabels[step]}`)}</span>
-          </p>
+          <Stepper
+            current={step + 1}
+            total={headingLabels.length}
+            label={`${t('matchCreate.stepOf', { current: step + 1, total: headingLabels.length })} · ${t(`matchCreate.steps.${headingLabels[step]}`)}`}
+          />
           {step === 0 && (
             <>
               <MatchDetailsForm

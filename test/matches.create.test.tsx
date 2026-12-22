@@ -208,7 +208,7 @@ describe('create match wizard', () => {
     await user.click(screen.getByRole('button', { name: en.matchCreate.next }));
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: oneGroup }));
     expect(screen.getByLabelText(en.matchCreate.invitees.search)).toBeTruthy();
-    expect(screen.getByText(en.matchCreate.steps.players)).toBeTruthy();
+    expect(stepLabel()).toBe(stepText('en', 2, en.matchCreate.steps.players));
     await user.click(screen.getByRole('button', { name: en.matchCreate.previous }));
     expect(document.activeElement).toBe(screen.getByLabelText(en.matchCreate.fields.community));
     expect(screen.getByLabelText(en.matchCreate.fields.venueName)).toBeTruthy();
@@ -804,14 +804,17 @@ const stepText = (locale: keyof typeof copies, current: number, label: string) =
   `${copies[locale].matchCreate.stepOf
     .replace('{{current}}', String(current))
     .replace('{{total}}', '4')} · ${label}`;
-const stepLabel = () => document.querySelector('main ol + p')?.textContent;
+const stepLabel = () => document.querySelector('main [aria-current="step"]')?.textContent;
 const oneGroup = en.matchCreate.players.formatGroups_one
   .replace('{{count}}', '1')
   .replace('{{places}}', '4');
 
 describe('create match wizard — Clubhouse structure (wHaAb, vAxZh, b5RR4, RDV2r)', () => {
   const actionBar = () => {
-    const bar = document.querySelector('main ol')?.parentElement?.nextElementSibling;
+    // Stepper (bars and label) sits in the content column, which the action bar follows.
+    const bar =
+      document.querySelector('main [data-step-state]')?.parentElement?.parentElement?.parentElement
+        ?.nextElementSibling;
     if (!bar) throw new Error('Missing action bar');
     return bar;
   };
@@ -820,8 +823,9 @@ describe('create match wizard — Clubhouse structure (wHaAb, vAxZh, b5RR4, RDV2
     const user = userEvent.setup();
     await mount();
     const states = () =>
-      Array.from(document.querySelectorAll('main ol[aria-hidden="true"] > li'), (node) =>
-        node.getAttribute('data-step-state')
+      Array.from(
+        document.querySelectorAll('main [aria-hidden="true"] > [data-step-state]'),
+        (node) => node.getAttribute('data-step-state')
       );
     expect(states()).toEqual(['current', 'todo', 'todo', 'todo']);
     expect(stepLabel()).toBe(stepText('en', 1, en.matchCreate.steps.details));

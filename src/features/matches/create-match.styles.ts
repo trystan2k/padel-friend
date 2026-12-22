@@ -50,34 +50,6 @@ export const createMatchStyles = stylex.create({
     paddingInlineEnd: gutterEnd,
     paddingBlockEnd: 'var(--space-20)'
   },
-  progress: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-6)',
-    margin: 0,
-    padding: 0,
-    listStyle: 'none'
-  },
-  segmentDone: {
-    flexGrow: 1,
-    flexBasis: 0,
-    height: 'var(--space-6)',
-    borderRadius: 'var(--radius-4)',
-    backgroundColor: 'var(--color-green)'
-  },
-  segmentTodo: {
-    flexGrow: 1,
-    flexBasis: 0,
-    height: 'var(--space-6)',
-    borderRadius: 'var(--radius-4)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  stepLabel: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
   heading: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',

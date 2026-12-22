@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/Button/Button';
+import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { controlStyles } from '../../components/ui/control.styles';
@@ -229,6 +230,7 @@ function ResultForm({
       : players.map((p) => p.user_id)
   );
   const [editing, setEditing] = useState(false);
+  const stepKeys = ['players', 'score', 'review'] as const;
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
@@ -539,17 +541,11 @@ function ResultForm({
         else void submit();
       }}
     >
-      <ol {...stylex.props(r.progress)}>
-        {(['players', 'score', 'review'] as const).map((key, index) => (
-          <li
-            key={key}
-            aria-current={step === index ? 'step' : undefined}
-            {...stylex.props(r.progressSegment, index <= step && r.progressReached)}
-          >
-            <span {...stylex.props(s.srOnly)}>{t(`matches.results.steps.${key}`)}</span>
-          </li>
-        ))}
-      </ol>
+      <Stepper
+        current={step + 1}
+        total={stepKeys.length}
+        label={`${t('matchCreate.stepOf', { current: step + 1, total: stepKeys.length })} · ${t(`matches.results.steps.${stepKeys[step]}`)}`}
+      />
       <h2 ref={stepHeading} tabIndex={-1} {...stylex.props(r.sectionTitle)}>
         {t(
           step === 0

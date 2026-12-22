@@ -11,7 +11,6 @@ const field = read('TextField/text-field.styles.ts');
 const link = read('TextLink/text-link.styles.ts');
 const card = read('Card/card.styles.ts');
 const badge = read('StatusBadge/status-badge.styles.ts');
-const step = read('StepBadge/step-badge.styles.ts');
 
 const CONSUMES_CONTROL = [
   'Button/button-appearance.tsx',
@@ -23,7 +22,6 @@ const stylesFor = [
   'TextField/text-field.styles.ts',
   'TextLink/text-link.styles.ts',
   'StatusBadge/status-badge.styles.ts',
-  'StepBadge/step-badge.styles.ts',
   'Card/card.styles.ts',
   'RosterRow/roster-row.styles.ts',
   'Divider/divider.styles.ts',
@@ -70,7 +68,6 @@ describe('typography', () => {
 
   it('renders chips at 13px with no CSS casing transform or tracking', () => {
     expect(badge).toContain("fontSize: 'var(--font-size-13)'");
-    expect(step).toContain("fontSize: 'var(--font-size-13)'");
     for (const name of stylesFor) {
       expect(read(name)).not.toMatch(/textTransform|letter-spacing/);
     }
@@ -85,7 +82,6 @@ describe('semantic colour', () => {
 
   it('uses green-ink on soft-green chips', () => {
     expect(badge).toContain("color: 'var(--color-green-ink)'");
-    expect(step).toContain("color: 'var(--color-green-ink)'");
   });
 
   it('never places the theme text token on lime', () => {
