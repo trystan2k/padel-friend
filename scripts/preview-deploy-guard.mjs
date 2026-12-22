@@ -66,7 +66,15 @@ const SEMVER = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/;
 const textBinding = (value) => ({ type: 'text', value });
 const allowedWorker = (origin) => ({
   compatibilityFlags: ['nodejs_compat'],
-  observability: { enabled: true },
+  // Must equal the `base.observability` value in cloudflare.config.ts exactly.
+  observability: {
+    enabled: true,
+    headSamplingRate: 1,
+    redactQueryString: true,
+    logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+    traces: { enabled: true, headSamplingRate: 1, persist: true },
+    issues: { enabled: false }
+  },
   env: {
     APP_ORIGIN: textBinding(origin),
     WEB_PUSH_ENABLED: textBinding('false'),

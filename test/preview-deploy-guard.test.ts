@@ -72,6 +72,15 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 
 // Both files are what @cloudflare/vite-plugin 2.2.0 wrote for a real `pnpm build:preview` with fake
 // public values (only the origin differs per test); the layout around them is that build's layout.
+// The dashboard settings of the `padel-friend` Worker, as the build writes them (camelCase).
+const observability = () => ({
+  enabled: true,
+  headSamplingRate: 1,
+  redactQueryString: true,
+  logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+  traces: { enabled: true, headSamplingRate: 1, persist: true },
+  issues: { enabled: false }
+});
 function generatedBuildConfig(): Record<string, unknown> {
   return {
     producer: { name: '@cloudflare/vite-plugin', version: '2.2.0' },
@@ -83,7 +92,7 @@ function generatedWorkerConfig(): Record<string, unknown> {
     name: 'padel-friend',
     compatibilityDate: '2026-09-25',
     compatibilityFlags: ['nodejs_compat'],
-    observability: { enabled: true },
+    observability: observability(),
     env: baseVars(),
     manifest: { type: 'partial', mainModule: 'index.js', modules: {} }
   };
@@ -514,6 +523,10 @@ describe('preview Build Output guard', () => {
     ['compatibilityFlags', ['nodejs_compat', 'experimental']],
     ['compatibilityDate', '../x'],
     ['observability', { enabled: true, logs: { destinations: ['x'] } }],
+    [
+      'observability',
+      { ...observability(), logs: { ...observability().logs, headSamplingRate: 0.5 } }
+    ],
     ['manifest', { type: 'partial', mainModule: 'index.js', modules: { 'x.js': 'y' } }]
   ])('rejects %s outside the allowlist', async (key, value) => {
     await expect(check(fixture((c) => (c[key] = value)))).rejects.toThrow(

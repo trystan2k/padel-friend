@@ -21,7 +21,19 @@ const base = {
   compatibilityDate: '2026-09-25',
   compatibilityFlags: ['nodejs_compat'],
   entrypoint: './src/server.ts',
-  observability: { enabled: true }
+  // Mirrors the dashboard settings of the `padel-friend` Worker so a deploy does not revert them.
+  // Keys are camelCase in `cf/config` (`issues` is the dashboard's `issue_detection`). Query strings
+  // are redacted (`redactQueryString: true`, stricter than the dashboard value) so the PKCE
+  // `code`/`state` on `/auth/callback` never reach logs. Full sampling (`headSamplingRate: 1`) is a
+  // deliberate choice while usage is low; lower it when cost or volume matters.
+  observability: {
+    enabled: true,
+    headSamplingRate: 1,
+    redactQueryString: true,
+    logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+    traces: { enabled: true, headSamplingRate: 1, persist: true },
+    issues: { enabled: false }
+  }
 };
 
 export default defineConfig(({ mode, isPreview }) => {

@@ -8,7 +8,7 @@ type WorkerShape = {
   entrypoint: string;
   compatibilityDate: string;
   compatibilityFlags: string[];
-  observability: { enabled: boolean };
+  observability: Record<string, unknown>;
   triggers?: Array<{ type: string; schedule?: string }>;
   workersDev?: boolean;
   previewUrls?: boolean;
@@ -23,6 +23,16 @@ async function worker(mode: string | undefined, isPreview = false): Promise<Work
   }) => Promise<{ worker: WorkerShape }> | { worker: WorkerShape };
   return (await resolve({ mode, isPreview })).worker;
 }
+
+// The dashboard settings of the `padel-friend` Worker, pinned as literals (camelCase as in `cf/config`).
+const OBSERVABILITY = {
+  enabled: true,
+  headSamplingRate: 1,
+  redactQueryString: true,
+  logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+  traces: { enabled: true, headSamplingRate: 1, persist: true },
+  issues: { enabled: false }
+};
 
 const text = (env: Record<string, Binding>) =>
   Object.fromEntries(
@@ -73,14 +83,16 @@ describe('cloudflare.config.ts production mode', () => {
 
   // The pre-migration `wrangler.jsonc` (origin/main before PAF-255) is gone; its effective production
   // values stay pinned here as literals so the equivalence guarantee survives its removal.
+  // `observability` moved on from the former `{ enabled: true }` to mirror the Worker's dashboard
+  // settings, so a deploy must not revert them.
   it('keeps every effective value of the former wrangler.jsonc production deploy', async () => {
     const production = await worker('production');
+    expect(production.observability).toEqual(OBSERVABILITY);
     expect({
       name: production.name,
       main: production.entrypoint,
       compatibility_date: production.compatibilityDate,
       compatibility_flags: production.compatibilityFlags,
-      observability: production.observability,
       vars: text(production.env),
       crons: production.triggers?.map((trigger) => trigger.schedule)
     }).toEqual({
@@ -88,7 +100,6 @@ describe('cloudflare.config.ts production mode', () => {
       main: './src/server.ts',
       compatibility_date: '2026-09-25',
       compatibility_flags: ['nodejs_compat'],
-      observability: { enabled: true },
       vars: {
         APP_ORIGIN: 'https://app.padelfriend.es',
         WEB_PUSH_VAPID_PUBLIC_KEY:
