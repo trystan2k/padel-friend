@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { publicPageStyles } from '../../components/public-page.styles';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
@@ -27,10 +28,10 @@ export function PrivacyPolicy() {
   }, [documentTitle]);
 
   return (
-    <div {...stylex.props(styles.page)}>
-      <AppHeader brand={t('publicHomepage.brand')} xstyle={styles.column} />
+    <div {...stylex.props(publicPageStyles.page)}>
+      <AppHeader brand={t('publicHomepage.brand')} xstyle={publicPageStyles.column} />
 
-      <main {...stylex.props(styles.column, styles.main)}>
+      <main {...stylex.props(publicPageStyles.column, publicPageStyles.rails, styles.main)}>
         <div {...stylex.props(styles.heading)}>
           <TextLink to="/" xstyle={styles.back}>
             <span {...stylex.props(styles.backIcon)}>

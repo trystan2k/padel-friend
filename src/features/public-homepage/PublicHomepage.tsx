@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { publicPageStyles } from '../../components/public-page.styles';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
@@ -19,10 +20,10 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
   const { t } = useTranslation();
 
   return (
-    <div data-public-homepage="" {...stylex.props(styles.page)}>
-      <AppHeader brand={t('publicHomepage.brand')} xstyle={styles.column} />
+    <div data-public-homepage="" {...stylex.props(publicPageStyles.page)}>
+      <AppHeader brand={t('publicHomepage.brand')} xstyle={publicPageStyles.column} />
 
-      <main {...stylex.props(styles.column, styles.main)}>
+      <main {...stylex.props(publicPageStyles.column, publicPageStyles.rails, styles.main)}>
         <div {...stylex.props(styles.hero)}>
           <h1 {...stylex.props(styles.title)}>{t('publicHomepage.hero.title')}</h1>
           <p {...stylex.props(styles.description)}>{t('publicHomepage.hero.description')}</p>
@@ -72,7 +73,9 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
       </main>
 
       <footer {...stylex.props(styles.footer)}>
-        <div {...stylex.props(styles.column, styles.footerContent)}>
+        <div
+          {...stylex.props(publicPageStyles.column, publicPageStyles.rails, styles.footerContent)}
+        >
           <div {...stylex.props(styles.footerLinks)}>
             <PrivacyLink canonical />
             <div {...stylex.props(styles.contact)}>

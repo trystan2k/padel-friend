@@ -34,6 +34,7 @@ describe('D1 group C implementation stays on the frame structure', () => {
   it('uses design tokens only: no literal colors or pixel sizes in the new styles', () => {
     for (const file of [
       'features/privacy/privacy-policy.styles.ts',
+      'components/public-page.styles.ts',
       'features/leagues/league-index.styles.ts',
       'features/player/profile-edit.styles.ts',
       'features/player/rating-journey.styles.ts'

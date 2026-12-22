@@ -1,31 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
-const railLeft = 'max(var(--space-24), env(safe-area-inset-left, 0px))';
-const railRight = 'max(var(--space-24), env(safe-area-inset-right, 0px))';
-
 export const styles = stylex.create({
-  page: {
-    backgroundColor: 'var(--color-bg)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    minHeight: '100dvh',
-    width: '100%'
-  },
-  // Header, main and footer content share one centred column; the footer surface spans the page.
-  column: {
-    boxSizing: 'border-box',
-    width: '100%',
-    maxWidth: 'calc(var(--space-40) * 12)',
-    marginInline: 'auto'
-  },
+  // Takes the spare height, so the footer band sits at the bottom of tall viewports.
   main: {
+    flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-32)',
     paddingTop: 'var(--space-20)',
-    paddingBottom: 'var(--space-32)',
-    paddingLeft: railLeft,
-    paddingRight: railRight
+    paddingBottom: 'var(--space-32)'
   },
   hero: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)' },
   title: {
@@ -94,16 +77,16 @@ export const styles = stylex.create({
   },
   footer: {
     backgroundColor: 'var(--color-surface)',
-    borderTop: 'var(--border-width-sm) solid var(--color-hairline)'
+    borderTopWidth: 'var(--border-width-sm)',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-hairline)'
   },
   footerContent: {
     display: 'grid',
     gap: 'var(--space-16)',
     // Pencil strokes are not included in auto-layout padding.
     paddingTop: 'calc(var(--space-24) - var(--border-width-sm))',
-    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))',
-    paddingLeft: railLeft,
-    paddingRight: railRight
+    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))'
   },
   footerLinks: { display: 'grid', justifyItems: 'start', gap: 'var(--space-4)' },
   contact: {

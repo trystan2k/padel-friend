@@ -48,6 +48,7 @@ vi.mock('../src/i18n/locale.functions', () => ({
   saveLocale: vi.fn<() => void>()
 }));
 
+import * as localeFunctions from '../src/i18n/locale.functions';
 import { routeTree } from '../src/routeTree.gen';
 
 const catalogs = { en, es, 'pt-BR': pt } as const;
@@ -101,6 +102,21 @@ describe('/privacy route', () => {
     expect(playerFunctions.getOnboardingStatus).not.toHaveBeenCalled();
     expect(router.state.matches.flatMap((match) => match.meta ?? [])).toContainEqual({
       title: `${en.privacy.title} · ${en.publicHomepage.brand}`
+    });
+  });
+});
+
+describe('/privacy document title', () => {
+  it('uses the server-resolved locale in the route head', async () => {
+    vi.mocked(localeFunctions.getInitialLocale).mockResolvedValueOnce('es');
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ['/privacy'] })
+    });
+    await router.load();
+
+    expect(router.state.matches.flatMap((match) => match.meta ?? [])).toContainEqual({
+      title: `${es.privacy.title} · ${es.publicHomepage.brand}`
     });
   });
 });

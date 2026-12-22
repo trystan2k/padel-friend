@@ -3,27 +3,12 @@ import * as stylex from '@stylexjs/stylex';
 // Frame QqUGZ (light/dark via theme): the shared brand header, then a 4/24/32 inset column with
 // 24px between the heading block and sections.
 export const styles = stylex.create({
-  page: {
-    backgroundColor: 'var(--color-bg)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    minHeight: '100dvh',
-    width: '100%'
-  },
-  column: {
-    boxSizing: 'border-box',
-    width: '100%',
-    maxWidth: 'calc(var(--space-40) * 12)',
-    marginInline: 'auto'
-  },
   main: {
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-24)',
     paddingTop: 'var(--space-4)',
-    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))',
-    paddingLeft: 'max(var(--space-24), env(safe-area-inset-left, 0px))',
-    paddingRight: 'max(var(--space-24), env(safe-area-inset-right, 0px))'
+    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))'
   },
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
   back: { alignSelf: 'flex-start', gap: 'var(--space-6)' },

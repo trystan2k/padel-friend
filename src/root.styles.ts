@@ -24,7 +24,7 @@ export const rootStyles = stylex.create({
   homeControls: {
     top: 'calc(var(--space-16) + env(safe-area-inset-top, 0px))',
     right:
-      'max(calc(var(--space-12) * 2), calc((100% - var(--space-40) * 12) / 2 + var(--space-12) * 2), env(safe-area-inset-right, 0px))'
+      'max(var(--space-24), calc((100% - var(--space-40) * 12) / 2 + var(--space-24)), env(safe-area-inset-right, 0px))'
   },
   homeChip: {
     boxSizing: 'border-box',

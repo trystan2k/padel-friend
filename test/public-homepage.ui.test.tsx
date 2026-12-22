@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
@@ -142,6 +143,16 @@ describe('PublicHomepage', () => {
 
   it('interpolates the visible contact address through i18n', () => {
     expect(en.publicHomepage.footer.contactEmail).toBe('{{email}}');
+  });
+});
+
+describe('publicHomepage footer hairline', () => {
+  // StyleX emits nothing for border shorthands, so the line silently disappears.
+  it('is declared with border longhands', () => {
+    const styles = readFileSync('src/features/public-homepage/public-homepage.styles.ts', 'utf8');
+
+    expect(styles).toContain('borderTopWidth');
+    expect(styles).not.toMatch(/borderTop:/);
   });
 });
 
