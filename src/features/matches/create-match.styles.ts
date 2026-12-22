@@ -95,6 +95,8 @@ export const createMatchStyles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
+  // Keeps a focused TextField clear of the sticky action bar.
+  textFieldScroll: { scrollMarginBlockEnd: 'calc(var(--space-40) * 3)' },
   input: {
     boxSizing: 'border-box',
     width: '100%',

@@ -132,7 +132,6 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
               required
               disabled={!ready || busy}
               helper={t('auth.forgotEmailNote')}
-              helperXstyle={styles.meta}
               error={emailInvalid ? t('auth.forgotInvalidEmail') : undefined}
               onChange={() => setEmailInvalid(false)}
               onFocus={captcha.prepare}

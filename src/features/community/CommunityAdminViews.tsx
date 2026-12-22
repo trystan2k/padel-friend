@@ -25,6 +25,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
@@ -203,11 +204,9 @@ function MembersView({ community, members }: ViewProps<'members'>) {
         <div {...stylex.props(styles.searchField)}>
           <TextField
             id="admin-member-search"
-            label={
-              <span {...stylex.props(styles.visuallyHidden)}>
-                {t('communityAdmin.searchLabel')}
-              </span>
-            }
+            label={t('communityAdmin.searchLabel')}
+            hideLabel
+            leadingIcon={<Icon name="search" />}
             type="search"
             value={query}
             placeholder={t('communityAdmin.searchPlaceholder')}

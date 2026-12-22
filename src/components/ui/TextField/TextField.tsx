@@ -1,3 +1,4 @@
+import { Button } from '@base-ui/react/button';
 import { Field } from '@base-ui/react/field';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
@@ -7,16 +8,24 @@ import { styles } from './text-field.styles';
 
 export type TextFieldProps = Omit<ComponentProps<typeof Field.Control>, 'children' | 'size'> & {
   label: ReactNode;
+  /** Keeps the label for assistive technology only, e.g. on search fields. */
+  hideLabel?: boolean;
+  /** Decorative glyph before the value. */
+  leadingIcon?: ReactNode;
+  /** Icon button after the value; `label` is its accessible name. */
+  trailingAction?: { label: string; icon: ReactNode; onClick: () => void; pressed?: boolean };
   helper?: ReactNode;
-  helperXstyle?: StyleXStyles;
   error?: ReactNode;
+  /** Applies to the input or textarea itself, for layout only. */
   xstyle?: StyleXStyles;
 };
 
 export function TextField({
   label,
+  hideLabel,
+  leadingIcon,
+  trailingAction,
   helper,
-  helperXstyle,
   error,
   id,
   className,
@@ -38,7 +47,14 @@ export function TextField({
     className: stylexClassName,
     style: stylexStyle,
     ...stylexProps
-  } = stylex.props(styles.control, controlStyles.size, controlStyles.focusRing, xstyle);
+  } = stylex.props(
+    stylex.defaultMarker(),
+    styles.input,
+    controlStyles.ringedByWrapper,
+    Boolean(leadingIcon) && styles.inputAfterIcon,
+    Boolean(trailingAction) && styles.inputBeforeAction,
+    xstyle
+  );
   const mergedClassName =
     typeof className === 'function'
       ? (state: Parameters<typeof className>[0]) =>
@@ -63,12 +79,43 @@ export function TextField({
 
   return (
     <Field.Root invalid={invalid} {...stylex.props(styles.root)}>
-      <Field.Label htmlFor={controlId} {...stylex.props(styles.label)}>
+      <Field.Label
+        htmlFor={controlId}
+        {...stylex.props(styles.label, hideLabel && styles.hiddenLabel)}
+      >
         {label}
       </Field.Label>
-      {control}
+      <div
+        {...stylex.props(
+          styles.control,
+          controlStyles.size,
+          controlStyles.focusRingWithin,
+          invalid && styles.controlInvalid
+        )}
+      >
+        {leadingIcon && (
+          <span aria-hidden="true" {...stylex.props(styles.leadingIcon)}>
+            {leadingIcon}
+          </span>
+        )}
+        {control}
+        {trailingAction && (
+          <Button
+            type="button"
+            aria-label={trailingAction.label}
+            aria-pressed={trailingAction.pressed}
+            disabled={controlProps.disabled}
+            onClick={trailingAction.onClick}
+            {...stylex.props(styles.trailingAction, controlStyles.focusRing)}
+          >
+            <span aria-hidden="true" {...stylex.props(styles.trailingIcon)}>
+              {trailingAction.icon}
+            </span>
+          </Button>
+        )}
+      </div>
       {helper && (
-        <Field.Description id={helperId} {...stylex.props(styles.helper, helperXstyle)}>
+        <Field.Description id={helperId} {...stylex.props(styles.helper)}>
           {helper}
         </Field.Description>
       )}

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { Button } from '../../components/ui/Button/Button';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
@@ -242,25 +243,16 @@ export function CommunityOnboarding({
           </p>
           <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.lead')}</h1>
           <p {...stylex.props(ui.help)}>{t('communityOnboarding.help')}</p>
-          <search {...stylex.props(ui.search)}>
-            <label htmlFor="community-search" {...stylex.props(ui.hidden)}>
-              {t('communityOnboarding.searchLabel')}
-            </label>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              {...stylex.props(ui.searchIcon)}
-            >
-              <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="2" />
-              <path d="m16 16 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <input
+          <search>
+            <TextField
               id="community-search"
               name="q"
               autoCapitalize="none"
               spellCheck={false}
               type="search"
+              label={t('communityOnboarding.searchLabel')}
+              hideLabel
+              leadingIcon={<Icon name="search" />}
               value={draft}
               maxLength={80}
               placeholder={t('communityOnboarding.searchPlaceholder')}
@@ -271,7 +263,6 @@ export function CommunityOnboarding({
                 setDraft(event.target.value);
                 setPageError(null);
               }}
-              {...stylex.props(ui.searchInput)}
             />
           </search>
           {listError && (

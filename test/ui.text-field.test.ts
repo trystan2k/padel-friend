@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { TextField } from '../src/components/ui/TextField/TextField';
 
@@ -117,5 +117,42 @@ describe('TextField', () => {
 
     const input = screen.getByLabelText('Email');
     expect(input.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('TextField adornments', () => {
+  it('keeps a hidden label as the accessible name', () => {
+    renderField({ label: 'Search members', hideLabel: true, type: 'search' });
+
+    expect(screen.getByRole('searchbox', { name: 'Search members' })).toBeTruthy();
+  });
+
+  it('hides the leading icon from assistive technology', () => {
+    renderField({ leadingIcon: createElement('span', null, 'glyph') });
+
+    expect(screen.getByText('glyph').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Email' })).toBeTruthy();
+  });
+
+  it('names the trailing button, reports its pressed state and calls it without submitting', () => {
+    const onClick = vi.fn<() => void>();
+    renderField({
+      trailingAction: { label: 'Show password', icon: null, onClick, pressed: false }
+    });
+
+    const button = screen.getByRole('button', { name: 'Show password' });
+    expect(button.getAttribute('type')).toBe('button');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('disables the trailing button with the field', () => {
+    renderField({
+      disabled: true,
+      trailingAction: { label: 'Clear', icon: null, onClick: () => undefined }
+    });
+
+    expect(screen.getByRole('button', { name: 'Clear' }).hasAttribute('disabled')).toBe(true);
   });
 });

@@ -13,7 +13,13 @@ const paths = {
       <path d="M8 16H3v5" />
     </>
   ),
-  'loader-circle': <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+  'loader-circle': <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+  search: (
+    <>
+      <path d="m21 21-4.34-4.34" />
+      <circle cx="11" cy="11" r="8" />
+    </>
+  )
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths | 'google';

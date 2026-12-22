@@ -145,8 +145,6 @@ export function MatchEditPage({
       onChange={(value) => change(name, value)}
       type={type}
       error={errors[name]}
-      fieldStyle={edit.field}
-      inputStyle={edit.input}
       placeholder={name === 'notes' ? t('matchCreate.helpers.optional') : undefined}
       constraints={
         type === 'number'

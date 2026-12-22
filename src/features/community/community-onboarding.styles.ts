@@ -90,44 +90,6 @@ export const ui = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  search: { position: 'relative' },
-  hidden: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)'
-  },
-  searchInput: {
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    boxSizing: 'border-box',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'inherit',
-    fontSize: 'var(--font-size-16)',
-    paddingInlineStart: 'calc(var(--space-14) + var(--space-20) + var(--space-10))',
-    paddingInlineEnd: 'var(--space-14)',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    },
-    '::placeholder': { color: 'var(--color-muted)' }
-  },
-  searchIcon: {
-    position: 'absolute',
-    insetInlineStart: 'var(--space-14)',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    width: 'var(--space-20)',
-    height: 'var(--space-20)',
-    color: 'var(--color-muted)',
-    pointerEvents: 'none'
-  },
   results: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
   card: {
     display: 'flex',

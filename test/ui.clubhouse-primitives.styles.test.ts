@@ -59,7 +59,7 @@ describe('typography', () => {
     expect(field).toMatch(/label: \{[^}]*font-size-15/s);
     expect(link).toContain("fontSize: 'var(--font-size-15)'");
     expect(button).toContain("fontSize: 'var(--font-size-16)'");
-    expect(field).toMatch(/control: \{[^}]*font-size-16/s);
+    expect(field).toMatch(/input: \{[^}]*font-size-16/s);
   });
 
   it('renders chips at 13px with no CSS casing transform or tracking', () => {
@@ -103,8 +103,7 @@ describe('semantic colour', () => {
 
 describe('invalid and destructive states', () => {
   it('flags invalid fields with the red token', () => {
-    expect(field).toContain('[aria-invalid="true"]');
-    expect(field).toContain("borderColor: 'var(--color-red)'");
+    expect(field).toContain("controlInvalid: { borderColor: 'var(--color-red)' }");
   });
 
   it('outlines the destructive button in red', () => {

@@ -144,7 +144,6 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
                 disabled={!ready || busy}
                 label={t('auth.signupPasswordLabel')}
                 helper={t('auth.passwordRequirements', { min: PASSWORD_MIN_LENGTH })}
-                helperXstyle={chromeStyles.meta}
                 placeholder={t('auth.signupPasswordPlaceholder')}
                 error={
                   passwordInvalid

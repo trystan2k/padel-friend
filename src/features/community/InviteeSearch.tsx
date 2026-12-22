@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '../../components/ui/Button/Button';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
@@ -129,6 +130,7 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
               <search {...stylex.props(inviteeStyles.search)}>
                 <TextField
                   type="search"
+                  leadingIcon={<Icon name="search" />}
                   name="player"
                   autoCapitalize="none"
                   spellCheck={false}

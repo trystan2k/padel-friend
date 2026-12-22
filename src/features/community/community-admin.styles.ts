@@ -309,13 +309,6 @@ export const styles = stylex.create({
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   requestActions: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   searchForm: { display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 'var(--space-8)' },
-  visuallyHidden: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)'
-  },
   listSurface: {
     boxSizing: 'border-box',
     display: 'flex',

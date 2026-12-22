@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextField } from '../../components/ui/TextField/TextField';
 import type { MatchEventDetail } from './match-contracts';
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchRosterEntry } from './match-registration-model';
@@ -877,15 +878,12 @@ function ResultForm({
                   </select>
                 </label>
               )}
-              <label {...stylex.props(s.inputField)}>
-                {t('matches.results.courtLabel')}
-                <input
-                  {...stylex.props(s.input, controlStyles.size)}
-                  maxLength={100}
-                  value={court}
-                  onChange={(e) => setCourt(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={t('matches.results.courtLabel')}
+                maxLength={100}
+                value={court}
+                onChange={(e) => setCourt(e.target.value)}
+              />
             </section>
           </>
         )}
