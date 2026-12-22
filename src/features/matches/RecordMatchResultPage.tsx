@@ -5,6 +5,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import type { MatchEventDetail } from './match-contracts';
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchRosterEntry } from './match-registration-model';
@@ -112,13 +113,9 @@ export function RecordMatchResultPage(props: Props) {
                 : 'unavailable'
           }
         />
-        <Link
-          to="/matches/$eventId"
-          params={{ eventId: event.event_id }}
-          {...stylex.props(s.button)}
-        >
+        <ButtonLink variant="secondary" to="/matches/$eventId" params={{ eventId: event.event_id }}>
           {t('matches.management.unavailable.backToMatch')}
-        </Link>
+        </ButtonLink>
       </main>
     );
   const players = resultGroupPlayers(roster, participants, group);
@@ -413,13 +410,9 @@ function ResultForm({
           {t('matches.results.correctionSubmitted', { version: correctionSuccess.version })}
         </h2>
         <p {...stylex.props(s.copy)}>{t('matches.results.pendingDescription')}</p>
-        <Link
-          to="/matches/$eventId"
-          params={{ eventId: event.event_id }}
-          {...stylex.props(s.button)}
-        >
+        <ButtonLink variant="secondary" to="/matches/$eventId" params={{ eventId: event.event_id }}>
           {t('matches.results.reviewUpdatedResult')}
-        </Link>
+        </ButtonLink>
       </section>
     );
   const visibleFailure = failure ?? scoreFailure;

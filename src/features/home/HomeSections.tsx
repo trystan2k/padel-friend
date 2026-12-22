@@ -2,6 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type {
   HomeAction,
   HomeActivity,
@@ -105,14 +107,16 @@ function NextMatchCard({ event }: { event: HomeMatchCard }) {
         {event.more_needed > 0 &&
           ` · ${t('home.nextMatch.moreNeeded', { count: event.more_needed })}`}
       </p>
-      <Link
+      <ButtonLink
         to="/matches/$eventId"
         params={{ eventId: event.event_id }}
         aria-describedby={headingId}
-        {...stylex.props(s.openButton)}
+        variant="secondary"
+        size="md"
+        xstyle={s.openButton}
       >
         {t('home.nextMatch.open')}
-      </Link>
+      </ButtonLink>
     </article>
   );
 }
@@ -133,9 +137,9 @@ export function NextMatchSection({ section }: { section: HomeSection<HomeMatches
             ) : (
               <p {...stylex.props(s.state)}>{t('home.nextMatch.empty')}</p>
             )}
-            <Link to="/matches" {...stylex.props(s.link, s.statsLink)}>
+            <TextLink to="/matches" xstyle={s.statsLink}>
               {t('home.available.all')}
-            </Link>
+            </TextLink>
           </>
         )}
       </Outcome>

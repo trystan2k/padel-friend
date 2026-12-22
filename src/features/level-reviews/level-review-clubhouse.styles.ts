@@ -184,37 +184,6 @@ export const levelReviewClubhouse = stylex.create({
     overflowWrap: 'anywhere'
   },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  actionLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'underline',
-    ':focus-visible': focusRing
-  },
-  textButton: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    paddingInline: 'var(--space-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
   // Status notice (OKYtp): tone-soft row with a glyph, the state and its one-line summary.
   statusNotice: {
     display: 'flex',
@@ -435,25 +404,6 @@ export const levelReviewClubhouse = stylex.create({
     ':focus-visible': focusRing
   },
   linkIcon: { flexShrink: 0, width: 'var(--space-16)', height: 'var(--space-16)' },
-  action: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    padding: 'var(--space-12)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
   avatar: {
     boxSizing: 'border-box',
     display: 'inline-flex',

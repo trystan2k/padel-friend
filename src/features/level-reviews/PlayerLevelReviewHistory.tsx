@@ -15,6 +15,8 @@ import { formatRequestedRange, formatReviewDate } from './level-review-format';
 import { isActiveLevelReview, levelReviewErrorKind } from './level-review-form';
 import { LEVEL_REVIEW_HISTORY_PAGE_SIZE } from './level-review-view';
 import { listMyLevelReviewRequests } from './level-review.functions';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { LevelReviewLinkIcon, LevelReviewStatusChip } from './LevelReviewParts';
 
 /**
@@ -66,9 +68,9 @@ export function PlayerLevelReviewHistory({
         <p {...stylex.props(c.body)}>{t('levelReview.history.subtitle')}</p>
       </div>
       {!active && (
-        <Link to="/level-reviews/new" {...stylex.props(c.action)}>
+        <ButtonLink to="/level-reviews/new" variant="secondary">
           {t('levelReview.history.newRequest')}
-        </Link>
+        </ButtonLink>
       )}
       {items.length === 0 ? (
         <SurfaceCard xstyle={c.card}>
@@ -130,13 +132,7 @@ export function PlayerLevelReviewHistory({
           </p>
         )}
         {cursor && (
-          <button
-            type="button"
-            disabled={loading}
-            aria-busy={loading}
-            onClick={() => void loadMore()}
-            {...stylex.props(c.textButton)}
-          >
+          <Button variant="secondary" size="sm" busy={loading} onClick={() => void loadMore()}>
             {t(
               loading
                 ? 'levelReview.history.loadingMore'
@@ -144,7 +140,7 @@ export function PlayerLevelReviewHistory({
                   ? 'levelReview.errors.retry'
                   : 'levelReview.history.loadMore'
             )}
-          </button>
+          </Button>
         )}
       </div>
     </main>

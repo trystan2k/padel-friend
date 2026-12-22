@@ -131,25 +131,6 @@ export const ui = stylex.create({
     }
   },
   textarea: { resize: 'vertical' },
-  button: {
-    fontFamily: 'var(--font-family-body)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    borderWidth: 0,
-    borderStyle: 'none',
-    borderRadius: 'var(--radius-12)',
-    padding: 'var(--space-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    cursor: 'pointer',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    },
-    ':disabled': { cursor: 'not-allowed', opacity: 0.6 }
-  },
   fieldset: { borderWidth: 0, borderStyle: 'none', margin: 0, minWidth: 0 },
   bareFieldset: { padding: 0 },
   choices: { display: 'flex', gap: 'var(--space-8)', marginTop: 'var(--space-10)' },

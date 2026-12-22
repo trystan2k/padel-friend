@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type { MatchEventRatingChanges, RatingErrorCode } from '../player/rating-contracts';
@@ -124,8 +125,9 @@ export function MatchResultRatingChanges({
                         {formatSignedDelta(player.applied_delta, locale)}
                       </strong>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       aria-label={t('rating.changes.explainLabel', {
                         name: player.display_name || t('player.formerPlayer'),
                         number: group.game_group_number
@@ -138,10 +140,9 @@ export function MatchResultRatingChanges({
                           focus: { userId: player.user_id }
                         });
                       }}
-                      {...stylex.props(s.textButton)}
                     >
                       {t('rating.history.explain')}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

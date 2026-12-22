@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
 import { MatchResultPending } from './MatchResultPending';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
@@ -230,17 +231,19 @@ export function MatchResultReview({
               )}
               <p {...stylex.props(s.impactCopy)}>{t('matches.results.disputedImpact')}</p>
               {proposal.can_correct && (
-                <Link
+                <ButtonLink
+                  variant="secondary"
+                  size="md"
+                  xstyle={s.correctionAction}
                   to="/matches/$eventId/record"
                   params={{ eventId }}
                   search={{
                     correctionProposalId: proposal.proposal_id,
                     groupNumber: proposal.group_number
                   }}
-                  {...stylex.props(s.correctionAction)}
                 >
                   {t('matches.results.correctResult')}
-                </Link>
+                </ButtonLink>
               )}
             </>
           ) : (
@@ -306,17 +309,13 @@ export function MatchResultReview({
             {feedbackCopy}
           </output>
           {canReviewCurrent ? (
-            <button
-              type="button"
-              {...stylex.props(base.button)}
-              onClick={() => review.clearFeedback()}
-            >
+            <Button variant="secondary" size="sm" onClick={() => review.clearFeedback()}>
               {t('matches.results.review.reviewCurrent')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" {...stylex.props(base.button)} onClick={() => void onRefresh()}>
+            <Button variant="secondary" size="sm" onClick={() => void onRefresh()}>
               {t('matches.results.reload')}
-            </button>
+            </Button>
           )}
         </section>
       )}
@@ -336,14 +335,14 @@ export function MatchResultReview({
         </output>
       )}
       {review.feedback?.kind === 'error' && review.feedback.retryable && review.online && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={review.pending}
-          {...stylex.props(base.button)}
           onClick={() => void review.retry()}
         >
           {t('matches.results.review.retry')}
-        </button>
+        </Button>
       )}
       {pending &&
         !stale &&
@@ -355,10 +354,9 @@ export function MatchResultReview({
         (review.online ? (
           <ReviewActionHost slot={actionSlot} empty={!showApprove && !showReject}>
             {showApprove && (
-              <button
-                type="button"
+              <Button
+                xstyle={s.action}
                 disabled={review.pending}
-                {...stylex.props(base.button, s.reviewApprove, s.action)}
                 onClick={() => void review.approve()}
               >
                 {t(
@@ -366,18 +364,18 @@ export function MatchResultReview({
                     ? 'matches.results.review.approving'
                     : 'matches.results.review.approve'
                 )}
-              </button>
+              </Button>
             )}
             {showReject && (
-              <button
+              <Button
+                variant="destructive"
+                xstyle={s.action}
                 ref={rejectTrigger}
-                type="button"
                 disabled={review.pending}
-                {...stylex.props(base.button, s.action, s.rejectAction)}
                 onClick={() => setRejectOpen(true)}
               >
                 {t('matches.results.review.reject')}
-              </button>
+              </Button>
             )}
           </ReviewActionHost>
         ) : review.feedback?.kind !== 'offline' ? (
@@ -548,17 +546,19 @@ function CompactResultSummary({
           )}
           <p {...stylex.props(s.impactCopy)}>{t('matches.results.disputedImpact')}</p>
           {proposal.can_correct && (
-            <Link
+            <ButtonLink
+              variant="secondary"
+              size="md"
+              xstyle={s.correctionAction}
               to="/matches/$eventId/record"
               params={{ eventId }}
               search={{
                 correctionProposalId: proposal.proposal_id,
                 groupNumber: proposal.group_number
               }}
-              {...stylex.props(s.correctionAction)}
             >
               {t('matches.results.correctResult')}
-            </Link>
+            </ButtonLink>
           )}
         </div>
       ) : (

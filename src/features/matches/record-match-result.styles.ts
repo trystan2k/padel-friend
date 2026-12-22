@@ -179,15 +179,7 @@ export const recordResultStyles = stylex.create({
     borderBlockStart: 'var(--border-width-sm) solid var(--color-line)'
   },
   footerBack: { width: 'auto', flex: '0 1 calc(var(--space-40) * 2 + var(--space-16) * 2)' },
-  footerNext: {
-    flex: '1 1 0',
-    minWidth: 0,
-    ':disabled': {
-      backgroundColor: 'var(--color-surface-2)',
-      color: 'var(--color-muted)',
-      opacity: 1
-    }
-  },
+  footerNext: { flex: '1 1 0', minWidth: 0 },
   blocked: {
     display: 'grid',
     gridTemplateColumns: 'auto minmax(0, 1fr)',

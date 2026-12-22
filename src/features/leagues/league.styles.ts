@@ -238,41 +238,7 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  actionLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  primaryLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: touchTarget,
-    paddingInline: 'var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  secondaryLink: {
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)'
-  },
+  textLink: { alignSelf: 'flex-start' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   list: {
     display: 'flex',

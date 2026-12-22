@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import type { ManagementErrorCode, MatchEventManagement } from './match-management-model';
 import { matchManagementStyles as s } from './match-management.styles';
 
@@ -59,9 +60,9 @@ export function MatchManagementUnavailable({
         )}
       </output>
       {onBack && (
-        <button type="button" {...stylex.props(s.button)} onClick={onBack}>
+        <Button variant="secondary" onClick={onBack}>
           {t('matches.management.unavailable.backToMatch')}
-        </button>
+        </Button>
       )}
     </section>
   );

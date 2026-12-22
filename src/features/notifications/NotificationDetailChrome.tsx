@@ -60,24 +60,6 @@ export function NotificationDetailMeta({
   );
 }
 
-/** Decorative arrow-up-right for the outlined 52px actions. */
-export function NotificationDetailActionIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...stylex.props(d.actionIcon)}
-    >
-      <path d="M7 17 17 7M7 7h10v10" />
-    </svg>
-  );
-}
-
 /** Label on the left, bold value on the right (the frames' outcome rows). */
 export function NotificationDetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (

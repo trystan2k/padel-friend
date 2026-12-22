@@ -1,6 +1,6 @@
 import { Collapsible } from '@base-ui/react/collapsible';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -342,32 +342,29 @@ export function PlayerLevelReviewRequest({
               <p {...stylex.props(c.alertText)}>{t(`levelReview.errors.${failure.kind}`)}</p>
               <div {...stylex.props(c.actions)}>
                 {failure.kind === 'duplicate' && failure.existingId && (
-                  <Link
+                  <TextLink
                     to="/level-reviews/$requestId"
                     params={{ requestId: failure.existingId }}
-                    {...stylex.props(c.actionLink)}
                   >
                     {t('levelReview.errors.viewActive')}
-                  </Link>
+                  </TextLink>
                 )}
                 {failure.kind === 'unconfirmed' && (
-                  <Link to="/level-reviews" {...stylex.props(c.actionLink)}>
-                    {t('levelReview.errors.checkRequests')}
-                  </Link>
+                  <TextLink to="/level-reviews">{t('levelReview.errors.checkRequests')}</TextLink>
                 )}
                 {failure.kind === 'unauthenticated' && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => window.location.assign('/login?next=%2Flevel-reviews%2Fnew')}
-                    {...stylex.props(c.textButton)}
                   >
                     {t('signIn')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           )}
-          <Button type="submit" size="large" busy={phase === 'pending'} disabled={phase === 'done'}>
+          <Button type="submit" busy={phase === 'pending'} disabled={phase === 'done'}>
             {t(
               phase === 'pending' ? 'levelReview.request.submitting' : 'levelReview.request.submit'
             )}

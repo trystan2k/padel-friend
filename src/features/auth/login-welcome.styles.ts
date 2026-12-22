@@ -34,12 +34,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  googleMark: {
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
   form: {
     display: 'flex',
     flexDirection: 'column',

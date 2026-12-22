@@ -2,6 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link, Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Button } from '../../components/ui/Button/Button';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type { CommunityAdminScreenProps } from './community-admin.types';
 import { styles } from './community-admin.styles';
@@ -58,18 +60,13 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
         </p>
         <div {...stylex.props(styles.errorActions)}>
           {!denied && !missing && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={retry}
-              {...stylex.props(styles.errorAction)}
-            >
+            <Button variant="secondary" disabled={busy} onClick={retry} xstyle={styles.errorAction}>
               {t('communityAdmin.retry')}
-            </button>
+            </Button>
           )}
-          <Link to="/dashboard" {...stylex.props(styles.errorAction)}>
+          <ButtonLink to="/dashboard" variant="secondary" xstyle={styles.errorAction}>
             {t('communityAdmin.backToDashboard')}
-          </Link>
+          </ButtonLink>
         </div>
       </SurfaceCard>
     </section>

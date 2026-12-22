@@ -15,6 +15,7 @@ import { levelReviewErrorCode } from './level-review-errors';
 import { formatRequestedRange, formatReviewDate } from './level-review-format';
 import { levelReviewErrorKind } from './level-review-form';
 import { listLevelReviewQueueRequests } from './level-review.functions';
+import { Button } from '../../components/ui/Button/Button';
 import { LevelReviewAvatar, LevelReviewLinkIcon, LevelReviewStatusChip } from './LevelReviewParts';
 import { formatLevel } from '../player/rating-format';
 
@@ -105,13 +106,9 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
           <p {...stylex.props(c.alertText)}>
             {t(`levelReview.errors.${levelReviewErrorKind(error)}`)}
           </p>
-          <button
-            type="button"
-            {...stylex.props(c.textButton)}
-            onClick={() => void load(filter, retryMore)}
-          >
+          <Button variant="secondary" size="sm" onClick={() => void load(filter, retryMore)}>
             {t('levelReview.errors.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {(!error || retryMore) &&
@@ -168,13 +165,9 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
           </ul>
         ))}
       {page.next_cursor && !loading && !error && (
-        <button
-          type="button"
-          {...stylex.props(c.textButton)}
-          onClick={() => void load(filter, true)}
-        >
+        <Button variant="secondary" size="sm" onClick={() => void load(filter, true)}>
           {t('levelReview.history.loadMore')}
-        </button>
+        </Button>
       )}
     </main>
   );

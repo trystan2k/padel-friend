@@ -1,6 +1,6 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
@@ -127,9 +127,9 @@ export function PlayerLevelReviewStatus({
         {stale ? t('levelReview.detail.refreshFailed') : ''}
       </output>
       {stale && (
-        <button type="button" onClick={() => void revalidate()} {...stylex.props(c.textButton)}>
+        <Button variant="secondary" size="sm" onClick={() => void revalidate()}>
           {t('levelReview.detail.refresh')}
-        </button>
+        </Button>
       )}
       <ol aria-label={t('levelReview.detail.timelineHeading')} {...stylex.props(c.timeline)}>
         <TimelineStep
@@ -216,9 +216,7 @@ export function PlayerLevelReviewStatus({
           <h3 {...stylex.props(c.label)}>{t('levelReview.detail.decisionNote')}</h3>
           <p {...stylex.props(c.userText)}>{request.decision_note ?? '—'}</p>
           {request.status === 'approved' && request.adjustment_id && (
-            <Link to="/me" {...stylex.props(c.actionLink)}>
-              {t('levelReview.detail.appliedLink')}
-            </Link>
+            <TextLink to="/me">{t('levelReview.detail.appliedLink')}</TextLink>
           )}
         </SurfaceCard>
       )}

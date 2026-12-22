@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { formatLevel, formatRatingDate } from '../player/rating-format';
 import { formatRequestedRange } from '../level-reviews/level-review-format';
-import { NotificationDetailActionIcon, NotificationDetailRow } from './NotificationDetailChrome';
+import { NotificationDetailRow } from './NotificationDetailChrome';
 import { detailStyles as d } from './notification-detail.styles';
 import type { LevelReviewNotificationContext } from './notification-target';
 
@@ -63,14 +64,14 @@ export function NotificationLevelReviewOutcome({
           {t('notifications.levelReview.note', { note: context.decision_note })}
         </p>
       </SurfaceCard>
-      <Link
-        {...stylex.props(d.action)}
+      <ButtonLink
         to="/level-reviews/$requestId"
         params={{ requestId: context.request_id }}
+        variant="secondary"
+        leadingIcon={<Icon name="arrow-up-right" />}
       >
-        <NotificationDetailActionIcon />
         {t('notifications.levelReview.open')}
-      </Link>
+      </ButtonLink>
     </>
   );
 }

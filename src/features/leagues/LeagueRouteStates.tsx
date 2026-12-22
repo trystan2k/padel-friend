@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { leagueErrorCode } from './league-errors';
 import { styles } from './league.styles';
@@ -49,9 +50,9 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
               {t('leagues.retry')}
             </Button>
           )}
-          <Link to="/dashboard" {...stylex.props(styles.actionLink)}>
+          <TextLink to="/dashboard" xstyle={styles.textLink}>
             {t('leagues.backToDashboard')}
-          </Link>
+          </TextLink>
         </div>
       </SurfaceCard>
     </main>

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/ui/Icon/Icon';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
 import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
@@ -172,10 +173,12 @@ export function LoginWelcome({
           </p>
         )}
         <OrDivider label={t('auth.or')} />
-        <Button variant="secondary" busy={busy} onClick={() => void signInWithGoogle()}>
-          <span aria-hidden="true" {...stylex.props(styles.googleMark)}>
-            G
-          </span>
+        <Button
+          variant="secondary"
+          leadingIcon={<Icon name="google" />}
+          busy={busy}
+          onClick={() => void signInWithGoogle()}
+        >
           {t('signInWithGoogle')}
         </Button>
 

@@ -83,7 +83,7 @@ it.each(['en', 'pt-BR', 'es'] as const)(
       expect(header.classList.contains(className)).toBe(true);
     const action = header.querySelector('a')!;
     expect(action.getAttribute('href')).toBe('/matches/create');
-    expect(action.textContent).toBe(`+ ${i18n.t('matches.new')}`);
+    expect(action.textContent).toBe(i18n.t('matches.new'));
     cleanup();
   }
 );

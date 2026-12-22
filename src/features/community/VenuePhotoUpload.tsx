@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { finalizeCommunityVenuePhoto } from './community-venue-photo.functions';
 import { COMMUNITY_VENUE_PHOTO_BUCKET, validateVenuePhotoFile } from './venue-photo';
+import { Button } from '../../components/ui/Button/Button';
 
 type Props = {
   communityId: string;
@@ -20,7 +21,6 @@ const styles = stylex.create({
     objectFit: 'cover',
     borderRadius: 'var(--radius-8)'
   },
-  button: { minHeight: 'calc(var(--space-40) + var(--space-4))', width: 'fit-content' },
   status: { margin: 0, color: 'var(--color-muted)' },
   error: { margin: 0, color: 'var(--color-red)' }
 });
@@ -113,26 +113,16 @@ export function VenuePhotoUpload({ communityId, venueId, photoUrl, onUploaded }:
       </p>
       {file && (
         <>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void upload()}
-            {...stylex.props(styles.button)}
-          >
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => void upload()}>
             {busy
               ? t('communityAdmin.venue.photo.uploading')
               : error === 'upload'
                 ? t('communityAdmin.venue.photo.retry')
                 : t('communityAdmin.venue.photo.upload')}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => choose()}
-            {...stylex.props(styles.button)}
-          >
+          </Button>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => choose()}>
             {t('communityAdmin.venue.photo.clearSelection')}
-          </button>
+          </Button>
         </>
       )}
       {busy && (

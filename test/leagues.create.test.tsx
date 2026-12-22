@@ -332,7 +332,7 @@ describe('League i18n and styling contracts', () => {
       'utf8'
     );
     expect(source).toContain("const touchTarget = 'calc(var(--space-40) + var(--space-4))'");
-    for (const style of ['backLink', 'mode', 'actionLink', 'primaryLink', 'itemLink']) {
+    for (const style of ['backLink', 'mode', 'itemLink']) {
       const block = source.slice(source.indexOf(`  ${style}: {`)).split('\n  },')[0]!;
       expect({ style, block }).toEqual({
         style,

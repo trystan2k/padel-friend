@@ -192,6 +192,5 @@ export const journey = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  actionIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 }
+  }
 });

@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { rootStyles } from '../../root.styles';
 import { communityStyles } from '../community/community-surface.styles';
 import { formatDisplayLevel } from '../player/rating-config';
@@ -61,9 +62,9 @@ export function HomeDashboard({
     home === null ? (
       <div role="alert" {...stylex.props(s.state)}>
         <p {...stylex.props(s.body)}>{t('home.error')}</p>
-        <button type="button" onClick={onRetry} {...stylex.props(s.button)}>
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           {t('home.retry')}
-        </button>
+        </Button>
       </div>
     ) : (
       <>
@@ -78,9 +79,7 @@ export function HomeDashboard({
               {t('home.noCommunity.title')}
             </h2>
             <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-            <Link to="/onboarding/community" {...stylex.props(s.link)}>
-              {t('home.noCommunity.action')}
-            </Link>
+            <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
           </section>
         )}
         {home.selection.requestedUnavailable && (
@@ -184,9 +183,9 @@ export function HomeDashboard({
             />
           </>
         )}
-        <Link to="/players/$playerId" params={{ playerId }} {...stylex.props(s.link, s.statsLink)}>
+        <TextLink to="/players/$playerId" params={{ playerId }} xstyle={s.statsLink}>
           {t('statistics.player.myStatistics')}
-        </Link>
+        </TextLink>
       </section>
       {states}
       {ready && (

@@ -23,6 +23,7 @@ import {
   type ReactNode
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TextField } from '../../components/ui/TextField/TextField';
@@ -1486,18 +1487,13 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
               </div>
               <div {...stylex.props(styles.venueActions)}>
                 {venue.maps_url && (
-                  <a
-                    href={venue.maps_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    {...stylex.props(styles.memberLink, styles.inlineLink, styles.venueAction)}
-                  >
+                  <a href={venue.maps_url} target="_blank" rel="noreferrer" {...textLinkProps()}>
                     {t('communityAdmin.venue.openMap')}
                   </a>
                 )}
                 <Button
                   variant="secondary"
-                  xstyle={styles.venueButton}
+                  size="sm"
                   busy={busy || paginationPending}
                   onClick={() => {
                     setVenueDraft({
@@ -1512,7 +1508,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
                 </Button>
                 <Button
                   variant="secondary"
-                  xstyle={styles.venueButton}
+                  size="sm"
                   busy={busy || paginationPending}
                   onClick={() =>
                     void run(
@@ -1828,13 +1824,12 @@ function AuditView(props: ViewProps<'audit'>) {
                     {auditDateLabel(event.occurred_at, locale)}
                   </p>
                   {event.entity === 'community_members' && (
-                    <Link
+                    <TextLink
                       to="/community/$communityId/admin/members/$membershipId"
                       params={{ communityId, membershipId: event.entity_id }}
-                      {...stylex.props(styles.memberLink, styles.inlineLink)}
                     >
                       {t('communityAdmin.audit.openMember')}
-                    </Link>
+                    </TextLink>
                   )}
                 </div>
               </SurfaceCard>

@@ -163,12 +163,7 @@ export const ui = stylex.create({
     color: 'var(--color-muted)',
     overflowWrap: 'anywhere'
   },
-  cardAction: {
-    width: 'auto',
-    maxWidth: '100%',
-    marginInlineStart: 'auto',
-    paddingInline: 'var(--space-14)'
-  },
+  cardAction: { marginInlineStart: 'auto' },
   cardStatus: { flexBasis: '100%' },
   actions: {
     position: 'sticky',
@@ -182,11 +177,6 @@ export const ui = stylex.create({
     paddingBlockEnd: 'calc(var(--space-12) * 2 + env(safe-area-inset-bottom, 0px))',
     backgroundColor: 'var(--color-surface)',
     borderTop: 'var(--border-width-sm) solid var(--color-line)'
-  },
-  transparentAction: {
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    color: 'var(--color-green)'
   },
   status: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-green)' },
   error: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-red)' },

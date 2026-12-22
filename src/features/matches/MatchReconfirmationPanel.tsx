@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import type { MatchEventDetail } from './match-contracts';
 import type { ManagementParticipant } from './match-management-model';
@@ -107,10 +108,9 @@ export function MatchReconfirmationPanel({
           <p {...stylex.props(card.copy)}>
             {t('matches.reconfirmation.deadline', { deadline: date(event.registration_cutoff_at) })}
           </p>
-          <button
+          <Button
+            variant="secondary"
             ref={trigger}
-            type="button"
-            {...stylex.props(card.secondaryButton)}
             disabled={closed || pending}
             onClick={() => {
               setOpen(true);
@@ -118,7 +118,7 @@ export function MatchReconfirmationPanel({
             }}
           >
             {t('matches.reconfirmation.reviewTerms')}
-          </button>
+          </Button>
           <Dialog.Root
             open={open}
             onOpenChange={(next) => {
@@ -145,20 +145,17 @@ export function MatchReconfirmationPanel({
                 </p>
                 {feedback && <p role="alert">{t(feedback)}</p>}
                 {stale ? (
-                  <button
-                    type="button"
-                    {...stylex.props(s.button)}
+                  <Button
+                    variant="secondary"
                     onClick={async () => {
                       await router.invalidate().catch(() => undefined);
                       setOpen(false);
                     }}
                   >
                     {t('matches.management.edit.reload')}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    {...stylex.props(s.button)}
+                  <Button
                     disabled={pending || closed}
                     aria-busy={pending}
                     onClick={async () => {
@@ -215,9 +212,9 @@ export function MatchReconfirmationPanel({
                     }}
                   >
                     {t('matches.reconfirmation.confirm')}
-                  </button>
+                  </Button>
                 )}
-                <Dialog.Close disabled={pending} {...stylex.props(s.button)}>
+                <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>
                   {t('matches.management.cancel')}
                 </Dialog.Close>
               </Dialog.Popup>

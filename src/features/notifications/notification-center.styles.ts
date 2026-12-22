@@ -103,11 +103,5 @@ export const centerStyles = stylex.create({
     lineHeight: 'var(--font-line-height-body)',
     margin: 0
   },
-  actions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-8)' },
-  textButton: {
-    width: 'auto',
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    color: 'var(--color-green-ink)'
-  }
+  actions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-8)' }
 });

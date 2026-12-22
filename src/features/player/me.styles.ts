@@ -3,7 +3,6 @@ import * as stylex from '@stylexjs/stylex';
 // Me page (Clubhouse frame vARtQ): flat identity header on the page background, a level card,
 // a hairline list of destination rows, then the existing settings/edit surfaces. Tokens only;
 // tap targets are 48px rows / 52px actions.
-const TAP = 'calc(var(--space-40) + var(--space-8))';
 const ROW = 'calc(var(--space-40) + var(--space-20))';
 const focusRing = {
   outline: 'var(--border-width-lg) solid var(--color-green)',
@@ -223,23 +222,6 @@ export const me = stylex.create({
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
-  },
-  actionButton: {
-    boxSizing: 'border-box',
-    width: '100%',
-    minHeight: TAP,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
   },
   error: { margin: 0, color: 'var(--color-red)', fontSize: 'var(--font-size-14)' }
 });

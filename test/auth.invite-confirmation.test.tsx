@@ -37,7 +37,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
     expect(screen.getByRole('button', { name: en.auth.inviteConfirm }).getAttribute('type')).toBe(
       'submit'
     );
-    expect(screen.getByRole('button', { name: en.auth.inviteCancel }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: en.auth.inviteCancel }).getAttribute('href')).toBe(
       '/login'
     );
     expect(screen.queryByRole('alert')).toBeNull();
@@ -78,7 +78,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
       `mailto:${PRIVACY_CONTACT_EMAIL}`
     );
     expect(
-      screen.getByRole('button', { name: en.auth.inviteBackToSignIn }).getAttribute('href')
+      screen.getByRole('link', { name: en.auth.inviteBackToSignIn }).getAttribute('href')
     ).toBe('/login');
   });
 
@@ -89,7 +89,7 @@ describe('invite confirmation (Clubhouse frames)', () => {
     ).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe(en.auth.inviteConfirmExpired);
     expect(document.querySelector('form')).toBeNull();
-    expect(screen.getByRole('button', { name: en.auth.inviteBackToSignIn })).toBeTruthy();
+    expect(screen.getByRole('link', { name: en.auth.inviteBackToSignIn })).toBeTruthy();
   });
 
   it.each([

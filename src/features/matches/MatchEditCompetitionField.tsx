@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { matchEditStyles as edit } from './match-edit.styles';
 import { formatMatchLeaguePeriod, type MatchCompetitionState } from './match-league-selection';
 import type { MatchEditDraft } from './match-management-edit';
@@ -90,9 +91,9 @@ export function MatchEditCompetitionField({
         {t(`matches.management.edit.competition.${guidanceKey}`)}
       </p>
       {status === 'error' && (
-        <button type="button" {...stylex.props(s.button, edit.button)} onClick={competition.retry}>
+        <Button variant="secondary" size="sm" onClick={competition.retry}>
           {t('matches.retry')}
-        </button>
+        </Button>
       )}
       {error && (
         <span id={`${id}-error`} role="alert">

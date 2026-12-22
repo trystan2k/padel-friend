@@ -72,7 +72,6 @@ export const styles = stylex.create({
     gap: 'var(--space-12)',
     paddingTop: 'var(--space-10)'
   },
-  cta: { textDecoration: 'none', overflowWrap: 'break-word' },
   signedInNote: {
     margin: 0,
     color: 'var(--color-muted)',

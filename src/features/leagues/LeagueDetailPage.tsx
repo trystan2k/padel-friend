@@ -1,9 +1,10 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import * as stylex from '@stylexjs/stylex';
-import { Link, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type {
@@ -311,23 +312,23 @@ export function LeagueDetailPage({
           </>
         )}
         {!former && league.status !== 'upcoming' && (
-          <Link
+          <TextLink
             to="/community/$communityId/statistics"
             params={{ communityId: community.id }}
             search={{ leagueId: league.id }}
-            {...stylex.props(styles.actionLink)}
+            xstyle={styles.textLink}
           >
             {t('statistics.community.open')}
-          </Link>
+          </TextLink>
         )}
         {!former && league.status === 'closed' && (
-          <Link
+          <TextLink
             to="/community/$communityId/leagues"
             params={{ communityId: community.id }}
-            {...stylex.props(styles.actionLink)}
+            xstyle={styles.textLink}
           >
             {t('leagues.history.previousLeagues')}
-          </Link>
+          </TextLink>
         )}
 
         {(canActivate || canClose || canEdit) && !editing && (

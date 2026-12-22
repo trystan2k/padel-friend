@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
 const target = 'calc(var(--space-40) + var(--space-4))';
-const control = 'calc(var(--space-40) + var(--space-12))';
 
 // Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, a 56px
 // segmented track holding three 48px segments, day headers, and 18px-radius cards whose content
@@ -37,30 +36,7 @@ export const matchListStyles = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)'
   },
-  newAction: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    gap: 'var(--space-4)',
-    minHeight: target,
-    minWidth: target,
-    paddingInline: 'var(--space-16)',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
+  newAction: { flexShrink: 0 },
   segments: {
     boxSizing: 'border-box',
     display: 'grid',
@@ -224,23 +200,6 @@ export const matchListStyles = stylex.create({
     backgroundColor: 'var(--color-red-soft)',
     color: 'var(--color-text)'
   },
-  primary: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: control,
-    paddingInline: 'var(--space-16)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
+  emptyAction: { width: 'fit-content' },
   fullWidth: { width: '100%' }
 });

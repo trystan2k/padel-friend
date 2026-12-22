@@ -3,6 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
@@ -157,35 +160,23 @@ export function LeagueListPage({ data }: { data: LeagueListResult }) {
       </div>
       <div {...stylex.props(styles.content)}>
         {community.can_create ? (
-          <Link
+          <ButtonLink
             to="/community/$communityId/leagues/create"
             params={{ communityId: community.id }}
-            {...stylex.props(c.create)}
+            leadingIcon={<Icon name="plus" />}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              {...stylex.props(c.createIcon)}
-            >
-              <path d="M5 12h14M12 5v14" />
-            </svg>
             {t('leagues.list.create')}
-          </Link>
+          </ButtonLink>
         ) : (
           <p {...stylex.props(styles.guidance)}>{t('leagues.list.creationDisabled')}</p>
         )}
-        <Link
+        <TextLink
           to="/community/$communityId/statistics"
           params={{ communityId: community.id }}
-          {...stylex.props(styles.actionLink)}
+          xstyle={styles.textLink}
         >
           {t('statistics.community.open')}
-        </Link>
+        </TextLink>
         {leagues.length > 0 && !leagues.some((league) => league.status === 'active') && (
           <SurfaceCard xstyle={styles.card}>
             <p {...stylex.props(styles.strongText)}>{t('leagues.standings.empty.noActive')}</p>

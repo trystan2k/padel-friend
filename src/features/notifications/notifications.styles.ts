@@ -20,13 +20,6 @@ export const styles = stylex.create({
     flexWrap: 'wrap',
     marginTop: 'var(--space-6)'
   },
-  link: {
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    display: 'inline-flex',
-    alignItems: 'center',
-    color: 'var(--color-green)'
-  },
-  button: { minHeight: 'calc(var(--space-40) + var(--space-4))', paddingInline: 'var(--space-4)' },
   badgeLink: {
     position: 'relative',
     boxSizing: 'border-box',

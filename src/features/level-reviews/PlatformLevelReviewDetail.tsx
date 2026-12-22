@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { TextField } from '../../components/ui/TextField/TextField';
@@ -433,7 +434,7 @@ export function PlatformLevelReviewDetail({
           {request.adjustment_id && (
             <p {...stylex.props(c.meta)}>
               {auditId ? (
-                <a href={'#' + auditId} onClick={openAudit} {...stylex.props(c.actionLink)}>
+                <a href={'#' + auditId} onClick={openAudit} {...textLinkProps()}>
                   {t('levelReview.adminDecision.event', { id: request.adjustment_id })}
                 </a>
               ) : (

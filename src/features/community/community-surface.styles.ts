@@ -83,11 +83,6 @@ export const communityStyles = stylex.create({
     color: 'var(--color-text)'
   },
   compact: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
-  primary: {
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    paddingInline: 'var(--space-12)'
-  },
   heading: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',

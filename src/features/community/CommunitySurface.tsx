@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { rootStyles } from '../../root.styles';
@@ -68,31 +70,19 @@ function CommunityOverview({ data }: { data: OverviewData }) {
               </div>
             </dl>
             <div {...stylex.props(s.inline)}>
-              <Link
-                to="/matches/create"
-                search={{ communityId }}
-                {...stylex.props(s.link, s.primary)}
-              >
+              <ButtonLink to="/matches/create" search={{ communityId }} size="sm">
                 {t('matches.create')}
-              </Link>
+              </ButtonLink>
               {data.adminContext?.visibility === 'private' && (
-                <Link
-                  to="/community/$communityId/admin/members"
-                  params={{ communityId }}
-                  {...stylex.props(s.link)}
-                >
+                <TextLink to="/community/$communityId/admin/members" params={{ communityId }}>
                   {t('communitySurface.invite')}
-                </Link>
+                </TextLink>
               )}
             </div>
           </SurfaceCard>
           <SurfaceCard xstyle={s.card}>
             {data.joinRequests.status === 'ok' ? (
-              <Link
-                to="/community/$communityId/admin/requests"
-                params={{ communityId }}
-                {...stylex.props(s.link)}
-              >
+              <TextLink to="/community/$communityId/admin/requests" params={{ communityId }}>
                 {data.joinRequests.total === 0
                   ? t('communitySurface.joinRequestsNone')
                   : t(
@@ -101,7 +91,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                         : 'communitySurface.joinRequestsAtLeast',
                       { count: data.joinRequests.total }
                     )}
-              </Link>
+              </TextLink>
             ) : (
               <p {...stylex.props(s.body)}>{t('communitySurface.joinCountUnavailable')}</p>
             )}
@@ -167,9 +157,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
         <SurfaceCard xstyle={s.card}>
           <h2 {...stylex.props(s.heading)}>{t('home.noCommunity.title')}</h2>
           <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-          <Link to="/onboarding/community" {...stylex.props(s.link)}>
-            {t('home.noCommunity.action')}
-          </Link>
+          <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
         </SurfaceCard>
       )}
       <div data-community-entries {...stylex.props(s.stack)}>
@@ -286,9 +274,7 @@ export function CommunitySurface({
       {data.status === 'denied' && (
         <SurfaceCard xstyle={s.card}>
           <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
-          <Link to="/community" {...stylex.props(s.link)}>
-            {t('communitySurface.overview')}
-          </Link>
+          <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
         </SurfaceCard>
       )}
       {'view' in data &&

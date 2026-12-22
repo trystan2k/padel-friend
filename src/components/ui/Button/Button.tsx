@@ -1,40 +1,30 @@
 import { Button as BaseButton } from '@base-ui/react/button';
-import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ComponentProps } from 'react';
-import { styles } from './button.styles';
-import { controlStyles } from '../control.styles';
+import { buttonContent, buttonProps, type ButtonAppearance } from './button-appearance';
 
-type ButtonProps = ComponentProps<typeof BaseButton> & {
-  variant?: 'primary' | 'secondary' | 'destructive';
-  size?: 'standard' | 'large';
-  busy?: boolean;
-  xstyle?: StyleXStyles;
-};
+type ButtonProps = ComponentProps<typeof BaseButton> &
+  ButtonAppearance & {
+    busy?: boolean;
+  };
 
 export function Button({
-  variant = 'primary',
-  size = 'standard',
+  variant,
+  size,
+  leadingIcon,
   busy = false,
   disabled,
   type = 'button',
   xstyle,
   className,
   style,
+  children,
   ...props
 }: ButtonProps) {
   const {
     className: stylexClassName,
     style: stylexStyle,
     ...stylexProps
-  } = stylex.props(
-    styles.base,
-    controlStyles.size,
-    controlStyles.focusRing,
-    styles[variant],
-    size === 'large' && styles.large,
-    xstyle
-  );
+  } = buttonProps({ variant, size, xstyle });
   const mergedClassName =
     typeof className === 'function'
       ? (state: Parameters<typeof className>[0]) =>
@@ -54,6 +44,8 @@ export function Button({
       aria-busy={busy || undefined}
       className={mergedClassName}
       style={mergedStyle}
-    />
+    >
+      {buttonContent({ size, leadingIcon }, children)}
+    </BaseButton>
   );
 }

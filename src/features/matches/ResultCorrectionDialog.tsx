@@ -3,7 +3,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { matchResultReviewStyles as s, matchResultStyles as base } from './match-result.styles';
+import { Button } from '../../components/ui/Button/Button';
+import { matchResultReviewStyles as s } from './match-result.styles';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 
 export type CorrectionDialogDecision<V extends string = string> = {
@@ -191,22 +192,14 @@ export function ResultCorrectionDialog<V extends string = string>({
               )}
               {notice && <p {...stylex.props(s.sheetNotice)}>{notice}</p>}
               <div {...stylex.props(s.sheetActions)}>
-                <button
+                <Button
                   type="submit"
+                  variant={destructive ? 'destructive' : 'primary'}
                   disabled={pending}
-                  {...stylex.props(
-                    base.button,
-                    s.sheetAction,
-                    destructive ? s.sheetDanger : c.primary
-                  )}
                 >
                   {pending ? t('matches.corrections.dialog.submitting') : submitLabel}
-                </button>
-                <Dialog.Close
-                  disabled={pending}
-                  type="button"
-                  {...stylex.props(base.button, s.sheetAction)}
-                >
+                </Button>
+                <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>
                   {t('matches.corrections.dialog.cancel')}
                 </Dialog.Close>
               </div>

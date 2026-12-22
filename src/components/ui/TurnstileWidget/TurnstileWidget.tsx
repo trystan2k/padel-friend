@@ -234,7 +234,7 @@ function TurnstileMount({
             </div>
             <Dialog.Close
               ref={closeRef}
-              render={<Button variant="secondary" size="large" />}
+              render={<Button variant="secondary" />}
               // The challenge sits in a closed shadow root the focus trap cannot see, so wrap
               // forward Tab back to it by hand.
               onKeyDown={(event) => {

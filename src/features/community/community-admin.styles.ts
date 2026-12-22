@@ -139,29 +139,7 @@ export const styles = stylex.create({
   },
   emptyState: { color: 'var(--color-muted)', textAlign: 'center' },
   errorActions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  errorAction: {
-    boxSizing: 'border-box',
-    minHeight: control,
-    flex: '1 1 auto',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focus,
-    ':disabled': { opacity: 0.6 }
-  },
+  errorAction: { flex: '1 1 auto', width: 'auto' },
   requestCard: { gap: 'var(--space-12)' },
   requestHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   requestIdentity: {
@@ -459,12 +437,6 @@ export const styles = stylex.create({
       paddingInline: 'var(--space-4)'
     }
   },
-  inlineLink: {
-    color: 'var(--color-green-ink)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textDecoration: 'underline',
-    textUnderlineOffset: 'var(--space-2)'
-  },
   plainList: { listStyle: 'none', margin: 0, paddingInline: 0 },
   // A5Vio: venues are hairline-separated rows inside one surface, not a card per venue.
   venueRow: {
@@ -481,19 +453,6 @@ export const styles = stylex.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 'var(--space-8)'
-  },
-  venueAction: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: tap,
-    paddingInline: 'var(--space-4)'
-  },
-  venueButton: {
-    width: 'auto',
-    minHeight: tap,
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-12)',
-    fontSize: 'var(--font-size-14)'
   },
   venueHead: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
   venuePhoto: {

@@ -219,23 +219,22 @@ export function MatchEditPage({
               </h2>
               <p {...stylex.props(edit.copy)}>{t('matches.management.edit.conflictDescription')}</p>
               <div {...stylex.props(edit.columns)}>
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button)}
+                <Button
+                  variant="secondary"
+                  size="md"
                   disabled={action.pending}
                   onClick={async () => {
                     if (await action.reload()) onClose();
                   }}
                 >
                   {t('matches.management.edit.reload')}
-                </button>
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button, edit.primary)}
+                </Button>
+                <Button
+                  size="md"
                   onClick={() => form.current?.querySelector<HTMLInputElement>('input')?.focus()}
                 >
                   {t('matches.management.edit.reviewDraft')}
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -255,9 +254,9 @@ export function MatchEditPage({
               </p>
               {action.rejection.code === 'league_out_of_period' && (
                 <div {...stylex.props(edit.columns)}>
-                  <button
-                    type="button"
-                    {...stylex.props(s.button, edit.button)}
+                  <Button
+                    variant="secondary"
+                    size="md"
                     onClick={() =>
                       form.current
                         ?.querySelector<HTMLInputElement>('input[type="datetime-local"]')
@@ -265,10 +264,9 @@ export function MatchEditPage({
                     }
                   >
                     {t('matches.management.edit.rejection.adjustDate')}
-                  </button>
-                  <button
-                    type="button"
-                    {...stylex.props(s.button, edit.button, edit.primary)}
+                  </Button>
+                  <Button
+                    size="md"
                     disabled={action.pending}
                     onClick={() => {
                       const next = { ...draft, competitionChoice: 'unranked' as const };
@@ -277,17 +275,17 @@ export function MatchEditPage({
                     }}
                   >
                     {t('matches.management.edit.rejection.saveUnranked')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {action.rejection.code === 'ranked_nonmembers_accepted' && (
-                <button
-                  type="button"
-                  {...stylex.props(s.button, edit.button)}
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => change('competitionChoice', 'unranked')}
                 >
                   {t('matches.management.edit.rejection.keepUnranked')}
-                </button>
+                </Button>
               )}
             </section>
           )}

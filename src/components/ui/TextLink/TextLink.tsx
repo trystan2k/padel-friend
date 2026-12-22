@@ -7,6 +7,7 @@ import { styles } from './text-link.styles';
 
 type TextLinkProps = {
   to: LinkProps['to'];
+  params?: LinkProps['params'];
   search?: LinkProps['search'];
   children: ReactNode;
   reloadDocument?: boolean;

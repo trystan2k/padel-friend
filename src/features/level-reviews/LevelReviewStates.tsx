@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { useTranslation } from 'react-i18next';
 import { normalizeReturnPath } from '../auth/return-path';
 import { levelReviewErrorKind } from './level-review-form';
@@ -43,26 +44,26 @@ export function LevelReviewLoadError({
         <p {...stylex.props(s.alertText)}>{t(`levelReview.errors.${kind}`)}</p>
         <div {...stylex.props(s.actions)}>
           {retryable && onRetry && (
-            <button type="button" onClick={onRetry} {...stylex.props(s.textButton)}>
+            <Button variant="secondary" size="sm" onClick={onRetry}>
               {t('levelReview.errors.retry')}
-            </button>
+            </Button>
           )}
           {kind === 'unauthenticated' && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() =>
                 window.location.assign(
                   `/login?next=${encodeURIComponent(normalizeReturnPath(returnPath))}`
                 )
               }
-              {...stylex.props(s.textButton)}
             >
               {t('signIn')}
-            </button>
+            </Button>
           )}
-          <Link to={backTo} {...stylex.props(s.actionLink)}>
+          <TextLink to={backTo}>
             {t(backTo === '/me' ? 'levelReview.request.backLabel' : 'levelReview.detail.back')}
-          </Link>
+          </TextLink>
         </div>
       </div>
     </main>

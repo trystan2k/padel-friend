@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon as SharedIcon } from '../../components/ui/Icon/Icon';
+import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
@@ -67,13 +69,9 @@ function StatusTile({ tone, children }: { tone: 'green' | 'red' | 'amber'; child
 function BackToSignIn() {
   const { t } = useTranslation();
   return (
-    <Button
-      render={<a href="/login" aria-label={t('auth.inviteBackToSignIn')} />}
-      nativeButton={false}
-      variant="secondary"
-    >
+    <ButtonAnchor href="/login" variant="secondary">
       {t('auth.inviteBackToSignIn')}
-    </Button>
+    </ButtonAnchor>
   );
 }
 
@@ -151,7 +149,11 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
           )}
         </div>
         <AuthActionBar>
-          <Button type="submit" busy={busy} xstyle={busy ? styles.busyButton : undefined}>
+          <Button
+            type="submit"
+            busy={busy}
+            leadingIcon={busy ? <SharedIcon name="loader-circle" /> : undefined}
+          >
             {t(
               busy
                 ? 'auth.inviteAccepting'
@@ -161,13 +163,9 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             )}
           </Button>
           {!busy && (
-            <Button
-              render={<a href="/login" aria-label={t('auth.inviteCancel')} />}
-              nativeButton={false}
-              variant="secondary"
-            >
+            <ButtonAnchor href="/login" variant="secondary">
               {t('auth.inviteCancel')}
-            </Button>
+            </ButtonAnchor>
           )}
         </AuthActionBar>
       </form>

@@ -30,11 +30,6 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)'
   },
   // Frame KZhFq: the pending button is a flat surface-2 control with muted text, not a dimmed CTA.
-  busyButton: {
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-muted)',
-    opacity: 1
-  },
   helpCard: { gap: 'var(--space-6)' },
   helpTitle: {
     margin: 0,

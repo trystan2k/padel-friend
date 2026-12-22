@@ -98,21 +98,5 @@ export const matchEditStyles = stylex.create({
     gap: 'var(--space-12)',
     minWidth: 0
   },
-  button: {
-    appearance: 'none',
-    boxShadow: 'none',
-    borderWidth: 0,
-    borderStyle: 'none',
-    backgroundColor: 'var(--color-surface-2)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-bold)',
-    ':disabled': { opacity: 0.45, cursor: 'default' }
-  },
-  primary: {
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    borderColor: 'var(--color-green)'
-  },
   helper: { margin: 0, color: 'var(--color-amber)' }
 });

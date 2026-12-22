@@ -13,7 +13,11 @@ const card = read('SurfaceCard/surface-card.styles.ts');
 const badge = read('StatusBadge/status-badge.styles.ts');
 const step = read('StepBadge/step-badge.styles.ts');
 
-const CONSUMES_CONTROL = ['Button/Button.tsx', 'TextField/TextField.tsx', 'TextLink/TextLink.tsx'];
+const CONSUMES_CONTROL = [
+  'Button/button-appearance.tsx',
+  'TextField/TextField.tsx',
+  'TextLink/TextLink.tsx'
+];
 const stylesFor = [
   'Button/button.styles.ts',
   'TextField/text-field.styles.ts',
@@ -69,7 +73,7 @@ describe('typography', () => {
 
 describe('semantic colour', () => {
   it('puts primary button text on the on-green token', () => {
-    expect(button).toContain("color: 'var(--color-on-green)'");
+    expect(button).toContain("default: 'var(--color-on-green)'");
     expect(button).not.toContain("color: 'var(--color-bg)'");
   });
 

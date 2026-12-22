@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueListResult } from './league-contracts';
@@ -70,13 +71,14 @@ export function CreateLeaguePage({ data, today }: { data: LeagueListResult; toda
                   </p>
                 </div>
               </div>
-              <Link
+              <ButtonLink
                 to="/community/$communityId/leagues/$leagueId"
                 params={{ communityId: community.id, leagueId: active.id }}
-                {...stylex.props(styles.primaryLink, styles.secondaryLink)}
+                variant="secondary"
+                size="md"
               >
                 {t('leagues.form.conflict.review', { name: active.name })}
-              </Link>
+              </ButtonLink>
             </SurfaceCard>
           )}
           <LeagueForm

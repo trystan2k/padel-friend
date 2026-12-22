@@ -180,38 +180,6 @@ export const levelReview = stylex.create({
     overflowWrap: 'anywhere'
   },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  actionLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'underline',
-    ':focus-visible': focusRing
-  },
-  textButton: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    paddingInline: 'var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing,
-    ':disabled': { cursor: 'not-allowed', opacity: 0.6 }
-  },
   primaryLink: {
     boxSizing: 'border-box',
     display: 'inline-flex',

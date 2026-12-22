@@ -169,9 +169,9 @@ export function AccountDeletionPage({
           <p role="alert" {...stylex.props(s.alertText)}>
             {t('accountDeletion.errors.loadFailed')}
           </p>
-          <button type="button" onClick={() => void refresh()} {...stylex.props(s.textButton)}>
+          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
             {t('accountDeletion.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {failure && !requestOpen && !withdrawOpen && (
@@ -229,9 +229,9 @@ export function AccountDeletionPage({
                 {t('accountDeletion.status.withdraw')}
               </Button>
             )}
-            <button type="button" onClick={() => void refresh()} {...stylex.props(s.textButton)}>
+            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
               {t('accountDeletion.status.refresh')}
-            </button>
+            </Button>
           </div>
         </SurfaceCard>
       )}

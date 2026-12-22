@@ -1,9 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
-import { styles as buttonStyles } from '../../components/ui/Button/button.styles';
-import { controlStyles } from '../../components/ui/control.styles';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
@@ -35,17 +33,6 @@ const featureIcons = {
 
 const features = ['findMatches', 'inviteFriends', 'trackResults'] as const;
 
-// CTAs navigate. Reuse the button appearance without overriding native link semantics.
-function ctaProps(variant: 'primary' | 'secondary') {
-  return stylex.props(
-    buttonStyles.base,
-    buttonStyles[variant],
-    controlStyles.size,
-    controlStyles.focusRing,
-    styles.cta
-  );
-}
-
 export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
   const { t } = useTranslation();
 
@@ -65,21 +52,17 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
           <div {...stylex.props(styles.actions)}>
             {authenticated ? (
               <>
-                <Link to="/dashboard" {...ctaProps('primary')}>
-                  {t('publicHomepage.actions.dashboard')}
-                </Link>
+                <ButtonLink to="/dashboard">{t('publicHomepage.actions.dashboard')}</ButtonLink>
                 <p {...stylex.props(styles.signedInNote)}>
                   {t('publicHomepage.actions.signedInNote')}
                 </p>
               </>
             ) : (
               <>
-                <Link to="/login" {...ctaProps('primary')}>
-                  {t('publicHomepage.actions.signIn')}
-                </Link>
-                <Link to="/onboarding/account" {...ctaProps('secondary')}>
+                <ButtonLink to="/login">{t('publicHomepage.actions.signIn')}</ButtonLink>
+                <ButtonLink to="/onboarding/account" variant="secondary">
                   {t('publicHomepage.actions.createAccount')}
-                </Link>
+                </ButtonLink>
               </>
             )}
           </div>

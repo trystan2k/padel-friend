@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { PlatformAdminEntry } from '../level-reviews/PlatformAdminEntry';
@@ -338,8 +339,8 @@ export function PlayerProfile({
           {t('profile.signOutFailed')}
         </p>
       )}
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={() =>
           // Retire this device's Web Push registration while the session is still valid.
           void cleanupPushDeviceForLogout()
@@ -351,10 +352,9 @@ export function PlayerProfile({
             })
             .catch(() => setSignOutError(true))
         }
-        {...stylex.props(s.actionButton)}
       >
         {t('signOut')}
-      </button>
+      </Button>
     </main>
   );
 }

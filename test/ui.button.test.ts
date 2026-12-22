@@ -4,8 +4,15 @@
 import userEvent from '@testing-library/user-event';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { Button } from '../src/components/ui/Button/Button';
+import { ButtonAnchor, ButtonLink } from '../src/components/ui/Button/ButtonLink';
+import { Icon } from '../src/components/ui/Icon/Icon';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...props }: { to: string; children: ReactNode }) =>
+    createElement('a', { ...props, href: to }, children)
+}));
 
 afterEach(cleanup);
 
@@ -56,7 +63,7 @@ describe('Button', () => {
   it('renders the destructive and large variants as enabled buttons', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn<() => void>();
-    render(createElement(Button, { variant: 'destructive', size: 'large', onClick }, 'Remove'));
+    render(createElement(Button, { variant: 'destructive', size: 'lg', onClick }, 'Remove'));
 
     const button = screen.getByRole('button', { name: 'Remove' });
     expect(button.hasAttribute('disabled')).toBe(false);
@@ -106,5 +113,67 @@ describe('Button', () => {
     render(createElement(Button, null, 'Save'));
 
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('aria-busy')).toBe(false);
+  });
+});
+
+describe('Button appearance', () => {
+  const classesOf = (name: string) => screen.getByRole('button', { name }).className;
+
+  it('gives every variant and size its own look and defaults to primary lg', () => {
+    render(
+      createElement(
+        'div',
+        null,
+        createElement(Button, null, 'default'),
+        createElement(Button, { variant: 'primary', size: 'lg' }, 'primary lg'),
+        createElement(Button, { variant: 'secondary' }, 'secondary'),
+        createElement(Button, { variant: 'ghost' }, 'ghost'),
+        createElement(Button, { variant: 'destructive' }, 'destructive'),
+        createElement(Button, { size: 'md' }, 'md'),
+        createElement(Button, { size: 'sm' }, 'sm')
+      )
+    );
+
+    expect(classesOf('default')).toBe(classesOf('primary lg'));
+    const looks = ['default', 'secondary', 'ghost', 'destructive', 'md', 'sm'].map(classesOf);
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
+  it('keeps the leading icon, including the brand mark, out of the accessible name', () => {
+    render(
+      createElement(
+        'div',
+        null,
+        createElement(Button, { leadingIcon: createElement(Icon, { name: 'google' }) }, 'Sign in'),
+        createElement(Button, { leadingIcon: createElement(Icon, { name: 'plus' }) }, 'Create')
+      )
+    );
+
+    expect(screen.getByRole('button', { name: 'Sign in' }).textContent).toBe('GSign in');
+    expect(screen.getByRole('button', { name: 'Create' }).querySelector('svg')).not.toBeNull();
+  });
+
+  it('renders navigation as links with the same look, never as buttons', () => {
+    render(
+      createElement(
+        'div',
+        null,
+        createElement(ButtonLink, { to: '/matches', variant: 'secondary' }, 'Matches'),
+        createElement(ButtonAnchor, { href: '/login', variant: 'secondary' }, 'Back'),
+        createElement(Button, { variant: 'secondary' }, 'Act')
+      )
+    );
+
+    const action = screen.getByRole('button', { name: 'Act' });
+    for (const [name, href] of [
+      ['Matches', '/matches'],
+      ['Back', '/login']
+    ]) {
+      const link = screen.getByRole('link', { name });
+      expect(link.getAttribute('href')).toBe(href);
+      expect(link.getAttribute('role')).toBeNull();
+      expect(link.className).toBe(action.className);
+    }
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });

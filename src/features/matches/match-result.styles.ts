@@ -353,42 +353,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-16)',
     minHeight: 'calc(var(--space-40) + var(--space-4))'
   },
-  button: {
-    display: 'inline-flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 'var(--space-4)',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 0,
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    },
-    ':disabled': { cursor: 'default', opacity: 0.6 }
-  },
-  primary: {
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-bg)',
-    width: '100%',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    textTransform: 'uppercase',
-    ':disabled': {
-      backgroundColor: 'var(--color-surface-2)',
-      color: 'var(--color-muted)',
-      opacity: 1
-    }
-  },
   positive: {
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
@@ -561,36 +525,8 @@ export const matchResultReviewStyles = stylex.create({
   disputeCopy: { margin: 0, color: 'var(--color-red)', overflowWrap: 'anywhere' },
   impactCopy: { margin: 0, color: 'var(--color-muted)', overflowWrap: 'anywhere' },
   actionRow: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
-  action: {
-    flex: '1 1 calc(var(--space-40) * 4)',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  reviewApprove: { backgroundColor: 'var(--color-green)', color: 'var(--color-on-green)' },
-  rejectAction: { color: 'var(--color-red)' },
-  correctionAction: {
-    display: 'inline-flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flex: '1 1 calc(var(--space-40) * 4)',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    }
-  },
+  action: { flex: '1 1 calc(var(--space-40) * 4)', minWidth: 0 },
+  correctionAction: { flex: '1 1 calc(var(--space-40) * 4)', minWidth: 0 },
   inlineFeedback: {
     margin: 0,
     padding: 'var(--space-8)',
@@ -699,14 +635,6 @@ export const matchResultReviewStyles = stylex.create({
     overflowWrap: 'anywhere'
   },
   sheetActions: { display: 'grid', gap: 'var(--space-8)' },
-  sheetAction: {
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  sheetDanger: { backgroundColor: 'var(--color-red)', color: 'var(--color-on-green)' },
   dialogHeader: { display: 'grid', gap: 'var(--space-3)' },
   dialogTitle: {
     margin: 0,

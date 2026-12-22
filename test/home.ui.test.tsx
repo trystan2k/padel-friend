@@ -550,15 +550,8 @@ describe('Home layout contract', () => {
       expect(entries).toContain(`<${entry}`);
   });
 
-  it('guarantees a token-backed minimum width as well as height for text links', () => {
-    const link = block('link');
-    expect(link).toContain('minHeight: target');
-    expect(link).toContain('minWidth: target');
-  });
-
-  it('keeps the pill, bell, attention rows and open button at 44px or larger and token-driven', () => {
+  it('keeps the pill, bell and attention rows at 44px or larger and token-driven', () => {
     expect(block('pill')).toContain('minHeight: target');
-    expect(block('openButton')).toContain('minHeight: bell');
     expect(block('attentionLink')).toContain('minHeight:');
     const bellStyles = readFileSync('src/features/notifications/notifications.styles.ts', 'utf8');
     expect(bellStyles).toMatch(

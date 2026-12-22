@@ -45,7 +45,6 @@ export function PwaInstallPanel() {
       {state.canPrompt && (
         <Button
           type="button"
-          size="large"
           xstyle={styles.action}
           disabled={prompting}
           focusableWhenDisabled

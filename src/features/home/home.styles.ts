@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
 const target = 'calc(var(--space-40) + var(--space-4))';
-const bell = 'calc(var(--space-40) + var(--space-8))';
 const focusRing = {
   outline: 'var(--border-width-lg) solid var(--color-green)',
   outlineOffset: 'var(--space-1)'
@@ -119,16 +118,6 @@ export const homeStyles = stylex.create({
       backgroundColor: 'var(--color-green)',
       backgroundImage: 'none'
     }
-  },
-  link: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: target,
-    minWidth: target,
-    color: 'var(--color-green)',
-    fontWeight: 'var(--font-weight-semibold)',
-    ':focus-visible': focusRing
   },
   statsLink: { alignSelf: 'flex-start' },
   switcher: { display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0 },
@@ -283,21 +272,7 @@ export const homeStyles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)'
   },
   nextMeta: { margin: 0, fontSize: 'var(--font-size-15)' },
-  openButton: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxSizing: 'border-box',
-    minHeight: bell,
-    marginBlockStart: 'var(--space-6)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': onGreenRing
-  },
+  openButton: { marginBlockStart: 'var(--space-6)', ':focus-visible': onGreenRing },
   attention: {
     display: 'flex',
     flexDirection: 'column',
@@ -396,23 +371,6 @@ export const homeStyles = stylex.create({
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-text)',
     fontSize: 'var(--font-size-14)'
-  },
-  button: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-    minHeight: target,
-    paddingInline: 'var(--space-16)',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'inherit',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
   },
   rankRow: {
     display: 'flex',

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeLeagueRank, HomeRankMovement, HomeSection } from '../home/home-contracts';
 import { playerInitials } from '../player/player-initials';
 import { formatDisplayLevel } from '../player/rating-config';
@@ -88,13 +89,12 @@ function LeagueRanking({ league, communityId }: { league: HomeLeagueRank; commun
   return (
     <>
       <h2 {...stylex.props(s.heading)}>
-        <Link
+        <TextLink
           to="/community/$communityId/leagues/$leagueId"
           params={{ communityId, leagueId: league.league_id }}
-          {...stylex.props(s.link)}
         >
           {t('home.ranking.leagueTitle', { name: league.name })}
-        </Link>
+        </TextLink>
       </h2>
       <p {...stylex.props(s.body)}>
         {t(
@@ -171,9 +171,9 @@ export function CommunityRanking({ data, kind }: { data: Props; kind: RankingKin
       ) : (
         <RankingState status={league.status} empty={t('home.ranking.leagueEmpty')} />
       )}
-      <Link to="/community/$communityId/statistics" params={params} {...stylex.props(s.link)}>
+      <TextLink to="/community/$communityId/statistics" params={params}>
         {t('home.ranking.statistics')}
-      </Link>
+      </TextLink>
     </section>
   );
 }

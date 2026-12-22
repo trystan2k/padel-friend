@@ -26,16 +26,13 @@ describe('match styles', () => {
       /initials: \{[^}]*width: 'calc\(var\(--space-20\) \+ var\(--space-16\)\)'/
     );
   });
-  it('uses flat surface edit fields and unbevelled buttons despite StyleX shorthand resets', () => {
+  it('uses flat surface edit fields despite StyleX shorthand resets', () => {
     const edit = readFileSync('src/features/matches/match-edit.styles.ts', 'utf8');
     expect(edit).toMatch(/input: \{[^}]*backgroundColor: 'var\(--color-surface\)'/);
     expect(edit).toMatch(
       /input: \{[^}]*borderWidth: 'var\(--border-width-sm\)'[^}]*borderStyle: 'solid'[^}]*borderColor: 'var\(--color-line\)'/
     );
     expect(edit).toMatch(/input: \{[^}]*appearance: 'none'[^}]*boxShadow: 'none'/);
-    expect(edit).toMatch(
-      /button: \{[^}]*appearance: 'none'[^}]*borderWidth: 0[^}]*borderStyle: 'none'/
-    );
     const management = readFileSync('src/features/matches/match-management.styles.ts', 'utf8');
     expect(management).toMatch(/popup: \{[^}]*overscrollBehavior: 'contain'/);
   });
@@ -216,16 +213,11 @@ describe('match styles', () => {
   it('uses the theme-aware background foreground against green primary actions', () => {
     for (const file of ['match-management', 'match-edit']) {
       const styles = readFileSync(`src/features/matches/${file}.styles.ts`, 'utf8');
-      expect(styles).toMatch(
-        /backgroundColor: 'var\(--color-green\)',\s*color: 'var\(--color-on-green\)'/
-      );
       expect(styles).not.toContain('var(--color-on-hero)');
     }
     const styles = readFileSync('src/features/matches/matches.styles.ts', 'utf8');
     const createStyles = readFileSync('src/features/matches/create-match.styles.ts', 'utf8');
-    expect(
-      styles.match(/backgroundColor: 'var\(--color-green\)',\s*color: 'var\(--color-bg\)'/g)
-    ).toHaveLength(2);
+    expect(styles).not.toContain("backgroundColor: 'var(--color-green)'");
     // The wizard's primary action is the shared Button primitive (green fill, on-green label); the
     // background foreground is only used for the inverted selected chip (text fill), never on green.
     expect(createStyles).not.toMatch(/color-green\)',\s*color: 'var\(--color-bg\)'/);

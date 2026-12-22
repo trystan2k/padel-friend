@@ -174,27 +174,6 @@ export const detailStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  action: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--space-8)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    padding: 'var(--space-12)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  actionIcon: { flexShrink: 0, width: 'var(--space-16)', height: 'var(--space-16)' },
   srOnly: {
     position: 'absolute',
     width: 'var(--space-1)',

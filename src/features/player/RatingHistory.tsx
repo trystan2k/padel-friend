@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type {
   RatingAdjustmentHistoryItem,
@@ -100,15 +101,9 @@ export function RatingHistory({
           )}
           {error && <RatingError code={error} />}
           {cursor && (
-            <button
-              type="button"
-              disabled={loading}
-              aria-busy={loading}
-              onClick={() => void loadMore()}
-              {...stylex.props(s.textButton)}
-            >
+            <Button variant="secondary" size="sm" busy={loading} onClick={() => void loadMore()}>
               {t(loading ? 'rating.history.loadingMore' : 'rating.history.loadMore')}
-            </button>
+            </Button>
           )}
         </div>
       </SurfaceCard>
@@ -191,13 +186,14 @@ function AdjustmentRow({
           {t('rating.history.adjustmentNote', { note: item.reason })}
         </p>
       </div>
-      <Link
+      <ButtonLink
         to="/level-reviews/$requestId"
         params={{ requestId: item.level_review_request_id }}
-        {...stylex.props(s.textButton)}
+        variant="secondary"
+        size="sm"
       >
         {t('rating.history.adjustmentView')}
-      </Link>
+      </ButtonLink>
     </li>
   );
 }
@@ -249,14 +245,14 @@ function HistoryRow({
           })}
         </span>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         aria-label={t('rating.history.explainLabel', { number: item.game_group_number, date })}
         onClick={(event) => onExplain(item.game_group_id, { team: item.team }, event.currentTarget)}
-        {...stylex.props(s.textButton)}
       >
         {t('rating.history.explain')}
-      </button>
+      </Button>
     </li>
   );
 }

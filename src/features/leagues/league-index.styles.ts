@@ -59,24 +59,6 @@ export const leagueIndex = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'anywhere'
   },
-  create: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--space-8)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  createIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   sectionTitle: {
     margin: 0,

@@ -105,25 +105,6 @@ export const deletion = stylex.create({
     overflowWrap: 'anywhere'
   },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  textButton: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    minHeight: touchTarget,
-    paddingInline: 'var(--space-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
   mailLink: {
     boxSizing: 'border-box',
     display: 'inline-flex',

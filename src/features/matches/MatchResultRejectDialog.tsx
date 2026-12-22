@@ -3,9 +3,10 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { RESULT_REJECTION_REASONS } from './match-result.validators';
 import type { ResultRejectionReason } from './match-result-model';
-import { matchResultReviewStyles as s, matchResultStyles as base } from './match-result.styles';
+import { matchResultReviewStyles as s } from './match-result.styles';
 
 const reasonCopy = {
   SCORE_INCORRECT: 'scoreIncorrect',
@@ -189,20 +190,12 @@ export function MatchResultRejectDialog({
                 {t('matches.results.reject.autoConfirmNotice')}
               </p>
               <div {...stylex.props(s.sheetActions)}>
-                <button
-                  type="submit"
-                  disabled={pending}
-                  {...stylex.props(base.button, s.sheetAction, s.sheetDanger)}
-                >
+                <Button type="submit" variant="destructive" disabled={pending}>
                   {t(
                     pending ? 'matches.results.reject.submitting' : 'matches.results.reject.submit'
                   )}
-                </button>
-                <Dialog.Close
-                  disabled={pending}
-                  type="button"
-                  {...stylex.props(base.button, s.sheetAction)}
-                >
+                </Button>
+                <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>
                   {t('matches.results.reject.cancel')}
                 </Dialog.Close>
               </div>

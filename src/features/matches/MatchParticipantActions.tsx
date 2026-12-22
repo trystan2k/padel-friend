@@ -43,7 +43,7 @@ export function MatchParticipantActions({
           <Dialog.Trigger
             ref={trigger}
             disabled={disabled || open || controller.pending}
-            {...stylex.props(s.button, registrationStyles.leaveButton)}
+            render={<Button variant="destructive" />}
           >
             {t('matches.management.leave')}
           </Dialog.Trigger>

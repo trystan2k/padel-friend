@@ -42,16 +42,11 @@ export function PwaRegistration() {
       {message !== null && (
         <div {...stylex.props(styles.actions)}>
           {(phase === 'available' || phase === 'applying') && (
-            <Button
-              type="button"
-              disabled={phase === 'applying'}
-              size="large"
-              onClick={() => store.apply()}
-            >
+            <Button type="button" disabled={phase === 'applying'} onClick={() => store.apply()}>
               {t('pwa.update.apply')}
             </Button>
           )}
-          <Button type="button" size="large" variant="secondary" onClick={() => store.dismiss()}>
+          <Button type="button" variant="secondary" onClick={() => store.dismiss()}>
             {t('pwa.update.later')}
           </Button>
         </div>

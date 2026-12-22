@@ -3,6 +3,8 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { rootStyles } from '../../root.styles';
 import { listMatchEvents } from './matches.functions';
 import type { MatchEventListItem } from './match-model';
@@ -138,9 +140,15 @@ export function MatchesPage({
     <main {...stylex.props(s.page)}>
       <header {...stylex.props(s.header, rootStyles.pageHeader)}>
         <h1 {...stylex.props(s.title)}>{t('matches.title')}</h1>
-        <Link to="/matches/create" {...stylex.props(s.newAction)}>
-          <span aria-hidden="true">+</span> {t('matches.new')}
-        </Link>
+        <ButtonLink
+          to="/matches/create"
+          variant="secondary"
+          size="sm"
+          leadingIcon={<Icon name="plus" />}
+          xstyle={s.newAction}
+        >
+          {t('matches.new')}
+        </ButtonLink>
       </header>
       <nav aria-label={t('matches.navigationLabel')} {...stylex.props(s.segments)}>
         {(['available', 'my', 'past'] as const).map((tab) => (
@@ -191,9 +199,9 @@ export function MatchesPage({
           </span>
           <p {...stylex.props(s.emptyTitle)}>{t(`matches.empty.${entry}`)}</p>
           <p {...stylex.props(s.meta)}>{t(`matches.emptyHint.${entry}`)}</p>
-          <Link to="/matches/create" {...stylex.props(s.primary)}>
+          <ButtonLink to="/matches/create" size="md" xstyle={s.emptyAction}>
             {t('matches.create')}
-          </Link>
+          </ButtonLink>
         </section>
       )}
       <section aria-label={t(`matches.tabs.${entry}`)} {...stylex.props(s.list)}>

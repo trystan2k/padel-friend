@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button/Button';
 import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { formatSignedDelta } from '../player/rating-format';
@@ -101,15 +102,9 @@ export function MatchHistory({
         </ul>
       )}
       {cursor && (
-        <button
-          type="button"
-          disabled={loading}
-          aria-busy={loading}
-          onClick={() => void load(cursor)}
-          {...stylex.props(s.button)}
-        >
+        <Button variant="secondary" size="sm" busy={loading} onClick={() => void load(cursor)}>
           {t(loading ? 'statistics.history.loadingMore' : 'statistics.history.loadMore')}
-        </button>
+        </Button>
       )}
     </section>
   );

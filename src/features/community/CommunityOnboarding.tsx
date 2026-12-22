@@ -330,6 +330,7 @@ export function CommunityOnboarding({
                   </p>
                 </div>
                 <Button
+                  size="sm"
                   xstyle={ui.cardAction}
                   busy={joining === community.id}
                   disabled={
@@ -387,7 +388,7 @@ export function CommunityOnboarding({
           <footer {...stylex.props(ui.actions)} data-community-actions>
             {/* One Finish with the same finish/return semantics as skip; skip stays available. */}
             <Button onClick={finish}>{t('communityOnboarding.done')}</Button>
-            <Button variant="secondary" xstyle={ui.transparentAction} onClick={finish}>
+            <Button variant="ghost" onClick={finish}>
               {t('communityOnboarding.skip')}
             </Button>
           </footer>
