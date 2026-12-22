@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { TextLink, textLinkProps } from './TextLink';
+import { TextLink, textLinkProps } from '../TextLink/TextLink';
 import { styles } from './privacy-link.styles';
 
 export function PrivacyLink({ canonical = false }: { canonical?: boolean }) {

@@ -4,7 +4,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
-import { TextField } from '../src/components/ui/TextField';
+import { TextField } from '../src/components/ui/TextField/TextField';
 
 afterEach(cleanup);
 

@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   LEVEL_REVIEW_STATUSES,
   type LevelReviewErrorCode,

@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { StatusBadge } from '../src/components/ui/StatusBadge';
-import type { StatusBadgeTone } from '../src/components/ui/StatusBadge';
+import { StatusBadge } from '../src/components/ui/StatusBadge/StatusBadge';
+import type { StatusBadgeTone } from '../src/components/ui/StatusBadge/StatusBadge';
 const tones: StatusBadgeTone[] = ['positive', 'neutral', 'muted', 'danger', 'guest'];
 it('renders each presentation tone', () => {
   for (const tone of tones) {

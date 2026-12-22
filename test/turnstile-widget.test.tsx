@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, expect, it, vi } from 'vitest';
-import { TurnstileWidget } from '../src/components/ui/TurnstileWidget';
+import { TurnstileWidget } from '../src/components/ui/TurnstileWidget/TurnstileWidget';
 import { createI18n } from '../src/i18n/config';
 import type { CaptchaAuthOptions } from '../src/lib/captcha';
 
@@ -40,7 +40,8 @@ async function renderForm(locale: Locale = 'en') {
   vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
   const i18n = createI18n(locale);
   // Isolate the script-loader singleton between cases.
-  const { TurnstileWidget: Widget } = await import('../src/components/ui/TurnstileWidget');
+  const { TurnstileWidget: Widget } =
+    await import('../src/components/ui/TurnstileWidget/TurnstileWidget');
   const { useCaptcha } = await import('../src/lib/captcha');
   const submitted = vi.fn<(options: CaptchaAuthOptions | null) => void>();
 

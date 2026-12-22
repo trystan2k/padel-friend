@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { rootStyles } from '../../root.styles';
 import { listMatchEvents } from './matches.functions';
 import type { MatchEventListItem } from './match-model';

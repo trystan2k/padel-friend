@@ -1,6 +1,6 @@
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { invitationStyles } from '../community/community-invitation.styles';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';

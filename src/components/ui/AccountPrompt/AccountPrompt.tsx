@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { LinkProps } from '@tanstack/react-router';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
-import { TextLink } from './TextLink';
+import { TextLink } from '../TextLink/TextLink';
 import { styles } from './account-prompt.styles';
 
 type AccountPromptProps = {

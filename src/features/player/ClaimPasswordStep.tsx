@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { PasswordField } from '../../components/ui/PasswordField';
+import { Button } from '../../components/ui/Button/Button';
+import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
 import { chromeStyles } from '../auth/auth-chrome.styles';

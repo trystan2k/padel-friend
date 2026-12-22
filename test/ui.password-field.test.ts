@@ -4,7 +4,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
-import { PasswordField } from '../src/components/ui/PasswordField';
+import { PasswordField } from '../src/components/ui/PasswordField/PasswordField';
 
 afterEach(cleanup);
 

@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { leagueErrorCode } from './league-errors';
 import { styles } from './league.styles';
 

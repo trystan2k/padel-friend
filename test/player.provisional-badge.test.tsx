@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProvisionalBadge } from '../src/components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../src/components/ui/ProvisionalBadge/ProvisionalBadge';
 import { createI18n, supportedLocales } from '../src/i18n/config';
 import { MatchResultTeams } from '../src/features/matches/MatchResultFacts';
 import { MatchRosterCard } from '../src/features/matches/MatchRosterCard';

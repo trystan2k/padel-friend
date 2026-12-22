@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchEventDetail } from './match-contracts';
 import { matchListStyles as s } from './match-list.styles';
 

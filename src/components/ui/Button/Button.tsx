@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ComponentProps } from 'react';
 import { styles } from './button.styles';
-import { controlStyles } from './control.styles';
+import { controlStyles } from '../control.styles';
 
 type ButtonProps = ComponentProps<typeof BaseButton> & {
   variant?: 'primary' | 'secondary' | 'destructive';

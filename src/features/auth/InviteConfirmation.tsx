@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { textLinkProps } from '../../components/ui/TextLink';
+import { Button } from '../../components/ui/Button/Button';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import { AuthActionBar, AuthTopBar } from './AuthChrome';
 import { chromeStyles } from './auth-chrome.styles';

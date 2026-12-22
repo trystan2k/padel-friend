@@ -4,7 +4,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
-import { StepBadge } from '../src/components/ui/StepBadge';
+import { StepBadge } from '../src/components/ui/StepBadge/StepBadge';
 
 afterEach(cleanup);
 

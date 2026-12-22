@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { LeagueDto, LeagueStatus } from './league-contracts';
 import { leagueIndex as indexStyles } from './league-index.styles';
 import { formatLeagueDay } from './league-form';

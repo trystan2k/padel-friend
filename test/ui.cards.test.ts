@@ -4,8 +4,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
-import { HeroCard } from '../src/components/ui/HeroCard';
-import { SurfaceCard } from '../src/components/ui/SurfaceCard';
+import { HeroCard } from '../src/components/ui/HeroCard/HeroCard';
+import { SurfaceCard } from '../src/components/ui/SurfaceCard/SurfaceCard';
 
 afterEach(cleanup);
 

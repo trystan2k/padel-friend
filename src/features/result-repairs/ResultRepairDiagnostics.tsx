@@ -2,9 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import {
   RESULT_REPAIR_FAILURE_CODES,
   RESULT_REPAIR_STATUSES

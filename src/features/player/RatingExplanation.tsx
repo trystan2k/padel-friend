@@ -2,7 +2,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { MAX_LEVEL, MIN_LEVEL } from './rating-config';
 import type {
   RatingErrorCode,

@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { playerInitials } from './player-initials';
 import { validateAvatarFile } from './player.validators';
 import { ui } from './player-ui.styles';

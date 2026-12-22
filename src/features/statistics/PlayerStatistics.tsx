@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { TopBar } from '../../components/ui/TopBar';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { StatisticsFilters } from './statistics-contracts';
 import type {
   PlayerFormSample,

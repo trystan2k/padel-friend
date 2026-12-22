@@ -2,8 +2,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getTurnstileSiteKey, type CaptchaWidgetProps } from '../../lib/captcha';
-import { Button } from './Button';
+import { getTurnstileSiteKey, type CaptchaWidgetProps } from '../../../lib/captcha';
+import { Button } from '../Button/Button';
 import { styles } from './turnstile-widget.styles';
 
 type TurnstileApi = {

@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { TopBar } from '../components/ui/TopBar';
+import { TopBar } from '../components/ui/TopBar/TopBar';
 import { OpponentRecords } from '../features/statistics/OpponentRecords';
 import { PartnerRecords } from '../features/statistics/PartnerRecords';
 import { PlayerStatistics } from '../features/statistics/PlayerStatistics';

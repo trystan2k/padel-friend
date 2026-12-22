@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { TopBar, TopBarAction } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
 import { MatchCompetitionBadge } from './MatchCompetitionBadge';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';

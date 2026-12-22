@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ComponentProps } from 'react';
-import { styles } from './surface-card.styles';
+import { styles } from '../SurfaceCard/surface-card.styles';
 
 type HeroCardProps = ComponentProps<'div'> & { xstyle?: StyleXStyles };
 

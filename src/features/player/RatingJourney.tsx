@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { normalizeReturnPath } from '../auth/return-path';
 import { isRetryableRatingError } from './RatingError';
 import {

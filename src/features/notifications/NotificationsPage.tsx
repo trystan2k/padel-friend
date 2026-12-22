@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { controlStyles } from '../../components/ui/control.styles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import { TopBar, TopBarActionLink } from '../../components/ui/TopBar';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { TopBar, TopBarActionLink } from '../../components/ui/TopBar/TopBar';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import type { NotificationCategory, NotificationPage } from './notification-model';
 import { groupNotifications } from './notification-model';
 import { NotificationResultOutcome } from './NotificationResultOutcome';

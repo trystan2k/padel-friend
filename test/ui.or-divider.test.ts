@@ -4,7 +4,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
-import { OrDivider } from '../src/components/ui/OrDivider';
+import { OrDivider } from '../src/components/ui/OrDivider/OrDivider';
 
 afterEach(cleanup);
 

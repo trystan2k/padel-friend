@@ -2,7 +2,7 @@ import { Collapsible } from '@base-ui/react/collapsible';
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { buildLevelChart, type LevelBar } from './rating-chart';
 import type { RatingProgress } from './rating-contracts';
 import { formatAbsoluteDelta, formatLevel, formatRatingDate } from './rating-format';

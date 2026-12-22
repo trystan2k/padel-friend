@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { matchResultReviewStyles as s } from './match-result.styles';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { recordResultStyles as r } from './record-match-result.styles';
 
 /**

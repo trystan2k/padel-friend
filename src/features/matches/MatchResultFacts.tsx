@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import type { ResultPlayer, ResultSetRow } from './match-result-model';
 import { matchResultStyles as s } from './match-result.styles';
 import { recordResultStyles as r } from './record-match-result.styles';

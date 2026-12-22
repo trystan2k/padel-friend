@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import { Section, usePlayerFormat } from './PlayerMetric';
 import { StatisticsEmpty, StatisticsError } from './StatisticsStates';
 import type {

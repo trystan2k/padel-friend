@@ -4,7 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import type { MatchEventDetail } from './match-contracts';
 import type { ManagementParticipant } from './match-management-model';
 import type { MyMatchRegistration } from './match-registration-model';

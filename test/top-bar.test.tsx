@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TopBar, TopBarAction } from '../src/components/ui/TopBar';
+import { TopBar, TopBarAction } from '../src/components/ui/TopBar/TopBar';
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, ...props }: ComponentProps<'a'> & { to: string }) => (

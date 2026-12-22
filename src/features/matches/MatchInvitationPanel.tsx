@@ -1,5 +1,5 @@
 import { useUpdateGuard } from '../pwa/update-guard';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';

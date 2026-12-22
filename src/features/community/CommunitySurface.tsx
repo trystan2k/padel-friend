@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { CommunitySwitcher } from '../home/CommunitySwitcher';

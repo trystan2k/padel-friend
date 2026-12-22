@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type {
   RatingAdjustmentHistoryItem,
   RatingErrorCode,

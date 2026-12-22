@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchEventCard } from './match-contracts';
 import { matchListStyles as s } from './match-list.styles';
 import { MatchCompetitionBadge } from './MatchCompetitionBadge';

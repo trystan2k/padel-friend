@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import { notificationBadge } from './notification-model';
 import { getMyUnreadNotificationCount } from './notifications.functions';

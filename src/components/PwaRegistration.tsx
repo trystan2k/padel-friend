@@ -1,4 +1,4 @@
-import { Button } from './ui/Button';
+import { Button } from './ui/Button/Button';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';

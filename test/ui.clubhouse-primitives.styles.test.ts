@@ -6,24 +6,24 @@ import { describe, expect, it } from 'vitest';
 // token usage rather than a rendered pixel value.
 const read = (name: string) => readFileSync(`src/components/ui/${name}`, 'utf8');
 const control = read('control.styles.ts');
-const button = read('button.styles.ts');
-const field = read('text-field.styles.ts');
-const link = read('text-link.styles.ts');
-const card = read('surface-card.styles.ts');
-const badge = read('status-badge.styles.ts');
-const step = read('step-badge.styles.ts');
+const button = read('Button/button.styles.ts');
+const field = read('TextField/text-field.styles.ts');
+const link = read('TextLink/text-link.styles.ts');
+const card = read('SurfaceCard/surface-card.styles.ts');
+const badge = read('StatusBadge/status-badge.styles.ts');
+const step = read('StepBadge/step-badge.styles.ts');
 
-const CONSUMES_CONTROL = ['Button.tsx', 'TextField.tsx', 'TextLink.tsx'];
+const CONSUMES_CONTROL = ['Button/Button.tsx', 'TextField/TextField.tsx', 'TextLink/TextLink.tsx'];
 const stylesFor = [
-  'button.styles.ts',
-  'text-field.styles.ts',
-  'text-link.styles.ts',
-  'status-badge.styles.ts',
-  'step-badge.styles.ts',
-  'surface-card.styles.ts',
-  'roster-row.styles.ts',
-  'or-divider.styles.ts',
-  'account-prompt.styles.ts',
+  'Button/button.styles.ts',
+  'TextField/text-field.styles.ts',
+  'TextLink/text-link.styles.ts',
+  'StatusBadge/status-badge.styles.ts',
+  'StepBadge/step-badge.styles.ts',
+  'SurfaceCard/surface-card.styles.ts',
+  'RosterRow/roster-row.styles.ts',
+  'OrDivider/or-divider.styles.ts',
+  'AccountPrompt/account-prompt.styles.ts',
   'control.styles.ts'
 ];
 
@@ -86,7 +86,7 @@ describe('semantic colour', () => {
 
   it('keeps legacy hero tokens only in the hero card until page units migrate them', () => {
     expect(card).toContain('--color-green-deep');
-    for (const name of stylesFor.filter((n) => n !== 'surface-card.styles.ts')) {
+    for (const name of stylesFor.filter((n) => n !== 'SurfaceCard/surface-card.styles.ts')) {
       expect(read(name)).not.toMatch(/--color-(green-deep|on-hero|hero-)/);
     }
   });

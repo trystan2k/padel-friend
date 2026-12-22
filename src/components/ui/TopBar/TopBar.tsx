@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { controlStyles } from './control.styles';
+import { controlStyles } from '../control.styles';
 import { topBarStyles as styles } from './top-bar.styles';
 
 type TopBarProps = {

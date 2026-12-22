@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { formatSignedDelta } from '../player/rating-format';
 import {
   type HistoryItem,

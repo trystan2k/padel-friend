@@ -2,9 +2,9 @@ import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
-import { TextField } from '../../components/ui/TextField';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { LEVEL_STEP, MAX_LEVEL, MIN_LEVEL } from '../player/rating-config';
 import { ui } from '../player/player-ui.styles';
 import {

@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { RepairIcon } from './RepairIcon';
 import { repairDiagnostics as rd } from './repair-diagnostics.styles';
 import type { ResultRepairErrorCode } from './repair-model';

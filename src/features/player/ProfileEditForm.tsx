@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button/Button';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { useAppPreferences, type AppTheme } from '../preferences/app-preferences';

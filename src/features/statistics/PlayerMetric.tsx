@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { formatLevel, formatPercentPoints, formatRatingDate } from '../player/rating-format';
 import { ReasonText, statisticsLocale } from './StatisticsStates';
 import type { MetricState } from './statistics-contracts';

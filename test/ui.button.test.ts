@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
-import { Button } from '../src/components/ui/Button';
+import { Button } from '../src/components/ui/Button/Button';
 
 afterEach(cleanup);
 

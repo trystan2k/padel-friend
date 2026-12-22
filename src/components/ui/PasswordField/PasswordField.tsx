@@ -1,4 +1,4 @@
-import { TextField, type TextFieldProps } from './TextField';
+import { TextField, type TextFieldProps } from '../TextField/TextField';
 
 type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'autoComplete'> & {
   autoComplete: 'current-password' | 'new-password';

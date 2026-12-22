@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { Button } from '../../components/ui/Button';
-import { TextLink } from '../../components/ui/TextLink';
-import { TopBar } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { validMatchMapsUrl } from './match-management-edit';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';

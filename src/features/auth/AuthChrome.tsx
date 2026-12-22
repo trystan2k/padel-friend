@@ -3,7 +3,7 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import type { LinkProps } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextLink } from '../../components/ui/TextLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { chromeStyles as styles } from './auth-chrome.styles';
 
 type AuthTopBarProps = {

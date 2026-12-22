@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
-import { TextLink } from '../../components/ui/TextLink';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_SECTIONS, PRIVACY_UPDATED_AT } from './privacy-content';
 import { styles } from './privacy-policy.styles';
 

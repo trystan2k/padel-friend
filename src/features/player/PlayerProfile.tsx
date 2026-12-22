@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBrowserClient } from '../../lib/supabase/client';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { PlatformAdminEntry } from '../level-reviews/PlatformAdminEntry';
 import { cleanupPushDeviceForLogout } from '../notifications/push-browser';
 import type { MeStatistics } from './me-statistics';

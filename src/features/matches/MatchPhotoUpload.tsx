@@ -13,7 +13,7 @@ import {
   matchPhotoExtension,
   validateMatchPhotoFile
 } from './match-photo';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { createMatchStyles as s } from './create-match.styles';
 
 export function MatchPhotoUpload({

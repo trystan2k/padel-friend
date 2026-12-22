@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useTranslation } from 'react-i18next';
 import { detailStyles as d } from './notification-detail.styles';
 import type { ResultNotificationContext } from './notification-target';

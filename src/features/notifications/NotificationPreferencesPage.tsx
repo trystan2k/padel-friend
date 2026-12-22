@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Switch } from '@base-ui/react/switch';
-import { Button } from '../../components/ui/Button';
-import { TopBar } from '../../components/ui/TopBar';
+import { Button } from '../../components/ui/Button/Button';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Database } from '../../lib/supabase/database.types';

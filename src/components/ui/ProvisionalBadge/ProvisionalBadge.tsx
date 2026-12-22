@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { styles } from './provisional-badge.styles';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge } from '../StatusBadge/StatusBadge';
 
 /** Text + icon, so the provisional state never relies on color alone. */
 export function ProvisionalBadge() {

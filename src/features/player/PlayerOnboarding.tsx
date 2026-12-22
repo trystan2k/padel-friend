@@ -1,12 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button/Button';
 import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
-import { StepBadge } from '../../components/ui/StepBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TextField } from '../../components/ui/TextField';
+import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { ClaimPasswordStep } from './ClaimPasswordStep';
 import { AvailabilityFields } from './AvailabilityFields';

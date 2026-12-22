@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type { LeagueStandingEntry, LeagueStandingsResult } from './league-standings-contracts';
 import { styles as leagueStyles } from './league.styles';
 import { styles } from './league-standings.styles';

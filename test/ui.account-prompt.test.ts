@@ -12,7 +12,7 @@ import {
   createRoute,
   createRouter
 } from '@tanstack/react-router';
-import { AccountPrompt } from '../src/components/ui/AccountPrompt';
+import { AccountPrompt } from '../src/components/ui/AccountPrompt/AccountPrompt';
 
 afterEach(cleanup);
 

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button';
-import { StepBadge } from '../../components/ui/StepBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { Button } from '../../components/ui/Button/Button';
+import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
 import { chromeStyles } from '../auth/auth-chrome.styles';

@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
 import type { MatchEventRatingChanges, RatingErrorCode } from '../player/rating-contracts';
 import {
   formatLevel,

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
-import { TopBar } from '../../components/ui/TopBar';
+import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { SurfaceCard } from '../../components/ui/SurfaceCard/SurfaceCard';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import {
   formatFraction,
   formatLevel,
