@@ -21,3 +21,7 @@ C = code review, U = UX/UI review.
 | U10 | nit | unrelated | src/locales/pt-BR/translation.json:311 | Win-rate label breaks mid-word at 320px | observed | - | 1 | Pre-existing |
 | U11 | minor | required | src/features/community/community-surface.styles.ts:122 | Create match wraps at 390px, uneven heights | fixed | orchestrator | 2 | Padding 12px, stretched row |
 | U12 | nit | required | src/features/community/community-surface.styles.ts | Time column width varies in 12h locales | fixed | orchestrator | 2 | 72px minimum width |
+| O1 | minor | required | src/features/leagues/LeagueForm.tsx:192 | Locked-period end-mode cards not disabled | dismissed | orchestrator | 3 | RadioGroup disabled propagates to cards; test added in ui.option-card |
+| O2 | nit | optional | src/components/ui/SegmentedControl/SegmentedControl.tsx:53 | Error description repeated on group and radios | dismissed | orchestrator | 3 | main set it on fieldset and each radio; radio copy is read on error focus |
+| O3 | minor | related | src/components/ui/Notice/notice.styles.ts:20 | Amber warning contrast | dismissed | orchestrator | 3 | 5.20:1 light, 7.43:1 dark; matches frame msRTg |
+| O4 | nit | optional | .serena/project.yml:209 | Commits an unset Serena key | dismissed | orchestrator | 3 | Committed on the user's explicit request |

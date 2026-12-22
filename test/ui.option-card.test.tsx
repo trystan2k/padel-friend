@@ -45,4 +45,14 @@ describe('OptionCard', () => {
     expect(radio('Private').getAttribute('aria-disabled')).toBe('true');
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  it('is disabled and marked for dimming when its group is disabled', () => {
+    render(
+      <RadioGroup aria-label="How does it end?" disabled>
+        <OptionCard value="manual" title="Manual" />
+      </RadioGroup>
+    );
+    expect(radio('Manual').getAttribute('aria-disabled')).toBe('true');
+    expect(radio('Manual').hasAttribute('data-disabled')).toBe(true);
+  });
 });
