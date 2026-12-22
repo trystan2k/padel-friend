@@ -3818,6 +3818,172 @@
             },
             {
               "type": "frame",
+              "id": "hff2N",
+              "name": "Glyph tile Section",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "G9wMut",
+                  "name": "Glyph tile Heading",
+                  "width": "fill_container",
+                  "stroke": "$hairline",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    0,
+                    0,
+                    12,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "avahK",
+                      "name": "Section Title",
+                      "fill": "$text",
+                      "fontFamily": "$font-family-body",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Glyph tile"
+                    },
+                    {
+                      "type": "text",
+                      "id": "TQiT0",
+                      "name": "Section Note",
+                      "fill": "$muted",
+                      "fontFamily": "$font-family-body",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Tinted decorative tile holding an initial, symbol or icon: md 40px (list rows), lg 44px (feature and community cards). Tint through the tile and glyph fills."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AwYU5",
+                  "name": "Glyph tile Row",
+                  "width": "fill_container",
+                  "gap": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "o7nlKF",
+                      "name": "Glyph tile — card",
+                      "width": "fill_container",
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 14,
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": 24,
+                      "children": [
+                        {
+                          "type": "variants",
+                          "id": "F2EBnx",
+                          "name": "Glyph tile",
+                          "gap": 16,
+                          "reusable": {
+                            "size": [
+                              "md",
+                              "lg"
+                            ]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "S4vDua",
+                              "name": "Glyph tile · md",
+                              "width": 40,
+                              "height": 40,
+                              "fill": "$greenSoft",
+                              "cornerRadius": "$radius-12",
+                              "reusable": {
+                                "size": "md"
+                              },
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "rCyQH",
+                                  "name": "Glyph label",
+                                  "fill": "$greenInk",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-16",
+                                  "fontWeight": "$font-weight-extrabold",
+                                  "content": "P"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "VGdBt",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "Glyph icon",
+                                  "enabled": false,
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "search",
+                                  "fill": "$green"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "LoMsx",
+                              "name": "Glyph tile · lg",
+                              "width": 44,
+                              "height": 44,
+                              "fill": "$greenSoft",
+                              "cornerRadius": "$radius-12",
+                              "reusable": {
+                                "size": "lg"
+                              },
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "XKbO9",
+                                  "name": "Glyph label",
+                                  "fill": "$greenInk",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-16",
+                                  "fontWeight": "$font-weight-extrabold",
+                                  "content": "P"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "KY0qN",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "Glyph icon",
+                                  "enabled": false,
+                                  "width": 22,
+                                  "height": 22,
+                                  "library": "lucide",
+                                  "icon": "search",
+                                  "fill": "$green"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "FGbDX",
               "name": "Tab bar Section",
               "width": "fill_container",
@@ -92968,7 +93134,6 @@
           "theme": {
             "mode": "light"
           },
-          "height": 7636,
           "fill": "#c9ced6",
           "cornerRadius": "$radius-28",
           "gap": 56,
@@ -93057,15 +93222,15 @@
                               "id": "C3f3A",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "primary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "signIn → /login",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
                               "descendants": {
-                                "xWUkK": {
+                                "QhPuh": {
                                   "content": "Sign in",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
@@ -93077,23 +93242,19 @@
                               "id": "UnyAI",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "secondary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "createAccount → /onboarding/account",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
-                              "fill": "$surface",
-                              "stroke": "$line",
-                              "strokeWidth": "$border-width-md",
                               "descendants": {
-                                "xWUkK": {
+                                "OQfyb": {
                                   "content": "Create account",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "textAlign": "center",
-                                  "fill": "$text"
+                                  "textAlign": "center"
                                 }
                               }
                             }
@@ -93117,6 +93278,7 @@
                           "fontFamily": "$font-family-body",
                           "fontSize": "$font-size-18",
                           "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
                           "content": "What you can do"
                         },
                         {
@@ -93140,27 +93302,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "z5tnG",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "HkMk7",
-                                          "name": "search",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "search",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "search"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93179,6 +93336,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Find and create matches",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93191,7 +93349,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Discover open matches in your community or set up your own.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -93214,27 +93372,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "dlKvT",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "VI3A5",
-                                          "name": "user-plus",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "user-plus",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "user-plus"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93253,6 +93406,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Invite players",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93265,7 +93419,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Send invites and fill all four spots with friends.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -93288,27 +93442,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "h1Pd7P",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "JLBtt",
-                                          "name": "trophy",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "trophy",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "trophy"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93327,6 +93476,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Track results and rating",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93339,7 +93489,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Record scores, follow your rating and match history, and play in leagues.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -93561,15 +93711,15 @@
                               "id": "KLFaW",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "primary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "goToDashboard → /dashboard",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
                               "descendants": {
-                                "xWUkK": {
+                                "QhPuh": {
                                   "content": "Go to dashboard",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
@@ -93586,6 +93736,7 @@
                               "fontFamily": "$font-family-body",
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
                               "content": "You're signed in.",
                               "textGrowth": "fixed-width"
                             }
@@ -93609,6 +93760,7 @@
                           "fontFamily": "$font-family-body",
                           "fontSize": "$font-size-18",
                           "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
                           "content": "What you can do"
                         },
                         {
@@ -93632,27 +93784,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "sI9B6",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "tZTfW",
-                                          "name": "search",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "search",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "search"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93671,6 +93818,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Find and create matches",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93683,7 +93831,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Discover open matches in your community or set up your own.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -93706,27 +93854,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "Ni1Wh",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "D4M68",
-                                          "name": "user-plus",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "user-plus",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "user-plus"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93745,6 +93888,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Invite players",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93757,7 +93901,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Send invites and fill all four spots with friends.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -93780,27 +93924,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "iNGHL",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "nS3AA",
-                                          "name": "trophy",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "trophy",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "trophy"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -93819,6 +93958,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Track results and rating",
                                           "textGrowth": "fixed-width"
                                         },
@@ -93831,7 +93971,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Record scores, follow your rating and match history, and play in leagues.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94053,15 +94193,15 @@
                               "id": "y22BYZ",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "primary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "signIn → /login",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
                               "descendants": {
-                                "xWUkK": {
+                                "QhPuh": {
                                   "content": "Iniciar sesión",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
@@ -94073,23 +94213,19 @@
                               "id": "sj0fu",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "secondary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "createAccount → /onboarding/account",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
-                              "fill": "$surface",
-                              "stroke": "$line",
-                              "strokeWidth": "$border-width-md",
                               "descendants": {
-                                "xWUkK": {
+                                "OQfyb": {
                                   "content": "Crear cuenta",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "textAlign": "center",
-                                  "fill": "$text"
+                                  "textAlign": "center"
                                 }
                               }
                             }
@@ -94113,6 +94249,7 @@
                           "fontFamily": "$font-family-body",
                           "fontSize": "$font-size-18",
                           "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
                           "content": "Qué puedes hacer"
                         },
                         {
@@ -94136,27 +94273,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "l5sfQx",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "ZuDbQ",
-                                          "name": "search",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "search",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "search"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94175,6 +94307,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Encuentra y crea partidos",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94187,7 +94320,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Descubre partidos abiertos en tu comunidad o crea el tuyo.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94210,27 +94343,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "qPD2n",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "xSl4S",
-                                          "name": "user-plus",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "user-plus",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "user-plus"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94249,6 +94377,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Invita a jugadores",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94261,7 +94390,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Envía invitaciones y completa las cuatro plazas con amigos.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94284,27 +94413,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "qWFYc",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "MZE1N",
-                                          "name": "trophy",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "trophy",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "trophy"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94323,6 +94447,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Resultados y valoración",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94335,7 +94460,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Registra marcadores, sigue tu valoración e historial, y juega en ligas.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94557,15 +94682,15 @@
                               "id": "QCFju",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "primary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "signIn → /login",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
                               "descendants": {
-                                "xWUkK": {
+                                "QhPuh": {
                                   "content": "Entrar",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
@@ -94577,23 +94702,19 @@
                               "id": "jmcgT",
                               "type": "ref",
                               "ref": "ideKA",
+                              "variant": {
+                                "style": "secondary",
+                                "size": "md",
+                                "leading": "none"
+                              },
                               "name": "createAccount → /onboarding/account",
                               "width": "fill_container",
-                              "height": "fit_content",
-                              "padding": [
-                                "$space-14",
-                                "$space-16"
-                              ],
-                              "fill": "$surface",
-                              "stroke": "$line",
-                              "strokeWidth": "$border-width-md",
                               "descendants": {
-                                "xWUkK": {
+                                "OQfyb": {
                                   "content": "Criar conta",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "textAlign": "center",
-                                  "fill": "$text"
+                                  "textAlign": "center"
                                 }
                               }
                             }
@@ -94617,6 +94738,7 @@
                           "fontFamily": "$font-family-body",
                           "fontSize": "$font-size-18",
                           "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
                           "content": "O que você pode fazer"
                         },
                         {
@@ -94640,27 +94762,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "c5JN1s",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "dsNHm",
-                                          "name": "search",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "search",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "search"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94679,6 +94796,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Encontre e crie partidas",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94691,7 +94809,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Descubra partidas abertas na sua comunidade ou crie a sua.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94714,27 +94832,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "cwjpt",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "xG8Jc",
-                                          "name": "user-plus",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "user-plus",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "user-plus"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94753,6 +94866,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Convide jogadores",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94765,7 +94879,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Envie convites e preencha as quatro vagas com amigos.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94788,27 +94902,22 @@
                                   "gap": "$space-14",
                                   "children": [
                                     {
-                                      "type": "frame",
                                       "id": "R8UbUy",
+                                      "type": "ref",
+                                      "ref": "F2EBnx",
+                                      "variant": {
+                                        "size": "lg"
+                                      },
                                       "name": "iconTile",
-                                      "width": 44,
-                                      "height": 44,
-                                      "fill": "$greenSoft",
-                                      "cornerRadius": "$radius-12",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "UBWtZ",
-                                          "name": "trophy",
-                                          "width": 22,
-                                          "height": 22,
-                                          "library": "lucide",
-                                          "icon": "trophy",
-                                          "fill": "$green"
+                                      "descendants": {
+                                        "XKbO9": {
+                                          "enabled": false
+                                        },
+                                        "KY0qN": {
+                                          "enabled": true,
+                                          "icon": "trophy"
                                         }
-                                      ]
+                                      }
                                     },
                                     {
                                       "type": "frame",
@@ -94827,6 +94936,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-15",
                                           "fontWeight": "$font-weight-bold",
+                                          "lineHeight": "$line-height-snug",
                                           "content": "Resultados e avaliação",
                                           "textGrowth": "fixed-width"
                                         },
@@ -94839,7 +94949,7 @@
                                           "fontFamily": "$font-family-body",
                                           "fontSize": "$font-size-14",
                                           "fontWeight": "$font-weight-regular",
-                                          "lineHeight": 1.4,
+                                          "lineHeight": "$line-height-comfortable",
                                           "content": "Registre placares, acompanhe sua avaliação e histórico, e jogue em ligas.",
                                           "textGrowth": "fixed-width"
                                         }
@@ -94983,7 +95093,6 @@
               "id": "QqUGZ",
               "name": "privacy-policy",
               "width": 390,
-              "height": "fill_container",
               "fill": "$bg",
               "layout": "vertical",
               "clip": true,
@@ -95071,14 +95180,14 @@
                           "fontSize": "$font-size-14",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Last updated: November 17, 2026",
+                          "content": "Last updated: November 27, 2026",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "JVisq",
+                      "id": "aYVIU",
                       "name": "Policy · About this policy",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95086,8 +95195,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "pDZCV",
-                          "name": "About this policy",
+                          "id": "Fh5fg",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95099,7 +95208,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "zB5ja",
+                          "id": "SVEsa",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95114,7 +95223,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "f79Rm7",
+                      "id": "S0aMh",
                       "name": "Policy · What we collect",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95122,8 +95231,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "Ui78t",
-                          "name": "What we collect",
+                          "id": "rjGuV",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95135,7 +95244,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "CoxBN",
+                          "id": "pCANy",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95148,14 +95257,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "G0Mh6U",
+                          "id": "M8rDie",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "j1v3Dn",
+                              "id": "TN7PE",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95165,7 +95274,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "U4mW5M",
+                              "id": "o0Y0I4",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95180,14 +95289,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "v0Yz4",
+                          "id": "F9k1B",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "jDRwk",
+                              "id": "BwLnt",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95197,7 +95306,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "xhw20",
+                              "id": "I1MlI7",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95212,14 +95321,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "TwDSR",
+                          "id": "dlEfn",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "euMkg",
+                              "id": "KKzBq",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95229,7 +95338,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "wzA5Q",
+                              "id": "jSmG3",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95244,14 +95353,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "LwUAa",
+                          "id": "uAFvZ",
                           "name": "Bullet 4",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "WJSZ5",
+                              "id": "Rtpks",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95261,7 +95370,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "YRaz1",
+                              "id": "SHq7H",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95276,14 +95385,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "xnK0w",
+                          "id": "T5u4sD",
                           "name": "Bullet 5",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "GcXM9",
+                              "id": "JvNc9",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95293,7 +95402,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "R5U4pS",
+                              "id": "VpoDd",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95308,14 +95417,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "Zrhii",
+                          "id": "PzuPx",
                           "name": "Bullet 6",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "l5rdL5",
+                              "id": "v7S1u",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95325,7 +95434,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "I861mj",
+                              "id": "IFlof",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95340,14 +95449,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "u7Iv2n",
+                          "id": "aOIyt",
                           "name": "Bullet 7",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "vYsui",
+                              "id": "nmQsi",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95357,7 +95466,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "lIZzA",
+                              "id": "UezKs",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95374,7 +95483,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "TsrsY",
+                      "id": "mvQFu",
                       "name": "Policy · If someone adds you to a match",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95382,8 +95491,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "UUjq6",
-                          "name": "If someone adds you to a match",
+                          "id": "q3vrIF",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95395,7 +95504,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "XuoKu",
+                          "id": "YvOZP",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95408,7 +95517,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "c1WXp",
+                          "id": "daOLp",
                           "name": "Paragraph 2",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95423,7 +95532,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "f8j2rT",
+                      "id": "zASvY",
                       "name": "Policy · How we use it",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95431,8 +95540,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "tTjzE",
-                          "name": "How we use it",
+                          "id": "Wsq0F",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95444,7 +95553,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "TfpZQ",
+                          "id": "faHY5",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95457,14 +95566,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "snQp4",
+                          "id": "wyqDi",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "vqBUm",
+                              "id": "FI1GX",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95474,7 +95583,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "s4FVj",
+                              "id": "n6UzR0",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95489,14 +95598,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "mI6dz",
+                          "id": "lz0my",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "w3tX0",
+                              "id": "nMScx",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95506,7 +95615,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "OTzcH",
+                              "id": "aSjbq",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95521,14 +95630,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "MaEmJ",
+                          "id": "ryjVZ",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "ZIpjZ",
+                              "id": "xAerG",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95538,7 +95647,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "m1VOU",
+                              "id": "vnhOw",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95553,14 +95662,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "AXLo3",
+                          "id": "w5N4l",
                           "name": "Bullet 4",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "KFlOa",
+                              "id": "gyKBn",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95570,7 +95679,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "HWDGw",
+                              "id": "Ma5cP",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95585,14 +95694,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "V40ji",
+                          "id": "QPym1",
                           "name": "Bullet 5",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "vCQQT",
+                              "id": "Phzr6",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95602,7 +95711,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "kw3Fa",
+                              "id": "s1bCu",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95619,7 +95728,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "E3wDUR",
+                      "id": "Ysz2B",
                       "name": "Policy · Legal bases",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95627,8 +95736,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "Rl1d1",
-                          "name": "Legal bases",
+                          "id": "gQWWA",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95640,7 +95749,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "wp6Iq",
+                          "id": "QrP87",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95652,28 +95761,15 @@
                           "textGrowth": "fixed-width"
                         },
                         {
-                          "type": "text",
-                          "id": "qCeix",
-                          "name": "Paragraph 2",
-                          "width": "fill_container",
-                          "fill": "$text",
-                          "fontFamily": "$font-family-body",
-                          "fontSize": "$font-size-16",
-                          "fontWeight": "$font-weight-regular",
-                          "lineHeight": "$line-height-comfortable",
-                          "content": "Where we rely on legitimate interests, you can object to that processing, as explained under Your rights.",
-                          "textGrowth": "fixed-width"
-                        },
-                        {
                           "type": "frame",
-                          "id": "VazAs",
+                          "id": "L8nKed",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "DJEki",
+                              "id": "I2m5vn",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95683,7 +95779,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "q0UV6e",
+                              "id": "tOrfs",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95698,14 +95794,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "g6aWMn",
+                          "id": "rUBsw",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "bi7jL",
+                              "id": "HbNGC",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95715,7 +95811,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "J98ZBr",
+                              "id": "nkeLe",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95730,14 +95826,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "qitjS",
+                          "id": "lbDJ4",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "T22tQ",
+                              "id": "V0VxgI",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95747,7 +95843,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "OmTol",
+                              "id": "bJkNF",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95762,14 +95858,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "NJ4IU",
+                          "id": "BkChy",
                           "name": "Bullet 4",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "EBYLK",
+                              "id": "a9utU",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95779,7 +95875,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "jHUdW",
+                              "id": "anuFy",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95794,14 +95890,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "Npzuk",
+                          "id": "kQn0p",
                           "name": "Bullet 5",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "EoxwV",
+                              "id": "wNSYa",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95811,7 +95907,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "PkLaW",
+                              "id": "ujCvb",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95826,14 +95922,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "o6rHtd",
+                          "id": "q8yBh",
                           "name": "Bullet 6",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "c9EpI",
+                              "id": "w2xRhG",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95843,7 +95939,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "y1KAu9",
+                              "id": "RgPVg",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95855,12 +95951,25 @@
                               "textGrowth": "fixed-width"
                             }
                           ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "MBhaq",
+                          "name": "Paragraph 2",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "Where we rely on legitimate interests, you can object to that processing, as explained under Your rights.",
+                          "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "BPrJO",
+                      "id": "Brb4o",
                       "name": "Policy · Sign in with Google",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95868,8 +95977,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "gV2Zz",
-                          "name": "Sign in with Google",
+                          "id": "cdlrZ",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95881,7 +95990,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "eAmSm",
+                          "id": "zSbF3",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95894,7 +96003,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "PgQ1J",
+                          "id": "MWNC7",
                           "name": "Paragraph 2",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95909,7 +96018,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "O38Cvi",
+                      "id": "peIm9",
                       "name": "Policy · Who can see your information",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -95917,8 +96026,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "lLEih",
-                          "name": "Who can see your information",
+                          "id": "X4RpxI",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -95930,7 +96039,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "G6rqD",
+                          "id": "BrQYQ",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -95943,14 +96052,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "Qplc7",
+                          "id": "h61Yu9",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "e8XFV2",
+                              "id": "Ckf1U",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95960,7 +96069,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "u49X9o",
+                              "id": "LYwxe",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -95975,14 +96084,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "z24Cn",
+                          "id": "cmxKD",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "tQMXV",
+                              "id": "xOswj",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -95992,7 +96101,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "A4Qat",
+                              "id": "vLd98",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96007,14 +96116,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "yjgsn",
+                          "id": "nsXHT",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "uUKRM",
+                              "id": "H3ND6",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96024,7 +96133,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "Y7O7N5",
+                              "id": "r9j7ng",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96039,14 +96148,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "MMsO3",
+                          "id": "O6FRA",
                           "name": "Bullet 4",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "lsxPW",
+                              "id": "M1lMwE",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96056,7 +96165,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "q94wuP",
+                              "id": "JiVGU",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96071,14 +96180,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "HhNrA",
+                          "id": "Xv9oH",
                           "name": "Bullet 5",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "V1mkU",
+                              "id": "ckmQv",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96088,7 +96197,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "ugmDO",
+                              "id": "dF9Pv",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96103,14 +96212,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "SORBf",
+                          "id": "l9BVoN",
                           "name": "Bullet 6",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "BGkT7",
+                              "id": "gCzja",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96120,7 +96229,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "J3win",
+                              "id": "SZNwr",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96137,7 +96246,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "hlDR4",
+                      "id": "g1Au7",
                       "name": "Policy · Photos",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96145,8 +96254,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "JCZqF",
-                          "name": "Photos",
+                          "id": "nwIse",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96158,7 +96267,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "D13YX",
+                          "id": "o4xCKF",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96173,7 +96282,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "TgKkP",
+                      "id": "O5haq8",
                       "name": "Policy · Advertising and sale of data",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96181,8 +96290,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "NQWpi",
-                          "name": "Advertising and sale of data",
+                          "id": "oP1Sj",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96194,7 +96303,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "SsPRP",
+                          "id": "xB5Pl",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96209,7 +96318,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "g7Bb3",
+                      "id": "PWODC",
                       "name": "Policy · Service providers",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96217,8 +96326,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "XgnJL",
-                          "name": "Service providers",
+                          "id": "XOibG",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96230,7 +96339,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "n3MoCf",
+                          "id": "J9MhZt",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96243,14 +96352,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "SzAiL",
+                          "id": "Di1D6",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "oBqhP",
+                              "id": "Cn1kK",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96260,7 +96369,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "FDRnK",
+                              "id": "OOJ5D",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96275,14 +96384,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "Lecv9",
+                          "id": "gsFjt",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "EBDFs",
+                              "id": "qeRds",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96292,7 +96401,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "WK80p",
+                              "id": "WGcjw",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96307,14 +96416,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "nGBmW",
+                          "id": "lRfiB",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "EJepB",
+                              "id": "Yy39M",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96324,7 +96433,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "h3WIQ",
+                              "id": "Fm5ru",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96339,14 +96448,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "fgVGg",
+                          "id": "AbIbK",
                           "name": "Bullet 4",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "EPKjT",
+                              "id": "A6SlN",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96356,7 +96465,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "b6LUN",
+                              "id": "WawV1",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96371,14 +96480,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "llQ69",
+                          "id": "bpOxD",
                           "name": "Bullet 5",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "eZqdr",
+                              "id": "zMiIl",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96388,7 +96497,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "P1OFP",
+                              "id": "iSiZP",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96405,7 +96514,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "o22Sc",
+                      "id": "OtR60",
                       "name": "Policy · International transfers",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96413,8 +96522,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "lrxyG",
-                          "name": "International transfers",
+                          "id": "lLACF",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96426,7 +96535,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "JDx9r",
+                          "id": "l4Belt",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96438,28 +96547,15 @@
                           "textGrowth": "fixed-width"
                         },
                         {
-                          "type": "text",
-                          "id": "L3KI52",
-                          "name": "Paragraph 2",
-                          "width": "fill_container",
-                          "fill": "$text",
-                          "fontFamily": "$font-family-body",
-                          "fontSize": "$font-size-16",
-                          "fontWeight": "$font-weight-regular",
-                          "lineHeight": "$line-height-comfortable",
-                          "content": "Google and your browser's push service transfer data under their own terms and privacy policies. Provider terms can change, so check each provider's current documents for details.",
-                          "textGrowth": "fixed-width"
-                        },
-                        {
                           "type": "frame",
-                          "id": "nRmJo",
+                          "id": "bX5fJ",
                           "name": "Bullet 1",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "DllGQ",
+                              "id": "mFbjX",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96469,7 +96565,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "pxLMJ",
+                              "id": "a1WWG",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96484,14 +96580,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "MzX7n",
+                          "id": "TnHEO",
                           "name": "Bullet 2",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "C8Tz77",
+                              "id": "V5vePi",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96501,7 +96597,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "MIVr6",
+                              "id": "ISQRb",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96516,14 +96612,14 @@
                         },
                         {
                           "type": "frame",
-                          "id": "IJTH2",
+                          "id": "kz1WT",
                           "name": "Bullet 3",
                           "width": "fill_container",
                           "gap": "$space-8",
                           "children": [
                             {
                               "type": "text",
-                              "id": "WFGzW",
+                              "id": "U3EEu",
                               "name": "Bullet",
                               "fill": "$green",
                               "fontFamily": "$font-family-body",
@@ -96533,7 +96629,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "GzWel",
+                              "id": "SkeRM",
                               "name": "Bullet text",
                               "width": "fill_container",
                               "fill": "$text",
@@ -96545,12 +96641,25 @@
                               "textGrowth": "fixed-width"
                             }
                           ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "TLAbh",
+                          "name": "Paragraph 2",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "Google and your browser's push service transfer data under their own terms and privacy policies. Provider terms can change, so check each provider's current documents for details.",
+                          "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "VW7i7",
+                      "id": "gYBvg",
                       "name": "Policy · How long we keep it",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96558,8 +96667,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "MpkVc",
-                          "name": "How long we keep it",
+                          "id": "nJ8B9",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96571,7 +96680,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "f0S77",
+                          "id": "K8u25",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96584,7 +96693,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "ES6xr",
+                          "id": "lkHFi",
                           "name": "Paragraph 2",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96592,12 +96701,12 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "We have not set other fixed retention periods. Cloudflare keeps request logs for a short period set by Cloudflare (currently 3 days on our plan, which may change). We do not currently keep separate scheduled backups of the database. Other providers, such as email delivery, keep their own records under their own retention practices.",
+                          "content": "We have not set other fixed retention periods. Hosting logs and caches at Cloudflare follow settings and periods that Cloudflare controls and that we have not verified; we handle them by hand when you ask. We do not run automated backups of the production database. Other providers, such as email delivery, keep their own records under their own retention practices.",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "y5m4g",
+                          "id": "tjKfZ",
                           "name": "Paragraph 3",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96605,14 +96714,14 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Where the law requires or allows us to keep certain data, for example to handle a legal claim or to keep records of privacy requests, we keep it only for as long as that need lasts.",
+                          "content": "Where the law requires or allows us to keep certain data, for example to handle a legal claim, we keep it only for as long as that need lasts. Our record of a privacy request (the case, the outcome of the verification and our reply) is kept for 90 days after we send our final response; after that only anonymous outcome counts remain.",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "N1mDgu",
+                      "id": "MVppa",
                       "name": "Policy · Security",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96620,8 +96729,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "XfPqV",
-                          "name": "Security",
+                          "id": "SNlfc",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96633,7 +96742,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "J2ceQY",
+                          "id": "obpAM",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96648,7 +96757,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "TfgbB",
+                      "id": "X6GQJ",
                       "name": "Policy · Your requests",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96656,8 +96765,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "jBa1g",
-                          "name": "Your requests",
+                          "id": "DPW8U",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96669,7 +96778,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "cbU9x",
+                          "id": "qHpsU",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96677,12 +96786,12 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "To exercise any of your rights, including to ask us to access, correct or delete your personal data, email us at the address in the Contact section.",
+                          "content": "If you have an account and are signed in, you can ask for your account to be deleted from your own profile (Account deletion). Before you send anything you see what is deleted, what may remain, how your access ends, and that you can withdraw the request until processing starts.",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "KMGjP",
+                          "id": "H0igJ",
                           "name": "Paragraph 2",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96690,12 +96799,12 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "As an internal aim, we review privacy requests received by email about once every 24 hours. This does not replace the time limits set by law: we respond within one month of receiving your request, which the law allows to be extended in some cases.",
+                          "content": "Every request is reviewed and verified before anything is erased. We send a single-use code to the verified email address of the account, and nothing is erased on the request alone.",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "t3bapY",
+                          "id": "nUZ8r",
                           "name": "Paragraph 3",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96703,14 +96812,285 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Your right to erasure is subject to the conditions and exceptions in data protection law. If we cannot fully act on a request, we will tell you why.",
+                          "content": "If you cannot sign in, if you were only invited and have no account, or for any other right (access, correction, restriction, objection or portability), email us at the address in the Contact section. You do not need an account, and you do not need to sign up or claim one, to exercise your rights.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "KlZC5",
+                          "name": "Paragraph 4",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "We acknowledge requests and handle them without undue delay and in any case within one month of receiving them. Where needed because of complexity or the number of requests, the law allows that period to be extended by up to two further months; if we do, we tell you within the first month, with the reasons. Verifying your identity does not restart the period. If we cannot fully act on a request, we tell you why. Your right to erasure is subject to the conditions and exceptions in data protection law.",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "RlEeV",
+                      "id": "i2x95C",
+                      "name": "Policy · When your account is deleted",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-8",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "iHRlC",
+                          "name": "Section title",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-18",
+                          "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
+                          "content": "When your account is deleted",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "R4pgzj",
+                          "name": "Paragraph 1",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "After a request has been verified and approved, this is what happens:",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GvqIh",
+                          "name": "Bullet 1",
+                          "width": "fill_container",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "odm8K",
+                              "name": "Bullet",
+                              "fill": "$green",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-bold",
+                              "content": "•"
+                            },
+                            {
+                              "type": "text",
+                              "id": "tsmGD",
+                              "name": "Bullet text",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Deleted: your profile, photos you uploaded, notification and push settings, notifications and invitations, your membership and participation as a player, and your sign-in (the authentication account and its sessions). Your access is frozen as soon as processing starts.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MybUT",
+                          "name": "Bullet 2",
+                          "width": "fill_container",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "rc5sm",
+                              "name": "Bullet",
+                              "fill": "$green",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-bold",
+                              "content": "•"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Zb7ac",
+                              "name": "Bullet text",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Kept in anonymized form: official scores, results and ratings of matches you played stay in the other players' history. Your identity in those records is replaced by a random internal identifier that has no link to your account and is not stored anywhere alongside it. Other people see it only as a generic “Former player”, with no name or photo.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "C6VHw",
+                          "name": "Bullet 3",
+                          "width": "fill_container",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "QJyYW",
+                              "name": "Bullet",
+                              "fill": "$green",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-bold",
+                              "content": "•"
+                            },
+                            {
+                              "type": "text",
+                              "id": "tzvVC",
+                              "name": "Bullet text",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Free text you wrote on records that are kept, such as notes and reasons, is removed or replaced.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Tj9id",
+                          "name": "Bullet 4",
+                          "width": "fill_container",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "B9R3Dj",
+                              "name": "Bullet",
+                              "fill": "$green",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-bold",
+                              "content": "•"
+                            },
+                            {
+                              "type": "text",
+                              "id": "h7cQxF",
+                              "name": "Bullet text",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Communities, leagues and matches you ran are handed to a member who agrees. If nobody agrees, the community is archived without an owner, future activity that cannot continue is cancelled, and official results stay.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "jgomn",
+                          "name": "Bullet 5",
+                          "width": "fill_container",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ps8Vd",
+                              "name": "Bullet",
+                              "fill": "$green",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-bold",
+                              "content": "•"
+                            },
+                            {
+                              "type": "text",
+                              "id": "nrXLt",
+                              "name": "Bullet text",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "People who played with you may still remember you, and in a very small group the results kept for other players could still let them infer who you were. We assess this for each request.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "q3Ov2",
+                      "name": "Policy · What we cannot fully remove",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-8",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "vGAzn",
+                          "name": "Section title",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-18",
+                          "fontWeight": "$font-weight-extrabold",
+                          "lineHeight": "$line-height-snug",
+                          "content": "What we cannot fully remove",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "HJ4jm",
+                          "name": "Paragraph 1",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "Our database, authentication and file storage are erased automatically. Records held by other providers are handled by hand on request, and what can be removed depends on each provider: hosting logs and caches at Cloudflare, email delivery records at Resend, the access you granted in your Google account (you can disconnect the app in your Google account settings; we cannot remove Google's own records), and push messages already delivered by your browser's push service.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "wPqFE",
+                          "name": "Paragraph 2",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "Our authentication provider also keeps some technical records that we cannot erase ourselves, such as refresh-token and audit entries. We minimize them and review them with the provider.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "JfG2K",
+                          "name": "Paragraph 3",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-16",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "At the date above, we do not run automated backups of the production database.",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "TGYYk",
                       "name": "Policy · Your rights",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96718,8 +97098,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "xDDai",
-                          "name": "Your rights",
+                          "id": "gCjz1",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96731,7 +97111,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "Z3Vlq",
+                          "id": "Z6Qqv",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96744,7 +97124,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "BoKeQ",
+                          "id": "kiHPE",
                           "name": "Paragraph 2",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96757,7 +97137,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "ObXaA",
+                          "id": "B8Dzcd",
                           "name": "Paragraph 3",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96772,7 +97152,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "Y1EMR",
+                      "id": "MJ3B9",
                       "name": "Policy · Age",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96780,8 +97160,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "MXRCL",
-                          "name": "Age",
+                          "id": "hjZc8",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96793,7 +97173,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "XM6BG",
+                          "id": "VqiI8",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96808,7 +97188,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "EVxk1",
+                      "id": "aD8Ea",
                       "name": "Policy · Changes to this policy",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96816,8 +97196,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "k8MjW",
-                          "name": "Changes to this policy",
+                          "id": "aNsy3",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96829,7 +97209,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "jEwHg",
+                          "id": "MocNS",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96844,7 +97224,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "AGZB8",
+                      "id": "UabvS",
                       "name": "Policy · Contact",
                       "width": "fill_container",
                       "layout": "vertical",
@@ -96852,8 +97232,8 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "k5wa0",
-                          "name": "Contact",
+                          "id": "y6Ark",
+                          "name": "Section title",
                           "width": "fill_container",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
@@ -96865,7 +97245,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "eI0GI",
+                          "id": "mwD76",
                           "name": "Paragraph 1",
                           "width": "fill_container",
                           "fill": "$text",
@@ -96878,17 +97258,17 @@
                         },
                         {
                           "type": "frame",
-                          "id": "yd7PS",
+                          "id": "LvLt7",
                           "name": "Contact link target",
                           "width": "fill_container",
                           "height": 44,
                           "alignItems": "center",
                           "children": [
                             {
-                              "id": "HgS5Q",
+                              "id": "P8gktJ",
                               "type": "ref",
                               "ref": "QFH5u",
-                              "name": "Link · trystan2k@gmail.com",
+                              "name": "Link · contact",
                               "descendants": {
                                 "XuJGu": {
                                   "content": "trystan2k@gmail.com"
