@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
-import { controlStyles } from '../../components/ui/control.styles';
+import { Chip } from '../../components/ui/Chip/Chip';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
@@ -231,20 +231,14 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
           </output>
           <nav aria-label={t('notifications.filters.label')} {...stylex.props(styles.filters)}>
             {categories.map((key) => (
-              <button
+              <Chip
                 key={key}
-                type="button"
+                selected={category === key}
                 aria-current={category === key ? 'page' : undefined}
                 onClick={() => setCategory(key)}
-                {...stylex.props(
-                  styles.filter,
-                  category === key && styles.selected,
-                  controlStyles.focusRing
-                )}
               >
-                {category === key && <span aria-hidden="true">✓</span>}
                 {t(`notifications.filters.${key}`)}
-              </button>
+              </Chip>
             ))}
           </nav>
           <div {...stylex.props(styles.summary)}>

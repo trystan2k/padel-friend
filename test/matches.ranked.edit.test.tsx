@@ -97,8 +97,8 @@ describe('Ranked/League edit page', () => {
   it('requests eligible Leagues for the edited schedule and switches Unranked to Ranked with visible impact', async () => {
     offer(spring);
     render(element());
-    const ranked = await screen.findByRole<HTMLInputElement>('radio', { name: 'Ranked' });
-    await waitFor(() => expect(ranked.disabled).toBe(false));
+    const ranked = await screen.findByRole('radio', { name: 'Ranked' });
+    await waitFor(() => expect(ranked.getAttribute('aria-disabled')).toBeNull());
     expect(mocks.leagues).toHaveBeenCalledWith({
       data: { community_id: unrankedEvent.community_id, date: '2099-01-15', start_time: '12:00:00' }
     });
@@ -180,7 +180,7 @@ describe('Ranked/League edit page', () => {
     offer(spring, summer);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     await save();
@@ -238,7 +238,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     mocks.edit.mockResolvedValue({
@@ -251,7 +251,9 @@ describe('Ranked/League edit page', () => {
     expect(screen.getByText(/2 accepted players are not active community members/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Keep it Unranked' }));
     expect(screen.queryByText('Resolve non-member players first')).toBeNull();
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Unranked' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Unranked' }).getAttribute('aria-checked')).toBe(
+      'true'
+    );
   });
 
   it('Friendly never sends a League and hides the competition control', async () => {
@@ -283,7 +285,7 @@ describe('Ranked/League edit page', () => {
     await waitFor(() => expect(mocks.leagues).toHaveBeenCalledTimes(2));
     resolveFirst({ starts_at: '2099-01-15T12:00:00.000Z', leagues: [spring] });
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     // Only the current schedule's League is offered; the stale one never leaks in.
@@ -297,7 +299,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     mocks.leagues.mockImplementationOnce(() => new Promise((resolve) => (resolveReload = resolve)));
@@ -320,7 +322,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     mocks.leagues.mockRejectedValueOnce(new Error('offline'));
@@ -339,7 +341,7 @@ describe('Ranked/League edit page', () => {
         false
       )
     );
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-checked')).toBe('true');
     await save();
     await waitFor(() => expect(lastPatch()?.league_id).toBe(springId));
   });
@@ -366,7 +368,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     offer();
@@ -377,8 +379,10 @@ describe('Ranked/League edit page', () => {
       'No Active or Upcoming League covers this date. Change the date, or choose Unranked.'
     );
     // Intent survives the completed-but-empty answer; nothing is silently downgraded.
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).checked).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Unranked' }).checked).toBe(false);
+    expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Unranked' }).getAttribute('aria-checked')).toBe(
+      'false'
+    );
     mocks.edit.mockResolvedValue(ok());
     await save();
     expect(mocks.edit).not.toHaveBeenCalled();
@@ -387,7 +391,9 @@ describe('Ranked/League edit page', () => {
     ).toBeTruthy();
     // The explicit opt-out is registered and saves Unranked.
     await userEvent.click(screen.getByRole('radio', { name: 'Unranked' }));
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Unranked' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Unranked' }).getAttribute('aria-checked')).toBe(
+      'true'
+    );
     await save();
     await waitFor(() => expect(lastPatch()?.league_id).toBeNull());
   });
@@ -396,7 +402,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     mocks.leagues.mockRejectedValueOnce(new Error('offline'));
@@ -404,8 +410,10 @@ describe('Ranked/League edit page', () => {
     await userEvent.clear(start);
     await userEvent.type(start, '2099-06-16T12:00');
     await screen.findByRole('button', { name: 'Retry' });
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).checked).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Unranked' }).checked).toBe(false);
+    expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Unranked' }).getAttribute('aria-checked')).toBe(
+      'false'
+    );
     // Why saving is blocked is stated next to the button and linked to it.
     const reason =
       'Saving is paused until the eligible Leagues load. You can also choose Unranked.';
@@ -414,7 +422,9 @@ describe('Ranked/League edit page', () => {
       screen.getByRole('button', { name: 'Save changes' }).getAttribute('aria-describedby')
     ).toBe(screen.getByText(reason).id);
     await userEvent.click(screen.getByRole('radio', { name: 'Unranked' }));
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Unranked' }).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Unranked' }).getAttribute('aria-checked')).toBe(
+      'true'
+    );
     expect(screen.queryByText(reason)).toBeNull();
     mocks.edit.mockResolvedValue(ok());
     await save();
@@ -439,7 +449,7 @@ describe('Ranked/League edit page', () => {
     offer(spring);
     render(element());
     await waitFor(() =>
-      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ranked' }).disabled).toBe(false)
+      expect(screen.getByRole('radio', { name: 'Ranked' }).getAttribute('aria-disabled')).toBeNull()
     );
     await userEvent.click(screen.getByRole('radio', { name: 'Ranked' }));
     mocks.edit.mockResolvedValue(ok('major', 1));

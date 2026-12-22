@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
@@ -11,9 +12,7 @@ import { useAppPreferences, type AppTheme } from '../preferences/app-preferences
 import { AvailabilityFields } from './AvailabilityFields';
 import { AvatarUpload } from './AvatarUpload';
 import { getMyPlayerProfile, updateMyPlayerProfile } from './player.functions';
-import { onboardingStyles as choiceStyles } from './player-onboarding.styles';
 import { profileEdit as s } from './profile-edit.styles';
-import { ui } from './player-ui.styles';
 
 type Profile = Awaited<ReturnType<typeof updateMyPlayerProfile>>;
 
@@ -149,27 +148,19 @@ export function ProfileEditForm({
             <section {...stylex.props(s.group)}>
               <h2 {...stylex.props(s.groupTitle)}>{t('profile.preferences')}</h2>
               <fieldset {...stylex.props(s.subgroup)}>
-                <legend {...stylex.props(s.legend)}>{t('theme')}</legend>
-                <div {...stylex.props(choiceStyles.choices)}>
-                  {(['light', 'dark'] as const).map((value) => (
-                    <label
-                      key={value}
-                      {...stylex.props(
-                        choiceStyles.choice,
-                        chosenTheme === value && choiceStyles.chosen
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="edit-theme"
-                        checked={chosenTheme === value}
-                        onChange={() => setTheme(value)}
-                        {...stylex.props(ui.radio)}
-                      />
-                      {t(value)}
-                    </label>
-                  ))}
-                </div>
+                <legend id="edit-theme-legend" {...stylex.props(s.legend)}>
+                  {t('theme')}
+                </legend>
+                <SegmentedControl
+                  aria-labelledby="edit-theme-legend"
+                  name="edit-theme"
+                  value={chosenTheme}
+                  options={(['light', 'dark'] as const).map((value) => ({
+                    value,
+                    label: t(value)
+                  }))}
+                  onValueChange={setTheme}
+                />
               </fieldset>
               <div {...stylex.props(s.subgroup)}>
                 <label htmlFor="edit-language" {...stylex.props(s.label)}>
@@ -190,24 +181,16 @@ export function ProfileEditForm({
           )}
           {/* Not drawn in the frames; kept so the saved profile fields are unchanged. */}
           <fieldset {...stylex.props(s.subgroup)}>
-            <legend {...stylex.props(s.legend)}>{t('onboarding.side')}</legend>
-            <div {...stylex.props(choiceStyles.choices)}>
-              {SIDES.map(([value, key]) => (
-                <label
-                  key={value}
-                  {...stylex.props(choiceStyles.choice, side === value && choiceStyles.chosen)}
-                >
-                  <input
-                    type="radio"
-                    name="edit-side"
-                    checked={side === value}
-                    onChange={() => setSide(value)}
-                    {...stylex.props(ui.radio)}
-                  />
-                  {t(key)}
-                </label>
-              ))}
-            </div>
+            <legend id="edit-side-legend" {...stylex.props(s.legend)}>
+              {t('onboarding.side')}
+            </legend>
+            <SegmentedControl
+              aria-labelledby="edit-side-legend"
+              name="edit-side"
+              value={side}
+              options={SIDES.map(([value, key]) => ({ value, label: t(key) }))}
+              onValueChange={setSide}
+            />
           </fieldset>
           <div {...stylex.props(s.subgroup)}>
             <label htmlFor="edit-hand" {...stylex.props(s.label)}>

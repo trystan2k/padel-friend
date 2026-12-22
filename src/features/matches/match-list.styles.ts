@@ -2,9 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 
 const target = 'calc(var(--space-40) + var(--space-4))';
 
-// Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, a 56px
-// segmented track holding three 48px segments, day headers, and 18px-radius cards whose content
-// reads time/price, venue, chips, participation.
+// Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, the shared
+// SegmentedNav, day headers, and 18px-radius cards whose content reads time/price, venue, chips,
+// participation.
 export const matchListStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -37,36 +37,6 @@ export const matchListStyles = stylex.create({
     lineHeight: 'var(--font-line-height-tight)'
   },
   newAction: { flexShrink: 0 },
-  segments: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    gridAutoFlow: 'column',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  segment: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingInline: 'var(--space-4)',
-    borderRadius: 'var(--radius-11)',
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  segmentActive: { backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' },
   list: { display: 'grid', gap: 'var(--space-12)' },
   group: { display: 'grid', gap: 'var(--space-8)' },
   day: {

@@ -155,8 +155,7 @@ export const avatarRow = stylex.create({
   }
 });
 
-// Availability chips (frame "Days of the week" / "Times of day"): equal-width pills, 44px tall,
-// green-soft with a green hairline when chosen.
+// Availability chip row (frames "Days of the week" / "Times of day"); the look is the shared Chip.
 export const chips = stylex.create({
   // Wraps below the 7 x 44px the day row needs (narrow phones); the frame width keeps one row.
   row: {
@@ -165,34 +164,8 @@ export const chips = stylex.create({
     gap: 'var(--space-6)',
     paddingInline: 'var(--space-1)'
   },
-  chip: {
-    position: 'relative',
-    boxSizing: 'border-box',
-    display: 'grid',
-    placeItems: 'center',
-    flex: '1 1 0',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-muted)',
-    borderRadius: 'var(--radius-full)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    cursor: 'pointer',
-    ':focus-within': focusRing
-  },
-  chosen: {
-    backgroundColor: 'var(--color-green-soft)',
-    borderColor: 'var(--color-green)',
-    color: 'var(--color-green-ink)'
-  },
-  disabled: { cursor: 'default', opacity: 0.6 },
-  input: { position: 'absolute', opacity: 0, width: 'var(--space-1)', height: 'var(--space-1)' },
+  // Equal-width chips so the seven days share one row when it fits.
+  pill: { flex: '1 1 0', paddingInline: 'var(--space-4)' },
   srOnly: {
     position: 'absolute',
     width: 'var(--space-1)',

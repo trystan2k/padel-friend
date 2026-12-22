@@ -1,9 +1,9 @@
-import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { RadioChip } from '../../components/ui/Chip/RadioChip';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { STATISTICS_MATCH_TYPES, type StatisticsFilters as Filters } from './statistics-contracts';
 import type { CommunityLeagueOption } from './statistics-community-contracts';
@@ -102,19 +102,9 @@ export function StatisticsFilters({ filters, leagues, activeLeagueId, onApply }:
           {...stylex.props(s.radios)}
         >
           {STATISTICS_MATCH_TYPES.map((type) => (
-            <label
-              key={type}
-              htmlFor={`${base}-type-${type}`}
-              {...stylex.props(s.radioOption, draft.type === type && s.radioSelected)}
-            >
-              <Radio.Root id={`${base}-type-${type}`} value={type} {...stylex.props(s.radio)} />
-              {draft.type === type && (
-                <span aria-hidden="true" {...stylex.props(s.check)}>
-                  ✓
-                </span>
-              )}
+            <RadioChip key={type} value={type}>
               {t(`statistics.filters.types.${type}`)}
-            </label>
+            </RadioChip>
           ))}
         </RadioGroup>
       </fieldset>

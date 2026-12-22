@@ -361,27 +361,6 @@ export const styles = stylex.create({
     padding: 0,
     borderWidth: 0
   },
-  filterTab: {
-    boxSizing: 'border-box',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-visible': focus
-  },
-  filterTabSelected: {
-    borderColor: 'var(--color-text)',
-    backgroundColor: 'var(--color-text)',
-    color: 'var(--color-bg)'
-  },
   memberRowHeader: {
     display: 'flex',
     alignItems: 'center',

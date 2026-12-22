@@ -321,6 +321,7 @@ export function MatchEditPage({
                 }}
                 change={change}
                 error={errors.leagueId}
+                disabled={action.pending || saved || !!action.unavailable}
               />
             )}
             {impact && snapshot.event.accepted_count > 0 && (

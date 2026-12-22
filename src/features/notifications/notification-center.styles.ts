@@ -22,27 +22,6 @@ export const centerStyles = stylex.create({
     fontFamily: 'var(--font-family-body)'
   },
   filters: { display: 'flex', gap: 'var(--space-8)', flexWrap: 'wrap' },
-  filter: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 'var(--space-4)',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'inherit',
-    fontSize: 'var(--font-size-13)'
-  },
-  selected: {
-    backgroundColor: 'var(--color-text)',
-    borderColor: 'var(--color-text)',
-    color: 'var(--color-bg)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
   summary: {
     display: 'flex',
     gap: 'var(--space-8)',

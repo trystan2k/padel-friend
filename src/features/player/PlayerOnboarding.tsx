@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
@@ -52,7 +53,7 @@ export function PlayerOnboarding({
 }) {
   const { t, i18n } = useTranslation();
   const nameRef = useRef<HTMLInputElement>(null);
-  const sideRef = useRef<HTMLInputElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
   const levelRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(claim?.displayName ?? '');
   const [side, setSide] = useState<PreferredSide | null>(null);
@@ -338,40 +339,23 @@ export function PlayerOnboarding({
       {...stylex.props(ui.fieldset, ui.bareFieldset, styles.fieldset)}
     >
       <legend {...stylex.props(ui.srOnly)}>{t('onboarding.side')}</legend>
-      <span aria-hidden="true" {...stylex.props(styles.label)}>
+      <span id="player-side-label" aria-hidden="true" {...stylex.props(styles.label)}>
         {t('onboarding.side')}
       </span>
-      <div {...stylex.props(styles.choices)}>
-        {(['LEFT', 'RIGHT', 'EITHER'] as const).map((value, index) => (
-          <label
-            key={value}
-            {...stylex.props(
-              styles.choice,
-              side === value && styles.chosen,
-              locked && styles.disabled
-            )}
-          >
-            <input
-              ref={index === 0 ? sideRef : undefined}
-              type="radio"
-              name="side"
-              value={value}
-              checked={side === value}
-              disabled={locked}
-              onChange={() => setSide(value)}
-              aria-describedby={errors.side ? 'player-side-error' : undefined}
-              {...stylex.props(ui.radio)}
-            />
-            {t(
-              value === 'LEFT'
-                ? 'onboarding.sideLeftShort'
-                : value === 'RIGHT'
-                  ? 'onboarding.sideRightShort'
-                  : 'onboarding.sideEitherShort'
-            )}
-          </label>
-        ))}
-      </div>
+      <SegmentedControl
+        aria-labelledby="player-side-label"
+        aria-describedby={errors.side ? 'player-side-error' : undefined}
+        firstOptionRef={sideRef}
+        name="side"
+        value={side}
+        disabled={locked}
+        options={[
+          { value: 'LEFT', label: t('onboarding.sideLeftShort') },
+          { value: 'RIGHT', label: t('onboarding.sideRightShort') },
+          { value: 'EITHER', label: t('onboarding.sideEitherShort') }
+        ]}
+        onValueChange={setSide}
+      />
       {errors.side && (
         <p id="player-side-error" role="alert" {...stylex.props(ui.error)}>
           {t(errors.side)}
@@ -382,36 +366,22 @@ export function PlayerOnboarding({
   const handField = (
     <fieldset {...stylex.props(ui.fieldset, ui.bareFieldset, styles.fieldset)}>
       <legend {...stylex.props(ui.srOnly)}>{t('onboarding.hand')}</legend>
-      <span aria-hidden="true" {...stylex.props(styles.label)}>
+      <span id="player-hand-label" aria-hidden="true" {...stylex.props(styles.label)}>
         {t('onboarding.hand')}
       </span>
-      <div id="player-hand-options" {...stylex.props(styles.choices)}>
-        {[
-          { value: 'LEFT' as const, label: t('onboarding.handLeft') },
-          { value: 'RIGHT' as const, label: t('onboarding.handRight') },
-          { value: null, label: t('onboarding.handPreferNot') }
-        ].map(({ value, label }) => (
-          <label
-            key={value ?? 'prefer-not'}
-            {...stylex.props(
-              styles.choice,
-              hand === value && styles.chosen,
-              locked && styles.disabled
-            )}
-          >
-            <input
-              type="radio"
-              name="dominant_hand"
-              value={value ?? ''}
-              checked={hand === value}
-              disabled={locked}
-              onChange={() => setHand(value)}
-              {...stylex.props(ui.radio)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
+      <SegmentedControl<'LEFT' | 'RIGHT' | ''>
+        id="player-hand-options"
+        aria-labelledby="player-hand-label"
+        name="dominant_hand"
+        value={hand ?? ''}
+        disabled={locked}
+        options={[
+          { value: 'LEFT', label: t('onboarding.handLeft') },
+          { value: 'RIGHT', label: t('onboarding.handRight') },
+          { value: '', label: t('onboarding.handPreferNot') }
+        ]}
+        onValueChange={(next) => setHand(next || null)}
+      />
     </fieldset>
   );
 

@@ -52,15 +52,6 @@ export const communityStyles = stylex.create({
     paddingInline: 0,
     overflowWrap: 'anywhere'
   },
-  segments: {
-    display: 'grid',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    gridAutoFlow: 'column',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-15)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
   link: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -78,11 +69,6 @@ export const communityStyles = stylex.create({
     ':focus-visible': focus,
     ':hover': { textDecoration: 'underline' }
   },
-  segmentActive: {
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)'
-  },
-  compact: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
   heading: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',

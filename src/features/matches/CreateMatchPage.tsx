@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { validMatchMapsUrl } from './match-management-edit';
@@ -701,21 +702,19 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
           )}
           {step === 2 && (
             <fieldset {...stylex.props(s.group)}>
-              <legend {...stylex.props(s.legend)}>{t('matchCreate.helpers.teamMode')}</legend>
-              <div {...stylex.props(s.segmented)}>
-                {(['POST_MATCH_TEAMS', 'PREDEFINED_TEAMS'] as const).map((mode) => (
-                  <label key={mode} {...stylex.props(s.segment)}>
-                    <input
-                      type="radio"
-                      name="teamMode"
-                      {...stylex.props(stylex.defaultMarker(), s.segmentInput)}
-                      checked={(value.teamMode ?? 'POST_MATCH_TEAMS') === mode}
-                      onChange={() => change('teamMode', mode)}
-                    />
-                    {t(`matches.teamMode.${mode}`)}
-                  </label>
-                ))}
-              </div>
+              <legend id="match-team-mode" {...stylex.props(s.legend)}>
+                {t('matchCreate.helpers.teamMode')}
+              </legend>
+              <SegmentedControl
+                aria-labelledby="match-team-mode"
+                name="teamMode"
+                value={value.teamMode ?? 'POST_MATCH_TEAMS'}
+                options={(['POST_MATCH_TEAMS', 'PREDEFINED_TEAMS'] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`matches.teamMode.${mode}`)
+                }))}
+                onValueChange={(mode) => change('teamMode', mode)}
+              />
             </fieldset>
           )}
           {step === 3 && (

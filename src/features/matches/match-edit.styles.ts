@@ -36,18 +36,6 @@ export const matchEditStyles = stylex.create({
   // Shared field components keep the legacy edit-dialog presentation until its redesign.
   sharedField: { display: 'grid', gap: 'var(--space-1)' },
 
-  competitionLabel: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    minInlineSize: 'calc(var(--space-40) + var(--space-4))',
-    minBlockSize: 'calc(var(--space-40) + var(--space-4))',
-    gap: 'var(--space-8)',
-    borderRadius: 'var(--radius-8)',
-    backgroundColor: 'var(--color-surface-2)',
-    paddingInline: 'var(--space-12)',
-    paddingBlock: 'var(--space-2)'
-  },
   field: {
     display: 'grid',
     gap: 'var(--space-4)',

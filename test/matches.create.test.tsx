@@ -929,8 +929,8 @@ describe('create match wizard — Clubhouse structure (wHaAb, vAxZh, b5RR4, RDV2
     await user.click(button(en.matchCreate.next));
     await user.click(button(en.matchCreate.next));
     const radios = screen.getAllByRole('radio');
-    const checked = () => radios.map((radio) => radio instanceof HTMLInputElement && radio.checked);
-    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+    const checked = () => radios.map((radio) => radio.getAttribute('aria-checked') === 'true');
+    expect(radios.map((radio) => radio.textContent)).toEqual([
       en.matches.teamMode.POST_MATCH_TEAMS,
       en.matches.teamMode.PREDEFINED_TEAMS
     ]);

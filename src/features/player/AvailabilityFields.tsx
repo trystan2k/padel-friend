@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CheckboxChip } from '../../components/ui/Chip/CheckboxChip';
 import {
   PLAYING_DAYS,
   PLAYING_TIMES,
@@ -90,16 +91,18 @@ export function AvailabilityFields({
         </legend>
         <div {...stylex.props(ui.availabilityChoices)}>
           {PLAYING_DAYS.map((value) => (
-            <AvailabilityChoice
+            <CheckboxChip
               key={value}
               name="preferred-playing-days"
               value={value}
-              label={t(`profile.availabilityDays.${value}`)}
               checked={days?.includes(value) ?? false}
               disabled={disabled}
-              onboarding={onboarding}
-              onChange={(checked) => onDaysChange(toggleChoice(days, PLAYING_DAYS, value, checked))}
-            />
+              onCheckedChange={(checked) =>
+                onDaysChange(toggleChoice(days, PLAYING_DAYS, value, checked))
+              }
+            >
+              {t(`profile.availabilityDays.${value}`)}
+            </CheckboxChip>
           ))}
         </div>
       </fieldset>
@@ -109,18 +112,18 @@ export function AvailabilityFields({
         </legend>
         <div {...stylex.props(ui.availabilityChoices)}>
           {PLAYING_TIMES.map((value) => (
-            <AvailabilityChoice
+            <CheckboxChip
               key={value}
               name="preferred-playing-times"
               value={value}
-              label={t(`profile.availabilityTimes.${value}`)}
               checked={times?.includes(value) ?? false}
               disabled={disabled}
-              onboarding={onboarding}
-              onChange={(checked) =>
+              onCheckedChange={(checked) =>
                 onTimesChange(toggleChoice(times, PLAYING_TIMES, value, checked))
               }
-            />
+            >
+              {t(`profile.availabilityTimes.${value}`)}
+            </CheckboxChip>
           ))}
         </div>
       </fieldset>
@@ -148,70 +151,20 @@ function PillGroup<T extends string>({
       <legend {...stylex.props(profileEditLegend)}>{legend}</legend>
       <div {...stylex.props(chips.row)}>
         {options.map(({ value, short, label, checked }) => (
-          <label
+          <CheckboxChip
             key={value}
-            {...stylex.props(chips.chip, checked && chips.chosen, disabled && chips.disabled)}
+            name={name}
+            value={value}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={(next) => onToggle(value, next)}
+            xstyle={chips.pill}
           >
-            <input
-              type="checkbox"
-              name={name}
-              value={value}
-              checked={checked}
-              disabled={disabled}
-              onChange={(event) => onToggle(value, event.target.checked)}
-              {...stylex.props(chips.input)}
-            />
             <span aria-hidden="true">{short}</span>
             <span {...stylex.props(chips.srOnly)}>{label}</span>
-          </label>
+          </CheckboxChip>
         ))}
       </div>
     </fieldset>
-  );
-}
-
-function AvailabilityChoice({
-  name,
-  value,
-  label,
-  checked,
-  disabled,
-  onboarding,
-  onChange
-}: {
-  name: string;
-  value: string;
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onboarding: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      {...stylex.props(
-        ui.availabilityChoice,
-        onboarding && styles.availabilityChoice,
-        checked && ui.availabilityChoiceSelected,
-        disabled && ui.availabilityChoiceDisabled
-      )}
-    >
-      <input
-        type="checkbox"
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-        {...stylex.props(ui.radio)}
-      />
-      <span
-        aria-hidden="true"
-        {...stylex.props(ui.availabilityChoiceMark, !checked && ui.availabilityChoiceMarkHidden)}
-      >
-        ✓
-      </span>
-      {label}
-    </label>
   );
 }

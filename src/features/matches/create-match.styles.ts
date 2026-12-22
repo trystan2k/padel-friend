@@ -186,124 +186,14 @@ export const createMatchStyles = stylex.create({
     margin: 0,
     accentColor: 'var(--color-green)'
   },
-  // Segmented two-option groups (frames Segmented · b5RR4): the native radio stays the real,
-  // transparent, full-size hit target so keyboard and pointer behavior are unchanged.
-  segmented: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'stretch',
-    gap: 'var(--space-4)',
-    width: '100%',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  segment: {
-    position: 'relative',
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexGrow: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingInline: 'var(--space-8)',
-    paddingBlock: 'var(--space-4)',
-    borderRadius: 'var(--radius-11)',
-    backgroundColor: {
-      default: 'transparent',
-      [stylex.when.descendant(':checked')]: 'var(--color-surface)'
-    },
-    color: {
-      default: 'var(--color-muted)',
-      [stylex.when.descendant(':checked')]: 'var(--color-text)'
-    },
-    outlineStyle: {
-      default: 'none',
-      [stylex.when.descendant(':focus-visible')]: 'solid'
-    },
-    outlineWidth: 'var(--focus-width)',
-    outlineColor: 'var(--color-focus)',
-    outlineOffset: 'var(--focus-offset)',
-    opacity: {
-      default: 1,
-      [stylex.when.descendant(':disabled')]: 0.5
-    },
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)',
-    textAlign: 'center',
-    overflowWrap: 'anywhere',
-    cursor: 'pointer'
-  },
-  segmentInput: {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: 'inherit'
-  },
-  // Base UI single-choice groups (frames wHaAb/vAxZh): segmented options and pill chips use the
-  // checked state attribute, so the visible state always follows the radio state.
+  // A choice (frames wHaAb/vAxZh): its label above a SegmentedControl or a row of chips.
   choiceGroup: { display: 'grid', gap: 'var(--space-8)', minWidth: 0 },
   choiceLabel: {
     color: 'var(--color-text)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  choiceSegment: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexGrow: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingInline: 'var(--space-8)',
-    paddingBlock: 'var(--space-4)',
-    borderRadius: 'var(--radius-11)',
-    backgroundColor: { default: 'transparent', '[data-checked]': 'var(--color-surface)' },
-    color: { default: 'var(--color-muted)', '[data-checked]': 'var(--color-text)' },
-    boxShadow: {
-      default: 'none',
-      '[data-checked]': 'var(--shadow-card)'
-    },
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)',
-    textAlign: 'center',
-    overflowWrap: 'anywhere',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  choiceChip: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 'var(--space-4)',
-    minWidth: target,
-    minHeight: target,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: { default: 'var(--color-line)', '[data-checked]': 'var(--color-text)' },
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: { default: 'var(--color-surface)', '[data-checked]': 'var(--color-text)' },
-    color: { default: 'var(--color-text)', '[data-checked]': 'var(--color-bg)' },
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)',
-    textAlign: 'center',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  choiceCheck: { flexShrink: 0 },
   // Two fields that share a row while the width allows and stack once it does not.
   pair: {
     display: 'grid',

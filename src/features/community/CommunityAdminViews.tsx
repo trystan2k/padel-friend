@@ -25,6 +25,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
+import { Chip } from '../../components/ui/Chip/Chip';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
@@ -216,17 +217,15 @@ function MembersView({ community, members }: ViewProps<'members'>) {
       </form>
       <fieldset aria-label={t('communityAdmin.memberFilters')} {...stylex.props(styles.filterTabs)}>
         {(['active', 'pending', 'inactive'] as const).map((status) => (
-          <button
+          <Chip
             key={status}
-            type="button"
+            selected={memberFilter === status}
             aria-pressed={memberFilter === status}
             onClick={() => {
               setKnownCounts(counts);
               setMemberFilter(status);
             }}
-            {...stylex.props(styles.filterTab, memberFilter === status && styles.filterTabSelected)}
           >
-            {memberFilter === status && <span aria-hidden="true">✓ </span>}
             {counts[status]
               ? t(
                   counts[status].exact
@@ -238,7 +237,7 @@ function MembersView({ community, members }: ViewProps<'members'>) {
                   }
                 )
               : t(`communityAdmin.status.${status}`)}
-          </button>
+          </Chip>
         ))}
       </fieldset>
       {searchingMembers && (

@@ -190,42 +190,18 @@ describe('AvailabilityFields', () => {
   it('clears a draft back to null when the last choice is unchecked', async () => {
     const onChange = vi.fn<(days: PlayingDay[] | null, times: PlayingTime[] | null) => void>();
     render(<Harness onChange={onChange} />);
-    const friday = screen.getByRole<HTMLInputElement>('checkbox', {
-      name: en.profile.availabilityDays.FRI
-    });
+    const friday = screen.getByRole('checkbox', { name: en.profile.availabilityDays.FRI });
     await userEvent.click(friday);
-    expect(friday.checked).toBe(true);
+    expect(friday.getAttribute('aria-checked')).toBe('true');
     await userEvent.click(friday);
-    expect(friday.checked).toBe(false);
+    expect(friday.getAttribute('aria-checked')).toBe('false');
     expect(onChange).toHaveBeenLastCalledWith(null, null);
-  });
-
-  it('reserves the same indicator slot whether a choice is selected or not', async () => {
-    render(<Harness />);
-    const box = screen.getByRole<HTMLInputElement>('checkbox', {
-      name: en.profile.availabilityDays.MON
-    });
-    const mark = () => box.closest('label')!.querySelector<HTMLElement>('span[aria-hidden="true"]');
-    // jsdom has no layout engine and StyleX CSS is not applied, so assert the slot contract:
-    // the aria-hidden glyph is always in the DOM and only its visibility class differs.
-    const before = mark();
-    expect(before).not.toBeNull();
-    expect(before!.textContent?.trim()).toBe('✓');
-    const unselectedClasses = before!.className.split(' ').filter(Boolean);
-    await userEvent.click(box);
-    const after = mark();
-    expect(after).toBe(before);
-    expect(after!.textContent?.trim()).toBe('✓');
-    const selectedClasses = after!.className.split(' ').filter(Boolean);
-    expect(unselectedClasses.length).toBe(selectedClasses.length + 1);
-    expect(selectedClasses.every((name) => unselectedClasses.includes(name))).toBe(true);
-    expect(box.getAttribute('aria-hidden')).toBeNull();
   });
 
   it('disables every checkbox when frozen', () => {
     render(<Harness disabled />);
-    for (const box of screen.getAllByRole<HTMLInputElement>('checkbox'))
-      expect(box.disabled).toBe(true);
+    for (const box of screen.getAllByRole('checkbox'))
+      expect(box.getAttribute('aria-disabled')).toBe('true');
   });
 });
 
@@ -334,9 +310,8 @@ describe('profile availability', () => {
     mountProfile({ preferred_playing_days: ['MON'], preferred_playing_times: ['EVENING'] });
     await user.click(screen.getByRole('button', { name: en.profile.edit }));
     expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: en.profile.availabilityDays.MON })
-        .checked
-    ).toBe(true);
+      screen.getByRole('checkbox', { name: en.profile.availabilityDays.MON, checked: true })
+    ).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: en.profile.availabilityDays.MON }));
     await user.click(screen.getByRole('checkbox', { name: en.profile.availabilityDays.TUE }));
     await user.click(screen.getByRole('checkbox', { name: en.profile.availabilityTimes.EVENING }));
@@ -359,9 +334,8 @@ describe('profile availability', () => {
     await user.click(screen.getByRole('button', { name: en.profile.save }));
     expect(await screen.findByText(en.profile.saveFailed)).toBeTruthy();
     expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: en.profile.availabilityDays.FRI })
-        .checked
-    ).toBe(true);
+      screen.getByRole('checkbox', { name: en.profile.availabilityDays.FRI, checked: true })
+    ).toBeTruthy();
   });
 });
 

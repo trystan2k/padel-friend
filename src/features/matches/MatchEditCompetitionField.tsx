@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { controlStyles } from '../../components/ui/control.styles';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { matchEditStyles as edit } from './match-edit.styles';
 import { formatMatchLeaguePeriod, type MatchCompetitionState } from './match-league-selection';
 import type { MatchEditDraft } from './match-management-edit';
@@ -15,11 +16,14 @@ import type { MatchEditDraft } from './match-management-edit';
 export function MatchEditCompetitionField({
   competition,
   change,
-  error
+  error,
+  disabled = false
 }: {
   competition: MatchCompetitionState;
   change: <K extends 'competitionChoice' | 'leagueId'>(key: K, value: MatchEditDraft[K]) => void;
   error?: string;
+  /** Mirrors the surrounding `fieldset`, which only disables native controls. */
+  disabled?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const id = useId();
@@ -41,28 +45,20 @@ export function MatchEditCompetitionField({
       {...stylex.props(edit.field, edit.competitionGroup)}
       aria-describedby={`${id}-guidance${error ? ` ${id}-error` : ''}`}
     >
-      <legend {...stylex.props(edit.competitionLegend)}>
+      <legend id={`${id}-legend`} {...stylex.props(edit.competitionLegend)}>
         {t('matchCreate.competition.legend')}
       </legend>
-      <label {...stylex.props(edit.competitionLabel)}>
-        <input
-          type="radio"
-          name={`${id}-competition`}
-          checked={ranked}
-          disabled={!rankedAvailable}
-          onChange={() => change('competitionChoice', 'ranked')}
-        />
-        {t('matches.competition.ranked')}
-      </label>
-      <label {...stylex.props(edit.competitionLabel)}>
-        <input
-          type="radio"
-          name={`${id}-competition`}
-          checked={!ranked}
-          onChange={() => change('competitionChoice', 'unranked')}
-        />
-        {t('matches.competition.unranked')}
-      </label>
+      <SegmentedControl<'ranked' | 'unranked'>
+        aria-labelledby={`${id}-legend`}
+        name={`${id}-competition`}
+        disabled={disabled}
+        value={ranked ? 'ranked' : 'unranked'}
+        options={[
+          { value: 'ranked', label: t('matches.competition.ranked'), disabled: !rankedAvailable },
+          { value: 'unranked', label: t('matches.competition.unranked') }
+        ]}
+        onValueChange={(next) => change('competitionChoice', next)}
+      />
       {ranked && rankedAvailable && (
         <label {...stylex.props(edit.field)}>
           {t('matchCreate.competition.league')}

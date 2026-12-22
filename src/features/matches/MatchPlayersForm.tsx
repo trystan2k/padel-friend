@@ -1,9 +1,12 @@
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RadioChip } from '../../components/ui/Chip/RadioChip';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import type { MatchCreationOptions, MatchDraft } from './match-contracts';
 import { createMatchStyles as s } from './create-match.styles';
-import { MatchChoiceGroup } from './MatchChoiceGroup';
+import { ChoiceField } from './ChoiceField';
 import { MatchDetailTextField } from './MatchDetailsForm';
 
 type DraftChange = <K extends keyof MatchDraft>(key: K, value: MatchDraft[K]) => void;
@@ -55,22 +58,24 @@ export function MatchPlayersForm({
 
   return (
     <div {...stylex.props(s.fields)}>
-      <MatchChoiceGroup
-        variant="segmented"
-        legend={t('matchCreate.players.format')}
-        value={formatValue}
-        choices={formatGroups.map((groups) => ({
-          value: String(groups),
-          label: t('matchCreate.players.formatGroups', {
-            count: groups,
-            places: groups * placesPerGroup
-          })
-        }))}
-        onChange={(next) => {
-          const groups = formatGroups.find((candidate) => String(candidate) === next);
-          if (groups) change('maximumRegistrations', String(groups * placesPerGroup));
-        }}
-      />
+      <ChoiceField legend={t('matchCreate.players.format')}>
+        {(labelId) => (
+          <SegmentedControl
+            aria-labelledby={labelId}
+            value={formatValue}
+            options={formatGroups.map((groups) => ({
+              value: String(groups),
+              label: t('matchCreate.players.formatGroups', {
+                count: groups,
+                places: groups * placesPerGroup
+              })
+            }))}
+            onValueChange={(next) =>
+              change('maximumRegistrations', String(Number(next) * placesPerGroup))
+            }
+          />
+        )}
+      </ChoiceField>
       <MatchDetailTextField
         name="maximumRegistrations"
         type="number"
@@ -80,48 +85,51 @@ export function MatchPlayersForm({
         constraints={{ min: 1, step: 1 }}
       />
       <p {...stylex.props(s.muted)}>{t('matchCreate.players.formatHelp')}</p>
-      <MatchChoiceGroup
-        variant="segmented"
-        legend={t('matchCreate.players.registration')}
-        value={value.visibility}
-        choices={registrations.map((visibility) => ({
-          value: visibility,
-          label: t(`matchCreate.players.registrationOptions.${visibility}`)
-        }))}
-        onChange={(next) => {
-          const selected = registrations.find((candidate) => candidate === next);
-          if (selected) change('visibility', selected);
-        }}
-      />
+      <ChoiceField legend={t('matchCreate.players.registration')}>
+        {(labelId) => (
+          <SegmentedControl<MatchDraft['visibility']>
+            aria-labelledby={labelId}
+            value={value.visibility}
+            options={registrations.map((visibility) => ({
+              value: visibility,
+              label: t(`matchCreate.players.registrationOptions.${visibility}`)
+            }))}
+            onValueChange={(next) => change('visibility', next)}
+          />
+        )}
+      </ChoiceField>
       <p {...stylex.props(s.muted)}>
         {t(`matchCreate.players.registrationHelp.${value.visibility}`)}
       </p>
-      <MatchChoiceGroup
-        variant="chips"
-        legend={t('matchCreate.players.levelRange')}
-        value={levelMode}
-        choices={[
-          { value: 'any', label: t('matchCreate.players.anyLevel') },
-          ...(suggested
-            ? [{ value: 'suggested', label: rangeLabel(suggested.min, suggested.max) }]
-            : []),
-          { value: 'custom', label: t('matchCreate.players.customRange') }
-        ]}
-        onChange={(next) => {
-          if (next === 'any') {
-            setCustomLevel(false);
-            change('levelRestriction', false);
-          } else if (next === 'suggested' && suggested) {
-            setCustomLevel(false);
-            change('levelRestriction', true);
-            change('minLevel', suggested.min);
-            change('maxLevel', suggested.max);
-          } else {
-            setCustomLevel(true);
-            change('levelRestriction', true);
-          }
-        }}
-      />
+      <ChoiceField legend={t('matchCreate.players.levelRange')}>
+        {(labelId) => (
+          <RadioGroup
+            aria-labelledby={labelId}
+            value={levelMode}
+            onValueChange={(next) => {
+              if (next === 'any') {
+                setCustomLevel(false);
+                change('levelRestriction', false);
+              } else if (next === 'suggested' && suggested) {
+                setCustomLevel(false);
+                change('levelRestriction', true);
+                change('minLevel', suggested.min);
+                change('maxLevel', suggested.max);
+              } else {
+                setCustomLevel(true);
+                change('levelRestriction', true);
+              }
+            }}
+            {...stylex.props(s.chips)}
+          >
+            <RadioChip value="any">{t('matchCreate.players.anyLevel')}</RadioChip>
+            {suggested && (
+              <RadioChip value="suggested">{rangeLabel(suggested.min, suggested.max)}</RadioChip>
+            )}
+            <RadioChip value="custom">{t('matchCreate.players.customRange')}</RadioChip>
+          </RadioGroup>
+        )}
+      </ChoiceField>
       {value.levelRestriction && (
         <div {...stylex.props(s.levels)}>
           <MatchDetailTextField

@@ -117,41 +117,7 @@ export const onboardingStyles = stylex.create({
     fontSize: 'var(--font-size-13)',
     lineHeight: 'var(--font-line-height-snug)'
   },
-  choices: {
-    display: 'flex',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface-2)',
-    borderRadius: 'var(--radius-14)'
-  },
   fieldset: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)' },
-  choice: {
-    position: 'relative',
-    flex: '1 1 0',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    boxSizing: 'border-box',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-11)',
-    textAlign: 'center',
-    overflowWrap: 'anywhere',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)',
-    color: 'var(--color-muted)',
-    cursor: 'pointer',
-    ':focus-within': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  chosen: {
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    boxShadow: 'var(--shadow-card)'
-  },
   disabled: { cursor: 'default', opacity: 0.65 },
   noticeIcon: { flexShrink: 0, width: 'var(--space-20)', height: 'var(--space-20)' },
   avatar: {
@@ -193,14 +159,5 @@ export const onboardingStyles = stylex.create({
     ':disabled': { cursor: 'default' }
   },
   fileName: { overflowWrap: 'anywhere' },
-  extraInput: { minHeight: 'calc(var(--space-40) + var(--space-12))' },
-  availabilityChoice: {
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-14)',
-    fontSize: 'var(--font-size-14)',
-    ':focus-within': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  }
+  extraInput: { minHeight: 'calc(var(--space-40) + var(--space-12))' }
 });

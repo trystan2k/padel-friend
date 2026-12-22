@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Icon } from '../../components/ui/Icon/Icon';
+import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { listMatchEvents } from './matches.functions';
 import type { MatchEventListItem } from './match-model';
@@ -151,19 +152,15 @@ export function MatchesPage({
           {t('matches.new')}
         </ButtonLink>
       </header>
-      <nav aria-label={t('matches.navigationLabel')} {...stylex.props(s.segments)}>
-        {(['available', 'my', 'past'] as const).map((tab) => (
-          <Link
-            key={tab}
-            to={tabPaths[tab]}
-            activeOptions={{ exact: true }}
-            aria-current={entry === tab ? 'page' : undefined}
-            {...stylex.props(s.segment, entry === tab && s.segmentActive)}
-          >
-            {t(`matches.tabs.${tab}`)}
-          </Link>
-        ))}
-      </nav>
+      <SegmentedNav
+        label={t('matches.navigationLabel')}
+        items={(['available', 'my', 'past'] as const).map((tab) => ({
+          key: tab,
+          label: t(`matches.tabs.${tab}`),
+          current: entry === tab,
+          render: <Link to={tabPaths[tab]} activeOptions={{ exact: true }} />
+        }))}
+      />
       {initialError && (
         <Notice
           tone="error"

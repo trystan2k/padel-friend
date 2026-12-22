@@ -5,6 +5,7 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
+import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { CommunitySwitcher } from '../home/CommunitySwitcher';
@@ -188,7 +189,6 @@ export function CommunitySurface({
   const communities = 'communities' in data ? (data.communities ?? []) : [];
   useRouteRefresh({ scope: `community:${communityId ?? 'none'}:${view}` });
 
-  const segment = (active: boolean) => stylex.props(s.link, active && s.segmentActive);
   return (
     <main data-community-view={view} {...stylex.props(s.page)}>
       <header {...stylex.props(s.header, rootStyles.pageHeader)}>
@@ -238,28 +238,41 @@ export function CommunitySurface({
           )}
       </header>
       {params && (
-        <nav aria-label={t('communitySurface.navigation')} {...stylex.props(s.segments)}>
-          <Link
-            to="/community/$communityId"
-            params={params}
-            activeOptions={{ exact: true }}
-            aria-current={view === 'overview' ? 'page' : undefined}
-            {...segment(view === 'overview')}
-          >
-            {t('communitySurface.overview')}
-          </Link>
-          <Link
-            to="/community/$communityId/ranking"
-            params={params}
-            activeOptions={{ exact: true }}
-            {...segment(view === 'ranking')}
-          >
-            {t('home.ranking.title')}
-          </Link>
-          <Link to="/community/$communityId/leagues" params={params} {...segment(false)}>
-            {t('communitySurface.leagues')}
-          </Link>
-        </nav>
+        <SegmentedNav
+          label={t('communitySurface.navigation')}
+          items={[
+            {
+              key: 'overview',
+              label: t('communitySurface.overview'),
+              current: view === 'overview',
+              render: (
+                <Link
+                  to="/community/$communityId"
+                  params={params}
+                  activeOptions={{ exact: true }}
+                />
+              )
+            },
+            {
+              key: 'ranking',
+              label: t('home.ranking.title'),
+              current: view === 'ranking',
+              render: (
+                <Link
+                  to="/community/$communityId/ranking"
+                  params={params}
+                  activeOptions={{ exact: true }}
+                />
+              )
+            },
+            {
+              key: 'leagues',
+              label: t('communitySurface.leagues'),
+              current: false,
+              render: <Link to="/community/$communityId/leagues" params={params} />
+            }
+          ]}
+        />
       )}
       {data.status === 'error' && (
         <Card xstyle={s.card}>
