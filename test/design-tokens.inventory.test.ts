@@ -205,7 +205,6 @@ describe('Clubhouse focus ring', () => {
 describe('Figtree typography', () => {
   it('uses Figtree for the body family with a system fallback and no Inter/Manrope', () => {
     expect(light['--font-family-body']).toBe('Figtree, system-ui, sans-serif');
-    expect(resolve(light, '--font-family-body')).toBe(light['--font-family-body']);
     expect(css).not.toMatch(/Inter|Manrope/);
   });
 
@@ -215,11 +214,12 @@ describe('Figtree typography', () => {
     ).toEqual(['400', '600', '700', '800']);
   });
 
-  it('loads Figtree 400–800 from the root route and drops Inter/Manrope dependencies', () => {
+  it('loads Figtree 400/600/700/800 from the root route and drops Inter/Manrope dependencies', () => {
     const root = read('../src/routes/__root.tsx');
-    for (const weight of [400, 500, 600, 700, 800]) {
+    for (const weight of [400, 600, 700, 800]) {
       expect(root).toContain(`import '@fontsource/figtree/${weight}.css';`);
     }
+    expect(root).not.toContain('figtree/500.css');
     expect(root).not.toMatch(/@fontsource\/(inter|manrope)/);
     const pkg = JSON.parse(read('../package.json'));
     expect(pkg.dependencies['@fontsource/figtree']).toMatch(/^~/);

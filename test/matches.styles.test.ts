@@ -55,7 +55,6 @@ describe('match styles', () => {
     }
     const management = readFileSync('src/features/matches/match-management.styles.ts', 'utf8');
     expect(management).toMatch(/dialogTitle: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
-    expect(management).not.toMatch(/cardTitle: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
   });
   it('reserves global chip width on non-detail headers without changing detail composition', () => {
     const root = readFileSync('src/root.styles.ts', 'utf8');

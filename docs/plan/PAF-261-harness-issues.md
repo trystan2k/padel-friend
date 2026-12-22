@@ -1,0 +1,1 @@
+- Bundle gate report claimed unit green but orchestrator's later removal of figtree/500 import broke inventory test; caught by reviewer.

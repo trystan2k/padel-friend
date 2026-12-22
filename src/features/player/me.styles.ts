@@ -133,7 +133,7 @@ export const me = stylex.create({
   },
   levelMetric: {
     fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-28)',
+    fontSize: 'var(--font-size-52)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
     color: 'var(--color-text)'
