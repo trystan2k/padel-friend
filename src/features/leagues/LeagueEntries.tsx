@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { LeagueCommunityEntry } from './league-contracts';
 import { styles } from './league.styles';
 
@@ -16,20 +17,22 @@ export function LeagueEntries({ communities }: { communities: LeagueCommunityEnt
       <ul {...stylex.props(styles.list)}>
         {communities.map((community) => (
           <li key={community.id} {...stylex.props(styles.entryGroup)}>
-            <Link
-              to="/community/$communityId/leagues"
-              params={{ communityId: community.id }}
-              {...stylex.props(styles.itemLink)}
-            >
-              {t('leagues.entries.link', { community: community.name })}
-            </Link>
-            <Link
-              to="/community/$communityId/statistics"
-              params={{ communityId: community.id }}
-              {...stylex.props(styles.itemLink)}
-            >
-              {t('statistics.community.titleCommunity', { name: community.name })}
-            </Link>
+            <ListRow
+              title={t('leagues.entries.link', { community: community.name })}
+              render={
+                <Link to="/community/$communityId/leagues" params={{ communityId: community.id }} />
+              }
+            />
+            <ListRow
+              title={t('statistics.community.titleCommunity', { name: community.name })}
+              xstyle={styles.entryDivider}
+              render={
+                <Link
+                  to="/community/$communityId/statistics"
+                  params={{ communityId: community.id }}
+                />
+              }
+            />
           </li>
         ))}
       </ul>

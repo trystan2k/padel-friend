@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { CommunityAdminScreenProps } from './community-admin.types';
 import { styles } from './community-admin.styles';
 import { CommunityAdminDispatcher } from './CommunityAdminViews';
@@ -95,16 +96,21 @@ export function CommunityAdminEntries({
       {...stylex.props(styles.adminEntries)}
     >
       <h2 {...stylex.props(styles.sectionTitle)}>{t('communityAdmin.yourCommunities')}</h2>
-      {communities.map((item) => (
-        <Link
-          key={item.id}
-          to="/community/$communityId/admin/requests"
-          params={{ communityId: item.id }}
-          {...stylex.props(styles.adminEntryLink)}
-        >
-          {item.name}
-        </Link>
-      ))}
+      <ul {...stylex.props(styles.adminEntryList)}>
+        {communities.map((item) => (
+          <li key={item.id} {...stylex.props(styles.adminEntry)}>
+            <ListRow
+              title={item.name}
+              render={
+                <Link
+                  to="/community/$communityId/admin/requests"
+                  params={{ communityId: item.id }}
+                />
+              }
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

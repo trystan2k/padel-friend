@@ -230,59 +230,7 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
-  sheetRow: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingBlock: 'var(--space-8)',
-    paddingInline: 'var(--space-12)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    textAlign: 'start',
-    textDecoration: 'none',
-    cursor: 'pointer',
-    ':focus-visible': focus,
-    '[aria-disabled="true"]': { cursor: 'default', opacity: 0.6 }
-  },
-  sheetRowDescribed: { minHeight: 'calc(var(--space-40) + var(--space-20))' },
-  sheetGlyph: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'calc(var(--space-40) - var(--space-4))',
-    height: 'calc(var(--space-40) - var(--space-4))',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 1
-  },
-  sheetRowText: {
-    display: 'flex',
-    flexDirection: 'column',
-    flexGrow: 1,
-    gap: 'var(--space-1)',
-    minWidth: 0
-  },
-  sheetRowTitle: {
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
   sheetRowTitleDanger: { color: 'var(--color-red)' },
-  sheetRowHint: {
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
   sheetClose: {
     position: 'absolute',
     width: 'var(--space-1)',
@@ -621,18 +569,23 @@ export const styles = stylex.create({
     padding: 'var(--space-10) var(--space-20)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface)'
+    gap: 'var(--space-4)'
   },
-  adminEntryLink: {
-    minHeight: tap,
-    display: 'flex',
-    alignItems: 'center',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focus
+  adminEntryList: {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+    borderWidth: 'var(--border-width-sm)',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-hairline)',
+    borderRadius: 'var(--radius-18)',
+    backgroundColor: 'var(--color-surface)',
+    overflow: 'hidden'
+  },
+  adminEntry: {
+    borderBlockStartWidth: { default: 'var(--border-width-sm)', ':first-child': 0 },
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: 'var(--color-hairline)'
   },
   bottomNav: {
     position: 'fixed',

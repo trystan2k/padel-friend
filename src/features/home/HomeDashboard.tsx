@@ -5,11 +5,11 @@ import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { rootStyles } from '../../root.styles';
 import { communityStyles } from '../community/community-surface.styles';
 import { formatDisplayLevel } from '../player/rating-config';
 import { NotificationBadge } from '../notifications/NotificationBadge';
-import { CommunitySwitcher } from './CommunitySwitcher';
 import type { HomeData } from './home-contracts';
 import { ActionsSection, NextMatchSection } from './HomeSections';
 import { homeStyles as s } from './home.styles';
@@ -126,6 +126,7 @@ export function HomeDashboard({
       <div {...stylex.props(s.headerRow, rootStyles.pageHeader)}>
         {home && selectedId !== null && list.length > 0 && (
           <CommunitySwitcher
+            label={t('home.switcherLabel')}
             communities={list}
             value={selectedId}
             onSelect={(target) => {

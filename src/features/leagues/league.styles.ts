@@ -4,7 +4,6 @@ const focusRing = {
   outline: 'var(--border-width-lg) solid var(--color-green)',
   outlineOffset: 'var(--space-2)'
 } as const;
-const touchTarget = 'calc(var(--space-40) + var(--space-4))';
 
 export const styles = stylex.create({
   card: { gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
@@ -174,24 +173,22 @@ export const styles = stylex.create({
     padding: 0,
     listStyle: 'none'
   },
-  itemLink: {
-    boxSizing: 'border-box',
+  entryGroup: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-4)',
-    minHeight: touchTarget,
-    padding: 'var(--space-12) var(--space-16)',
+    minWidth: 0,
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-hairline)',
     borderRadius: 'var(--radius-18)',
     backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focusRing
+    overflow: 'hidden'
   },
-  entryGroup: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
+  entryDivider: {
+    borderBlockStartWidth: 'var(--border-width-sm)',
+    borderBlockStartStyle: 'solid',
+    borderBlockStartColor: 'var(--color-hairline)'
+  },
   itemHeader: {
     display: 'flex',
     flexWrap: 'wrap',

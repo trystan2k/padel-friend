@@ -13,10 +13,9 @@ export function StatusBadge({
 }: HTMLAttributes<HTMLElement> & {
   children: ReactNode;
   tone?: StatusBadgeTone;
-  appearance?: 'badge' | 'emphasis' | 'count' | 'summary';
+  appearance?: 'badge' | 'emphasis' | 'summary';
   xstyle?: StyleXStyles;
 }) {
-  if (appearance === 'count') return <span {...props}>{children}</span>;
   if (appearance === 'summary')
     return (
       <span {...props} {...stylex.props(styles.summary)}>

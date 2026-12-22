@@ -102,16 +102,13 @@ describe('PlayerProfile rating journey', () => {
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]);
     expect(hrefs).toEqual([
-      [en.profile.links.statistics.concat('›'), '/players/$playerId'],
-      [en.profile.links.matchHistory.concat('›'), '/matches/past'],
-      [
-        en.levelReview.entry.request.concat(en.levelReview.entry.description, '›'),
-        '/level-reviews/new'
-      ],
-      [en.profile.links.notifications.concat('›'), '/notifications'],
-      [en.levelReview.entry.history.concat('›'), '/level-reviews'],
+      [en.profile.links.statistics, '/players/$playerId'],
+      [en.profile.links.matchHistory, '/matches/past'],
+      [en.levelReview.entry.request.concat(en.levelReview.entry.description), '/level-reviews/new'],
+      [en.profile.links.notifications, '/notifications'],
+      [en.levelReview.entry.history, '/level-reviews'],
       // Own-profile entry to the account deletion pane (never rendered on other players' pages).
-      [en.profile.links.accountDeletion.concat('›'), '/account-deletion']
+      [en.profile.links.accountDeletion, '/account-deletion']
     ]);
     // Frame vARtQ: the level-review request is a row of the same list before notifications; the extra
     // "My review requests" history destination (F70) follows the frame's rows.

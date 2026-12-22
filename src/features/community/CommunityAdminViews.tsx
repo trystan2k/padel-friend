@@ -15,7 +15,6 @@ import {
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -24,6 +23,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { Button } from '../../components/ui/Button/Button';
 import { Chip } from '../../components/ui/Chip/Chip';
 import { Icon } from '../../components/ui/Icon/Icon';
@@ -736,39 +736,29 @@ function MemberSheetRow({
   rowRef?: React.Ref<HTMLButtonElement>;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
-  const titleId = useId();
-  const hintId = useId();
   return (
-    <button
-      ref={rowRef}
-      type="button"
-      data-sheet-row=""
-      aria-labelledby={titleId}
-      aria-describedby={hint === undefined ? undefined : hintId}
-      aria-disabled={busy || undefined}
-      aria-busy={busy || undefined}
-      onClick={(event) => {
-        if (!busy) onClick(event);
-      }}
-      {...stylex.props(styles.sheetRow, hint !== undefined && styles.sheetRowDescribed)}
-    >
-      <span aria-hidden="true" {...stylex.props(styles.sheetGlyph)}>
-        {glyph}
-      </span>
-      <span {...stylex.props(styles.sheetRowText)}>
-        <span
-          id={titleId}
-          {...stylex.props(styles.sheetRowTitle, destructive && styles.sheetRowTitleDanger)}
-        >
-          {title}
-        </span>
-        {hint !== undefined && (
-          <span id={hintId} {...stylex.props(styles.sheetRowHint)}>
-            {hint}
-          </span>
-        )}
-      </span>
-    </button>
+    <ListRow
+      title={
+        destructive ? <span {...stylex.props(styles.sheetRowTitleDanger)}>{title}</span> : title
+      }
+      meta={hint}
+      glyph={glyph}
+      chevron={false}
+      render={
+        // ListRow supplies the name from its title.
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+        <button
+          ref={rowRef}
+          type="button"
+          data-sheet-row=""
+          aria-disabled={busy || undefined}
+          aria-busy={busy || undefined}
+          onClick={(event) => {
+            if (!busy) onClick(event);
+          }}
+        />
+      }
+    />
   );
 }
 
@@ -972,19 +962,14 @@ function MemberView(props: ViewProps<'member'>) {
       }
     >
       {member.status === 'active' && (
-        <Link
-          to="/players/$playerId"
-          params={{ playerId: member.user_id }}
-          data-sheet-row=""
-          {...stylex.props(styles.sheetRow)}
-        >
-          <span aria-hidden="true" {...stylex.props(styles.sheetGlyph)}>
-            ↗
-          </span>
-          <span {...stylex.props(styles.sheetRowText)}>
-            <span {...stylex.props(styles.sheetRowTitle)}>{t('communityAdmin.viewProfile')}</span>
-          </span>
-        </Link>
+        <ListRow
+          title={t('communityAdmin.viewProfile')}
+          glyph="↗"
+          chevron={false}
+          render={
+            <Link to="/players/$playerId" params={{ playerId: member.user_id }} data-sheet-row="" />
+          }
+        />
       )}
       {actions.map((action) => (
         <MemberSheetRow

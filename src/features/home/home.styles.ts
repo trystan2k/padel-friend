@@ -1,10 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
 
-const target = 'calc(var(--space-40) + var(--space-4))';
-const focusRing = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-1)'
-};
 const onGreenRing = {
   outline: 'var(--border-width-lg) solid var(--color-on-green)',
   outlineOffset: 'var(--space-2)'
@@ -111,102 +106,6 @@ export const homeStyles = stylex.create({
     }
   },
   statsLink: { alignSelf: 'flex-start' },
-  switcher: { display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0 },
-  switcherLabel: { fontSize: 'var(--font-size-12)', color: 'var(--color-muted)' },
-  trigger: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-8)',
-    width: '100%',
-    boxSizing: 'border-box',
-    minHeight: target,
-    paddingInline: 'var(--space-14)',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'inherit',
-    fontSize: 'var(--font-size-14)',
-    textAlign: 'start',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  pill: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    boxSizing: 'border-box',
-    maxWidth: '100%',
-    minHeight: target,
-    paddingBlock: 0,
-    // Under 360px the header row is ~176px wide (chip reserve + bell), so the pill drops its
-    // avatar and tightens padding to leave the community name room before it ellipsizes.
-    paddingInlineStart: {
-      default: 'var(--space-8)',
-      '@media (max-width: 359px)': 'var(--space-10)'
-    },
-    paddingInlineEnd: {
-      default: 'var(--space-14)',
-      '@media (max-width: 359px)': 'var(--space-10)'
-    },
-    borderWidth: 0,
-    borderStyle: 'none',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'inherit',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  pillAvatar: {
-    display: { default: 'grid', '@media (max-width: 359px)': 'none' },
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 'calc(var(--space-20) + var(--space-8))',
-    height: 'calc(var(--space-20) + var(--space-8))',
-    borderRadius: 'var(--radius-8)',
-    backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  pillName: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap'
-  },
-  pillCaret: { flexShrink: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },
-  popup: {
-    boxSizing: 'border-box',
-    minWidth: 'var(--anchor-width)',
-    padding: 'var(--space-4)',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    boxShadow: 'var(--shadow-popover)'
-  },
-  positioner: { zIndex: 10 },
-  item: {
-    display: 'flex',
-    alignItems: 'center',
-    minHeight: target,
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-8)',
-    color: 'var(--color-text)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing,
-    ':hover': { backgroundColor: 'var(--color-surface-2)' },
-    ':is([data-highlighted])': { backgroundColor: 'var(--color-surface-2)' },
-    ':is([data-selected])': { fontWeight: 'var(--font-weight-semibold)' }
-  },
   section: {
     display: 'flex',
     flexDirection: 'column',
@@ -281,48 +180,6 @@ export const homeStyles = stylex.create({
       borderBlockStartColor: 'var(--color-hairline)'
     }
   },
-  attentionLink: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    boxSizing: 'border-box',
-    minHeight: 'calc(var(--space-40) + var(--space-20) + var(--space-8))',
-    paddingBlock: 'var(--space-12)',
-    paddingInline: 'var(--space-16)',
-    color: 'inherit',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'calc(-1 * var(--space-2))'
-    }
-  },
-  glyph: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 'var(--space-40)',
-    height: 'var(--space-40)',
-    borderRadius: 'var(--radius-12)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  glyphAmber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  glyphGreen: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  rowText: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-2)',
-    flex: 1,
-    minWidth: 0
-  },
-  rowTitle: {
-    margin: 0,
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  rowMeta: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-muted)' },
-  chevron: { flexShrink: 0, fontSize: 'var(--font-size-18)', color: 'var(--color-muted)' },
   list: {
     display: 'flex',
     flexDirection: 'column',

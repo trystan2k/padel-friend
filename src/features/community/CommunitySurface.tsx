@@ -8,7 +8,9 @@ import { Card } from '../../components/ui/Card/Card';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
-import { CommunitySwitcher } from '../home/CommunitySwitcher';
+import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { IconButtonLink } from '../../components/ui/IconButton/IconButtonLink';
 import { ActivitySection } from '../home/HomeSections';
 import { LeagueEntries } from '../leagues/LeagueEntries';
 import { ProfileError } from '../player/ProfileStates';
@@ -198,7 +200,7 @@ export function CommunitySurface({
           </h1>
           {communities.length > 0 && (
             <CommunitySwitcher
-              variant="community"
+              label={t('home.switcherLabel')}
               communities={communities}
               value={communityId}
               onSelect={(id) => {
@@ -216,25 +218,12 @@ export function CommunitySurface({
         {params &&
           'adminCommunities' in data &&
           data.adminCommunities.some(({ id }) => id === params.communityId) && (
-            <Link
+            <IconButtonLink
               to="/community/$communityId/admin/settings"
               params={params}
-              aria-label={t('communitySurface.settings')}
-              {...stylex.props(s.link, s.gear)}
-            >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="m10 3-.7 2.6-2 .9L5 5.2 3 8.7l1.8 1.9v2.8L3 15.3l2 3.5 2.3-1.3 2 .9L10 21h4l.7-2.6 2-.9 2.3 1.3 2-3.5-1.8-1.9v-2.8L21 8.7l-2-3.5-2.3 1.3-2-.9L14 3Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </Link>
+              label={t('communitySurface.settings')}
+              icon={<Icon name="settings" />}
+            />
           )}
       </header>
       {params && (

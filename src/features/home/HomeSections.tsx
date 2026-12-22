@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { ReactNode } from 'react';
 import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
@@ -166,11 +167,11 @@ function actionText(t: Translate, action: HomeAction) {
   }
 }
 
-const ACTION_GLYPH: Record<HomeAction['kind'], { glyph: string; amber: boolean }> = {
-  result_review: { glyph: '✓', amber: true },
-  reconfirmation: { glyph: '◷', amber: true },
-  organizer_requests: { glyph: '+', amber: false },
-  reserve_standby: { glyph: '…', amber: false }
+const ACTION_GLYPH: Record<HomeAction['kind'], { glyph: string; tone: 'amber' | 'green' }> = {
+  result_review: { glyph: '✓', tone: 'amber' },
+  reconfirmation: { glyph: '◷', tone: 'amber' },
+  organizer_requests: { glyph: '+', tone: 'green' },
+  reserve_standby: { glyph: '…', tone: 'green' }
 };
 
 export function ActionsSection({
@@ -191,30 +192,16 @@ export function ActionsSection({
             )}
             <ul {...stylex.props(s.attention)}>
               {items.map((item) => {
-                const { glyph, amber } = ACTION_GLYPH[item.kind];
+                const { glyph, tone } = ACTION_GLYPH[item.kind];
                 return (
                   <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.attentionItem)}>
-                    <Link
-                      to="/matches/$eventId"
-                      params={{ eventId: item.event_id }}
-                      {...stylex.props(s.attentionLink)}
-                    >
-                      <span
-                        aria-hidden="true"
-                        {...stylex.props(s.glyph, amber ? s.glyphAmber : s.glyphGreen)}
-                      >
-                        {glyph}
-                      </span>
-                      <span {...stylex.props(s.rowText)}>
-                        <span {...stylex.props(s.rowTitle)}>{actionText(t, item)}</span>
-                        <span {...stylex.props(s.rowMeta)}>
-                          {when(item.starts_at, item.timezone)}
-                        </span>
-                      </span>
-                      <span aria-hidden="true" {...stylex.props(s.chevron)}>
-                        ›
-                      </span>
-                    </Link>
+                    <ListRow
+                      title={actionText(t, item)}
+                      meta={when(item.starts_at, item.timezone)}
+                      glyph={glyph}
+                      tone={tone}
+                      render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
+                    />
                   </li>
                 );
               })}

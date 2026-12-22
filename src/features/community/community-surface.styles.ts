@@ -42,16 +42,6 @@ export const communityStyles = stylex.create({
     fontSize: 'var(--font-size-24)',
     lineHeight: 1.2
   },
-  switchTrigger: {
-    minHeight: tap,
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-bold)',
-    paddingInline: 0,
-    overflowWrap: 'anywhere'
-  },
   link: {
     boxSizing: 'border-box',
     display: 'inline-flex',
@@ -144,6 +134,5 @@ export const communityStyles = stylex.create({
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-semibold)'
-  },
-  gear: { backgroundColor: 'var(--color-surface)', width: tap, flexShrink: 0 }
+  }
 });
