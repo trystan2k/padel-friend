@@ -1,17 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 
 const target = 'calc(var(--space-40) + var(--space-16))';
-// Frame "Tab bar": 6px top pad + 56px controls + the bottom inset, never below the home-indicator.
+// Frame g76UL "Tab bar": 24px icons, 6px top pad + 56px controls + the bottom inset, never below the home-indicator.
 const barHeight =
   'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))';
-const focusRing = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-2)'
-};
 
 // Full-screen forms inside a tab destination (the profile edit screen draws its own sticky action
 // bar) mark their main with data-app-chrome="hidden"; the tab bar and its clearance step aside.
-export const appShellStyles = stylex.create({
+export const tabBarStyles = stylex.create({
   bar: {
     display: {
       default: null,
@@ -72,8 +68,7 @@ export const appShellStyles = stylex.create({
     textAlign: 'center',
     textDecoration: 'none',
     overflowWrap: 'normal',
-    borderRadius: 'var(--radius-12)',
-    ':focus-visible': focusRing
+    borderRadius: 'var(--radius-12)'
   },
   tabActive: { color: 'var(--color-green)' },
   create: {
@@ -84,10 +79,9 @@ export const appShellStyles = stylex.create({
     height: target,
     borderRadius: 'var(--radius-18)',
     backgroundColor: 'var(--color-green)',
-    color: 'var(--color-on-green)',
-    ':focus-visible': focusRing
+    color: 'var(--color-on-green)'
   },
-  icon: { width: 'var(--space-20)', height: 'var(--space-20)', flexShrink: 0 },
+  icon: { width: 'var(--space-24)', height: 'var(--space-24)', flexShrink: 0 },
   createIcon: {
     width: 'calc(var(--space-20) + var(--space-6))',
     height: 'calc(var(--space-20) + var(--space-6))'
