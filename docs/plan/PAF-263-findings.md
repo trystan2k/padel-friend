@@ -14,3 +14,5 @@ C = code review, U = UX/UI review.
 | U6 | nit | unrelated | src/components/accessibility.styles.ts:20 | Skip link outline skips focus tokens | observed | - | 1 | pre-existing |
 | U7 | nit | unrelated | src/routes/__root.tsx | "Padel Friend" vs "Padel Friends" | observed | - | 1 | awaiting user |
 | U8 | nit | unrelated | community-invitation.styles.ts:46 | Border shorthand may be dropped | observed | - | 1 | unverified; also record-match-result.styles.ts:123, notification-center.styles.ts:55 |
+| O1 | nit | related | test/public-homepage.ui.test.tsx:155 | Hairline test asserts on source text | fixed | orchestrator | 2 | asserts compiled StyleX classes; fails with shorthand |
+| O2 | nit | related | src/features/privacy/PrivacyPolicy.tsx:28 | Title effect duplicates route head | dismissed | - | 2 | locale switch does not invalidate the router, so head is not re-run; both use privacyDocumentTitle |

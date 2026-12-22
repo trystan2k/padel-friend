@@ -1,10 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import { readFileSync } from 'node:fs';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { I18nextProvider } from 'react-i18next';
 import {
   Outlet,
@@ -17,6 +17,7 @@ import {
 import { createI18n, supportedLocales, type Locale } from '../src/i18n/config';
 import { PRIVACY_CONTACT_EMAIL } from '../src/features/privacy/privacy-content';
 import { PublicHomepage } from '../src/features/public-homepage/PublicHomepage';
+import { styles } from '../src/features/public-homepage/public-homepage.styles';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import pt from '../src/locales/pt-BR/translation.json';
@@ -146,13 +147,19 @@ describe('PublicHomepage', () => {
   });
 });
 
-describe('publicHomepage footer hairline', () => {
-  // StyleX emits nothing for border shorthands, so the line silently disappears.
-  it('is declared with border longhands', () => {
-    const styles = readFileSync('src/features/public-homepage/public-homepage.styles.ts', 'utf8');
+// StyleX emits nothing for border shorthands, so compare the compiled classes of the footer.
+const hairline = stylex.create({
+  top: {
+    borderTopWidth: 'var(--border-width-sm)',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-hairline)'
+  }
+});
 
-    expect(styles).toContain('borderTopWidth');
-    expect(styles).not.toMatch(/borderTop:/);
+describe('publicHomepage footer hairline', () => {
+  it('compiles to a top border', () => {
+    expect(Object.keys(hairline.top).length).toBeGreaterThan(1);
+    expect(styles.footer).toMatchObject(hairline.top);
   });
 });
 
