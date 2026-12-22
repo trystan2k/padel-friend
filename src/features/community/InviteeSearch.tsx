@@ -1,3 +1,4 @@
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,6 +6,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Card } from '../../components/ui/Card/Card';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import { issueInvitation } from './community-admin.functions';
@@ -12,15 +14,8 @@ import { searchCommunityInvitees } from './community-invitee.functions';
 import { styles } from './community-admin.styles';
 
 const inviteeStyles = stylex.create({
-  option: {
-    boxSizing: 'border-box',
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    overflowWrap: 'anywhere'
-  },
   search: { display: 'grid', gap: 'var(--space-12)' },
+  results: { display: 'grid', gap: 'var(--space-8)' },
   actions: { display: 'grid', gap: 'var(--space-8)' },
   token: { display: 'block', overflowWrap: 'anywhere', marginBlock: 'var(--space-8)' }
 });
@@ -152,25 +147,28 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                 {!loading && !error && query.trim().length >= 3 && rows.length === 0 && (
                   <p>{t('communityInvites.noResults')}</p>
                 )}
-                {rows.map((person) => (
-                  <Card key={person.user_id}>
-                    <label {...stylex.props(inviteeStyles.option)}>
-                      <input
-                        type="radio"
-                        name="invitee"
+                {rows.length > 0 && (
+                  <RadioGroup
+                    aria-label={t('communityInvites.title')}
+                    name="invitee"
+                    value={selected}
+                    onValueChange={(next) => {
+                      if (selected === next) return;
+                      setCopiedInvitation(null);
+                      setError(false);
+                      setSelected(next);
+                    }}
+                    {...stylex.props(inviteeStyles.results)}
+                  >
+                    {rows.map((person) => (
+                      <OptionCard
+                        key={person.user_id}
                         value={person.user_id}
-                        checked={selected === person.user_id}
-                        onChange={() => {
-                          if (selected === person.user_id) return;
-                          setCopiedInvitation(null);
-                          setError(false);
-                          setSelected(person.user_id);
-                        }}
-                      />{' '}
-                      {person.display_name} — {t('communityInvites.select')}
-                    </label>
-                  </Card>
-                ))}
+                        title={person.display_name}
+                      />
+                    ))}
+                  </RadioGroup>
+                )}
               </search>
               <div {...stylex.props(inviteeStyles.actions)}>
                 <Button

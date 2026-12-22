@@ -1,6 +1,8 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -225,27 +227,30 @@ export function PlayerLevelReviewRequest({
             </Card>
           </section>
           <fieldset {...stylex.props(c.fieldset)}>
-            <legend {...stylex.props(c.legend)}>{t('levelReview.request.modeLegend')}</legend>
-            <div {...stylex.props(c.modes)}>
+            <legend id={`${id}-mode`} {...stylex.props(c.legend)}>
+              {t('levelReview.request.modeLegend')}
+            </legend>
+            <RadioGroup
+              aria-labelledby={`${id}-mode`}
+              name={`${id}-mode`}
+              value={values.mode}
+              disabled={phase !== 'idle'}
+              onValueChange={(next) => change('mode', next)}
+              {...stylex.props(c.modes)}
+            >
               {(['exact', 'range'] as const satisfies readonly LevelMode[]).map((mode) => (
-                <label key={mode} {...stylex.props(c.mode, values.mode === mode && c.modeSelected)}>
-                  <input
-                    type="radio"
-                    name={`${id}-mode`}
-                    value={mode}
-                    checked={values.mode === mode}
-                    disabled={phase !== 'idle'}
-                    onChange={() => change('mode', mode)}
-                    {...stylex.props(c.radio)}
-                  />
-                  {t(
+                <OptionCard
+                  key={mode}
+                  value={mode}
+                  title={t(
                     mode === 'exact'
                       ? 'levelReview.request.modeExact'
                       : 'levelReview.request.modeRange'
                   )}
-                </label>
+                  xstyle={c.mode}
+                />
               ))}
-            </div>
+            </RadioGroup>
             <div {...stylex.props(c.levelFields)}>
               {values.mode === 'exact' ? (
                 <TextField

@@ -1,0 +1,26 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CommunityCard } from '../src/components/ui/CommunityCard/CommunityCard';
+
+afterEach(cleanup);
+
+describe('CommunityCard', () => {
+  it('renders a headed community with a hidden glyph, its action and the status slot', () => {
+    render(
+      <CommunityCard
+        name="Padel Collective"
+        meta="Public · Madrid · 120 members"
+        glyph="P"
+        action={<button type="button">Join</button>}
+      >
+        <output>Joined</output>
+      </CommunityCard>
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Padel Collective' })).toBeTruthy();
+    expect(screen.getByText('Public · Madrid · 120 members')).toBeTruthy();
+    expect(screen.getByText('P').getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Joined');
+  });
+});

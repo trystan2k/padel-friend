@@ -83,36 +83,6 @@ export const styles = stylex.create({
     gap: 'var(--space-6)'
   },
   modeGroup: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' },
-  mode: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    minHeight: touchTarget,
-    padding: 'var(--space-8) var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    cursor: 'pointer',
-    ':focus-within': focusRing
-  },
-  modeSelected: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  modeDisabled: { opacity: 0.6, cursor: 'not-allowed' },
-  radio: {
-    flexShrink: 0,
-    width: 'var(--space-16)',
-    height: 'var(--space-16)',
-    borderRadius: 'var(--radius-20)',
-    borderWidth: 'var(--border-width-lg)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-muted)',
-    backgroundColor: 'transparent',
-    padding: 0,
-    '[data-checked]': { borderColor: 'var(--color-green)', backgroundColor: 'var(--color-green)' }
-  },
-  modeText: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
-  modeTitle: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
-  modeHelp: { color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
   summary: {
     margin: 0,
     color: 'var(--color-muted)',

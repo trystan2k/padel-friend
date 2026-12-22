@@ -58,80 +58,11 @@ export const ui = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)'
   },
   results: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
-  card: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-12)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-18)'
-  },
-  glyph: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 'calc(var(--space-40) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  cardDetails: { flex: '1 1 calc(var(--space-40) * 2)', minWidth: 0 },
-  cardTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  meta: {
-    margin: 0,
-    fontSize: 'var(--font-size-14)',
-    color: 'var(--color-muted)',
-    overflowWrap: 'anywhere'
-  },
-  cardAction: { marginInlineStart: 'auto' },
-  cardStatus: { flexBasis: '100%' },
   // StickyActions spans the page gutters.
   actions: { marginInline: 'calc(-1 * var(--space-20))' },
   status: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-green)' },
   error: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-red)' },
   label: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
   visibilityCard: { display: 'grid', gap: 'var(--space-12)' },
-  radioGroup: { display: 'grid', gap: 'var(--space-12)' },
-  option: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    minHeight: 'calc(var(--space-40) + var(--space-12) * 2 + var(--space-6))',
-    padding: 'var(--space-14)',
-    boxSizing: 'border-box',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    backgroundColor: 'var(--color-surface)',
-    cursor: 'pointer',
-    ':focus-within': { outline: 'var(--border-width-lg) solid var(--color-green)' }
-  },
-  selected: { borderColor: 'var(--color-green)' },
-  radio: {
-    boxSizing: 'border-box',
-    width: 'calc(var(--space-20) + var(--space-2))',
-    height: 'calc(var(--space-20) + var(--space-2))',
-    borderRadius: 'var(--radius-20)',
-    borderWidth: 'var(--border-width-lg)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-muted)',
-    flexShrink: 0,
-    '[data-checked]': {
-      borderColor: 'var(--color-green)',
-      borderWidth: 'var(--space-6)'
-    }
-  },
-  optionText: { display: 'grid', gap: 'var(--space-2)', minWidth: 0 },
-  optionTitle: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-bold)' },
-  optionHelp: { fontSize: 'var(--font-size-14)', color: 'var(--color-muted)' }
+  radioGroup: { display: 'grid', gap: 'var(--space-12)' }
 });

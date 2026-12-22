@@ -605,7 +605,6 @@
     "searchHelp": "Any private-community Admin may find your display name when enabled. Emails are never exposed.",
     "searching": "Searching…",
     "noResults": "No eligible invitees found.",
-    "select": "Select",
     "invite": "Issue invitation",
     "issued": "One-time invitation token issued",
     "copyLink": "Copy token",

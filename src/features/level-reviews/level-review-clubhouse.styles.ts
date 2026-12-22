@@ -90,35 +90,8 @@ export const levelReviewClubhouse = stylex.create({
     fontWeight: 'var(--font-weight-bold)'
   },
   modes: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  mode: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flex: '1 1 0',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    minHeight: touchTarget,
-    minWidth: 'calc(var(--space-40) * 3)',
-    padding: 'var(--space-8) var(--space-12)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    cursor: 'pointer',
-    ':focus-within': focusRing
-  },
-  modeSelected: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  radio: {
-    flexShrink: 0,
-    width: 'var(--space-16)',
-    height: 'var(--space-16)',
-    margin: 0,
-    accentColor: 'var(--color-green)',
-    ':focus-visible': focusRing
-  },
+  // Cards share the row and wrap under each other when their labels no longer fit.
+  mode: { flex: '1 1 0', minWidth: 'calc(var(--space-40) * 3)' },
   levelFields: { display: 'grid', gap: 'var(--space-10)', gridTemplateColumns: 'minmax(0, 1fr)' },
   textarea: {
     minHeight: 'calc(var(--space-40) * 3)',

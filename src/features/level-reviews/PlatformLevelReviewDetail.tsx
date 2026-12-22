@@ -1,6 +1,8 @@
 import { useUpdateGuard } from '../pwa/update-guard';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -480,30 +482,29 @@ export function PlatformLevelReviewDetail({
                 }}
               />
               <fieldset {...stylex.props(c.fieldset)}>
-                <legend {...stylex.props(c.legend)}>
+                <legend id={`${id}-reliability`} {...stylex.props(c.legend)}>
                   {t('levelReview.adminDecision.reliability')}
                 </legend>
-                <div {...stylex.props(c.modes)}>
+                <RadioGroup
+                  aria-labelledby={`${id}-reliability`}
+                  name={id}
+                  value={mode}
+                  disabled={approvalLocked}
+                  onValueChange={(next) => {
+                    discardPreview();
+                    setMode(next);
+                  }}
+                  {...stylex.props(c.modes)}
+                >
                   {(['preserve', 'reset', 'reduce'] as const).map((choice) => (
-                    <label
+                    <OptionCard
                       key={choice}
-                      {...stylex.props(c.mode, mode === choice && c.modeSelected)}
-                    >
-                      <input
-                        type="radio"
-                        name={id}
-                        checked={mode === choice}
-                        disabled={approvalLocked}
-                        onChange={() => {
-                          discardPreview();
-                          setMode(choice);
-                        }}
-                        {...stylex.props(c.radio)}
-                      />
-                      {t(`levelReview.adminDecision.${choice}`)}
-                    </label>
+                      value={choice}
+                      title={t(`levelReview.adminDecision.${choice}`)}
+                      xstyle={c.mode}
+                    />
                   ))}
-                </div>
+                </RadioGroup>
               </fieldset>
               {mode === 'reduce' && (
                 <TextField

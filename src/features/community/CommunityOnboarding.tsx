@@ -1,5 +1,4 @@
 import { useUpdateGuard } from '../pwa/update-guard';
-import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -8,7 +7,8 @@ import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { Icon } from '../../components/ui/Icon/Icon';
-import { Card } from '../../components/ui/Card/Card';
+import { CommunityCard } from '../../components/ui/CommunityCard/CommunityCard';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
@@ -279,13 +279,14 @@ export function CommunityOnboarding({
               </output>
             )}
             {rows.map((community) => (
-              <Card key={community.id} xstyle={ui.card}>
-                <span aria-hidden="true" {...stylex.props(ui.glyph)}>
-                  {Array.from(community.name)[0]?.toLocaleUpperCase(i18n.resolvedLanguage)}
-                </span>
-                <div {...stylex.props(ui.cardDetails)}>
-                  <h2 {...stylex.props(ui.cardTitle)}>{community.name}</h2>
-                  <p {...stylex.props(ui.meta)}>
+              <CommunityCard
+                key={community.id}
+                glyph={
+                  Array.from(community.name)[0]?.toLocaleUpperCase(i18n.resolvedLanguage) ?? ''
+                }
+                name={community.name}
+                meta={
+                  <>
                     <span>
                       {t('communityOnboarding.cityPolicy', {
                         city: community.city_label || t('communityOnboarding.cityUnknown'),
@@ -305,32 +306,33 @@ export function CommunityOnboarding({
                         )
                       })}
                     </span>
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  xstyle={ui.cardAction}
-                  busy={joining === community.id}
-                  disabled={
-                    Boolean(results[community.id]) &&
-                    !['joinFailed', 'offline'].includes(results[community.id] ?? '')
-                  }
-                  onClick={() => void join(community)}
-                >
-                  {t(
-                    joining === community.id
-                      ? community.join_policy === 'instant'
-                        ? 'communityOnboarding.joining'
-                        : 'communityOnboarding.requesting'
-                      : community.join_policy === 'instant'
-                        ? 'communityOnboarding.join'
-                        : 'communityOnboarding.requestToJoin'
-                  )}
-                </Button>
+                  </>
+                }
+                action={
+                  <Button
+                    size="sm"
+                    busy={joining === community.id}
+                    disabled={
+                      Boolean(results[community.id]) &&
+                      !['joinFailed', 'offline'].includes(results[community.id] ?? '')
+                    }
+                    onClick={() => void join(community)}
+                  >
+                    {t(
+                      joining === community.id
+                        ? community.join_policy === 'instant'
+                          ? 'communityOnboarding.joining'
+                          : 'communityOnboarding.requesting'
+                        : community.join_policy === 'instant'
+                          ? 'communityOnboarding.join'
+                          : 'communityOnboarding.requestToJoin'
+                    )}
+                  </Button>
+                }
+              >
                 {results[community.id] && (
                   <output
                     {...stylex.props(
-                      ui.cardStatus,
                       ['joinFailed', 'offline'].includes(results[community.id] ?? '')
                         ? ui.error
                         : ui.status
@@ -339,7 +341,7 @@ export function CommunityOnboarding({
                     {t(`communityOnboarding.${results[community.id]}`)}
                   </output>
                 )}
-              </Card>
+              </CommunityCard>
             ))}
           </div>
           {nextOffset !== null && (
@@ -486,25 +488,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
                 {...stylex.props(ui.radioGroup)}
               >
                 {(['public', 'private'] as const).map((option) => (
-                  <label
+                  <OptionCard
                     key={option}
-                    htmlFor={`visibility-${option}`}
-                    {...stylex.props(ui.option, visibility === option && ui.selected)}
-                  >
-                    <Radio.Root
-                      id={`visibility-${option}`}
-                      value={option}
-                      {...stylex.props(ui.radio)}
-                    />
-                    <span {...stylex.props(ui.optionText)}>
-                      <span {...stylex.props(ui.optionTitle)}>
-                        {t(`communityOnboarding.${option}`)}
-                      </span>
-                      <span {...stylex.props(ui.optionHelp)}>
-                        {t(`communityOnboarding.${option}Help`)}
-                      </span>
-                    </span>
-                  </label>
+                    value={option}
+                    title={t(`communityOnboarding.${option}`)}
+                    meta={t(`communityOnboarding.${option}Help`)}
+                  />
                 ))}
               </RadioGroup>
             </div>

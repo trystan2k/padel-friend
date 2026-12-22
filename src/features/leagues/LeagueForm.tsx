@@ -1,10 +1,10 @@
 import { Field } from '@base-ui/react/field';
-import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import { TextField } from '../../components/ui/TextField/TextField';
 import {
   LEAGUE_DESCRIPTION_MAX,
@@ -183,27 +183,12 @@ export function LeagueForm({
             {...stylex.props(styles.modeGroup)}
           >
             {(['fixed_date', 'manual'] as const).map((mode) => (
-              <label
+              <OptionCard
                 key={mode}
-                htmlFor={`${base}-mode-${mode}`}
-                {...stylex.props(
-                  styles.mode,
-                  values.endMode === mode && styles.modeSelected,
-                  periodLocked && styles.modeDisabled
-                )}
-              >
-                <Radio.Root
-                  id={`${base}-mode-${mode}`}
-                  value={mode}
-                  {...stylex.props(styles.radio)}
-                />
-                <span {...stylex.props(styles.modeText)}>
-                  <span {...stylex.props(styles.modeTitle)}>{t(`leagues.form.mode.${mode}`)}</span>
-                  <span {...stylex.props(styles.modeHelp)}>
-                    {t(`leagues.form.mode.${mode}Help`)}
-                  </span>
-                </span>
-              </label>
+                value={mode}
+                title={t(`leagues.form.mode.${mode}`)}
+                meta={t(`leagues.form.mode.${mode}Help`)}
+              />
             ))}
           </RadioGroup>
           <TextField

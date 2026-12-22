@@ -259,7 +259,7 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await adminPage.getByRole('button', { name: en.communityInvites.invite }).click();
     const dialog = adminPage.getByRole('dialog');
     await dialog.getByLabel(en.communityInvites.searchLabel).fill(recipient.displayName);
-    const result = dialog.locator(`input[name="invitee"][value="${recipient.id}"]`);
+    const result = dialog.getByRole('radio', { name: recipient.displayName, exact: true });
     await expect(result).toBeVisible();
     await result.check({ timeout: 3000 });
     await dialog.getByRole('button', { name: en.communityInvites.invite }).click();
