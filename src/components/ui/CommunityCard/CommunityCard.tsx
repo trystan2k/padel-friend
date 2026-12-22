@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
+import { GlyphTile } from '../GlyphTile/GlyphTile';
 import { styles } from './community-card.styles';
 
 type CommunityCardProps = {
@@ -16,9 +17,9 @@ export function CommunityCard({ name, meta, glyph, action, children }: Community
   return (
     <div {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
-        <span aria-hidden="true" {...stylex.props(styles.glyph)}>
+        <GlyphTile size="lg" tone="green">
           {glyph}
-        </span>
+        </GlyphTile>
         <div {...stylex.props(styles.info)}>
           <h2 {...stylex.props(styles.name)}>{name}</h2>
           <p {...stylex.props(styles.meta)}>{meta}</p>

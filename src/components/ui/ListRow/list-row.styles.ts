@@ -28,20 +28,6 @@ export const styles = stylex.create({
       outlineOffset: 'calc(-1 * var(--space-4))'
     }
   },
-  glyph: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 'var(--space-40)',
-    height: 'var(--space-40)',
-    borderRadius: 'var(--radius-12)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 1
-  },
-  green: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  amber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  neutral: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-text)' },
   text: {
     display: 'flex',
     flexDirection: 'column',

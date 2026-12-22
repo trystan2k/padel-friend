@@ -19,18 +19,6 @@ export const styles = stylex.create({
   },
   // The action drops under the text when a long label leaves no room for it.
   row: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-12)' },
-  glyph: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 'calc(var(--space-40) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
   info: {
     display: 'flex',
     flexDirection: 'column',

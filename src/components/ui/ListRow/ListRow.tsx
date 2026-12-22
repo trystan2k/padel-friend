@@ -2,6 +2,7 @@ import { useRender } from '@base-ui/react/use-render';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, type ReactElement, type ReactNode } from 'react';
+import { GlyphTile } from '../GlyphTile/GlyphTile';
 import { Icon } from '../Icon/Icon';
 import { styles } from './list-row.styles';
 
@@ -40,11 +41,7 @@ export function ListRow({
       'aria-describedby': hasMeta ? metaId : undefined,
       children: (
         <>
-          {glyph !== undefined && (
-            <span aria-hidden="true" {...stylex.props(styles.glyph, styles[tone])}>
-              {glyph}
-            </span>
-          )}
+          {glyph !== undefined && <GlyphTile tone={tone}>{glyph}</GlyphTile>}
           <span {...stylex.props(styles.text)}>
             <span id={titleId} {...stylex.props(styles.title)}>
               {title}
