@@ -20,8 +20,6 @@ export const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-10)',
     minWidth: 0,
-    // Two 44px controls, their 8px gap and the 12px header gap.
-    maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)',
     color: 'var(--color-green)',
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
@@ -29,5 +27,7 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
+  // Two 44px controls, their 8px gap and the 12px header gap.
+  beforeControls: { maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)' },
   logo: { width: 'var(--space-40)', height: 'var(--space-40)', flexShrink: 0 }
 });

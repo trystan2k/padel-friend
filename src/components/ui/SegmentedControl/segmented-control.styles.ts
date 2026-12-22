@@ -21,7 +21,8 @@ export const styles = stylex.create({
     justifyContent: 'center',
     flexGrow: 1,
     flexBasis: 0,
-    minWidth: 0,
+    // Equal shares, but never narrower than the longest word, so labels wrap between words.
+    minWidth: 'min-content',
     minHeight: 'calc(var(--space-40) + var(--space-8))',
     paddingInline: 'var(--space-4)',
     paddingBlock: 'var(--space-4)',
@@ -48,7 +49,7 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     textAlign: 'center',
     textDecoration: 'none',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
     cursor: { default: 'pointer', '[data-disabled]': 'default' }
   }
 });

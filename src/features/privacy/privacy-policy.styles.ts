@@ -21,7 +21,8 @@ export const styles = stylex.create({
   header: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
   // The page already provides the side rails, so the header drops its own.
   brandRow: {
-    paddingInline: 0,
+    paddingInlineStart: 0,
+    paddingInlineEnd: 0,
     marginBlockEnd: 'calc(var(--space-4) * -1)'
   },
   back: { alignSelf: 'flex-start', gap: 'var(--space-6)' },

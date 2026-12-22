@@ -289,7 +289,8 @@ async function memberCardGeometry(page: Page) {
   expect(Math.abs(avatar!.height - 36)).toBeLessThanOrEqual(1);
   // The dead disabled invite button is gone from Members (F34); the private invite path remains.
   await expect(page.getByRole('button', { name: /Invite member/ })).toHaveCount(0);
-  const search = await page.locator('#admin-member-search').boundingBox();
+  // The bordered control wraps the input and its leading search icon.
+  const search = await page.locator('#admin-member-search').locator('..').boundingBox();
   expect(search).not.toBeNull();
   expect(Math.abs(search!.x - pageInset)).toBeLessThanOrEqual(1);
   expect(Math.abs(search!.width - contentWidth)).toBeLessThanOrEqual(1);
@@ -351,8 +352,8 @@ async function memberSheetGeometry(page: Page) {
     expect(rowBox!.height).toBeGreaterThanOrEqual((index === 0 ? 56 : 60) - 1);
     const glyph = await row.locator('[aria-hidden="true"]').first().boundingBox();
     expect(glyph).not.toBeNull();
-    expect(Math.abs(glyph!.width - 36)).toBeLessThanOrEqual(1);
-    expect(Math.abs(glyph!.height - 36)).toBeLessThanOrEqual(1);
+    expect(Math.abs(glyph!.width - 40)).toBeLessThanOrEqual(1);
+    expect(Math.abs(glyph!.height - 40)).toBeLessThanOrEqual(1);
   }
 }
 
@@ -667,9 +668,13 @@ test('real admin requests, membership, settings, venues and audit stay protected
   await page.reload();
   await waitForHydratedPage(page);
   await venueGeometry(page);
-  await assertLinkHitArea(
-    page.getByRole('link', { name: en.communityAdmin.venue.openMap }).first()
-  );
+  // The shared text link is its own 44px target.
+  const openMap = await page
+    .getByRole('link', { name: en.communityAdmin.venue.openMap })
+    .first()
+    .boundingBox();
+  expect(openMap!.width).toBeGreaterThanOrEqual(44);
+  expect(openMap!.height).toBeGreaterThanOrEqual(44);
   await page
     .getByTestId('community-venue-card')
     .first()
@@ -683,9 +688,12 @@ test('real admin requests, membership, settings, venues and audit stay protected
   await expect(page.getByText(/Actor identity unavailable ·/).first()).toBeVisible();
   await expect(page.getByText(/League result corrected/)).toHaveCount(0);
   await page.getByRole('button', { name: en.communityAdmin.loadMore }).click();
-  await assertLinkHitArea(
-    page.getByRole('link', { name: en.communityAdmin.audit.openMember }).first()
-  );
+  const openMember = await page
+    .getByRole('link', { name: en.communityAdmin.audit.openMember })
+    .first()
+    .boundingBox();
+  expect(openMember!.width).toBeGreaterThanOrEqual(44);
+  expect(openMember!.height).toBeGreaterThanOrEqual(44);
 
   await page.goto(`${route}/members/${crypto.randomUUID()}`);
   await waitForHydratedPage(page);

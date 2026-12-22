@@ -1,9 +1,11 @@
+import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ConfirmedGroupDetail } from '../features/statistics/ConfirmedGroupDetail';
 import { getStatisticsGroupDetail } from '../features/statistics/statistics-history.functions';
 import { validateStatisticsGroupDetailInput } from '../features/statistics/statistics.validators';
 import { StatisticsError, StatisticsLoading } from '../features/statistics/StatisticsStates';
+import { statisticsStyles } from '../features/statistics/statistics.styles';
 import { createI18n, resolveLocale } from '../i18n/config';
 
 export const Route = createFileRoute('/_protected/matches/$eventId/groups/$groupId')({
@@ -36,7 +38,9 @@ function GroupDetailPage() {
   return (
     <main>
       <h1>{t('statistics.detail.title')}</h1>
-      <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      <div {...stylex.props(statisticsStyles.pageError)}>
+        <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
+      </div>
     </main>
   );
 }

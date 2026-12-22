@@ -19,7 +19,7 @@ export const styles = stylex.create({
     gap: 'var(--space-14)'
   },
   // The page already provides the side rails, so the app header drops its own.
-  header: { paddingInline: 0 },
+  header: { paddingInlineStart: 0, paddingInlineEnd: 0 },
   form: {
     display: 'flex',
     flexDirection: 'column',

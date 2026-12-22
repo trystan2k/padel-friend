@@ -273,7 +273,6 @@ export const playerStyles = stylex.create({
     borderBottomStyle: 'solid',
     borderBottomColor: 'var(--color-hairline)'
   },
-  error: { margin: 0, color: 'var(--color-red)', fontSize: 'var(--font-size-14)' },
   link: {
     justifySelf: 'start',
     display: 'inline-flex',

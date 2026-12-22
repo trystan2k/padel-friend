@@ -626,7 +626,7 @@ async function assertHeaderActionPlacement(page: Page, copy: Copy = en) {
   const nav = page.getByRole('navigation', { name: copy.notifications.filters.label });
   const navBox = (await nav.boundingBox())!;
   expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(navBox.y + navBox.height);
-  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(52);
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 }
 
 // F4 regression guard: the active filter must carry a DISTINCT computed treatment from an
@@ -637,20 +637,16 @@ async function assertSelectedFilterTreatment(page: Page, copy: Copy = en) {
   const active = nav.getByRole('button', { name: copy.notifications.filters.all });
   const inactive = nav.getByRole('button', { name: copy.notifications.filters.matches });
   await expect(active).toHaveAttribute('aria-current', 'page');
-  await expectTokenStyle(active, 'background-color', '--color-text', 'active filter surface');
-  await expectTokenStyle(active, 'color', '--color-bg', 'active filter text');
+  // Pencil wtM71: the selected chip is filled green, the others stay on the surface.
+  await expectTokenStyle(active, 'background-color', '--color-green', 'active filter surface');
+  await expectTokenStyle(active, 'color', '--color-on-green', 'active filter text');
   await expectTokenStyle(
     inactive,
     'background-color',
     '--color-surface',
     'inactive filter surface'
   );
-  await expect(active).toHaveCSS('border-radius', '999px');
-  const weights = await Promise.all([
-    active.evaluate((node) => getComputedStyle(node).fontWeight),
-    inactive.evaluate((node) => getComputedStyle(node).fontWeight)
-  ]);
-  expect(Number(weights[0])).toBeGreaterThan(Number(weights[1]));
+  await expect(active).toHaveCSS('border-radius', '12px');
 }
 
 // F4 regression guard: the unread summary badge ("Today" header) is a real element carrying

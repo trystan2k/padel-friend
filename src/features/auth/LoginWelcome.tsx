@@ -103,7 +103,7 @@ export function LoginWelcome({
   return (
     <>
       <main {...stylex.props(styles.page)}>
-        <AppHeader as="div" brand={t('auth.loginBrand')} xstyle={styles.header} />
+        <AppHeader as="div" controls={false} brand={t('auth.loginBrand')} xstyle={styles.header} />
         <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
         <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
 

@@ -43,6 +43,8 @@ export const statisticsStyles = stylex.create({
     marginTop: 'var(--space-6)',
     ':focus-visible': focusRing
   },
+  // Gutter for a page that failed as a whole, so the notice does not touch the screen edges.
+  pageError: { paddingInline: 'var(--space-20)' },
   state: {
     display: 'grid',
     gap: 'var(--space-6)',

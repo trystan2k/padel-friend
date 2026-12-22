@@ -14,7 +14,8 @@ export const communityStyles = stylex.create({
     marginInline: 'auto',
     paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
     paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    paddingBlockStart: 'max(var(--space-4), env(safe-area-inset-top))',
+    // Matches Home, so the switcher sits level with the floating controls and the tabs clear them.
+    paddingBlockStart: 'max(var(--space-18), env(safe-area-inset-top))',
     paddingBlockEnd: 'var(--space-20)',
     display: 'grid',
     gap: 'var(--space-14)',
