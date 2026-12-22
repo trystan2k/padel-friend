@@ -18,17 +18,6 @@ export const styles = stylex.create({
   tileGreen: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
   tileRed: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
   tileAmber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  warning: {
-    margin: 0,
-    padding: 'var(--space-16)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    border: 'var(--border-width-sm) solid var(--color-muted)',
-    borderRadius: 'var(--radius-20)',
-    overflowWrap: 'anywhere',
-    fontSize: 'var(--font-size-15)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   // Frame KZhFq: the pending button is a flat surface-2 control with muted text, not a dimmed CTA.
   helpCard: { gap: 'var(--space-6)' },
   helpTitle: {

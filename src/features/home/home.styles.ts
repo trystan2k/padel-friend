@@ -340,22 +340,6 @@ export const homeStyles = stylex.create({
   },
   meta: { margin: 0, fontSize: 'var(--font-size-12)', color: 'var(--color-muted)' },
   body: { margin: 0, fontSize: 'var(--font-size-14)' },
-  state: {
-    margin: 0,
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    fontSize: 'var(--font-size-14)',
-    color: 'var(--color-text)'
-  },
-  notice: {
-    margin: 0,
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)'
-  },
   rankRow: {
     display: 'flex',
     justifyContent: 'space-between',

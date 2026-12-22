@@ -50,25 +50,5 @@ export const styles = stylex.create({
     alignItems: 'center'
   },
   forgotLink: { position: 'relative' },
-  notice: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)'
-  },
-  noticeIcon: {
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  noticeCopy: {
-    flex: 1,
-    margin: 0,
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   promptText: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-regular)' }
 });

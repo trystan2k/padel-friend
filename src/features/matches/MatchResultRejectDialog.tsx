@@ -1,6 +1,7 @@
 import { useUpdateGuard } from '../pwa/update-guard';
 import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -186,9 +187,7 @@ export function MatchResultRejectDialog({
                   {feedbackMessage}
                 </p>
               )}
-              <p {...stylex.props(s.sheetNotice)}>
-                {t('matches.results.reject.autoConfirmNotice')}
-              </p>
+              <Notice tone="warning">{t('matches.results.reject.autoConfirmNotice')}</Notice>
               <div {...stylex.props(s.sheetActions)}>
                 <Button type="submit" variant="destructive" disabled={pending}>
                   {t(

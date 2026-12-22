@@ -143,7 +143,7 @@ describe('account deletion intake', () => {
     expect(screen.getByText(REFERENCE)).toBeTruthy();
     expect(screen.getByText(en.accountDeletion.detail.received)).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe(
-      'Request sent. Your reference is ' + REFERENCE + '.'
+      '✓Request sent. Your reference is ' + REFERENCE + '.'
     );
     // The request replaced the intake card: no second start button while a case is open.
     expect(screen.queryByRole('button', { name: en.accountDeletion.intro.start })).toBeNull();
@@ -211,7 +211,10 @@ describe('account deletion status and withdrawal', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(mocks.withdraw).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { name: en.accountDeletion.state.withdrawn })).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toBe(en.accountDeletion.announce.withdrawn);
+    // The leading ✓ is the notice's aria-hidden glyph.
+    expect(screen.getByRole('status').textContent).toBe(
+      `✓${en.accountDeletion.announce.withdrawn}`
+    );
     // A withdrawn case can be requested again.
     expect(screen.getByRole('button', { name: en.accountDeletion.intro.start })).toBeTruthy();
   });

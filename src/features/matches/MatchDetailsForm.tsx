@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState, type HTMLInputTypeAttribute, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
+import { controlStyles } from '../../components/ui/control.styles';
 import { TextField } from '../../components/ui/TextField/TextField';
 import type { MatchCreationOptions, MatchDraft } from './match-contracts';
 import { createMatchStyles as s } from './create-match.styles';
@@ -79,7 +80,17 @@ export function MatchDetailCurrencyField({
     <label {...stylex.props(fieldStyle ? edit.sharedField : s.field, fieldStyle)}>
       {t('matchCreate.fields.currency')}
       <select
-        {...stylex.props(inputStyle ? edit.sharedInput : s.input, inputStyle)}
+        {...stylex.props(
+          inputStyle
+            ? [
+                controlStyles.field,
+                controlStyles.size,
+                controlStyles.focusRing,
+                inputStyle,
+                Boolean(error) && controlStyles.fieldInvalid
+              ]
+            : s.input
+        )}
         value={value}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}

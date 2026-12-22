@@ -410,7 +410,8 @@ describe('Home dashboard', () => {
         actions: { status: 'empty' }
       })
     );
-    expect(screen.getByRole('alert').textContent).toBe('This section could not be loaded.');
+    // The leading ! is the notice's aria-hidden glyph.
+    expect(screen.getByRole('alert').textContent).toBe('!This section could not be loaded.');
     expect(screen.getByText('Nothing needs your attention.')).toBeTruthy();
   });
 
@@ -438,7 +439,7 @@ describe('Home dashboard', () => {
   it('shows a generic notice for a revoked selection without any private name', () => {
     view(home({ selection: { selectedId: A, requestedUnavailable: true } }));
     expect(screen.getByRole('status').textContent).toBe(
-      'That community is not available to you. Showing your default community instead.'
+      'iThat community is not available to you. Showing your default community instead.'
     );
   });
 

@@ -1,5 +1,6 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import * as stylex from '@stylexjs/stylex';
+import { Notice, type NoticeTone } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -21,16 +22,16 @@ import {
 import { deletion as s } from './account-deletion.styles';
 
 const TONE = {
-  received: s.toneAmber,
-  verified: s.toneAmber,
-  ready: s.toneAmber,
-  executing: s.toneRed,
-  app_data_erased: s.toneRed,
-  supabase_erased: s.toneRed,
-  closed: s.toneGreen,
-  withdrawn: s.toneMuted,
-  blocked: s.toneRed
-} as const satisfies Record<PrivacyCaseState, unknown>;
+  received: 'warning',
+  verified: 'warning',
+  ready: 'warning',
+  executing: 'error',
+  app_data_erased: 'error',
+  supabase_erased: 'error',
+  closed: 'success',
+  withdrawn: 'neutral',
+  blocked: 'error'
+} as const satisfies Record<PrivacyCaseState, NoticeTone>;
 
 const DISAPPEARS = ['profile', 'photos', 'preferences', 'participation', 'notifications'] as const;
 
@@ -165,37 +166,37 @@ export function AccountDeletionPage({
         back={{ to: '/me', label: t('accountDeletion.back') }}
       />
       {loadFailure && (
-        <div {...stylex.props(s.card)}>
-          <p role="alert" {...stylex.props(s.alertText)}>
-            {t('accountDeletion.errors.loadFailed')}
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-            {t('accountDeletion.retry')}
-          </Button>
-        </div>
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+              {t('accountDeletion.retry')}
+            </Button>
+          }
+        >
+          <span role="alert">{t('accountDeletion.errors.loadFailed')}</span>
+        </Notice>
       )}
       {failure && !requestOpen && !withdrawOpen && (
         <p role="alert" {...stylex.props(s.alertText)}>
           {t(`accountDeletion.errors.${failure}`)}
         </p>
       )}
-      <output aria-live="polite" {...stylex.props(announcement && !quiet ? s.notice : s.srOnly)}>
-        {announcement}
+      <output aria-live="polite" {...stylex.props((!announcement || quiet) && s.srOnly)}>
+        {announcement && !quiet ? <Notice tone="success">{announcement}</Notice> : announcement}
       </output>
       {existing && (
-        <p {...stylex.props(s.notice)}>
+        <Notice tone="success">
           {t('accountDeletion.notice.existing', { reference: existing })}
-        </p>
+        </Notice>
       )}
       {current && (
-        <section aria-labelledby={headingId} {...stylex.props(s.statusNotice, TONE[current.state])}>
-          <div {...stylex.props(s.noticeCopy)}>
-            <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(s.statusLabel)}>
-              {t(`accountDeletion.state.${current.state}`)}
-            </h2>
-            <p {...stylex.props(s.statusText)}>{t(`accountDeletion.detail.${current.state}`)}</p>
-          </div>
-        </section>
+        <Notice tone={TONE[current.state]} render={<section aria-labelledby={headingId} />}>
+          <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(s.statusLabel)}>
+            {t(`accountDeletion.state.${current.state}`)}
+          </h2>
+          <p {...stylex.props(s.statusText)}>{t(`accountDeletion.detail.${current.state}`)}</p>
+        </Notice>
       )}
       {current && (
         <Card xstyle={s.card}>

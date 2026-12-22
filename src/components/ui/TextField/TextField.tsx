@@ -87,10 +87,11 @@ export function TextField({
       </Field.Label>
       <div
         {...stylex.props(
+          controlStyles.field,
           styles.control,
           controlStyles.size,
           controlStyles.focusRingWithin,
-          invalid && styles.controlInvalid
+          invalid && controlStyles.fieldInvalid
         )}
       >
         {leadingIcon && (

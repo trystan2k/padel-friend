@@ -594,17 +594,6 @@ export const matchResultReviewStyles = stylex.create({
     overflowWrap: 'anywhere',
     cursor: 'pointer'
   },
-  sheetNotice: {
-    margin: 0,
-    paddingBlock: 'var(--space-12)',
-    paddingInline: 'var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-amber-soft)',
-    color: 'var(--color-amber)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
   sheetActions: { display: 'grid', gap: 'var(--space-8)' },
   dialogHeader: { display: 'grid', gap: 'var(--space-3)' },
   dialogTitle: {

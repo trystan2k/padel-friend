@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/ui/Icon/Icon';
@@ -78,21 +79,9 @@ export function RatingJourney({ load, onReload }: { load: RatingLoad; onReload: 
       {load.status === 'error' ? (
         <>
           {/* A failed reload is announced by the status above; first-load keeps the alert. */}
-          <div role={refreshFailed ? undefined : 'alert'} {...stylex.props(j.banner)}>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              {...stylex.props(j.bannerIcon)}
-            >
-              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01" />
-            </svg>
-            <p {...stylex.props(j.bannerText)}>{t(`rating.errors.${load.code}`)}</p>
-          </div>
+          <Notice tone="error" role={refreshFailed ? undefined : 'alert'}>
+            {t(`rating.errors.${load.code}`)}
+          </Notice>
           {isRetryableRatingError(load.code) && (
             <Button variant="secondary" leadingIcon={<Icon name="refresh-cw" />} onClick={reload}>
               {t('rating.errors.reload')}

@@ -1,6 +1,7 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -201,9 +202,9 @@ export function PlayerLevelReviewRequest({
         </Card>
       )}
       {current.status === 'ok' && !current.current && (
-        <p role="alert" {...stylex.props(c.alert, c.alertText)}>
+        <Notice tone="error" role="alert">
           {t('levelReview.request.unavailable')}
-        </p>
+        </Notice>
       )}
       {current.status === 'ok' && current.current && (
         <form noValidate onSubmit={(event) => void submit(event)} {...stylex.props(c.form)}>
@@ -330,39 +331,46 @@ export function PlayerLevelReviewRequest({
             </Collapsible.Panel>
           </Collapsible.Root>
           <p {...stylex.props(c.meta)}>{t('levelReview.request.forwardOnly')}</p>
-          <output aria-live="polite" {...stylex.props(phase === 'idle' ? c.srOnly : c.notice)}>
-            {phase === 'pending'
-              ? t('levelReview.request.submitting')
-              : phase === 'done'
-                ? t('levelReview.request.submitted')
-                : ''}
+          <output aria-live="polite" {...stylex.props(phase === 'idle' && c.srOnly)}>
+            {phase !== 'idle' && (
+              <Notice tone={phase === 'done' ? 'success' : 'neutral'}>
+                {phase === 'done'
+                  ? t('levelReview.request.submitted')
+                  : t('levelReview.request.submitting')}
+              </Notice>
+            )}
           </output>
           {failure && (
-            <div role="alert" {...stylex.props(c.alert)}>
-              <p {...stylex.props(c.alertText)}>{t(`levelReview.errors.${failure.kind}`)}</p>
-              <div {...stylex.props(c.actions)}>
-                {failure.kind === 'duplicate' && failure.existingId && (
-                  <TextLink
-                    to="/level-reviews/$requestId"
-                    params={{ requestId: failure.existingId }}
-                  >
-                    {t('levelReview.errors.viewActive')}
-                  </TextLink>
-                )}
-                {failure.kind === 'unconfirmed' && (
-                  <TextLink to="/level-reviews">{t('levelReview.errors.checkRequests')}</TextLink>
-                )}
-                {failure.kind === 'unauthenticated' && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => window.location.assign('/login?next=%2Flevel-reviews%2Fnew')}
-                  >
-                    {t('signIn')}
-                  </Button>
-                )}
-              </div>
-            </div>
+            <Notice
+              tone="error"
+              role="alert"
+              action={
+                <div {...stylex.props(c.actions)}>
+                  {failure.kind === 'duplicate' && failure.existingId && (
+                    <TextLink
+                      to="/level-reviews/$requestId"
+                      params={{ requestId: failure.existingId }}
+                    >
+                      {t('levelReview.errors.viewActive')}
+                    </TextLink>
+                  )}
+                  {failure.kind === 'unconfirmed' && (
+                    <TextLink to="/level-reviews">{t('levelReview.errors.checkRequests')}</TextLink>
+                  )}
+                  {failure.kind === 'unauthenticated' && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => window.location.assign('/login?next=%2Flevel-reviews%2Fnew')}
+                    >
+                      {t('signIn')}
+                    </Button>
+                  )}
+                </div>
+              }
+            >
+              {t(`levelReview.errors.${failure.kind}`)}
+            </Notice>
           )}
           <Button type="submit" busy={phase === 'pending'} disabled={phase === 'done'}>
             {t(

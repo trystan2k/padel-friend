@@ -1,6 +1,7 @@
 import { useUpdateGuard } from '../pwa/update-guard';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -452,8 +453,8 @@ export function PlatformLevelReviewDetail({
           <p {...stylex.props(c.meta)}>{t('levelReview.adminDecision.forwardAudit')}</p>
         </Card>
       )}
-      <output aria-live="polite" {...stylex.props(notice ? c.notice : c.srOnly)}>
-        {notice}
+      <output aria-live="polite" {...stylex.props(!notice && c.srOnly)}>
+        {notice && <Notice tone="success">{notice}</Notice>}
       </output>
       {active && (
         <section {...stylex.props(c.section)}>

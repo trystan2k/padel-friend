@@ -190,16 +190,6 @@ export const matchListStyles = stylex.create({
     color: 'var(--color-muted)'
   },
   emptyTitle: { margin: 0, fontSize: 'var(--font-size-18)', fontWeight: 'var(--font-weight-bold)' },
-  alert: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    justifyItems: 'start',
-    gap: 'var(--space-8)',
-    padding: 'var(--space-16)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-red-soft)',
-    color: 'var(--color-text)'
-  },
   emptyAction: { width: 'fit-content' },
   fullWidth: { width: '100%' }
 });

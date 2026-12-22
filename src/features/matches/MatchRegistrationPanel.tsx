@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
@@ -610,7 +611,7 @@ export function MatchRegistrationPanel({
       {lowerPanels}
       {cta && !(invitationPending && (action === 'join' || action === 'request')) && (
         <div data-match-action-bar="" {...stylex.props(shell.actionBar)}>
-          {notice && <p {...stylex.props(shell.barNotice)}>{notice}</p>}
+          {notice && <Notice tone="neutral">{notice}</Notice>}
           <div {...stylex.props(shell.barAction)}>
             {cta}
             {feedbackOutput}

@@ -102,7 +102,8 @@ describe('semantic colour', () => {
 
 describe('invalid and destructive states', () => {
   it('flags invalid fields with the red token', () => {
-    expect(field).toContain("controlInvalid: { borderColor: 'var(--color-red)' }");
+    expect(control).toContain("fieldInvalid: { borderColor: 'var(--color-red)' }");
+    expect(read('TextField/TextField.tsx')).toContain('invalid && controlStyles.fieldInvalid');
   });
 
   it('outlines the destructive button in red', () => {

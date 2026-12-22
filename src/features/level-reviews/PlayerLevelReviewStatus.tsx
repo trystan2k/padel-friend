@@ -1,6 +1,7 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import * as stylex from '@stylexjs/stylex';
+import { Notice, type NoticeTone } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui/Card/Card';
@@ -15,12 +16,12 @@ import { cancelLevelReview, type CurrentLevelLoad } from './level-review-view';
 import { levelReviewClubhouse as c } from './level-review-clubhouse.styles';
 
 const TONE = {
-  pending: c.toneAmber,
-  under_review: c.toneAmber,
-  approved: c.toneGreen,
-  rejected: c.toneRed,
-  canceled: c.toneMuted
-} as const satisfies Record<LevelReviewStatus, unknown>;
+  pending: 'warning',
+  under_review: 'warning',
+  approved: 'success',
+  rejected: 'error',
+  canceled: 'neutral'
+} as const satisfies Record<LevelReviewStatus, NoticeTone>;
 
 type CancelFailure = 'unconfirmed' | ReturnType<typeof levelReviewErrorKind>;
 
@@ -104,27 +105,30 @@ export function PlayerLevelReviewStatus({
         title={t('levelReview.detail.title')}
         back={{ to: '/level-reviews', label: t('levelReview.detail.back') }}
       />
-      <section aria-labelledby={headingId} {...stylex.props(c.statusNotice, TONE[request.status])}>
-        <span aria-hidden="true" {...stylex.props(c.noticeGlyph)}>
-          {marks[request.status]}
-        </span>
-        <div {...stylex.props(c.noticeCopy)}>
-          <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(c.statusLabel)}>
-            {t(`levelReview.status.${request.status}`)}
-          </h2>
-          <p {...stylex.props(c.statusText)}>{t(`levelReview.status.detail.${request.status}`)}</p>
-          <p {...stylex.props(c.statusText)}>
-            {t('levelReview.detail.summary', {
-              from: formatLevel(request.snapshot_display_level, locale),
-              to: requested,
-              id: levelReviewShortId(request)
-            })}
-          </p>
-        </div>
-      </section>
-      <output aria-live="polite" {...stylex.props(canceled || stale ? c.notice : c.srOnly)}>
-        {canceled ? t('levelReview.detail.canceled') : ''}
-        {stale ? t('levelReview.detail.refreshFailed') : ''}
+      <Notice
+        tone={TONE[request.status]}
+        glyph={marks[request.status]}
+        render={<section aria-labelledby={headingId} />}
+      >
+        <h2 id={headingId} ref={status} tabIndex={-1} {...stylex.props(c.statusLabel)}>
+          {t(`levelReview.status.${request.status}`)}
+        </h2>
+        <p {...stylex.props(c.statusText)}>{t(`levelReview.status.detail.${request.status}`)}</p>
+        <p {...stylex.props(c.statusText)}>
+          {t('levelReview.detail.summary', {
+            from: formatLevel(request.snapshot_display_level, locale),
+            to: requested,
+            id: levelReviewShortId(request)
+          })}
+        </p>
+      </Notice>
+      <output aria-live="polite" {...stylex.props(!canceled && !stale && c.srOnly)}>
+        {(canceled || stale) && (
+          <Notice tone={stale ? 'warning' : 'success'}>
+            {canceled ? t('levelReview.detail.canceled') : ''}
+            {stale ? t('levelReview.detail.refreshFailed') : ''}
+          </Notice>
+        )}
       </output>
       {stale && (
         <Button variant="secondary" size="sm" onClick={() => void revalidate()}>

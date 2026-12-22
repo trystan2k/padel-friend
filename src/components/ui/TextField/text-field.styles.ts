@@ -18,19 +18,13 @@ export const styles = stylex.create({
     overflow: 'hidden',
     clipPath: 'inset(50%)'
   },
+  // The box itself is controlStyles.field.
   control: {
-    boxSizing: 'border-box',
     display: 'flex',
     width: '100%',
     minWidth: 0,
-    backgroundColor: 'var(--color-surface)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-12)',
     opacity: { default: 1, [stylex.when.descendant(':disabled')]: 0.6 }
   },
-  controlInvalid: { borderColor: 'var(--color-red)' },
   input: {
     boxSizing: 'border-box',
     flex: 1,

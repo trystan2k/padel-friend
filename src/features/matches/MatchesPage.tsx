@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -164,22 +165,32 @@ export function MatchesPage({
         ))}
       </nav>
       {initialError && (
-        <section role="alert" {...stylex.props(s.alert)}>
-          <p>{t('matches.error')}</p>
-          <Button variant="secondary" onClick={() => void router.invalidate()}>
-            {t('matches.retry')}
-          </Button>
-        </section>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" onClick={() => void router.invalidate()}>
+              {t('matches.retry')}
+            </Button>
+          }
+        >
+          {t('matches.error')}
+        </Notice>
       )}
       {history}
       {offline && <output>{t('matches.offline')}</output>}
       {error && !initialError && !offline && (
-        <section role="alert" {...stylex.props(s.alert)}>
-          <p>{t('matches.error')}</p>
-          <Button variant="secondary" onClick={() => void loadMore()}>
-            {t('matches.retry')}
-          </Button>
-        </section>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" onClick={() => void loadMore()}>
+              {t('matches.retry')}
+            </Button>
+          }
+        >
+          {t('matches.error')}
+        </Notice>
       )}
       {!initialError && items.length === 0 && (
         <section {...stylex.props(s.empty)}>

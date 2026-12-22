@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon as SharedIcon } from '../../components/ui/Icon/Icon';
@@ -141,11 +142,11 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             </p>
           </div>
           {confirmation.account && !busy && (
-            <p role="alert" {...stylex.props(styles.warning)}>
+            <Notice tone="warning" role="alert">
               {confirmation.email
                 ? t('auth.inviteAccountWarning', { email: confirmation.email })
                 : t('auth.inviteAccountWarningUnknown')}
-            </p>
+            </Notice>
           )}
         </div>
         <AuthActionBar>

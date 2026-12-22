@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/ui/Icon/Icon';
@@ -110,12 +111,9 @@ export function LoginWelcome({
         <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
 
         {resetSent && (
-          <output aria-live="polite" {...stylex.props(styles.notice)}>
-            <span aria-hidden="true" {...stylex.props(styles.noticeIcon)}>
-              ✉
-            </span>
-            <p {...stylex.props(styles.noticeCopy)}>{t('auth.inboxNoticeCopy')}</p>
-          </output>
+          <Notice tone="success" glyph="✉" render={<output aria-live="polite" />}>
+            {t('auth.inboxNoticeCopy')}
+          </Notice>
         )}
 
         <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>

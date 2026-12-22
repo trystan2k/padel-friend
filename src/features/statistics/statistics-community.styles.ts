@@ -110,14 +110,6 @@ export const communityStyles = stylex.create({
   },
   check: { fontWeight: 'var(--font-weight-bold)' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  notice: {
-    margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)'
-  },
   scroll: {
     overflowX: 'auto',
     maxWidth: '100%'

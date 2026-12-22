@@ -27,12 +27,13 @@ describe('match styles', () => {
     );
   });
   it('uses flat surface edit fields despite StyleX shorthand resets', () => {
-    const edit = readFileSync('src/features/matches/match-edit.styles.ts', 'utf8');
-    expect(edit).toMatch(/input: \{[^}]*backgroundColor: 'var\(--color-surface\)'/);
-    expect(edit).toMatch(
-      /input: \{[^}]*borderWidth: 'var\(--border-width-sm\)'[^}]*borderStyle: 'solid'[^}]*borderColor: 'var\(--color-line\)'/
+    const control = readFileSync('src/components/ui/control.styles.ts', 'utf8');
+    expect(control).toMatch(/field: \{[^}]*backgroundColor: 'var\(--color-surface\)'/);
+    expect(control).toMatch(
+      /field: \{[^}]*borderWidth: 'var\(--border-width-md\)'[^}]*borderStyle: 'solid'[^}]*borderColor: 'var\(--color-line\)'/
     );
-    expect(edit).toMatch(/input: \{[^}]*appearance: 'none'[^}]*boxShadow: 'none'/);
+    const edit = readFileSync('src/features/matches/match-edit.styles.ts', 'utf8');
+    expect(edit).toMatch(/select: \{[^}]*appearance: 'none'[^}]*boxShadow: 'none'/);
     const management = readFileSync('src/features/matches/match-management.styles.ts', 'utf8');
     expect(management).toMatch(/popup: \{[^}]*overscrollBehavior: 'contain'/);
   });
@@ -138,7 +139,7 @@ describe('match styles', () => {
       ];
       for (const control of controls)
         expect(control[2], `Control style: ${component}`).toMatch(
-          /stylex\.props\((?:s\.(?:button|input|menuItem)|page\.back|(?:buttons|card)\.(?:primaryButton|secondaryButton))|render=\{<Button/
+          /stylex\.props\((?:s\.(?:button|input|menuItem)|page\.back|(?:buttons|card)\.(?:primaryButton|secondaryButton))|stylex\.props\(\s*controlStyles\.field,\s*controlStyles\.size|render=\{<Button/
         );
     }
   });

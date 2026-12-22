@@ -2,10 +2,10 @@ import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { controlStyles } from '../../components/ui/control.styles';
 import { matchEditStyles as edit } from './match-edit.styles';
 import { formatMatchLeaguePeriod, type MatchCompetitionState } from './match-league-selection';
 import type { MatchEditDraft } from './match-management-edit';
-import { matchManagementStyles as s } from './match-management.styles';
 
 /**
  * Ranked/Unranked choice plus League select of the edit dialog. The current League stays
@@ -67,7 +67,13 @@ export function MatchEditCompetitionField({
         <label {...stylex.props(edit.field)}>
           {t('matchCreate.competition.league')}
           <select
-            {...stylex.props(s.input, edit.input)}
+            {...stylex.props(
+              controlStyles.field,
+              controlStyles.size,
+              controlStyles.focusRing,
+              edit.select,
+              Boolean(error) && controlStyles.fieldInvalid
+            )}
             value={resolution.league?.id ?? ''}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${id}-error` : undefined}

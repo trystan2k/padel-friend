@@ -149,36 +149,6 @@ export const levelReview = stylex.create({
     fontSize: 'var(--font-size-12)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  alert: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 'var(--space-6)',
-    padding: 'var(--space-10)',
-    borderRadius: 'var(--radius-14)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-red)',
-    backgroundColor: 'var(--color-surface)',
-    minWidth: 0
-  },
-  alertText: {
-    margin: 0,
-    color: 'var(--color-red)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  notice: {
-    margin: 0,
-    padding: 'var(--space-10)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   primaryLink: {
     boxSizing: 'border-box',

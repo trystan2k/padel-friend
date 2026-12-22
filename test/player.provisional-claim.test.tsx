@@ -192,8 +192,8 @@ describe('claim onboarding', () => {
     const icon = screen.getByTestId('claim-notice-icon');
     expect(icon.getAttribute('aria-hidden')).toBe('true');
     const text = screen.getByText('You were invited to 2 matches.');
-    expect(icon.parentElement).toBe(text.parentElement);
-    expect(icon.nextElementSibling).toBe(text);
+    // The icon fills the notice's glyph slot, right before the message.
+    expect(icon.parentElement?.nextElementSibling?.contains(text)).toBe(true);
   });
 
   it('claims through the claim function only, then sets a password before continuing', async () => {

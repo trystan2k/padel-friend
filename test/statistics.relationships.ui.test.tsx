@@ -292,7 +292,10 @@ describe('PartnerRecords', () => {
     rerender(
       wrap(<PartnerRecords response={{ status: 'error', code: 'STATISTICS_UNAVAILABLE' }} />)
     );
-    expect(screen.getByRole('alert').textContent).toBe(en.statistics.errors.STATISTICS_UNAVAILABLE);
+    // The leading ! is the notice's aria-hidden glyph.
+    expect(screen.getByRole('alert').textContent).toBe(
+      `!${en.statistics.errors.STATISTICS_UNAVAILABLE}`
+    );
     expect(screen.queryByRole('table')).toBeNull();
   });
 });
@@ -314,7 +317,9 @@ describe('OpponentRecords', () => {
 
   it('renders a typed error', () => {
     render(wrap(<OpponentRecords response={{ status: 'error', code: 'STATISTICS_NOT_FOUND' }} />));
-    expect(screen.getByRole('alert').textContent).toBe(en.statistics.errors.STATISTICS_NOT_FOUND);
+    expect(screen.getByRole('alert').textContent).toBe(
+      `!${en.statistics.errors.STATISTICS_NOT_FOUND}`
+    );
   });
 });
 

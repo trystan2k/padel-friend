@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -252,12 +253,9 @@ export function LeagueStandingsHistory({
           </p>
         )}
         {corrected && (
-          <p
-            data-standings-correction={selected?.cause}
-            {...stylex.props(leagueStyles.correctionNotice)}
-          >
+          <Notice tone="warning" data-standings-correction={selected?.cause}>
             {t('leagues.history.correctionBanner')}
-          </p>
+          </Notice>
         )}
         {selected?.cause === 'late_first_confirmation' && selected.confirmation ? (
           <>

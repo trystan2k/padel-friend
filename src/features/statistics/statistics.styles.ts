@@ -49,12 +49,5 @@ export const statisticsStyles = stylex.create({
     margin: 0,
     fontSize: 'var(--font-size-14)',
     color: 'var(--color-muted)'
-  },
-  errorState: {
-    display: 'grid',
-    gap: 'var(--space-6)',
-    justifyItems: 'start',
-    color: 'var(--color-red)',
-    fontSize: 'var(--font-size-14)'
   }
 });

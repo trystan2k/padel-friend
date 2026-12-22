@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui/Card/Card';
@@ -251,16 +252,16 @@ export function CommunityStatistics({
       </div>
 
       {stats.league && (
-        <p {...stylex.props(c.notice)}>
+        <Notice tone="neutral">
           {t(`statistics.community.leagueScope.${stats.league.status}`, {
             name: stats.league.name
           })}
-        </p>
+        </Notice>
       )}
       {stats.notice && (
-        <output {...stylex.props(c.notice)}>
+        <Notice tone="neutral" render={<output />}>
           {t(`statistics.community.notice.${stats.notice}`)}
-        </output>
+        </Notice>
       )}
       {empty && !stats.notice && (
         <StatisticsEmpty>{t('statistics.community.empty')}</StatisticsEmpty>

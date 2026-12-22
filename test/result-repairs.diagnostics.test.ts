@@ -101,7 +101,8 @@ describe('repair diagnostics refresh and announcements', () => {
         'true'
       );
       expect(screen.queryByRole('alert')?.textContent?.trim()).toBe(
-        kind === 'platform' ? 'matches.corrections.diagnostics.schedulerUnavailable' : undefined
+        // The leading ! is the notice's aria-hidden glyph.
+        kind === 'platform' ? '!matches.corrections.diagnostics.schedulerUnavailable' : undefined
       );
       expect(read).toHaveBeenCalledTimes(kind === 'platform' ? 1 : 0);
     }

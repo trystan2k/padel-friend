@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -230,14 +231,13 @@ function SchedulerHealth({
         </StatusBadge>
       </h2>
       {!scheduler.provisioned && (
-        <p role="alert" {...stylex.props(rd.error, rd.notice)}>
-          <RepairIcon name="warning" size={16} />{' '}
+        <Notice tone="error" role="alert">
           {t(
             scheduler.pg_cron_installed
               ? 'matches.corrections.diagnostics.schedulerMissing'
               : 'matches.corrections.diagnostics.schedulerUnavailable'
           )}
-        </p>
+        </Notice>
       )}
       <p {...stylex.props(rd.muted)}>
         {t('matches.corrections.diagnostics.overdue', { count: scheduler.overdue_jobs })}

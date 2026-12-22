@@ -130,12 +130,6 @@ export const repairDiagnostics = stylex.create({
     overflowWrap: 'break-word'
   },
   error: { margin: 0, color: 'var(--color-red)', overflowWrap: 'break-word' },
-  notice: {
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-red-soft)',
-    fontSize: 'var(--font-size-14)'
-  },
   badge: {
     justifySelf: 'start',
     gap: 'var(--space-4)',

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
@@ -284,9 +285,9 @@ export function LeagueStandings({
             </section>
           </details>
           {own && (
-            <p {...stylex.props(styles.callout)}>
+            <Notice tone="success">
               {t(calloutKey(standings, own), { count: own.matches_remaining })}
-            </p>
+            </Notice>
           )}
         </>
       )}

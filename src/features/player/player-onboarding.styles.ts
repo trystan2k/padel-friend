@@ -153,20 +153,6 @@ export const onboardingStyles = stylex.create({
     boxShadow: 'var(--shadow-card)'
   },
   disabled: { cursor: 'default', opacity: 0.65 },
-  notice: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)'
-  },
-  noticeText: {
-    margin: 0,
-    fontSize: 'var(--font-size-15)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
   noticeIcon: { flexShrink: 0, width: 'var(--space-20)', height: 'var(--space-20)' },
   avatar: {
     display: 'flex',

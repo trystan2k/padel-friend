@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -160,9 +161,9 @@ export function MatchResultAmendmentCard({
       )}
 
       {amendment.pending_application && (
-        <output {...stylex.props(c.banner, c.bannerPending)}>
+        <Notice tone="warning" render={<output />}>
           {t('matches.corrections.pendingApplication')}
-        </output>
+        </Notice>
       )}
       {amendment.repair && (
         <ResultRepairStatus

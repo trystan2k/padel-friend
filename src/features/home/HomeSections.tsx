@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Card } from '../../components/ui/Card/Card';
@@ -63,9 +64,12 @@ function Outcome<T>({
         ? 'home.sectionUnavailable'
         : 'home.sectionError';
   return (
-    <p role={section.status === 'error' ? 'alert' : undefined} {...stylex.props(s.state)}>
+    <Notice
+      tone={section.status === 'error' ? 'error' : 'neutral'}
+      role={section.status === 'error' ? 'alert' : undefined}
+    >
       {t(key)}
-    </p>
+    </Notice>
   );
 }
 
@@ -136,7 +140,7 @@ export function NextMatchSection({ section }: { section: HomeSection<HomeMatches
             {next ? (
               <NextMatchCard event={next} />
             ) : (
-              <p {...stylex.props(s.state)}>{t('home.nextMatch.empty')}</p>
+              <Notice tone="neutral">{t('home.nextMatch.empty')}</Notice>
             )}
             <TextLink to="/matches" xstyle={s.statsLink}>
               {t('home.available.all')}
@@ -180,7 +184,11 @@ export function ActionsSection({
       <Outcome section={section} empty="home.actions.empty">
         {({ items, partial }) => (
           <>
-            {partial && <output {...stylex.props(s.state)}>{t('home.actions.partial')}</output>}
+            {partial && (
+              <Notice tone="neutral" render={<output />}>
+                {t('home.actions.partial')}
+              </Notice>
+            )}
             <ul {...stylex.props(s.attention)}>
               {items.map((item) => {
                 const { glyph, amber } = ACTION_GLYPH[item.kind];

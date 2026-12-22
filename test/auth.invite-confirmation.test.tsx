@@ -50,7 +50,8 @@ describe('invite confirmation (Clubhouse frames)', () => {
     expect(screen.getByRole('button', { name: en.auth.inviteSwitchConfirm })).toBeTruthy();
     cleanup();
     mount({ csrf: 'token-3', account: 'user-1', email: null });
-    expect(screen.getByRole('alert').textContent).toBe(en.auth.inviteAccountWarningUnknown);
+    // The leading ! is the notice's aria-hidden glyph.
+    expect(screen.getByRole('alert').textContent).toBe(`!${en.auth.inviteAccountWarningUnknown}`);
   });
 
   it('busy: submit keeps the form posting but shows the pending state and disables the action', () => {

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { useState } from 'react';
 import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
@@ -61,18 +62,23 @@ export function HomeDashboard({
 
   const states =
     home === null ? (
-      <div role="alert" {...stylex.props(s.state)}>
-        <p {...stylex.props(s.body)}>{t('home.error')}</p>
-        <Button variant="secondary" size="sm" onClick={onRetry}>
-          {t('home.retry')}
-        </Button>
-      </div>
+      <Notice
+        tone="error"
+        role="alert"
+        action={
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            {t('home.retry')}
+          </Button>
+        }
+      >
+        {t('home.error')}
+      </Notice>
     ) : (
       <>
         {home.communities.status === 'error' && (
-          <p role="alert" {...stylex.props(s.state)}>
+          <Notice tone="error" role="alert">
             {t('home.communitiesError')}
-          </p>
+          </Notice>
         )}
         {home.communities.status === 'empty' && (
           <Card render={<section />} aria-labelledby="home-no-community-heading" xstyle={s.card}>
@@ -84,9 +90,15 @@ export function HomeDashboard({
           </Card>
         )}
         {home.selection.requestedUnavailable && (
-          <output {...stylex.props(s.notice)}>{t('home.selectionUnavailable')}</output>
+          <Notice tone="neutral" render={<output />}>
+            {t('home.selectionUnavailable')}
+          </Notice>
         )}
-        {switching && <output {...stylex.props(s.state)}>{t('home.switching')}</output>}
+        {switching && (
+          <Notice tone="neutral" render={<output />}>
+            {t('home.switching')}
+          </Notice>
+        )}
       </>
     );
   const ready = home !== null && !switching;

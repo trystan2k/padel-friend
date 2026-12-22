@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Button } from '../../components/ui/Button/Button';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { useTranslation } from 'react-i18next';
@@ -39,33 +40,38 @@ export function LevelReviewLoadError({
   const retryable = kind === 'unavailable';
   return (
     <main {...stylex.props(s.page)}>
-      <div role="alert" {...stylex.props(s.alert)}>
+      <Notice
+        tone="error"
+        role="alert"
+        action={
+          <div {...stylex.props(s.actions)}>
+            {retryable && onRetry && (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                {t('levelReview.errors.retry')}
+              </Button>
+            )}
+            {kind === 'unauthenticated' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  window.location.assign(
+                    `/login?next=${encodeURIComponent(normalizeReturnPath(returnPath))}`
+                  )
+                }
+              >
+                {t('signIn')}
+              </Button>
+            )}
+            <TextLink to={backTo}>
+              {t(backTo === '/me' ? 'levelReview.request.backLabel' : 'levelReview.detail.back')}
+            </TextLink>
+          </div>
+        }
+      >
         <p {...stylex.props(s.cardTitle)}>{t('levelReview.loadErrorTitle')}</p>
-        <p {...stylex.props(s.alertText)}>{t(`levelReview.errors.${kind}`)}</p>
-        <div {...stylex.props(s.actions)}>
-          {retryable && onRetry && (
-            <Button variant="secondary" size="sm" onClick={onRetry}>
-              {t('levelReview.errors.retry')}
-            </Button>
-          )}
-          {kind === 'unauthenticated' && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                window.location.assign(
-                  `/login?next=${encodeURIComponent(normalizeReturnPath(returnPath))}`
-                )
-              }
-            >
-              {t('signIn')}
-            </Button>
-          )}
-          <TextLink to={backTo}>
-            {t(backTo === '/me' ? 'levelReview.request.backLabel' : 'levelReview.detail.back')}
-          </TextLink>
-        </div>
-      </div>
+        <span>{t(`levelReview.errors.${kind}`)}</span>
+      </Notice>
     </main>
   );
 }

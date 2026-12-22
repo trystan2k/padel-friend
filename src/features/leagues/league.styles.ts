@@ -255,16 +255,6 @@ export const styles = stylex.create({
     minWidth: 0
   },
   blocked: { color: 'var(--color-amber)', fontSize: 'var(--font-size-14)', margin: 0 },
-  correctionNotice: {
-    margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-amber-soft)',
-    color: 'var(--color-amber)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
   details: {
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)',

@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { controlStyles } from '../../components/ui/control.styles';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail, MatchLeagueOption } from './match-contracts';
 import { MatchDetailTextField, MatchDetailCurrencyField } from './MatchDetailsForm';
@@ -14,7 +15,6 @@ import type { MatchCompetitionSide } from './match-consent-change';
 import { competitionEffect, competitionImpactWindow } from './match-consent-change';
 import { MatchEditCompetitionField } from './MatchEditCompetitionField';
 import { MatchLeagueImpact } from './MatchLeagueImpact';
-import { matchManagementStyles as s } from './match-management.styles';
 import { matchEditStyles as edit } from './match-edit.styles';
 import { createMatchStyles as page } from './create-match.styles';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
@@ -298,7 +298,12 @@ export function MatchEditPage({
                 onChange={(e) =>
                   change('eventType', e.target.value === 'competitive' ? 'competitive' : 'friendly')
                 }
-                {...stylex.props(s.input, edit.input)}
+                {...stylex.props(
+                  controlStyles.field,
+                  controlStyles.size,
+                  controlStyles.focusRing,
+                  edit.select
+                )}
               >
                 <option value="friendly">{t('matches.type.friendly')}</option>
                 <option value="competitive">{t('matches.type.competitive')}</option>
@@ -332,7 +337,7 @@ export function MatchEditPage({
                 onChange={(value) => change('currency', value)}
                 error={errors.currency}
                 fieldStyle={edit.field}
-                inputStyle={edit.input}
+                inputStyle={edit.select}
               />
             </div>
             {field('paymentNote')}

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -103,14 +104,17 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
       </div>
       {loading && <output {...stylex.props(c.meta)}>{t('levelReview.admin.loading')}</output>}
       {error && (
-        <div role="alert" {...stylex.props(c.alert)}>
-          <p {...stylex.props(c.alertText)}>
-            {t(`levelReview.errors.${levelReviewErrorKind(error)}`)}
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => void load(filter, retryMore)}>
-            {t('levelReview.errors.retry')}
-          </Button>
-        </div>
+        <Notice
+          tone="error"
+          role="alert"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void load(filter, retryMore)}>
+              {t('levelReview.errors.retry')}
+            </Button>
+          }
+        >
+          {t(`levelReview.errors.${levelReviewErrorKind(error)}`)}
+        </Notice>
       )}
       {(!error || retryMore) &&
         (!loading || retryMore) &&

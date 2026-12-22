@@ -54,20 +54,6 @@ export const deletion = stylex.create({
   },
   factLabel: { margin: 0, color: 'var(--color-muted)' },
   factValue: { margin: 0, fontWeight: 'var(--font-weight-semibold)', overflowWrap: 'anywhere' },
-  statusNotice: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
-  },
-  toneAmber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  toneGreen: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  toneRed: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
-  toneMuted: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)' },
-  noticeCopy: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
   statusLabel: {
     margin: 0,
     fontSize: 'var(--font-size-15)',
@@ -75,15 +61,10 @@ export const deletion = stylex.create({
     overflowWrap: 'anywhere',
     ':focus-visible': focusRing
   },
-  statusText: { margin: 0, fontSize: 'var(--font-size-14)', overflowWrap: 'anywhere' },
-  notice: {
+  statusText: {
     margin: 0,
-    padding: 'var(--space-12) var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)',
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-regular)',
     overflowWrap: 'anywhere'
   },
   srOnly: {
