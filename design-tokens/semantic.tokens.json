@@ -1,8 +1,12 @@
 {
   "shadow": {
+    "card": {
+      "$type": "shadow",
+      "$value": "0 {space.1} {space.3} color-mix(in srgb, {palette.shadow-ink} 14%, transparent)"
+    },
     "popover": {
       "$type": "shadow",
-      "$value": "0 {space.4} {space.16} color-mix(in srgb, {color.text} 12%, transparent)"
+      "$value": "0 {space.4} {space.16} color-mix(in srgb, {palette.shadow-ink} 12%, transparent)"
     }
   },
   "focus": {
@@ -94,6 +98,23 @@
       "$value": "{palette.red-soft}",
       "$extensions": { "theme": { "dark": "{palette.red-soft-dark}" } }
     },
-    "focus": { "$type": "color", "$value": "{palette.focus}" }
+    "focus": { "$type": "color", "$value": "{palette.focus}" },
+    "google": { "$type": "color", "$value": "{palette.google}" },
+    "scrim": { "$type": "color", "$value": "color-mix(in srgb, {palette.scrim} 60%, transparent)" },
+    "turnstile-bg": {
+      "$type": "color",
+      "$value": "{palette.turnstile-bg}",
+      "$extensions": { "theme": { "dark": "{palette.turnstile-bg-dark}" } }
+    },
+    "turnstile-border": {
+      "$type": "color",
+      "$value": "{palette.turnstile-border}",
+      "$extensions": { "theme": { "dark": "{palette.turnstile-border-dark}" } }
+    },
+    "turnstile-text": {
+      "$type": "color",
+      "$value": "{palette.turnstile-text}",
+      "$extensions": { "theme": { "dark": "{palette.turnstile-text-dark}" } }
+    }
   }
 }

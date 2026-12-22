@@ -67,7 +67,7 @@ export const playerStyles = stylex.create({
     justifyContent: 'center',
     width: 'calc(var(--space-40) + var(--space-16))',
     height: 'calc(var(--space-40) + var(--space-16))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green-ink)',
     fontSize: 'var(--font-size-17)',
@@ -87,8 +87,8 @@ export const playerStyles = stylex.create({
   },
   identityName: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
     color: 'var(--color-text)',
@@ -121,7 +121,7 @@ export const playerStyles = stylex.create({
   },
   stripLabel: { color: 'var(--color-muted)' },
   stripValue: {
-    fontSize: 'var(--font-size-20)',
+    fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     color: 'var(--color-text)'
   },
@@ -189,14 +189,14 @@ export const playerStyles = stylex.create({
   },
   heading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-extrabold)',
     color: 'var(--color-text)'
   },
   subheading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
     color: 'var(--color-text)'

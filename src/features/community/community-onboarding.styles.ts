@@ -71,7 +71,7 @@ export const ui = stylex.create({
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
@@ -152,7 +152,7 @@ export const ui = stylex.create({
   cardDetails: { flex: '1 1 calc(var(--space-40) * 2)', minWidth: 0 },
   cardTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -197,7 +197,7 @@ export const ui = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: 'var(--space-12)',
-    minHeight: 'calc(var(--space-40) + var(--space-12) * 2 + var(--space-5))',
+    minHeight: 'calc(var(--space-40) + var(--space-12) * 2 + var(--space-6))',
     padding: 'var(--space-14)',
     boxSizing: 'border-box',
     borderRadius: 'var(--radius-14)',

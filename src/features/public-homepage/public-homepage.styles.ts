@@ -63,7 +63,7 @@ export const styles = stylex.create({
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-16)',
-    lineHeight: 'var(--font-size-23)',
+    lineHeight: 'var(--font-line-height-body)',
     overflowWrap: 'break-word'
   },
   actions: {
@@ -124,7 +124,7 @@ export const styles = stylex.create({
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-size-20)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'break-word'
   },
   footer: {

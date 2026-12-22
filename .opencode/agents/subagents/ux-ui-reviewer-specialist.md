@@ -30,7 +30,7 @@ You get the context bundle (`docs/plan/<ID>-bundle.md`) and the base to diff aga
 
 ## Design source
 
-The design is `docs/design/padel-friend.pen`. It is encrypted, so never read or grep it directly. Use the Pencil MCP tools through Code Mode (`tools.pencil.*`; `search({ namespace: "pencil" })` lists them):
+The design is `docs/design/padel-friend-clubhouse.pen`. It is encrypted, so never read or grep it directly. Use the Pencil MCP tools through Code Mode (`tools.pencil.*`; `search({ namespace: "pencil" })` lists them):
 
 - `get_app_state` lists the open documents and their URIs.
 - `read_skill` explains the `execute` API.
@@ -40,7 +40,7 @@ Stay read-only. `execute` can also insert, update or delete nodes, so don't call
 
 If Pencil isn't reachable, write one line, `Design source unavailable: Pencil MCP not reachable; design-fidelity checks skipped`. Then review everything else from the code and tokens. Never guess design values.
 
-Tokens are in `design-tokens/dist/*.css` (`pnpm tokens:build` generates them). Check that a token exists before you cite it.
+Tokens are in `design-tokens/dist/*.css` (`pnpm tokens:build` generates them). Check that a token exists before you cite it. Load the `design-system` skill: its token, component and theme rules are the review bar for token use and component reuse.
 
 ## What to check
 

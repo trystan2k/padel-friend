@@ -47,7 +47,7 @@ export const styles = stylex.create({
   },
   summaryValue: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)'

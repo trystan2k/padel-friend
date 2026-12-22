@@ -16,7 +16,7 @@ export const invitationStyles = stylex.create({
   content: { display: 'grid', gap: 'var(--space-14)' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',

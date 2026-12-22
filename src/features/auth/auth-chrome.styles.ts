@@ -45,7 +45,7 @@ export const chromeStyles = stylex.create({
     flex: 1,
     minWidth: 0,
     overflowWrap: 'anywhere',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     textAlign: 'center'
@@ -74,7 +74,7 @@ export const chromeStyles = stylex.create({
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',

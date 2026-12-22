@@ -116,7 +116,7 @@ describe('skip link target', () => {
     const target = targets[0];
     expect(target?.getAttribute('tabindex')).toBe('-1');
     expect(target?.querySelector('main')).not.toBeNull();
-    // Frames QqUGZ / pHgfV: the legal sections follow a brand header with a Back to home link; no
+    // Frame QqUGZ (light/dark via theme): the legal sections follow a brand header with a Back to home link; no
     // homepage hero or footer spills into the policy.
     expect(target?.querySelectorAll('main > section')).toHaveLength(PRIVACY_SECTIONS.length);
     expect(target?.querySelector('main > header a')?.getAttribute('href')).toBe('/');

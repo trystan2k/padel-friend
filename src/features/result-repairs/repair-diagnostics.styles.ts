@@ -62,16 +62,16 @@ export const repairDiagnostics = stylex.create({
   region: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-32)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-tight)',
     overflowWrap: 'break-word'
   },
   sectionHeading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'break-word'
   },
@@ -112,7 +112,7 @@ export const repairDiagnostics = stylex.create({
     borderRadius: 'var(--radius-10)',
     backgroundColor: 'transparent',
     color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)',
     textAlign: 'start',

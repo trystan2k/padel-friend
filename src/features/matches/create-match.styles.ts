@@ -62,14 +62,14 @@ export const createMatchStyles = stylex.create({
     flexGrow: 1,
     flexBasis: 0,
     height: 'var(--space-6)',
-    borderRadius: 'var(--radius-5)',
+    borderRadius: 'var(--radius-4)',
     backgroundColor: 'var(--color-green)'
   },
   segmentTodo: {
     flexGrow: 1,
     flexBasis: 0,
     height: 'var(--space-6)',
-    borderRadius: 'var(--radius-5)',
+    borderRadius: 'var(--radius-4)',
     backgroundColor: 'var(--color-surface-2)'
   },
   stepLabel: {
@@ -80,7 +80,7 @@ export const createMatchStyles = stylex.create({
   },
   heading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
@@ -268,8 +268,7 @@ export const createMatchStyles = stylex.create({
     color: { default: 'var(--color-muted)', '[data-checked]': 'var(--color-text)' },
     boxShadow: {
       default: 'none',
-      '[data-checked]':
-        '0 var(--space-1) var(--space-3) color-mix(in srgb, var(--color-text) 14%, transparent)'
+      '[data-checked]': 'var(--shadow-card)'
     },
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
@@ -292,7 +291,7 @@ export const createMatchStyles = stylex.create({
     borderWidth: 'var(--border-width-md)',
     borderStyle: 'solid',
     borderColor: { default: 'var(--color-line)', '[data-checked]': 'var(--color-text)' },
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: { default: 'var(--color-surface)', '[data-checked]': 'var(--color-text)' },
     color: { default: 'var(--color-text)', '[data-checked]': 'var(--color-bg)' },
     fontSize: 'var(--font-size-15)',

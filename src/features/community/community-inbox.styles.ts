@@ -4,8 +4,8 @@ export const inboxStyles = stylex.create({
   section: { display: 'grid', gap: 'var(--space-12)', width: '100%' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)'
   },
   card: { gap: 'var(--space-12)', padding: 'var(--space-14)' },

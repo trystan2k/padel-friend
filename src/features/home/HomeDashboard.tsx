@@ -30,7 +30,7 @@ function formatHomeDate(instant: string, locale: string): string {
 type PendingSwitch = { target: string; since: string };
 
 /**
- * Home surface order (frames hKncV, AlfRD, OdU52): community pill + bell, date and greeting,
+ * Home surface order (frames hKncV (light/dark via theme), OdU52): community pill + bell, date and greeting,
  * light level card (level, real community rank when available, reliability meter), next match
  * and attention. The bottom navigation is the protected shell's.
  */

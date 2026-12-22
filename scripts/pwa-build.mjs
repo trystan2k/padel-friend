@@ -110,7 +110,7 @@ export function renderOfflineDocument({ tokens, locales }) {
     'padding:var(--space-20);background:var(--color-surface);border:var(--border-width-sm) solid var(--color-line);' +
     'border-radius:var(--radius-16)}' +
     'section[hidden]{display:none}' +
-    'h1{margin:0;font-size:var(--font-size-20);line-height:var(--font-line-height-tight)}' +
+    'h1{margin:0;font-size:var(--font-size-22);line-height:var(--font-line-height-tight)}' +
     'p{margin:0;font-size:var(--font-size-14);line-height:var(--font-line-height-body);color:var(--color-muted);overflow-wrap:anywhere}' +
     'button{min-height:44px;padding-inline:var(--space-16);border:0;border-radius:var(--radius-14);' +
     'background:var(--color-green);color:var(--color-surface);font:inherit;font-weight:var(--font-weight-bold);cursor:pointer}' +

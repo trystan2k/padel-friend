@@ -19,8 +19,8 @@ export const styles = stylex.create({
     color: 'var(--color-text)'
   },
   hero: {
-    gap: 'var(--space-7)',
-    padding: 'var(--space-17)',
+    gap: 'var(--space-8)',
+    padding: 'var(--space-18)',
     borderColor: 'var(--color-green-deep)',
     backgroundColor: 'var(--color-green-deep)',
     color: 'var(--color-hero-copy)'

@@ -42,7 +42,7 @@ export const matchResultStyles = stylex.create({
   },
   card: {
     display: 'grid',
-    gap: 'var(--space-9)',
+    gap: 'var(--space-10)',
     minWidth: 0,
     margin: 0,
     padding: 'var(--space-14)',
@@ -51,8 +51,8 @@ export const matchResultStyles = stylex.create({
     backgroundColor: 'var(--color-surface)'
   },
   form: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
-  teamCard: { gap: 'var(--space-9)' },
-  teamGroup: { display: 'grid', gap: 'var(--space-9)' },
+  teamCard: { gap: 'var(--space-10)' },
+  teamGroup: { display: 'grid', gap: 'var(--space-10)' },
   chipGap: { gap: 'var(--space-6)' },
   chipRow: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
   label: {
@@ -79,7 +79,7 @@ export const matchResultStyles = stylex.create({
     display: 'grid',
     placeItems: 'center',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     backgroundColor: 'var(--color-surface-2)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)'
@@ -89,7 +89,7 @@ export const matchResultStyles = stylex.create({
     minWidth: 0,
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     borderWidth: 0,
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     textAlign: 'center',
     backgroundColor: 'var(--color-surface-2)',
     color: 'var(--color-text)',
@@ -119,8 +119,8 @@ export const matchResultStyles = stylex.create({
     display: 'inline-flex',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBlock: 'var(--space-5)',
-    paddingInline: 'var(--space-9)',
+    paddingBlock: 'var(--space-6)',
+    paddingInline: 'var(--space-10)',
     borderRadius: 'var(--radius-20)',
     fontSize: 'var(--font-size-12)',
     fontWeight: 'var(--font-weight-semibold)',
@@ -137,17 +137,21 @@ export const matchResultStyles = stylex.create({
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     paddingBlock: 0,
     paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
     fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--space-17)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     fontWeight: 'var(--font-weight-regular)'
   },
-  recap: { display: 'grid', gap: 'var(--space-9)', margin: 0 },
+  recap: { display: 'grid', gap: 'var(--space-10)', margin: 0 },
   fact: { display: 'grid', gap: 'var(--space-3)' },
-  factValue: { margin: 0, fontSize: 'var(--font-size-14)', lineHeight: 'var(--space-17)' },
+  factValue: {
+    margin: 0,
+    fontSize: 'var(--font-size-14)',
+    lineHeight: 'var(--font-line-height-comfortable)'
+  },
   detailsCard: { gap: 'var(--space-12)' },
   inputField: { display: 'grid', gap: 'var(--space-6)', fontWeight: 'var(--font-weight-semibold)' },
   pendingRows: { display: 'grid', gap: 'var(--space-8)' },
@@ -185,8 +189,8 @@ export const matchResultStyles = stylex.create({
   },
   noticeTitle: { color: 'var(--color-amber)' },
   statusIcon: {
-    width: 'var(--space-17)',
-    height: 'var(--space-17)',
+    width: 'var(--space-18)',
+    height: 'var(--space-18)',
     flexShrink: 0,
     color: 'var(--color-amber)'
   },
@@ -199,7 +203,7 @@ export const matchResultStyles = stylex.create({
   statusCopy: { display: 'grid', gap: 'var(--space-3)' },
   matrixName: {
     fontSize: 'var(--font-size-12)',
-    lineHeight: 'var(--space-15)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     fontWeight: 'var(--font-weight-semibold)'
   },
   reviewPlaceholder: {
@@ -207,27 +211,27 @@ export const matchResultStyles = stylex.create({
   },
   scoreMatrix: {
     width: 'calc(100% + var(--space-12))',
-    marginBlock: 'calc(0px - var(--space-7))',
+    marginBlock: 'calc(0px - var(--space-8))',
     marginInline: 'calc(0px - var(--space-6))',
-    borderSpacing: 'var(--space-6) var(--space-7)',
+    borderSpacing: 'var(--space-6) var(--space-8)',
     textAlign: 'center',
     fontSize: 'var(--font-size-12)'
   },
   matrixCell: {
     backgroundColor: 'var(--color-surface)',
-    borderRadius: 'var(--radius-7)',
+    borderRadius: 'var(--radius-8)',
     padding: 0,
     height: 'calc(var(--space-16) * 2)',
     width: 'var(--space-40)',
     fontWeight: 'var(--font-weight-bold)',
     fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--space-17)'
+    lineHeight: 'var(--font-line-height-comfortable)'
   },
-  matrixTeam: { textAlign: 'start', height: 'calc(var(--space-17) * 2)' },
+  matrixTeam: { textAlign: 'start', height: 'calc(var(--space-18) * 2)' },
   matrixTeamLabel: {
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--space-17)'
+    lineHeight: 'var(--font-line-height-comfortable)'
   },
   matrixHead: {
     height: 'var(--space-20)',
@@ -247,18 +251,18 @@ export const matchResultStyles = stylex.create({
     padding: 'var(--space-12)',
     borderRadius: 'var(--radius-16)',
     display: 'grid',
-    gap: 'var(--space-7)'
+    gap: 'var(--space-8)'
   },
   title: {
     margin: 0,
     paddingInlineEnd: 'calc(var(--space-40) * 2 + var(--space-8) * 3)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)'
   },
   heading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--space-20)'
@@ -277,8 +281,8 @@ export const matchResultStyles = stylex.create({
     gap: 0,
     listStyle: 'none',
     margin: 0,
-    paddingBlock: 'var(--space-5)',
-    paddingInline: 'var(--space-9)',
+    paddingBlock: 'var(--space-6)',
+    paddingInline: 'var(--space-10)',
     justifySelf: 'start',
     maxWidth: '100%',
     whiteSpace: 'pre',
@@ -290,9 +294,9 @@ export const matchResultStyles = stylex.create({
   chip: {
     display: 'inline-flex',
     alignItems: 'center',
-    minHeight: 'calc(var(--space-15) + var(--space-14))',
-    paddingBlock: 'var(--space-7)',
-    paddingInline: 'var(--space-9)',
+    minHeight: 'calc(var(--space-16) + var(--space-14))',
+    paddingBlock: 'var(--space-8)',
+    paddingInline: 'var(--space-10)',
     backgroundColor: 'var(--color-surface-2)',
     borderRadius: 'var(--radius-18)',
     overflowWrap: 'anywhere'
@@ -304,7 +308,7 @@ export const matchResultStyles = stylex.create({
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     paddingBlock: 0,
     paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -327,7 +331,7 @@ export const matchResultStyles = stylex.create({
   setRow: {
     display: 'grid',
     minWidth: 0,
-    gap: 'var(--space-9)',
+    gap: 'var(--space-10)',
     padding: 0,
     margin: 0,
     borderWidth: 0
@@ -356,7 +360,7 @@ export const matchResultStyles = stylex.create({
     gap: 'var(--space-4)',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     minWidth: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     borderRadius: 'var(--radius-12)',
     borderWidth: 0,
     backgroundColor: 'var(--color-surface-2)',
@@ -395,7 +399,7 @@ export const matchResultStyles = stylex.create({
     color: 'var(--color-red)',
     margin: 0,
     overflowWrap: 'anywhere',
-    fontWeight: 'var(--font-weight-medium)'
+    fontWeight: 'var(--font-weight-semibold)'
   },
   pending: {
     borderWidth: 'var(--border-width-sm)',
@@ -408,9 +412,9 @@ export const matchResultStyles = stylex.create({
 export const matchResultReviewStyles = stylex.create({
   resultCard: {
     display: 'grid',
-    gap: 'var(--space-9)',
+    gap: 'var(--space-10)',
     minWidth: 0,
-    padding: 'var(--space-11)',
+    padding: 'var(--space-12)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -426,14 +430,14 @@ export const matchResultReviewStyles = stylex.create({
     backgroundColor: 'transparent'
   },
   compactResultCard: {
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     padding: 'var(--space-8)'
   },
   compactFacts: {
     display: 'flex',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     minWidth: 0,
     overflowWrap: 'anywhere'
   },
@@ -452,7 +456,7 @@ export const matchResultReviewStyles = stylex.create({
   },
   groupHeading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-tight)',
     fontWeight: 'var(--font-weight-bold)'
@@ -486,8 +490,8 @@ export const matchResultReviewStyles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: 'var(--space-8)',
-    padding: 'var(--space-11) var(--space-12)',
-    borderRadius: 'var(--radius-13)',
+    padding: 'var(--space-12) var(--space-12)',
+    borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-surface-2)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
@@ -515,16 +519,16 @@ export const matchResultReviewStyles = stylex.create({
     fontVariantNumeric: 'tabular-nums'
   },
   scoreHeading: {
-    paddingBlock: 'var(--space-5)',
+    paddingBlock: 'var(--space-6)',
     paddingInline: 'var(--space-4)',
     color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-11)',
+    fontSize: 'var(--font-size-12)',
     fontWeight: 'var(--font-weight-semibold)',
     textAlign: 'center',
     overflowWrap: 'anywhere'
   },
   scoreCell: {
-    paddingBlock: 'var(--space-5)',
+    paddingBlock: 'var(--space-6)',
     paddingInline: 'var(--space-4)',
     borderTopWidth: 'var(--border-width-sm)',
     borderTopStyle: 'solid',
@@ -550,7 +554,7 @@ export const matchResultReviewStyles = stylex.create({
   rankedBlockedTitle: {
     margin: 0,
     color: 'var(--color-amber)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -574,7 +578,7 @@ export const matchResultReviewStyles = stylex.create({
     flex: '1 1 calc(var(--space-40) * 4)',
     minWidth: 0,
     minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)',
     color: 'var(--color-text)',
@@ -590,7 +594,7 @@ export const matchResultReviewStyles = stylex.create({
   inlineFeedback: {
     margin: 0,
     padding: 'var(--space-8)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     backgroundColor: 'var(--color-surface-2)',
     color: 'var(--color-text)',
     overflowWrap: 'anywhere'
@@ -617,7 +621,7 @@ export const matchResultReviewStyles = stylex.create({
   reviewPopup: {
     position: 'relative',
     display: 'grid',
-    gap: 'var(--space-11)',
+    gap: 'var(--space-12)',
     width: 'min(100%, calc(var(--space-40) * 9))',
     maxHeight: 'calc(100dvh - var(--space-20) - var(--space-4))',
     overflowY: 'auto',
@@ -662,14 +666,14 @@ export const matchResultReviewStyles = stylex.create({
   sheetGrabber: {
     justifySelf: 'center',
     width: 'var(--space-40)',
-    height: 'var(--space-5)',
-    borderRadius: 'var(--radius-6)',
+    height: 'var(--space-6)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-hairline)'
   },
   sheetTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     overflowWrap: 'anywhere'
   },
@@ -706,8 +710,8 @@ export const matchResultReviewStyles = stylex.create({
   dialogHeader: { display: 'grid', gap: 'var(--space-3)' },
   dialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
@@ -725,9 +729,9 @@ export const matchResultReviewStyles = stylex.create({
   reasonOption: {
     display: 'flex',
     alignItems: 'center',
-    gap: 'var(--space-9)',
+    gap: 'var(--space-10)',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-surface-2)',
     overflowWrap: 'anywhere',
@@ -745,11 +749,11 @@ export const matchResultReviewStyles = stylex.create({
     width: '100%',
     minWidth: 0,
     minHeight: 'calc(var(--space-40) * 2)',
-    padding: 'var(--space-9)',
+    padding: 'var(--space-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
@@ -764,8 +768,8 @@ export const matchResultReviewStyles = stylex.create({
   dialogHint: { margin: 0, color: 'var(--color-muted)', overflowWrap: 'anywhere' },
   dialogNotice: {
     margin: 0,
-    padding: 'var(--space-8) var(--space-9)',
-    borderRadius: 'var(--radius-9)',
+    padding: 'var(--space-8) var(--space-10)',
+    borderRadius: 'var(--radius-10)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
     overflowWrap: 'anywhere'

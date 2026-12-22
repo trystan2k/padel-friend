@@ -37,7 +37,7 @@ export const leagueIndex = stylex.create({
   navTitle: {
     margin: 0,
     textAlign: 'center',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-tight)',
@@ -46,7 +46,7 @@ export const leagueIndex = stylex.create({
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
@@ -80,7 +80,7 @@ export const leagueIndex = stylex.create({
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-comfortable)'
@@ -114,17 +114,17 @@ export const leagueIndex = stylex.create({
   name: {
     flex: 1,
     minWidth: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  chip: { borderRadius: 'var(--radius-36)', flexShrink: 0 },
+  chip: { borderRadius: 'var(--radius-full)', flexShrink: 0 },
   chipDot: {
     width: 'var(--space-8)',
     height: 'var(--space-8)',
     marginInlineEnd: 'var(--space-6)',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'currentColor'
   },
   chevron: {

@@ -52,7 +52,7 @@ export const detailStyles = stylex.create({
   navTitle: {
     margin: 0,
     textAlign: 'center',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -83,7 +83,7 @@ export const detailStyles = stylex.create({
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-20)',
+    fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   received: {
@@ -101,7 +101,7 @@ export const detailStyles = stylex.create({
     gap: 'var(--space-4)',
     paddingBlock: 'var(--space-4)',
     paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-snug)'
@@ -111,7 +111,7 @@ export const detailStyles = stylex.create({
   chipMuted: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-text)' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
@@ -135,7 +135,7 @@ export const detailStyles = stylex.create({
     flex: '1 1 calc(var(--space-40) * 3)',
     minWidth: 0,
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },

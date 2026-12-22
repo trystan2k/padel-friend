@@ -130,7 +130,7 @@ export const matchManagementStyles = stylex.create({
   },
   dialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     lineHeight: 'var(--font-line-height-snug)',
     fontWeight: 'var(--font-weight-bold)'

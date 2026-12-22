@@ -13,14 +13,14 @@ export const historyStyles = stylex.create({
   section: { display: 'grid', gap: 'var(--space-8)', minWidth: 0 },
   heading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-extrabold)',
     color: 'var(--color-text)'
   },
   subheading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
     color: 'var(--color-text)'
@@ -144,7 +144,7 @@ export const historyStyles = stylex.create({
   pageHeader: { display: 'grid', gap: 'var(--space-8)' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
@@ -200,8 +200,8 @@ export const historyStyles = stylex.create({
     paddingBlock: 'var(--space-4)',
     paddingInlineStart: 'var(--space-8)',
     textAlign: 'end',
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-21)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     color: 'var(--color-text)',
     fontVariantNumeric: 'tabular-nums'
@@ -236,7 +236,7 @@ export const historyStyles = stylex.create({
     display: 'grid',
     gap: 'var(--space-3)',
     minWidth: 0,
-    padding: 'var(--space-9)',
+    padding: 'var(--space-10)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)'
   },
@@ -245,13 +245,13 @@ export const historyStyles = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)'
   },
   timeline: {
     display: 'grid',
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     margin: 0,
     paddingInlineStart: 'var(--space-12)'
   }

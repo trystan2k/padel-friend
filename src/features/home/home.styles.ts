@@ -35,7 +35,7 @@ export const homeStyles = stylex.create({
   date: { margin: 0, fontSize: 'var(--font-size-15)', color: 'var(--color-muted)' },
   greetingTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'calc(var(--font-size-28) + var(--space-2))',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
@@ -64,8 +64,8 @@ export const homeStyles = stylex.create({
     color: 'var(--color-muted)'
   },
   levelValue: {
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'calc(var(--font-size-34) + var(--font-size-18))',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-52)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
@@ -82,7 +82,7 @@ export const homeStyles = stylex.create({
     flexShrink: 0
   },
   rankPosition: {
-    fontSize: 'var(--font-size-20)',
+    fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   rankTotal: { fontSize: 'var(--font-size-14)', color: 'var(--color-muted)' },
@@ -141,7 +141,7 @@ export const homeStyles = stylex.create({
     width: '100%',
     boxSizing: 'border-box',
     minHeight: target,
-    paddingInline: 'var(--space-13)',
+    paddingInline: 'var(--space-14)',
     borderRadius: 'var(--radius-12)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
@@ -174,7 +174,7 @@ export const homeStyles = stylex.create({
     },
     borderWidth: 0,
     borderStyle: 'none',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontFamily: 'inherit',
@@ -241,7 +241,7 @@ export const homeStyles = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
@@ -269,7 +269,7 @@ export const homeStyles = stylex.create({
     gap: 'var(--space-4)',
     paddingBlock: 'var(--space-4)',
     paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-lime)',
     color: 'var(--color-green-deep)',
     fontSize: 'var(--font-size-13)',
@@ -277,7 +277,7 @@ export const homeStyles = stylex.create({
   },
   nextVenue: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
@@ -356,7 +356,7 @@ export const homeStyles = stylex.create({
     overflowWrap: 'anywhere'
   },
   rowMeta: { margin: 0, fontSize: 'var(--font-size-14)', color: 'var(--color-muted)' },
-  chevron: { flexShrink: 0, fontSize: 'var(--font-size-20)', color: 'var(--color-muted)' },
+  chevron: { flexShrink: 0, fontSize: 'var(--font-size-18)', color: 'var(--color-muted)' },
   list: {
     display: 'flex',
     flexDirection: 'column',
@@ -383,7 +383,7 @@ export const homeStyles = stylex.create({
   body: { margin: 0, fontSize: 'var(--font-size-14)' },
   state: {
     margin: 0,
-    padding: 'var(--space-13)',
+    padding: 'var(--space-14)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)',
     fontSize: 'var(--font-size-14)',
@@ -391,7 +391,7 @@ export const homeStyles = stylex.create({
   },
   notice: {
     margin: 0,
-    padding: 'var(--space-13)',
+    padding: 'var(--space-14)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-text)',
@@ -418,7 +418,7 @@ export const homeStyles = stylex.create({
     display: 'flex',
     justifyContent: 'space-between',
     gap: 'var(--space-8)',
-    padding: 'var(--space-6) var(--space-9)',
+    padding: 'var(--space-6) var(--space-10)',
     borderRadius: 'var(--radius-8)'
   },
   rankSelf: {

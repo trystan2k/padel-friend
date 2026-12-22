@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames QqUGZ / pHgfV: 24px insets, brand row (40px tile + wordmark, 44px controls reserved at the
+// Frame QqUGZ (light/dark via theme): 24px insets, brand row (40px tile + wordmark, 44px controls reserved at the
 // right), back link, 30px title, 22px rhythm between sections, 16px/1.45 body, 18px section titles.
 export const styles = stylex.create({
   page: {
@@ -39,7 +39,7 @@ export const styles = stylex.create({
   },
   brand: {
     color: 'var(--color-green)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -47,8 +47,8 @@ export const styles = stylex.create({
   backIcon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'calc(var(--font-size-29) + var(--space-1))',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
@@ -62,7 +62,7 @@ export const styles = stylex.create({
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 1.2

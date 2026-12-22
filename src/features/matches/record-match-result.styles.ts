@@ -31,7 +31,7 @@ export const recordResultStyles = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -46,7 +46,7 @@ export const recordResultStyles = stylex.create({
   },
   progressSegment: {
     minHeight: 'var(--space-6)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     backgroundColor: 'var(--color-surface-2)'
   },
   progressReached: { backgroundColor: 'var(--color-green)' },
@@ -161,7 +161,7 @@ export const recordResultStyles = stylex.create({
   },
   summaryScore: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)'
   },

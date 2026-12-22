@@ -81,7 +81,7 @@ export const communityStyles = stylex.create({
     borderWidth: 'var(--border-width-md)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontSize: 'var(--font-size-15)',
@@ -104,7 +104,7 @@ export const communityStyles = stylex.create({
     margin: 0,
     padding: 0,
     borderWidth: 0,
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     opacity: 0,
     cursor: 'pointer'
   },

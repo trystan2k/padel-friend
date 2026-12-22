@@ -339,7 +339,7 @@ async function memberSheetGeometry(page: Page) {
       const computed = getComputedStyle(element);
       return { size: computed.fontSize, weight: computed.fontWeight };
     });
-  expect(title).toEqual({ size: '20px', weight: '800' });
+  expect(title).toEqual({ size: '22px', weight: '800' });
   const rows = await popup.locator('[data-sheet-row]').all();
   expect(rows).toHaveLength(3);
   for (const [index, row] of rows.entries()) {

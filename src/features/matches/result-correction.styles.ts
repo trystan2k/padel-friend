@@ -15,7 +15,7 @@ export const resultCorrectionStyles = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -99,8 +99,8 @@ export const resultCorrectionStyles = stylex.create({
     overflowWrap: 'anywhere'
   },
   proposed: {
-    gap: 'var(--space-5)',
-    padding: 'var(--space-11)',
+    gap: 'var(--space-6)',
+    padding: 'var(--space-12)',
     borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-green-soft)'
   },
@@ -115,7 +115,7 @@ export const resultCorrectionStyles = stylex.create({
     flex: '1 1 calc(var(--space-40) * 3)',
     minWidth: 0,
     minHeight: touchTarget,
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     borderWidth: 0,
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)',
@@ -173,14 +173,14 @@ export const resultCorrectionStyles = stylex.create({
   decisionSelected: { backgroundColor: 'var(--color-green-soft)' },
   resolveDialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
   retryDialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -197,7 +197,7 @@ export const resultCorrectionStyles = stylex.create({
   },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--font-size-12)' },
   cell: {
-    padding: 'var(--space-4) var(--space-5)',
+    padding: 'var(--space-4) var(--space-6)',
     textAlign: 'start',
     verticalAlign: 'top',
     borderBottomWidth: 'var(--border-width-sm)',

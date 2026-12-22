@@ -42,11 +42,11 @@ export const rootStyles = stylex.create({
     placeItems: 'center',
     width: 'calc(var(--space-40) + var(--space-4))',
     height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     borderWidth: 0,
     backgroundColor: 'var(--color-surface-2)',
     fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-11)',
+    fontSize: 'var(--font-size-12)',
     color: 'var(--color-muted)'
   },
   chipText: { pointerEvents: 'none', textTransform: 'uppercase' },

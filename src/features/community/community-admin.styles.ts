@@ -40,8 +40,8 @@ export const styles = stylex.create({
   topBar: { marginInline: 'calc(-1 * var(--space-20))', paddingBlockStart: 0 },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
@@ -58,8 +58,7 @@ export const styles = stylex.create({
     position: 'fixed',
     zIndex: 2,
     inset: 0,
-    backgroundColor: 'var(--color-text)',
-    opacity: 0.6
+    backgroundColor: 'var(--color-scrim)'
   },
   confirmViewport: {
     position: 'fixed',
@@ -88,7 +87,7 @@ export const styles = stylex.create({
   },
   confirmTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -119,7 +118,7 @@ export const styles = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -182,7 +181,7 @@ export const styles = stylex.create({
   requestMeta: { fontSize: 'var(--font-size-13)' },
   cardTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
@@ -233,7 +232,7 @@ export const styles = stylex.create({
   },
   sheetGrab: {
     width: 'var(--space-40)',
-    height: 'var(--space-5)',
+    height: 'var(--space-6)',
     borderRadius: 'var(--space-3)',
     backgroundColor: 'var(--color-hairline)'
   },
@@ -247,8 +246,8 @@ export const styles = stylex.create({
   },
   sheetTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere',
@@ -379,7 +378,7 @@ export const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green-ink)',
     fontSize: 'var(--font-size-13)',
@@ -406,7 +405,7 @@ export const styles = stylex.create({
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     font: 'inherit',
@@ -597,7 +596,7 @@ export const styles = stylex.create({
     paddingBlock: 'var(--space-10)',
     paddingInline: 0,
     borderWidth: 0,
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundClip: 'content-box',
     backgroundColor: 'var(--color-line)',
     transition: 'background-color 150ms ease',
@@ -666,7 +665,7 @@ export const styles = stylex.create({
     flexShrink: 0,
     width: 'var(--space-10)',
     height: 'var(--space-10)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-green)'
   },
   auditAction: {

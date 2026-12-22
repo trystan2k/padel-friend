@@ -10,7 +10,7 @@ export const journey = stylex.create({
   section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)', minWidth: 0 },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
@@ -24,7 +24,7 @@ export const journey = stylex.create({
   headline: { display: 'flex', alignItems: 'flex-end', gap: 'var(--space-10)', flexWrap: 'wrap' },
   level: {
     margin: 0,
-    fontSize: 'calc(var(--font-size-20) * 2)',
+    fontSize: 'var(--font-size-52)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)',
     fontVariantNumeric: 'tabular-nums'
@@ -97,7 +97,7 @@ export const journey = stylex.create({
   recent: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   recentTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-comfortable)'
@@ -158,7 +158,7 @@ export const journey = stylex.create({
   tileIcon: { width: 'var(--space-20)', height: 'var(--space-20)' },
   emptyTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-comfortable)'

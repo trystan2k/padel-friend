@@ -38,7 +38,7 @@ export const communityStyles = stylex.create({
   headerTitle: {
     minWidth: 0,
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     lineHeight: 1.2
   },
@@ -46,7 +46,7 @@ export const communityStyles = stylex.create({
     minHeight: tap,
     backgroundColor: 'transparent',
     borderColor: 'transparent',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)',
     paddingInline: 0,
@@ -90,7 +90,7 @@ export const communityStyles = stylex.create({
   },
   heading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)'
   },
   body: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
@@ -115,7 +115,7 @@ export const communityStyles = stylex.create({
   metricItem: { display: 'flex', flexDirection: 'column-reverse', gap: 'var(--space-2)' },
   metric: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
@@ -140,7 +140,7 @@ export const communityStyles = stylex.create({
     justifyContent: 'center',
     width: 'calc(var(--space-40) + var(--space-4))',
     height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-lime)',
     color: 'var(--color-green-deep)',
     fontSize: 'var(--font-size-14)',
