@@ -53,6 +53,18 @@ describe('production release workflow safety contract', () => {
     expect(config).toMatchObject({ 'include-component-in-tag': false });
   });
 
+  it('releases on refactor and chore commits but not on docs, style, test, build or ci', () => {
+    const config: { 'changelog-sections'?: Array<{ type: string; hidden?: boolean }> } = JSON.parse(
+      readFileSync('release-please-config.json', 'utf8')
+    );
+    const sections = config['changelog-sections'];
+    // Release Please releases only on commits whose section is not hidden.
+    const releasable = sections
+      ?.filter((section) => !section.hidden)
+      .map((section) => section.type);
+    expect(releasable).toEqual(['feat', 'fix', 'perf', 'revert', 'refactor', 'chore']);
+  });
+
   it('preserves successful push-CI/main provenance and root Release Please outputs', () => {
     expect(workflow).toContain('workflows: [CI]\n    types: [completed]\n    branches: [main]');
     for (const predicate of [
