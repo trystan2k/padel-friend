@@ -8,7 +8,8 @@ import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from './AuthChrome';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './invite-confirmation.styles';
 
@@ -93,7 +94,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
     const failed = confirmation !== null;
     return (
       <main {...stylex.props(chromeStyles.page)}>
-        <AuthTopBar title={t('auth.inviteBarTitle')} />
+        <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone={failed ? 'red' : 'amber'}>{triangleAlert}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
@@ -121,7 +122,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.inviteBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
       <form
         method="post"
         action="/auth/callback"

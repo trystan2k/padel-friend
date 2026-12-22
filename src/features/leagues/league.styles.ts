@@ -35,25 +35,6 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
-  backLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    minWidth: touchTarget,
-    minHeight: touchTarget,
-    width: 'calc(var(--space-40) + var(--space-8))',
-    height: 'calc(var(--space-40) + var(--space-8))',
-    borderRadius: 'var(--radius-14)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  backIcon: {
-    width: 'calc(var(--space-20) + var(--space-4))',
-    height: 'calc(var(--space-20) + var(--space-4))'
-  },
   title: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',

@@ -1,16 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Clubhouse notification detail frames (dkFFb generic, k2CxJR match result, d0Qcrm / U3UJJj level
-// review; each with a dark twin): 56px top bar with a 48px back target and a centered 17/700 title,
-// a 44px type tile with the muted received time and a read chip, a 28/800 title, a 16px body, a
+// review; each with a dark twin): the shared TopBar, a 44px type tile with the muted received time and a read chip, a 28/800 title, a 16px body, a
 // hairline outcome card (18/800 title, chip, 14px rows) and a 52px outlined action. The community
 // invitation branch keeps its own invitation styles. Tokens only; every target is at least 44px.
-const backSize = 'calc(var(--space-40) + var(--space-8))';
-const focusRing = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-2)'
-} as const;
-
 export const detailStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -23,39 +16,6 @@ export const detailStyles = stylex.create({
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
-  },
-  topBar: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    gridTemplateColumns: `${backSize} minmax(0, 1fr) ${backSize}`,
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingInline: 'var(--space-8)',
-    paddingBlockStart: 'env(safe-area-inset-top)'
-  },
-  backLink: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: backSize,
-    height: backSize,
-    borderRadius: 'var(--radius-14)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
-  backIcon: {
-    width: 'calc(var(--space-20) + var(--space-4))',
-    height: 'calc(var(--space-20) + var(--space-4))'
-  },
-  navTitle: {
-    margin: 0,
-    textAlign: 'center',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
   },
   content: {
     boxSizing: 'border-box',
@@ -165,13 +125,5 @@ export const detailStyles = stylex.create({
     color: 'var(--color-red)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-semibold)'
-  },
-  srOnly: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap'
   }
 });

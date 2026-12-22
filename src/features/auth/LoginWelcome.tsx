@@ -3,7 +3,7 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/ui/Icon/Icon';
-import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
+import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
 import { Divider } from '../../components/ui/Divider/Divider';
@@ -103,10 +103,7 @@ export function LoginWelcome({
   return (
     <>
       <main {...stylex.props(styles.page)}>
-        <div {...stylex.props(styles.brandBlock)}>
-          <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
-          <span {...stylex.props(styles.brand)}>{t('auth.loginBrand')}</span>
-        </div>
+        <AppHeader as="div" brand={t('auth.loginBrand')} xstyle={styles.header} />
         <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
         <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
 

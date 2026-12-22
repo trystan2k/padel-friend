@@ -23,25 +23,10 @@ export const leagueIndex = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
-  // Back target (48px), centered title, and the frame's 72px top-action slot so the title stays
-  // centered. The bar sits on the frames' 8px inset and hands 10px back to the 14px page rhythm.
+  // The shared top bar spans the page gutters and hands 10px back to the 14px page rhythm.
   topBar: {
-    display: 'grid',
-    gridTemplateColumns:
-      'calc(var(--space-40) + var(--space-8)) minmax(0, 1fr) calc(var(--space-40) + var(--space-20) + var(--space-12))',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    marginInline: 'calc(-1 * var(--space-12))',
+    marginInline: 'calc(-1 * var(--space-20))',
     marginBlockEnd: 'calc(-1 * var(--space-10))'
-  },
-  navTitle: {
-    margin: 0,
-    textAlign: 'center',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-tight)',
-    overflowWrap: 'anywhere'
   },
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
   title: {

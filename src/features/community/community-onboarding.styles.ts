@@ -13,34 +13,8 @@ export const ui = stylex.create({
     display: 'flex',
     flexDirection: 'column'
   },
-  top: {
-    position: 'relative',
-    display: 'grid',
-    placeItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingBlockStart: 'env(safe-area-inset-top, 0px)'
-  },
-  back: {
-    position: 'absolute',
-    insetInlineStart: 0,
-    width: 'auto',
-    minWidth: 'calc(var(--space-40) + var(--space-12))',
-    paddingInline: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent'
-  },
-  topTitle: {
-    margin: 0,
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    textAlign: 'center',
-    paddingInline: 'calc(var(--space-40) + var(--space-12))'
-  },
-  // dSEX3's larger trailing reserve positions the title 12px left of center.
-  discoveryTopTitle: {
-    position: 'relative',
-    insetInlineStart: 'calc(-1 * var(--space-12))'
-  },
+  // The shared top bar spans the page gutters.
+  bar: { marginInline: 'calc(-1 * var(--space-20))' },
   content: {
     display: 'flex',
     flex: 1,

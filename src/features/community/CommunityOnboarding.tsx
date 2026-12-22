@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { createCommunity, joinCommunity, listPublicCommunities } from './community.functions';
 import type { PublicCommunity } from './community.validators';
@@ -193,29 +194,14 @@ export function CommunityOnboarding({
   const create = search.view === 'create';
   return (
     <main {...stylex.props(ui.page)} data-community-screen={create ? 'creation' : 'discovery'}>
+      {/* Back leaves discovery for the validated return path (default dashboard), never history. */}
       {!create && (
-        <header {...stylex.props(ui.top)}>
-          {/* Back leaves discovery for the validated return path (default dashboard), never history. */}
-          <Button
-            variant="secondary"
-            xstyle={ui.back}
-            onClick={finish}
-            aria-label={t('communityOnboarding.discoveryBack')}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <path
-                d="m15 6-6 6 6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-          <p {...stylex.props(ui.topTitle, ui.discoveryTopTitle)}>
-            {t('communityOnboarding.title')}
-          </p>
-        </header>
+        <TopBar
+          xstyle={ui.bar}
+          titleAs="p"
+          title={t('communityOnboarding.title')}
+          backAction={{ label: t('communityOnboarding.discoveryBack'), onClick: finish }}
+        />
       )}
       {create ? (
         <CreateCommunityView
@@ -442,27 +428,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
 
   return (
     <>
-      <header {...stylex.props(ui.top)}>
-        {!created && (
-          <Button
-            variant="secondary"
-            xstyle={ui.back}
-            onClick={onBack}
-            aria-label={t('communityOnboarding.back')}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <path
-                d="m15 6-6 6 6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-        )}
-        <p {...stylex.props(ui.topTitle)}>{t('communityOnboarding.createTitle')}</p>
-      </header>
+      <TopBar
+        xstyle={ui.bar}
+        titleAs="p"
+        title={t('communityOnboarding.createTitle')}
+        backAction={created ? undefined : { label: t('communityOnboarding.back'), onClick: onBack }}
+      />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(ui.form)}>
         <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.createLead')}</h1>
         {created ? (

@@ -7,7 +7,8 @@ import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from './password-policy';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from './AuthChrome';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './reset-password.styles';
 
@@ -73,7 +74,7 @@ export function ResetPassword() {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.resetBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.resetBarTitle')} />
       <form onSubmit={(event) => void submit(event)} {...stylex.props(chromeStyles.form)}>
         <div {...stylex.props(chromeStyles.content)}>
           <h1 {...stylex.props(chromeStyles.title)}>{t('auth.resetTitle')}</h1>

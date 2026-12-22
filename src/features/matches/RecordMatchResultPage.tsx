@@ -1,9 +1,9 @@
 import { Button } from '../../components/ui/Button/Button';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { controlStyles } from '../../components/ui/control.styles';
 import { NumberField } from '@base-ui/react/number-field';
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
-import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -127,30 +127,25 @@ export function RecordMatchResultPage(props: Props) {
       data-route-chrome="navigation"
       {...stylex.props(s.page, r.page)}
     >
-      <header {...stylex.props(r.header)}>
-        {step > 0 ? (
-          <Button
-            aria-label={t('matches.results.back')}
-            xstyle={r.back}
-            variant="secondary"
-            onClick={() => setStep(step - 1)}
-          >
-            <span aria-hidden="true">‹</span>
-          </Button>
-        ) : (
-          <Link
-            to="/matches/$eventId"
-            params={{ eventId: event.event_id }}
-            aria-label={t('matches.management.unavailable.backToMatch')}
-            {...stylex.props(s.routeBack, r.back, controlStyles.focusRing)}
-          >
-            <span aria-hidden="true">‹</span>
-          </Link>
-        )}
-        <h1 ref={heading} tabIndex={-1} {...stylex.props(r.title)}>
-          {t(correctionRequested ? 'matches.results.correctTitle' : 'matches.results.title')}
-        </h1>
-      </header>
+      <TopBar
+        xstyle={r.bar}
+        headingRef={heading}
+        title={t(correctionRequested ? 'matches.results.correctTitle' : 'matches.results.title')}
+        back={
+          step > 0
+            ? undefined
+            : {
+                to: '/matches/$eventId',
+                params: { eventId: event.event_id },
+                label: t('matches.management.unavailable.backToMatch')
+              }
+        }
+        backAction={
+          step > 0
+            ? { label: t('matches.results.back'), onClick: () => setStep(step - 1) }
+            : undefined
+        }
+      />
       {!correctionRequested && groups.length > 1 && (
         <label {...stylex.props(s.field)}>
           {t('matches.results.groupLabel')}

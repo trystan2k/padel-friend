@@ -5,7 +5,8 @@ import { Button } from '../../components/ui/Button/Button';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
 import { getBrowserClient } from '../../lib/supabase/client';
-import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from '../auth/AuthChrome';
 import { chromeStyles } from '../auth/auth-chrome.styles';
 import { styles } from './provisional-claim-verify.styles';
 
@@ -35,7 +36,7 @@ export function ProvisionalClaimVerify() {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.claim.verifyBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.claim.verifyBarTitle')} />
       <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
         <StepBadge>{t('auth.claim.step')}</StepBadge>
         <header {...stylex.props(chromeStyles.heading)}>

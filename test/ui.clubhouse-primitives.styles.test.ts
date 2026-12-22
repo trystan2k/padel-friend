@@ -49,6 +49,12 @@ describe('control sizing and focus', () => {
     expect(read(name)).toContain('controlStyles.focusRing');
   });
 
+  it('keeps the top bar back target at 48px', () => {
+    const topBar = read('TopBar/top-bar.styles.ts');
+    expect(topBar).toContain("const target = 'calc(var(--space-40) + var(--space-8))'");
+    expect(topBar).toMatch(/back: \{[^}]*width: target,\s*height: target/);
+  });
+
   it('keeps links at the 44px touch-target floor', () => {
     expect(link).toContain("minHeight: 'calc(var(--space-40) + var(--space-4))'");
   });

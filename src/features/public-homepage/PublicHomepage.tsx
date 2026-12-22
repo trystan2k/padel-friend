@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
-import brandIcon from '../../../docs/design/padel-friends-app-icon.png';
+import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { Card } from '../../components/ui/Card/Card';
@@ -38,12 +38,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
 
   return (
     <div data-public-homepage="" {...stylex.props(styles.page)}>
-      <header {...stylex.props(styles.header)}>
-        <div {...stylex.props(styles.brand)}>
-          <img src={brandIcon} alt="" {...stylex.props(styles.logo)} />
-          <span>{t('publicHomepage.brand')}</span>
-        </div>
-      </header>
+      <AppHeader brand={t('publicHomepage.brand')} />
 
       <main {...stylex.props(styles.main)}>
         <div {...stylex.props(styles.hero)}>

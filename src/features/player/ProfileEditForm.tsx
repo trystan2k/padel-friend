@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TextField } from '../../components/ui/TextField/TextField';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { useAppPreferences, type AppTheme } from '../preferences/app-preferences';
@@ -109,28 +110,11 @@ export function ProfileEditForm({
 
   return (
     <main data-route-chrome="navigation" data-app-chrome="hidden" {...stylex.props(s.page)}>
-      <header {...stylex.props(s.topBar)}>
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label={t('profile.backToProfile')}
-          {...stylex.props(s.back)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            {...stylex.props(s.backIcon)}
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <p {...stylex.props(s.navTitle)}>{t('profile.navTitle')}</p>
-      </header>
+      <TopBar
+        titleAs="p"
+        title={t('profile.navTitle')}
+        backAction={{ label: t('profile.backToProfile'), onClick: onCancel }}
+      />
       <form onSubmit={(event) => void save(event)} noValidate {...stylex.props(s.form)}>
         <div {...stylex.props(s.content)}>
           <h1 {...stylex.props(s.title)}>{t('profile.edit')}</h1>

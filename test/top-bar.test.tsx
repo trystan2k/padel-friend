@@ -39,6 +39,14 @@ describe('TopBar', () => {
     expect(header.children[2]!.childElementCount).toBe(0);
   });
 
+  it('leaves the h1 to the page when the title is a paragraph, and closes in place', () => {
+    const onClick = vi.fn<() => void>();
+    render(<TopBar titleAs="p" title="Profile" backAction={{ label: 'Back', onClick }} />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    screen.getByRole('button', { name: 'Back' }).click();
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it('makes the heading programmatically focusable only when it has an id', () => {
     const { rerender } = render(<TopBar title="Match" />);
     expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);

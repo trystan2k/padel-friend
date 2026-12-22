@@ -7,9 +7,10 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
-import { LeagueBackIcon, LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
+import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
 import { listMoreLeagues } from './league.functions';
 import { styles } from './league.styles';
 
@@ -143,17 +144,16 @@ export function LeagueListPage({ data }: { data: LeagueListResult }) {
   };
   return (
     <main data-route-chrome="navigation" {...stylex.props(c.page)}>
-      <header {...stylex.props(c.topBar)}>
-        <Link
-          to="/community/$communityId"
-          params={{ communityId: community.id }}
-          aria-label={t('leagues.list.backToCommunity')}
-          {...stylex.props(styles.backLink)}
-        >
-          <LeagueBackIcon />
-        </Link>
-        <p {...stylex.props(c.navTitle)}>{t('leagues.list.navTitle')}</p>
-      </header>
+      <TopBar
+        xstyle={c.topBar}
+        titleAs="p"
+        title={t('leagues.list.navTitle')}
+        back={{
+          to: '/community/$communityId',
+          params: { communityId: community.id },
+          label: t('leagues.list.backToCommunity')
+        }}
+      />
       <div {...stylex.props(c.heading)}>
         <h1 {...stylex.props(c.title)}>{t('leagues.title')}</h1>
         <p {...stylex.props(c.context)}>{community.name}</p>

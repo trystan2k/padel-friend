@@ -11,7 +11,8 @@ import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWi
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from './AuthChrome';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './account-signup.styles';
 import { navigateAfterAuth } from './navigate';
@@ -112,7 +113,11 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
   return (
     <>
       <main {...stylex.props(chromeStyles.page)}>
-        <AuthTopBar title={t('auth.accountBarTitle')} back={{ to: '/login', search: { next } }} />
+        <TopBar
+          titleAs="p"
+          title={t('auth.accountBarTitle')}
+          back={{ to: '/login', search: { next }, label: t('auth.back') }}
+        />
         {confirmationRequired ? (
           <div {...stylex.props(chromeStyles.content)}>
             {intro}

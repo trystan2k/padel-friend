@@ -3,7 +3,8 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from '../auth/AuthChrome';
 import { chromeStyles as chrome } from '../auth/auth-chrome.styles';
 import { StepBadge } from '../../components/ui/StepBadge/StepBadge';
 import { Card } from '../../components/ui/Card/Card';
@@ -416,7 +417,7 @@ export function PlayerOnboarding({
 
   return (
     <main {...stylex.props(chrome.page, styles.page)}>
-      <AuthTopBar title={t('onboarding.barTitle')} />
+      <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
         <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>
           <div

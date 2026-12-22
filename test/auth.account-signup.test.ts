@@ -122,7 +122,8 @@ describe('AccountSignup', () => {
     const note = screen.getByText(en.auth.profileFollows);
     const submit = screen.getByRole('button', { name: en.auth.signupSubmit });
 
-    expect(barBack.nextElementSibling?.textContent).toBe(en.auth.accountBarTitle);
+    // The chevron link has no text of its own, so the bar reads as its title alone.
+    expect(barBack.closest('header')?.textContent).toBe(en.auth.accountBarTitle);
     expect(
       new URL(barBack.getAttribute('href') ?? '', 'http://localhost').searchParams.get('next')
     ).toBe('/matches');

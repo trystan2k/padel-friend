@@ -26,20 +26,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-12)',
     color: 'var(--color-text)'
   },
-  routeBack: {
-    position: 'absolute',
-    top: 'calc(0px - var(--space-10))',
-    left: 'calc(0px - var(--space-18))',
-    display: 'grid',
-    placeItems: 'center',
-    width: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    color: 'var(--color-text)',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    textDecoration: 'none',
-    fontSize: 'var(--font-size-24)'
-  },
   card: { display: 'grid', minWidth: 0, margin: 0 },
   form: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
   teamGroup: { display: 'grid', gap: 'var(--space-10)' },

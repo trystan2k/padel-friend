@@ -7,27 +7,10 @@ export const recordResultStyles = stylex.create({
     gap: 'var(--space-12)',
     fontSize: 'var(--font-size-14)'
   },
-  header: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr) calc(var(--space-40) + var(--space-12))',
-    alignItems: 'center',
-    gap: 'var(--space-8)'
-  },
-  back: {
-    position: 'static',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    fontSize: 'var(--font-size-24)',
-    borderRadius: 'var(--radius-14)',
-    width: 'calc(var(--space-40) + var(--space-12))',
-    minHeight: 'calc(var(--space-40) + var(--space-12))'
-  },
-  title: {
-    margin: 0,
-    textAlign: 'center',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
+  // The shared top bar spans the page gutters and sits at the top of the page.
+  bar: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockStart: 'calc(-1 * var(--space-18))'
   },
   sectionTitle: {
     margin: 0,

@@ -24,41 +24,6 @@ export const profileEdit = stylex.create({
     fontFamily: 'var(--font-family-body)',
     overflowWrap: 'anywhere'
   },
-  topBar: {
-    display: 'grid',
-    gridTemplateColumns:
-      'calc(var(--space-40) + var(--space-8)) minmax(0, 1fr) calc(var(--space-40) + var(--space-20) + var(--space-12))',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-16))',
-    paddingInline: 'var(--space-8)'
-  },
-  back: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'calc(var(--space-40) + var(--space-8))',
-    height: 'calc(var(--space-40) + var(--space-8))',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    cursor: 'pointer',
-    ':focus-visible': focusRing
-  },
-  backIcon: {
-    width: 'calc(var(--space-20) + var(--space-4))',
-    height: 'calc(var(--space-20) + var(--space-4))'
-  },
-  navTitle: {
-    margin: 0,
-    textAlign: 'center',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-tight)'
-  },
   form: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 },
   content: {
     display: 'flex',

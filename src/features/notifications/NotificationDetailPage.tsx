@@ -5,6 +5,7 @@ import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { Divider } from '../../components/ui/Divider/Divider';
 import { Card } from '../../components/ui/Card/Card';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { invitationStyles } from '../community/community-invitation.styles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,11 +14,7 @@ import {
   notificationResultHref,
   notificationRosterPosition
 } from './notification-target';
-import {
-  NotificationDetailMeta,
-  NotificationDetailRow,
-  NotificationDetailTopBar
-} from './NotificationDetailChrome';
+import { NotificationDetailMeta, NotificationDetailRow } from './NotificationDetailChrome';
 import { NotificationLevelReviewOutcome } from './NotificationLevelReviewOutcome';
 import { notificationGlyph } from './notification-presentation';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
@@ -648,7 +645,11 @@ export function NotificationDetailPage({
   );
   return (
     <main {...stylex.props(detail.page)} data-route-chrome="navigation">
-      <NotificationDetailTopBar />
+      <TopBar
+        titleAs="p"
+        title={t('notifications.title')}
+        back={{ to: '/notifications', label: t('notifications.back') }}
+      />
       {liveRegion}
       {unconfirmedAlert}
       <section {...stylex.props(detail.content)}>

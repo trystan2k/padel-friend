@@ -10,7 +10,8 @@ import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWi
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
-import { AuthActionBar, AuthTopBar } from './AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from './AuthChrome';
 import { chromeStyles as styles } from './auth-chrome.styles';
 import { normalizeReturnPath } from './return-path';
 
@@ -114,9 +115,10 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   return (
     <>
       <main {...stylex.props(styles.page)}>
-        <AuthTopBar
+        <TopBar
+          titleAs="p"
           title={t('auth.forgotBarTitle')}
-          back={{ to: '/login', search: returnPath ? { next } : undefined }}
+          back={{ to: '/login', search: returnPath ? { next } : undefined, label: t('auth.back') }}
         />
         <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
           <div {...stylex.props(styles.content)}>

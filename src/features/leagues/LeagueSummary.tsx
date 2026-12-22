@@ -5,7 +5,6 @@ import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBad
 import type { LeagueDto, LeagueStatus } from './league-contracts';
 import { leagueIndex as indexStyles } from './league-index.styles';
 import { formatLeagueDay } from './league-form';
-import { styles } from './league.styles';
 
 const STATUS_TONE: Record<LeagueStatus, StatusBadgeTone> = {
   active: 'positive',
@@ -29,24 +28,6 @@ export function LeagueStatusBadge({
       {dot && <span aria-hidden="true" {...stylex.props(indexStyles.chipDot)} />}
       {t(`leagues.status.${status}`)}
     </StatusBadge>
-  );
-}
-
-/** Chevron for the top-bar back link (frames: 24px, decorative; the link carries the label). */
-export function LeagueBackIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...stylex.props(styles.backIcon)}
-    >
-      <path d="m15 18-6-6 6-6" />
-    </svg>
   );
 }
 

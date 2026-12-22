@@ -1,33 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detailStyles as d } from './notification-detail.styles';
-
-/** 48px back target and centered "Notifications" title (frames dkFFb / d0Qcrm); the target is named for assistive tech. */
-export function NotificationDetailTopBar() {
-  const { t } = useTranslation();
-  return (
-    <header {...stylex.props(d.topBar)}>
-      <Link to="/notifications" {...stylex.props(d.backLink)}>
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          {...stylex.props(d.backIcon)}
-        >
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-        <span {...stylex.props(d.srOnly)}>{t('notifications.back')}</span>
-      </Link>
-      <p {...stylex.props(d.navTitle)}>{t('notifications.title')}</p>
-    </header>
-  );
-}
 
 /** Type tile, received time and the read chip (frames dkFFb unread / Z0gRd-style read twins). */
 export function NotificationDetailMeta({

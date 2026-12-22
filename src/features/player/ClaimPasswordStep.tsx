@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { getBrowserClient } from '../../lib/supabase/client';
-import { AuthActionBar, AuthTopBar } from '../auth/AuthChrome';
+import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { AuthActionBar } from '../auth/AuthChrome';
 import { chromeStyles } from '../auth/auth-chrome.styles';
 import { PasswordStrength } from '../auth/PasswordStrength';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from '../auth/password-policy';
@@ -95,7 +96,7 @@ export function ClaimPasswordStep({ canSkip = false, next }: { canSkip?: boolean
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <AuthTopBar title={t('auth.claim.passwordBarTitle')} />
+      <TopBar titleAs="p" title={t('auth.claim.passwordBarTitle')} />
       <form
         onSubmit={(event) => void submit(event)}
         noValidate
