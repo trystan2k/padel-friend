@@ -55,7 +55,7 @@ export const topBarStyles = stylex.create({
   title: {
     margin: 0,
     minWidth: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-snug)',

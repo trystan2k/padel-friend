@@ -31,7 +31,7 @@ export const centerStyles = stylex.create({
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontFamily: 'inherit',
@@ -93,7 +93,7 @@ export const centerStyles = stylex.create({
     height: 'var(--space-10)',
     marginBlockStart: 'var(--space-4)',
     backgroundColor: 'var(--color-green)',
-    borderRadius: 'var(--radius-36)'
+    borderRadius: 'var(--radius-full)'
   },
   body: { minWidth: 0, overflowWrap: 'anywhere' },
   cardTitle: { fontSize: 'var(--font-size-16)', margin: 0 },

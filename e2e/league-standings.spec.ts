@@ -325,11 +325,11 @@ async function closeDialogVisual(page: Page) {
         name: 'close dialog title',
         locator: dialog.getByRole('heading'),
         tokens: {
-          'font-family': 'var(--font-family-heading)',
-          'font-size': 'var(--font-size-20)',
+          'font-family': 'var(--font-family-body)',
+          'font-size': 'var(--font-size-22)',
           'font-weight': 'var(--font-weight-extrabold)'
         },
-        literals: { 'font-size': '20px', 'font-weight': '800' }
+        literals: { 'font-size': '22px', 'font-weight': '800' }
       }
     ],
     'd6ANDN masked content'

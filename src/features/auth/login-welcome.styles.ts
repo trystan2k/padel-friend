@@ -30,13 +30,13 @@ export const styles = stylex.create({
   },
   brand: {
     color: 'var(--color-green)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
   googleMark: {
     color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-extrabold)'
   },

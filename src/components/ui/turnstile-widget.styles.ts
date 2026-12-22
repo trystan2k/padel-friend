@@ -33,8 +33,7 @@ export const styles = stylex.create({
   backdrop: {
     position: 'fixed',
     inset: 0,
-    // The light text ink in both themes: a scrim darkens the page whatever the theme.
-    backgroundColor: 'color-mix(in srgb, var(--palette-text) 60%, transparent)',
+    backgroundColor: 'var(--color-scrim)',
     zIndex: 20
   },
   popup: {
@@ -55,7 +54,7 @@ export const styles = stylex.create({
     gap: 'var(--space-16)',
     paddingBlockStart: 'calc(var(--space-20) + var(--space-4))',
     paddingBlockEnd: 'max(calc(var(--space-20) + var(--space-8)), env(safe-area-inset-bottom))',
-    paddingInline: { default: 'var(--space-16)', [narrow]: 'var(--space-9)' },
+    paddingInline: { default: 'var(--space-16)', [narrow]: 'var(--space-10)' },
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
@@ -80,8 +79,8 @@ export const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
@@ -95,7 +94,7 @@ export const styles = stylex.create({
   focusSentinel: { position: 'absolute' },
   // Turnstile's normal and flexible widgets are 65px tall.
   challenge: {
-    minBlockSize: 'calc(var(--space-40) + var(--space-20) + var(--space-5))',
+    minBlockSize: 'calc(var(--space-40) + var(--space-24) + var(--space-1))',
     outline: 'none'
   }
 });

@@ -65,7 +65,7 @@ export const me = stylex.create({
   },
   statValue: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 1.2,
@@ -80,8 +80,8 @@ export const me = stylex.create({
   identityText: { display: 'grid', gap: 'var(--space-2)', minWidth: 0, flex: 1 },
   name: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-25)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 1.2
   },
@@ -89,7 +89,7 @@ export const me = stylex.create({
   avatar: {
     width: 'calc(var(--space-40) + var(--space-20) + var(--space-12))',
     height: 'calc(var(--space-40) + var(--space-20) + var(--space-12))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     objectFit: 'cover',
     backgroundColor: 'var(--color-lime)',
     color: 'var(--palette-text)',
@@ -132,8 +132,8 @@ export const me = stylex.create({
     fontWeight: 'var(--font-weight-semibold)'
   },
   levelMetric: {
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-34)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
     color: 'var(--color-text)'
@@ -146,14 +146,14 @@ export const me = stylex.create({
   progressTrack: {
     width: '100%',
     height: 'var(--space-14)',
-    borderRadius: 'var(--radius-7)',
+    borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-surface-2)',
     overflow: 'hidden'
   },
   progressFill: {
     height: '100%',
     backgroundColor: 'var(--color-green)',
-    borderRadius: 'var(--radius-7)'
+    borderRadius: 'var(--radius-8)'
   },
   scaleCaption: {
     display: 'flex',
@@ -163,7 +163,7 @@ export const me = stylex.create({
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  scaleEndpoint: { fontWeight: 'var(--font-weight-medium)' },
+  scaleEndpoint: { fontWeight: 'var(--font-weight-semibold)' },
   fact: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -215,12 +215,12 @@ export const me = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-regular)'
   },
-  chevron: { color: 'var(--color-muted)', fontSize: 'var(--font-size-20)', flexShrink: 0 },
+  chevron: { color: 'var(--color-muted)', fontSize: 'var(--font-size-18)', flexShrink: 0 },
   primaryRow: { color: 'var(--color-green-ink)' },
   stack: { display: 'grid', gap: 'var(--space-12)' },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },

@@ -11,13 +11,13 @@ export const matchesStyles = stylex.create({
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     lineHeight: 'var(--font-line-height-tight)'
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     lineHeight: 'var(--font-line-height-tight)'
   },

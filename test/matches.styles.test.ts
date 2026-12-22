@@ -43,7 +43,7 @@ describe('match styles', () => {
     const shell = readFileSync('src/features/matches/match-detail-shell.styles.ts', 'utf8');
     expect(shell).toMatch(/page: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
     expect(shell).toMatch(/title: \{[^}]*fontWeight: 'var\(--font-weight-bold\)'/);
-    expect(shell).toMatch(/venue: \{[^}]*fontFamily: 'var\(--font-family-heading\)'/);
+    expect(shell).toMatch(/venue: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
     for (const name of [
       'match-edit',
       'match-registration',
@@ -54,8 +54,8 @@ describe('match styles', () => {
       expect(source).toContain('var(--font-family-body)');
     }
     const management = readFileSync('src/features/matches/match-management.styles.ts', 'utf8');
-    expect(management).toMatch(/dialogTitle: \{[^}]*fontFamily: 'var\(--font-family-heading\)'/);
-    expect(management).not.toMatch(/cardTitle: \{[^}]*fontFamily: 'var\(--font-family-heading\)'/);
+    expect(management).toMatch(/dialogTitle: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
+    expect(management).not.toMatch(/cardTitle: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
   });
   it('reserves global chip width on non-detail headers without changing detail composition', () => {
     const root = readFileSync('src/root.styles.ts', 'utf8');
@@ -206,10 +206,10 @@ describe('match styles', () => {
     expect(shell).not.toContain('textTransform');
     const root = readFileSync('src/root.styles.ts', 'utf8');
     expect(root).toContain("appearance: 'none'");
-    expect(root).toContain("borderRadius: '50%'");
+    expect(root).toContain("borderRadius: 'var(--radius-full)'");
     expect(root).toMatch(/chip: \{[^}]*borderWidth: 0/);
     expect(root).toMatch(/chip: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
-    expect(root).toContain("fontSize: 'var(--font-size-11)'");
+    expect(root).toContain("fontSize: 'var(--font-size-12)'");
     expect(root).toContain("textTransform: 'uppercase'");
     expect(shell).toMatch(/input: \{[^}]*resize: 'none'/);
     expect(root).toContain("':has(:focus-visible)'");

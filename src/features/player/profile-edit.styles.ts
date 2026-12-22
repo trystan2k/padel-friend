@@ -54,7 +54,7 @@ export const profileEdit = stylex.create({
   navTitle: {
     margin: 0,
     textAlign: 'center',
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-tight)'
@@ -70,7 +70,7 @@ export const profileEdit = stylex.create({
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
@@ -78,7 +78,7 @@ export const profileEdit = stylex.create({
   group: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   groupTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-comfortable)'
@@ -158,7 +158,7 @@ export const avatarRow = stylex.create({
     flexShrink: 0,
     width: 'calc(var(--space-40) + var(--space-16))',
     height: 'calc(var(--space-40) + var(--space-16))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     objectFit: 'cover',
     backgroundColor: 'var(--color-lime)',
     color: 'var(--palette-text)',
@@ -227,7 +227,7 @@ export const chips = stylex.create({
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-muted)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-bold)',
     textAlign: 'center',

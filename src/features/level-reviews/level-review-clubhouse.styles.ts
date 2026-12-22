@@ -57,7 +57,7 @@ export const levelReviewClubhouse = stylex.create({
   },
   cardTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
@@ -98,7 +98,7 @@ export const levelReviewClubhouse = stylex.create({
     gap: 'var(--space-8)',
     minHeight: touchTarget,
     minWidth: 'calc(var(--space-40) * 3)',
-    padding: 'var(--space-7) var(--space-12)',
+    padding: 'var(--space-8) var(--space-12)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -134,7 +134,7 @@ export const levelReviewClubhouse = stylex.create({
     gap: 'var(--space-8)',
     width: '100%',
     minHeight: 'calc(var(--space-40) + var(--space-8))',
-    padding: 'var(--space-7) var(--space-12)',
+    padding: 'var(--space-8) var(--space-12)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -356,8 +356,8 @@ export const levelReviewClubhouse = stylex.create({
   },
   popupTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   popupBody: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },
@@ -367,7 +367,7 @@ export const levelReviewClubhouse = stylex.create({
   heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
   pageTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
@@ -383,7 +383,7 @@ export const levelReviewClubhouse = stylex.create({
     margin: 0,
     paddingBlock: 'var(--space-4)',
     paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-snug)'
@@ -408,7 +408,7 @@ export const levelReviewClubhouse = stylex.create({
     flex: '1 1 calc(var(--space-40) * 3)',
     minWidth: 0,
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     overflowWrap: 'anywhere'
@@ -462,7 +462,7 @@ export const levelReviewClubhouse = stylex.create({
     flexShrink: 0,
     width: 'calc(var(--space-40) + var(--space-4))',
     height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green-ink)',
     fontSize: 'var(--font-size-14)',
@@ -482,12 +482,12 @@ export const levelReviewClubhouse = stylex.create({
   },
   playerName: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-extrabold)',
     overflowWrap: 'anywhere'
   },
-  playerNameLarge: { fontSize: 'var(--font-size-20)' },
+  playerNameLarge: { fontSize: 'var(--font-size-22)' },
   rowValue: {
     margin: 0,
     fontSize: 'var(--font-size-15)',
@@ -496,7 +496,7 @@ export const levelReviewClubhouse = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
   },

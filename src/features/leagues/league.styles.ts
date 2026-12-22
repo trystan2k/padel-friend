@@ -41,7 +41,7 @@ export const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-tight)',
@@ -85,7 +85,7 @@ export const styles = stylex.create({
   },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -112,7 +112,7 @@ export const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-10)',
     minHeight: touchTarget,
-    padding: 'var(--space-7) var(--space-12)',
+    padding: 'var(--space-8) var(--space-12)',
     borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-surface-2)',
     color: 'var(--color-text)',
@@ -166,8 +166,8 @@ export const styles = stylex.create({
     color: 'var(--color-text)'
   },
   formerIcon: {
-    width: 'var(--space-17)',
-    height: 'var(--space-17)'
+    width: 'var(--space-18)',
+    height: 'var(--space-18)'
   },
   formerCopy: {
     display: 'flex',
@@ -308,7 +308,7 @@ export const styles = stylex.create({
     gap: 'var(--space-6)'
   },
   itemName: {
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)',
     minWidth: 0
@@ -345,8 +345,7 @@ export const styles = stylex.create({
   dialogBackdrop: {
     position: 'fixed',
     inset: 0,
-    backgroundColor: 'var(--color-text)',
-    opacity: 0.6
+    backgroundColor: 'var(--color-scrim)'
   },
   dialogViewport: {
     position: 'fixed',
@@ -374,8 +373,8 @@ export const styles = stylex.create({
   },
   dialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   dialogBody: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },

@@ -12,7 +12,7 @@ const focusRing = {
 export const rating = stylex.create({
   subheading: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)',
     color: 'var(--color-text)'
@@ -32,7 +32,7 @@ export const rating = stylex.create({
     alignItems: 'center',
     minHeight: TOUCH,
     paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-9)',
+    borderRadius: 'var(--radius-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -53,13 +53,13 @@ export const rating = stylex.create({
   },
   th: {
     textAlign: 'start',
-    paddingBlock: 'var(--space-5)',
+    paddingBlock: 'var(--space-6)',
     paddingInline: 'var(--space-4)',
     color: 'var(--color-muted)',
     fontWeight: 'var(--font-weight-semibold)'
   },
   td: {
-    paddingBlock: 'var(--space-5)',
+    paddingBlock: 'var(--space-6)',
     paddingInline: 'var(--space-4)',
     borderTopWidth: 'var(--border-width-sm)',
     borderTopStyle: 'solid',
@@ -91,7 +91,7 @@ export const rating = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-semibold)',
     color: 'var(--color-text)'
@@ -113,7 +113,7 @@ export const rating = stylex.create({
     justifyContent: 'center',
     minHeight: TOUCH,
     minWidth: TOUCH,
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     borderWidth: 0,
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)',
@@ -129,11 +129,11 @@ export const rating = stylex.create({
   recalculated: {
     justifySelf: 'start',
     paddingBlock: 'var(--space-1)',
-    paddingInline: 'var(--space-5)',
+    paddingInline: 'var(--space-6)',
     borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-surface-2)',
     color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-11)',
+    fontSize: 'var(--font-size-12)',
     fontWeight: 'var(--font-weight-semibold)'
   },
   footer: { display: 'grid', gap: 'var(--space-6)', justifyItems: 'start' },
@@ -159,7 +159,7 @@ export const rating = stylex.create({
   popup: {
     position: 'relative',
     display: 'grid',
-    gap: 'var(--space-11)',
+    gap: 'var(--space-12)',
     width: 'min(100%, calc(var(--space-40) * 9))',
     maxHeight: 'calc(100dvh - var(--space-20) - var(--space-4))',
     overflowY: 'auto',
@@ -177,8 +177,8 @@ export const rating = stylex.create({
   },
   dialogTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
@@ -195,7 +195,7 @@ export const rating = stylex.create({
     display: 'grid',
     gap: 'var(--space-6)',
     minWidth: 0,
-    padding: 'var(--space-9)',
+    padding: 'var(--space-10)',
     borderRadius: 'var(--radius-12)',
     backgroundColor: 'var(--color-surface-2)',
     ':focus-visible': focusRing
@@ -210,7 +210,7 @@ export const rating = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 'var(--space-5)',
+    gap: 'var(--space-6)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)',
     ':focus-visible': focusRing

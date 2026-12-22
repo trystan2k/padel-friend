@@ -18,7 +18,7 @@ export const styles = stylex.create({
     display: 'flex',
     gap: 'var(--space-3)',
     flexWrap: 'wrap',
-    marginTop: 'var(--space-5)'
+    marginTop: 'var(--space-6)'
   },
   link: {
     minHeight: 'calc(var(--space-40) + var(--space-4))',
@@ -100,10 +100,10 @@ export const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-3)',
     flexWrap: 'wrap',
-    marginBlock: 'var(--space-5)'
+    marginBlock: 'var(--space-6)'
   },
   pageTitle: {
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     marginBlock: 0
   },
@@ -113,7 +113,7 @@ export const styles = stylex.create({
     marginBlock: 'var(--space-2)'
   },
   sectionTitle: {
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     marginBlock: 0
   },

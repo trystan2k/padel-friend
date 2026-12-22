@@ -124,7 +124,8 @@ export const matchRegistrationStyles = stylex.create({
     fontSize: 'var(--font-size-13)',
     lineHeight: {
       default: 'inherit',
-      [stylex.when.ancestor('[data-result-entry="available"]')]: 'var(--space-15)'
+      [stylex.when.ancestor('[data-result-entry="available"]')]:
+        'var(--font-line-height-comfortable)'
     },
     color: 'var(--color-muted)'
   },

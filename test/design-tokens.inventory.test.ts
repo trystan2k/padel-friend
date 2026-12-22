@@ -44,6 +44,41 @@ const CLUBHOUSE_ROLES: Record<string, [string, string]> = {
   'red-soft': ['#FBE3E0', '#3D1A17']
 };
 
+// Scale steps and tokens of the Pencil `Foundations` frame: nothing off-scale is generated.
+const steps = (prefix: string) =>
+  Object.keys(light)
+    .filter((name) => name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length)))
+    .map((name) => Number(name.slice(prefix.length)));
+
+describe('Foundations scales', () => {
+  it('generates exactly the Foundations spacing, radius and font-size steps', () => {
+    const sorted = (values: number[]) => values.sort((a, b) => a - b);
+    expect(sorted(steps('--space-'))).toEqual([
+      1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32, 40
+    ]);
+    expect(sorted(steps('--radius-'))).toEqual([4, 8, 10, 11, 12, 14, 15, 16, 18, 20, 28]);
+    expect(light['--radius-full']).toBe('999px');
+    expect(sorted(steps('--font-size-'))).toEqual([10, 12, 13, 14, 15, 16, 17, 18, 22, 24, 28, 52]);
+  });
+
+  it('drops the medium weight and the heading family alias', () => {
+    expect(light).not.toHaveProperty('--font-weight-medium');
+    expect(light).not.toHaveProperty('--font-family-heading');
+  });
+
+  it('defines the scrim, Turnstile, Google and shadow tokens with a fixed shadow ink', () => {
+    expect(resolve(light, '--color-google').toUpperCase()).toBe('#4285F4');
+    expect(resolve(light, '--color-turnstile-bg').toUpperCase()).toBe('#FAFAFA');
+    expect(resolve(dark, '--color-turnstile-bg').toUpperCase()).toBe('#232323');
+    expect(light['--color-scrim']).toContain('60%');
+    for (const name of ['--shadow-card', '--shadow-popover']) {
+      expect(light[name]).toContain('--palette-shadow-ink');
+      expect(dark[name]).toContain('--palette-shadow-ink');
+    }
+    expect(resolve(light, '--palette-shadow-ink').toUpperCase()).toBe('#0F1B15');
+  });
+});
+
 describe('Clubhouse colour roles', () => {
   it.each(Object.entries(CLUBHOUSE_ROLES))(
     '%s matches frame c1TsP in both themes',
@@ -168,16 +203,16 @@ describe('Clubhouse focus ring', () => {
 });
 
 describe('Figtree typography', () => {
-  it('uses Figtree for body and heading with a system fallback and no Inter/Manrope', () => {
+  it('uses Figtree for the body family with a system fallback and no Inter/Manrope', () => {
     expect(light['--font-family-body']).toBe('Figtree, system-ui, sans-serif');
-    expect(resolve(light, '--font-family-heading')).toBe(light['--font-family-body']);
+    expect(resolve(light, '--font-family-body')).toBe(light['--font-family-body']);
     expect(css).not.toMatch(/Inter|Manrope/);
   });
 
   it('exposes weights 400 through 800', () => {
     expect(
-      ['regular', 'medium', 'semibold', 'bold', 'extrabold'].map((w) => light[`--font-weight-${w}`])
-    ).toEqual(['400', '500', '600', '700', '800']);
+      ['regular', 'semibold', 'bold', 'extrabold'].map((w) => light[`--font-weight-${w}`])
+    ).toEqual(['400', '600', '700', '800']);
   });
 
   it('loads Figtree 400–800 from the root route and drops Inter/Manrope dependencies', () => {

@@ -28,7 +28,7 @@ export const deletion = stylex.create({
   card: { minWidth: 0, overflowWrap: 'anywhere' },
   cardTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
@@ -169,8 +169,8 @@ export const deletion = stylex.create({
   },
   popupTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   popupBody: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },

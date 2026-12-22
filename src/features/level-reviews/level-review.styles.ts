@@ -25,7 +25,7 @@ export const levelReview = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
-  header: { display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', minWidth: 0 },
+  header: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
   headingRow: { display: 'flex', alignItems: 'center', gap: 'var(--space-6)', minWidth: 0 },
   backLink: {
     boxSizing: 'border-box',
@@ -36,16 +36,16 @@ export const levelReview = stylex.create({
     minWidth: touchTarget,
     minHeight: touchTarget,
     color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     textDecoration: 'none',
     ':focus-visible': focusRing
   },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-20)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-22)',
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-tight)',
     overflowWrap: 'anywhere',
@@ -69,7 +69,7 @@ export const levelReview = stylex.create({
   },
   cardTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -113,7 +113,7 @@ export const levelReview = stylex.create({
     gap: 'var(--space-8)',
     minHeight: touchTarget,
     minWidth: 'calc(var(--space-40) * 3)',
-    padding: 'var(--space-7) var(--space-10)',
+    padding: 'var(--space-8) var(--space-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
@@ -147,7 +147,7 @@ export const levelReview = stylex.create({
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
     fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-medium)'
+    fontWeight: 'var(--font-weight-semibold)'
   },
   alert: {
     display: 'flex',
@@ -176,7 +176,7 @@ export const levelReview = stylex.create({
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
     fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-medium)',
+    fontWeight: 'var(--font-weight-semibold)',
     overflowWrap: 'anywhere'
   },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
@@ -321,7 +321,7 @@ export const levelReview = stylex.create({
   },
   popupTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)'
   },

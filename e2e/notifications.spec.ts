@@ -645,7 +645,7 @@ async function assertSelectedFilterTreatment(page: Page, copy: Copy = en) {
     '--color-surface',
     'inactive filter surface'
   );
-  await expect(active).toHaveCSS('border-radius', '36px');
+  await expect(active).toHaveCSS('border-radius', '999px');
   const weights = await Promise.all([
     active.evaluate((node) => getComputedStyle(node).fontWeight),
     inactive.evaluate((node) => getComputedStyle(node).fontWeight)

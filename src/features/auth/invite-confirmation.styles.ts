@@ -38,7 +38,7 @@ export const styles = stylex.create({
   helpCard: { gap: 'var(--space-6)' },
   helpTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'

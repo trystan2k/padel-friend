@@ -18,7 +18,7 @@ export const styles = stylex.create({
   segment: {
     flex: 1,
     height: 'var(--space-4)',
-    borderRadius: 'var(--radius-5)',
+    borderRadius: 'var(--radius-4)',
     backgroundColor: 'var(--color-surface-2)'
   },
   red: { backgroundColor: 'var(--color-red)' },

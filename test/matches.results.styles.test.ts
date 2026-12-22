@@ -19,8 +19,8 @@ describe('result styles', () => {
     expect(roster).toContain(
       "[stylex.when.ancestor('[data-result-entry=\"available\"]')]: 'var(--space-14)'"
     );
-    expect(roster).toContain(
-      "[stylex.when.ancestor('[data-result-entry=\"available\"]')]: 'var(--space-15)'"
+    expect(roster).toMatch(
+      /\[stylex\.when\.ancestor\('\[data-result-entry="available"\]'\)\]:\s*'var\(--font-line-height-comfortable\)'/
     );
   });
   it('reserves the shared tokenized locale/theme gutter beside translated titles', () => {

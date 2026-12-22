@@ -21,7 +21,7 @@ export const ui = stylex.create({
   header: { display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' },
   title: {
     margin: 0,
-    fontFamily: 'var(--font-family-heading)',
+    fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
     fontWeight: 'var(--font-weight-bold)'
   },
@@ -33,7 +33,7 @@ export const ui = stylex.create({
   step: {
     alignSelf: 'flex-start',
     borderRadius: 'var(--radius-20)',
-    padding: 'var(--space-5) var(--space-9)',
+    padding: 'var(--space-6) var(--space-10)',
     backgroundColor: 'var(--color-green-soft)',
     color: 'var(--color-green)',
     fontSize: 'var(--font-size-12)',
@@ -42,18 +42,18 @@ export const ui = stylex.create({
   heroTitle: {
     margin: 0,
     color: 'var(--color-on-hero)',
-    fontFamily: 'var(--font-family-heading)',
-    fontSize: 'var(--font-size-19)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)'
   },
   heroCopy: { margin: 0, color: 'var(--color-hero-label)', fontSize: 'var(--font-size-12)' },
   card: {
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-15)',
-    padding: 'var(--space-13)',
+    padding: 'var(--space-14)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-9)'
+    gap: 'var(--space-10)'
   },
   sliderGroup: {
     display: 'flex',
@@ -67,12 +67,12 @@ export const ui = stylex.create({
     height: 'var(--space-20)',
     display: 'flex',
     alignItems: 'center',
-    borderRadius: 'var(--radius-7)',
+    borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-surface-2)'
   },
   sliderFill: {
     height: 'var(--space-14)',
-    borderRadius: 'var(--radius-7)',
+    borderRadius: 'var(--radius-8)',
     backgroundColor: 'var(--color-green)'
   },
   sliderInput: {
@@ -138,7 +138,7 @@ export const ui = stylex.create({
     borderWidth: 0,
     borderStyle: 'none',
     borderRadius: 'var(--radius-12)',
-    padding: 'var(--space-13)',
+    padding: 'var(--space-14)',
     backgroundColor: 'var(--color-green)',
     color: 'var(--color-bg)',
     cursor: 'pointer',
@@ -152,14 +152,14 @@ export const ui = stylex.create({
   },
   fieldset: { borderWidth: 0, borderStyle: 'none', margin: 0, minWidth: 0 },
   bareFieldset: { padding: 0 },
-  choices: { display: 'flex', gap: 'var(--space-7)', marginTop: 'var(--space-9)' },
+  choices: { display: 'flex', gap: 'var(--space-8)', marginTop: 'var(--space-10)' },
   choice: {
     display: 'flex',
     flex: 1,
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 'var(--space-9)',
+    padding: 'var(--space-10)',
     gap: 'var(--space-2)',
     backgroundColor: 'var(--color-surface-2)',
     borderRadius: 'var(--radius-10)',
@@ -176,13 +176,13 @@ export const ui = stylex.create({
   stateCard: {
     backgroundColor: 'var(--color-surface)',
     borderRadius: 'var(--radius-12)',
-    padding: 'var(--space-9) var(--space-10)',
+    padding: 'var(--space-10) var(--space-10)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-line)',
     display: 'flex',
     alignItems: 'center',
-    gap: 'var(--space-9)'
+    gap: 'var(--space-10)'
   },
   stateCopy: { display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' },
   stateIcon: { fontSize: 'var(--font-size-17)', color: 'var(--color-green)' },
@@ -198,7 +198,7 @@ export const ui = stylex.create({
   avatar: {
     width: 'calc(var(--space-40) + var(--space-16))',
     height: 'calc(var(--space-40) + var(--space-16))',
-    borderRadius: 'var(--radius-36)',
+    borderRadius: 'var(--radius-full)',
     objectFit: 'cover',
     backgroundColor: 'var(--color-hero-avatar)',
     color: 'var(--color-green-deep)',
@@ -207,13 +207,13 @@ export const ui = stylex.create({
     flexShrink: 0,
     fontWeight: 'var(--font-weight-bold)'
   },
-  stack: { display: 'flex', flexDirection: 'column', gap: 'var(--space-9)' },
+  stack: { display: 'flex', flexDirection: 'column', gap: 'var(--space-10)' },
   availabilityGroups: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
   availabilityChoices: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: 'var(--space-7)',
-    marginTop: 'var(--space-9)'
+    gap: 'var(--space-8)',
+    marginTop: 'var(--space-10)'
   },
   availabilityChoice: {
     boxSizing: 'border-box',
@@ -223,7 +223,7 @@ export const ui = stylex.create({
     gap: 'var(--space-3)',
     minWidth: 'calc(var(--space-40) + var(--space-4))',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingInline: 'var(--space-9)',
+    paddingInline: 'var(--space-10)',
     backgroundColor: 'var(--color-surface-2)',
     borderWidth: 'var(--border-width-lg)',
     borderStyle: 'solid',

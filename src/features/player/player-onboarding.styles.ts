@@ -29,7 +29,7 @@ export const onboardingStyles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
-  levelCard: { gap: 'var(--space-10)', padding: 'var(--space-15)' },
+  levelCard: { gap: 'var(--space-10)', padding: 'var(--space-16)' },
   valueRow: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -37,7 +37,7 @@ export const onboardingStyles = stylex.create({
     gap: 'var(--space-12)'
   },
   levelValue: {
-    fontSize: 'calc(var(--font-size-32) * 1.5)',
+    fontSize: 'var(--font-size-52)',
     lineHeight: 'calc(var(--font-line-height-tight) + 0.1)',
     fontWeight: 'var(--font-weight-extrabold)',
     fontVariantNumeric: 'tabular-nums'
@@ -89,7 +89,7 @@ export const onboardingStyles = stylex.create({
       width: 'var(--space-20)',
       height: 'var(--space-20)',
       boxSizing: 'border-box',
-      borderRadius: '50%',
+      borderRadius: 'var(--radius-full)',
       border: 'var(--border-width-lg) solid var(--color-surface)',
       backgroundColor: 'var(--color-green)'
     },
@@ -98,7 +98,7 @@ export const onboardingStyles = stylex.create({
       width: 'var(--space-20)',
       height: 'var(--space-20)',
       boxSizing: 'border-box',
-      borderRadius: '50%',
+      borderRadius: 'var(--radius-full)',
       border: 'var(--border-width-lg) solid var(--color-surface)',
       backgroundColor: 'var(--color-green)'
     },
@@ -150,8 +150,7 @@ export const onboardingStyles = stylex.create({
   chosen: {
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
-    boxShadow:
-      '0 var(--space-1) var(--space-3) color-mix(in srgb, var(--color-text) 14%, transparent)'
+    boxShadow: 'var(--shadow-card)'
   },
   disabled: { cursor: 'default', opacity: 0.65 },
   notice: {
