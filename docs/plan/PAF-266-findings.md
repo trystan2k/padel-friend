@@ -12,6 +12,6 @@
 | UX4 | minor | required | confirm-email.styles.ts:25 | Email card taller than frame | fixed |
 | UX5 | nit | required | confirm-email.styles.ts:47 | Short email breaks mid-word at 320px | fixed |
 | UX6 | nit | related | text-field.styles.ts:41 | Password placeholders clipped at 320px | fixed |
-| UX7 | minor | unrelated | en/translation.json:86 | Join failure copy mentions fields and refresh | observed |
-| UX8 | minor | unrelated | CommunityOnboarding.tsx:440 | Focus lost after community created | observed |
+| UX7 | minor | unrelated (user asked to fix) | en/translation.json:86 | Join failure copy mentions fields and refresh | fixed |
+| UX8 | minor | unrelated (user asked to fix) | CommunityOnboarding.tsx:440 | Focus lost after community created | fixed |
 | UX9 | nit | optional | .pen dSEX3 | Card meta in frame is stale | fixed |

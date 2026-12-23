@@ -83,7 +83,7 @@
     "requestPending": "Request sent",
     "alreadyMember": "Already a member or request pending",
     "membershipInactive": "Your membership is inactive. Contact a community Admin to reactivate it.",
-    "joinFailed": "Could not confirm this change. Your fields are preserved. Refresh before retrying.",
+    "joinFailed": "Could not confirm your request. Please try again.",
     "emptySearch": "No communities match your search.",
     "noCommunities": "No public communities yet.",
     "loadFailed": "Could not load communities.",

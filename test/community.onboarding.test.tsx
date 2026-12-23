@@ -205,7 +205,7 @@ describe('community onboarding', () => {
     mocks.join.mockRejectedValue(new TypeError('Failed to fetch'));
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
-    await screen.findByText(/Could not confirm this change/);
+    await screen.findByText(/^Could not confirm your request\. Please try again\.$/);
     expect(screen.queryByText('Joined')).toBeNull();
     fireEvent(window, new Event('online'));
     expect(mocks.join).toHaveBeenCalledOnce();
@@ -568,6 +568,11 @@ describe('community onboarding', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'First club');
     await userEvent.click(screen.getByRole('button', { name: 'Create community' }));
     expect(await screen.findByText('Your community is ready.')).toBeTruthy();
+    const finish = screen.getByRole('button', { name: 'Go to dashboard' });
+    await waitFor(() => expect(document.activeElement).toBe(finish));
+    expect(finish.getAttribute('aria-describedby')).toBe(
+      screen.getByText('Your community is ready.').id
+    );
     mounted.rerender(view(false));
     mounted.rerender(view(true));
     expect(screen.queryByText('Your community is ready.')).toBeNull();
@@ -582,7 +587,9 @@ describe('community onboarding', () => {
     mount();
     const button = screen.getByRole('button', { name: 'Join' });
     await userEvent.click(button);
-    expect(await screen.findByText(/Could not confirm this change/)).toBeTruthy();
+    expect(
+      await screen.findByText(/^Could not confirm your request\. Please try again\.$/)
+    ).toBeTruthy();
     await userEvent.click(button);
     await waitFor(() => expect(screen.getByText('Request sent')).toBeTruthy());
     expect(mocks.join).toHaveBeenCalledTimes(2);

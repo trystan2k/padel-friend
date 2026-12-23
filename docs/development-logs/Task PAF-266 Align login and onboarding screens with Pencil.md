@@ -46,5 +46,5 @@ See `git diff origin/main..HEAD`. Main areas: `src/features/{auth,player,communi
 
 - **Hosted Supabase, before release:** confirm email on, link lifetime 3600 s, Site URL, SMTP with link tracking off, 60 s email interval. **After deploy only:** paste the signup template, then test with two devices (`INITIAL_SETUP.md` 2.5).
 - Two sticky bars on one page share one scroll padding value.
-- Observed, not fixed: community join failure copy mentions fields; focus is lost after creating a community.
+- Fixed at the user's request: join failure copy no longer mentions fields; focus moves to "Go to dashboard" after creating a community.
 - Harness: a reviewer printed two production secrets into its session transcript; they should be rotated.

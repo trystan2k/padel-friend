@@ -83,7 +83,7 @@
     "requestPending": "Pedido enviado",
     "alreadyMember": "Você já participa ou tem um pedido pendente",
     "membershipInactive": "Sua associação está inativa. Entre em contato com um administrador da comunidade para reativá-la.",
-    "joinFailed": "Não foi possível confirmar esta alteração. Seus campos foram preservados. Atualize antes de tentar novamente.",
+    "joinFailed": "Não foi possível confirmar sua solicitação. Tente novamente.",
     "emptySearch": "Nenhuma comunidade corresponde à busca.",
     "noCommunities": "Ainda não há comunidades públicas.",
     "loadFailed": "Não foi possível carregar as comunidades.",
