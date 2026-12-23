@@ -2,16 +2,16 @@
 
 | ID | Sev | Scope | Location | Finding | Status |
 | -- | -- | -- | -- | -- | -- |
-| CR1 | minor | related | invite-confirmation.server.ts:220 | Stale confirmation submit returns blank 403 | open |
-| CR2 | minor | required | auth.confirm-invite.tsx:15 | Unknown `kind` crashes the page | open |
-| CR3 | nit | related | invite-confirmation.server.ts:239 | Failed session check reported as expired link, `next` dropped | open |
+| CR1 | minor | related | invite-confirmation.server.ts:220 | Stale confirmation submit returns blank 403 | fixed |
+| CR2 | minor | required | auth.confirm-invite.tsx:15 | Unknown `kind` crashes the page | fixed |
+| CR3 | nit | related | invite-confirmation.server.ts:239 | Failed session check reported as expired link, `next` dropped | fixed |
 | CR4 | nit | required | PAF-20-account-design-deviation.md | Superseded note missing | fixed |
-| UX1 | major | required | confirm-email.styles.ts:119 | Resend countdown dimmed below contrast | open |
-| UX2 | minor | required | ConfirmEmail.tsx:186 | Security check copy wrong on resend | open |
-| UX3 | minor | required | InviteConfirmation.tsx:213 | "Keep current account" shown when signed out | open |
-| UX4 | minor | required | confirm-email.styles.ts:25 | Email card taller than frame | open |
-| UX5 | nit | required | confirm-email.styles.ts:47 | Short email breaks mid-word at 320px | open |
-| UX6 | nit | related | text-field.styles.ts:41 | Password placeholders clipped at 320px | open |
+| UX1 | major | required | confirm-email.styles.ts:119 | Resend countdown dimmed below contrast | fixed |
+| UX2 | minor | required | ConfirmEmail.tsx:186 | Security check copy wrong on resend | fixed |
+| UX3 | minor | required | InviteConfirmation.tsx:213 | "Keep current account" shown when signed out | fixed |
+| UX4 | minor | required | confirm-email.styles.ts:25 | Email card taller than frame | fixed |
+| UX5 | nit | required | confirm-email.styles.ts:47 | Short email breaks mid-word at 320px | fixed |
+| UX6 | nit | related | text-field.styles.ts:41 | Password placeholders clipped at 320px | fixed |
 | UX7 | minor | unrelated | en/translation.json:86 | Join failure copy mentions fields and refresh | observed |
 | UX8 | minor | unrelated | CommunityOnboarding.tsx:440 | Focus lost after community created | observed |
-| UX9 | nit | optional | .pen dSEX3 | Card meta in frame is stale | open |
+| UX9 | nit | optional | .pen dSEX3 | Card meta in frame is stale | fixed |
