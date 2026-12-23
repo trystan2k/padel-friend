@@ -530,7 +530,7 @@ export function PlayerOnboarding({
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
           </Card>
         </div>
-        <StickyActions reservesScrollPadding>
+        <StickyActions>
           {failed && (
             <p role="alert" {...stylex.props(ui.error)}>
               {t(claim ? 'auth.claim.failed' : 'onboarding.failed')}

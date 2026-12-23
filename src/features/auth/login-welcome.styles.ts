@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames wzWLt / FZlHy: 24px side insets, 14px rhythm, the app header above the title, then
-// email, password, forgot link, Log in, "or", Google, sign-up prompt.
+// Frames wzWLt / FZlHy: 24px side insets, 14px rhythm, 20px under the app header, then title,
+// (reset notice and resend row,) email, password, forgot link, Log in, "or", Google, sign-up prompt.
 export const styles = stylex.create({
   page: {
     backgroundColor: 'var(--color-bg)',
@@ -19,7 +19,12 @@ export const styles = stylex.create({
     gap: 'var(--space-14)'
   },
   // The header spans the page gutters, so its own rails replace them.
-  header: { marginInline: 'calc(-1 * (var(--space-20) + var(--space-4)))' },
+  // Its end margin tops the 14px page gap up to the frame's 20px above the title.
+  header: {
+    marginInline: 'calc(-1 * (var(--space-20) + var(--space-4)))',
+    marginBlockEnd: 'var(--space-6)'
+  },
+  noticeIcon: { display: 'block', width: 'var(--space-20)', height: 'var(--space-20)' },
   form: {
     display: 'flex',
     flexDirection: 'column',
@@ -29,6 +34,13 @@ export const styles = stylex.create({
   // margin (text row - 44px target) / 2 keeps the surrounding flow at the frame positions.
   targetRow: {
     marginBlock: 'calc((var(--space-18) - var(--space-40) - var(--space-4)) / 2)'
+  },
+  // A prompt wraps to two lines on the smallest phones, where pulling it in would crowd its neighbours.
+  promptRow: {
+    marginBlock: {
+      default: 'calc((var(--space-18) - var(--space-40) - var(--space-4)) / 2)',
+      '@media (max-width: 359px)': 0
+    }
   },
   forgotRow: {
     display: 'flex',

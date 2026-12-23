@@ -53,14 +53,14 @@ function PublicControlIcon({ icon }: { icon: 'globe' | 'moon' | 'sun' }) {
 
 function Root() {
   const { locale: initialLocale, theme: initialTheme } = Route.useRouteContext();
-  // The homepage and the privacy policy share the Clubhouse public chrome: icon chips, no pill text.
+  // The homepage, the privacy policy and log in share the Clubhouse public chrome: icon chips, no
+  // pill text.
   const isPublicChrome = useRouterState({
-    select: (state) => ['/', '/privacy'].includes(state.location.pathname)
+    select: (state) => ['/', '/login', '/privacy'].includes(state.location.pathname)
   });
   const isAuthJourney = useRouterState({
     select: (state) =>
       [
-        '/login',
         '/onboarding',
         '/onboarding/account',
         '/onboarding/community',

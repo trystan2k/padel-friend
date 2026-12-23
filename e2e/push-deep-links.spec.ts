@@ -67,7 +67,7 @@ test('signed-out tap preserves safe detail through login; foreign account receiv
     await expect(page).toHaveURL(/\/login\?next=/);
     await waitForHydratedPage(page);
     await page.getByLabel(en.auth.loginEmailLabel).fill(f.members[0]!.email);
-    await page.getByLabel(en.auth.loginPasswordLabel).fill('Password123!');
+    await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill('Password123!');
     await page.getByRole('button', { name: en.auth.loginSubmit }).click();
     await expect(page).toHaveURL('/notifications/' + notice!.id);
     await waitForHydratedPage(page);

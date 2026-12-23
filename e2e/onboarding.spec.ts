@@ -140,7 +140,7 @@ async function register(page: Page, email: string, copy: LocaleCopy = en): Promi
         .locator('input[name="email"]')
         .evaluateAll((inputs) => inputs.map((input) => input.outerHTML))
     );
-  await page.getByLabel(copy.auth.signupPasswordLabel).fill(PASSWORD);
+  await page.getByLabel(copy.auth.signupPasswordLabel, { exact: true }).fill(PASSWORD);
   if (process.env.DEBUG_AUTH_E2E === '1')
     console.log(
       'auth-e2e email after password:',

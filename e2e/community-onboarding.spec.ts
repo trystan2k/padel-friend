@@ -70,7 +70,7 @@ async function player(page: Page): Promise<string> {
   await expect(email).toBeEnabled();
   const address = `community-${Date.now()}-${Math.random().toString(36).slice(2, 10)}@test.local`;
   await email.fill(address);
-  await page.getByLabel(en.auth.signupPasswordLabel).fill('Password123!');
+  await page.getByLabel(en.auth.signupPasswordLabel, { exact: true }).fill('Password123!');
   await submitAndWaitForAuthDestination(page, /\/onboarding$/, () =>
     page.getByRole('button', { name: en.auth.signupSubmit }).click()
   );

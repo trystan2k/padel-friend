@@ -145,13 +145,21 @@ describe('LoginWelcome', () => {
     }
   });
 
-  it('links to the public privacy policy', async () => {
+  it('leaves the privacy link to the public homepage', async () => {
     await renderWelcome();
 
-    const link = screen.getByRole('link', { name: en.auth.privacyLink });
-    expect(link.getAttribute('href')).toBe('/privacy');
-    // Outside <main>: the Pencil frame inside it keeps its exact geometry.
-    expect(link.closest('main')).toBeNull();
+    expect(screen.queryByRole('link', { name: en.auth.privacyLink })).toBeNull();
+  });
+
+  it('shows and hides the typed password without submitting', async () => {
+    await renderWelcome();
+    const password = screen.getByLabelText(en.auth.loginPasswordLabel);
+
+    await userEvent.click(screen.getByRole('button', { name: en.auth.showPassword }));
+    expect(password.getAttribute('type')).toBe('text');
+    await userEvent.click(screen.getByRole('button', { name: en.auth.hidePassword }));
+    expect(password.getAttribute('type')).toBe('password');
+    expect(supabaseBrowser.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it('links to password recovery and preserves an optional validated next path', async () => {
@@ -171,10 +179,26 @@ describe('LoginWelcome', () => {
     const notice = screen.getByRole('status');
     expect(notice.textContent).toContain(en.auth.inboxNoticeCopy);
     // Frame FZlHy: the envelope glyph is decoration, the message is the only announced text.
-    expect(notice.querySelector('[aria-hidden="true"]')?.textContent).toBe('✉');
+    expect(notice.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    const resend = screen.getByRole('link', { name: en.auth.resendLink });
+    expect(resend.getAttribute('href')).toBe('/forgot-password');
+    expect(resend.parentElement?.textContent).toContain(en.auth.resendPrompt);
+    expect(precedes(notice, resend)).toBe(true);
+    expect(precedes(resend, screen.getByLabelText(en.auth.loginEmailLabel))).toBe(true);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(en.auth.welcomeTitle);
     expect(screen.getByLabelText(en.auth.loginEmailLabel)).toBeTruthy();
     expect(screen.getByRole('button', { name: en.auth.loginSubmit })).toBeTruthy();
+  });
+
+  it('offers the resend row only after a reset request, keeping next', async () => {
+    await renderWelcome();
+    expect(screen.queryByRole('link', { name: en.auth.resendLink })).toBeNull();
+    cleanup();
+
+    await renderWelcome({ resetSent: true, next: '/matches' });
+    const resend = screen.getByRole('link', { name: en.auth.resendLink });
+    const href = new URL(resend.getAttribute('href') ?? '', 'http://localhost');
+    expect(href.searchParams.get('next')).toBe('/matches');
   });
 
   it('keeps the correct autocomplete hints and placeholder copy on both fields', async () => {

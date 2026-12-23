@@ -3,7 +3,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
@@ -113,65 +112,62 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   }
 
   return (
-    <>
-      <main {...stylex.props(styles.page)}>
-        <TopBar
-          titleAs="p"
-          title={t('auth.forgotBarTitle')}
-          back={{ to: '/login', search: returnPath ? { next } : undefined, label: t('auth.back') }}
-        />
-        <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
-          <div {...stylex.props(styles.content)}>
-            <h1 {...stylex.props(styles.title)}>{t('auth.forgotTitle')}</h1>
-            <p {...stylex.props(styles.body)}>{t('auth.forgotDescription')}</p>
-            <TextField
-              id="forgot-email"
-              name="email"
-              type="email"
-              label={t('auth.emailAddress')}
-              placeholder={t('auth.loginEmailPlaceholder')}
-              autoComplete="email"
-              required
-              disabled={!ready || busy}
-              helper={t('auth.forgotEmailNote')}
-              error={emailInvalid ? t('auth.forgotInvalidEmail') : undefined}
-              onChange={() => setEmailInvalid(false)}
-              onFocus={captcha.prepare}
-            />
-            {captchaRejected && (
-              <p role="alert" {...stylex.props(styles.error)}>
-                {t('auth.captchaRetry')}
-              </p>
-            )}
-            {requestFailed && (
-              <p role="alert" {...stylex.props(styles.error)}>
-                {t('auth.forgotFailed')}
-              </p>
-            )}
-          </div>
-          <StickyActions>
-            <Button
-              ref={submitRef}
-              type="submit"
-              disabled={!ready}
-              busy={busy}
-              focusableWhenDisabled={captcha.enabled}
-            >
-              {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.forgotSubmit')}
-            </Button>
-            <TurnstileWidget {...captcha.widgetProps} purpose="reset" />
-            <ButtonLink
-              to="/login"
-              search={returnPath ? { next } : undefined}
-              variant="ghost"
-              size="md"
-            >
-              {t('auth.backToSignIn')}
-            </ButtonLink>
-          </StickyActions>
-        </form>
-      </main>
-      <PrivacyLink />
-    </>
+    <main {...stylex.props(styles.page)}>
+      <TopBar
+        titleAs="p"
+        title={t('auth.forgotBarTitle')}
+        back={{ to: '/login', search: returnPath ? { next } : undefined, label: t('auth.back') }}
+      />
+      <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
+        <div {...stylex.props(styles.content)}>
+          <h1 {...stylex.props(styles.title)}>{t('auth.forgotTitle')}</h1>
+          <p {...stylex.props(styles.body)}>{t('auth.forgotDescription')}</p>
+          <TextField
+            id="forgot-email"
+            name="email"
+            type="email"
+            label={t('auth.emailAddress')}
+            placeholder={t('auth.loginEmailPlaceholder')}
+            autoComplete="email"
+            required
+            disabled={!ready || busy}
+            helper={t('auth.forgotEmailNote')}
+            error={emailInvalid ? t('auth.forgotInvalidEmail') : undefined}
+            onChange={() => setEmailInvalid(false)}
+            onFocus={captcha.prepare}
+          />
+          {captchaRejected && (
+            <p role="alert" {...stylex.props(styles.error)}>
+              {t('auth.captchaRetry')}
+            </p>
+          )}
+          {requestFailed && (
+            <p role="alert" {...stylex.props(styles.error)}>
+              {t('auth.forgotFailed')}
+            </p>
+          )}
+        </div>
+        <StickyActions>
+          <Button
+            ref={submitRef}
+            type="submit"
+            disabled={!ready}
+            busy={busy}
+            focusableWhenDisabled={captcha.enabled}
+          >
+            {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.forgotSubmit')}
+          </Button>
+          <TurnstileWidget {...captcha.widgetProps} purpose="reset" />
+          <ButtonLink
+            to="/login"
+            search={returnPath ? { next } : undefined}
+            variant="ghost"
+            size="md"
+          >
+            {t('auth.backToSignIn')}
+          </ButtonLink>
+        </StickyActions>
+      </form>
+    </main>
   );
 }

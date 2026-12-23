@@ -10,20 +10,18 @@ type AppHeaderProps = {
   brand: string;
   /** 'div' when the page already provides the header landmark, or the brand sits inside main. */
   as?: 'header' | 'div';
-  /** False where no locale and theme controls float over the row, so the wordmark gets its width. */
-  controls?: boolean;
   xstyle?: StyleXStyles;
 };
 
 /** Brand row of the public and welcome screens. */
-export function AppHeader({ brand, as: Root = 'header', controls = true, xstyle }: AppHeaderProps) {
+export function AppHeader({ brand, as: Root = 'header', xstyle }: AppHeaderProps) {
   const { ref, scrolled } = useStickyHeader<HTMLDivElement>();
   return (
     <Root
       ref={ref}
       {...stylex.props(styles.header, sticky.header, scrolled && sticky.scrolled, xstyle)}
     >
-      <div {...stylex.props(styles.brand, controls && styles.beforeControls)}>
+      <div {...stylex.props(styles.brand, styles.beforeControls)}>
         <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
         <span>{brand}</span>
       </div>

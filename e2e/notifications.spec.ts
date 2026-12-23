@@ -157,7 +157,7 @@ async function signIn(
   await page.goto('/login');
   await waitForHydratedPage(page);
   await page.getByLabel(copy.auth.loginEmailLabel).fill(actor.email);
-  await page.getByLabel(copy.auth.loginPasswordLabel).fill(password);
+  await page.getByLabel(copy.auth.loginPasswordLabel, { exact: true }).fill(password);
   await page.getByRole('button', { name: copy.auth.loginSubmit }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);
@@ -396,7 +396,7 @@ test('anonymous notification deep link redirects to login with normalized next a
     expect(new URL(page.url()).searchParams.get('next')).toBe(detailPath);
     await waitForHydratedPage(page);
     await page.getByLabel(en.auth.loginEmailLabel).fill(recipient.email);
-    await page.getByLabel(en.auth.loginPasswordLabel).fill(password);
+    await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(password);
     await submitAndWaitForAuthDestination(page, new RegExp(`${notification.id}$`), () =>
       page.getByRole('button', { name: en.auth.loginSubmit }).click()
     );

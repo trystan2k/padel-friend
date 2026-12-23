@@ -11,17 +11,15 @@ type StickyActionsProps = Omit<ComponentProps<'div'>, 'className' | 'style'> & {
   helper?: ReactNode;
   /** `row` places a pair side by side; size the buttons with their own `xstyle`. */
   layout?: 'stack' | 'row';
-  /** Keeps focused controls clear of the bar, whatever its height, on a document-scrolling page. */
-  reservesScrollPadding?: boolean;
   /** Layout only: margins that bleed the bar past a page gutter. */
   xstyle?: StyleXStyles;
 };
 
+/** It reserves root scroll padding, so focused controls never hide behind it (WCAG 2.4.11). */
 export function StickyActions({
   as: Element = 'div',
   helper,
   layout = 'stack',
-  reservesScrollPadding = false,
   xstyle,
   children,
   ref,
@@ -30,7 +28,7 @@ export function StickyActions({
   const bar = useRef<HTMLDivElement>(null);
   // The element always renders, so the ref is set before the handle is read.
   useImperativeHandle(ref, () => bar.current!, []);
-  useRootScrollPadding(bar, 'scrollPaddingBlockEnd', reservesScrollPadding);
+  useRootScrollPadding(bar, 'scrollPaddingBlockEnd');
   return (
     <Element {...props} ref={bar} {...stylex.props(styles.bar, styles[layout], xstyle)}>
       {helper && <p {...stylex.props(styles.helper)}>{helper}</p>}

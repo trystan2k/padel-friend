@@ -98180,7 +98180,7 @@
                             },
                             "KqgG8": {
                               "enabled": true,
-                              "content": "If an account exists, you'll get a link within a minute."
+                              "content": "If an account exists, you'll receive a reset link."
                             }
                           }
                         }
@@ -98575,7 +98575,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "✓ At least 8 characters",
+                              "content": "✓ Use at least 10 characters with upper and lower case letters, a number and a symbol.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -98741,7 +98741,7 @@
                             },
                             "KqgG8": {
                               "enabled": true,
-                              "content": "At least 8 characters"
+                              "content": "Use at least 10 characters with upper and lower case letters, a number and a symbol."
                             }
                           }
                         },

@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 export const onboardingStyles = stylex.create({
   content: { gap: 'var(--space-14)' },
-  claimContent: { gap: 'var(--space-12)' },
+  claimContent: { gap: 'var(--space-12)', paddingBlockStart: 'var(--space-4)' },
   reliability: { alignSelf: 'flex-start' },
   label: {
     color: 'var(--color-text)',

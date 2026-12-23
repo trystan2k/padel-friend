@@ -151,7 +151,7 @@ async function signIn(page: Page, actor: Actor): Promise<void> {
   await page.goto('/login');
   await waitForHydratedPage(page);
   await page.getByLabel(en.auth.loginEmailLabel).fill(actor.email);
-  await page.getByLabel(en.auth.loginPasswordLabel).fill(password);
+  await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(password);
   await page.getByRole('button', { name: en.auth.loginSubmit }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);

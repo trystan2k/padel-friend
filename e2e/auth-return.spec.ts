@@ -77,7 +77,7 @@ async function register(page: Page, email: string, loginUrl = '/login'): Promise
   const signupEmail = page.locator('#signup-email');
   await expect(signupEmail).toBeEnabled();
   await signupEmail.fill(email);
-  await page.getByLabel(en.auth.signupPasswordLabel).fill(PASSWORD);
+  await page.getByLabel(en.auth.signupPasswordLabel, { exact: true }).fill(PASSWORD);
   // PAF-73 return-path closure: the protected gate now carries the normalized next through
   // the onboarding redirect, so the default sign-up destination is /onboarding?next=%2Fdashboard.
   await submitAndWaitForAuthDestination(page, /\/onboarding(\?.*)?$/, () =>
@@ -90,7 +90,7 @@ async function register(page: Page, email: string, loginUrl = '/login'): Promise
 async function signIn(page: Page, email: string): Promise<void> {
   await waitForHydratedPage(page);
   await page.getByLabel(en.auth.loginEmailLabel).fill(email);
-  await page.getByLabel(en.auth.loginPasswordLabel).fill(PASSWORD);
+  await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(PASSWORD);
   await submitAndWaitForAuthDestination(page, /\/dashboard$/, () =>
     page.getByRole('button', { name: en.auth.loginSubmit }).click()
   );
@@ -333,7 +333,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
     await shared.page.goto('/login');
     await waitForHydratedPage(shared.page);
     await shared.page.getByLabel(en.auth.loginEmailLabel).fill(shared.creator.email);
-    await shared.page.getByLabel(en.auth.loginPasswordLabel).fill(PASSWORD);
+    await shared.page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(PASSWORD);
     await shared.page.getByRole('button', { name: en.auth.loginSubmit }).click();
     await expect(shared.page).toHaveURL(/\/dashboard$/);
     await waitForHydratedPage(shared.page);
@@ -381,7 +381,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
     expect(new URL(page.url()).searchParams.get('next')).toBe(sharedPath);
     await waitForHydratedPage(page);
     await page.getByLabel(en.auth.loginEmailLabel).fill(creator.email);
-    await page.getByLabel(en.auth.loginPasswordLabel).fill(PASSWORD);
+    await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(PASSWORD);
     await submitAndWaitForAuthDestination(page, new RegExp(`${eventId}$`), () =>
       page.getByRole('button', { name: en.auth.loginSubmit }).click()
     );
@@ -461,7 +461,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
       const emailInput = fresh.locator('#signup-email');
       await expect(emailInput).toBeEnabled();
       await emailInput.fill(`fresh-return-${Date.now()}@test.local`);
-      await fresh.getByLabel(en.auth.signupPasswordLabel).fill(PASSWORD);
+      await fresh.getByLabel(en.auth.signupPasswordLabel, { exact: true }).fill(PASSWORD);
       await submitAndWaitForAuthDestination(fresh, /\/onboarding(\?.*)?$/, () =>
         fresh.getByRole('button', { name: en.auth.signupSubmit }).click()
       );
@@ -485,7 +485,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
       const plainEmail = plain.locator('#signup-email');
       await expect(plainEmail).toBeEnabled();
       await plainEmail.fill(`plain-return-${Date.now()}@test.local`);
-      await plain.getByLabel(en.auth.signupPasswordLabel).fill(PASSWORD);
+      await plain.getByLabel(en.auth.signupPasswordLabel, { exact: true }).fill(PASSWORD);
       await submitAndWaitForAuthDestination(plain, /\/onboarding(\?.*)?$/, () =>
         plain.getByRole('button', { name: en.auth.signupSubmit }).click()
       );
