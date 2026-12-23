@@ -19,7 +19,7 @@ export const styles = stylex.create({
     minHeight: '100vh',
     maxWidth: 'calc(var(--space-40) * 16)',
     marginInline: 'auto',
-    paddingBlockStart: 'max(var(--space-4), env(safe-area-inset-top))',
+    paddingBlockStart: 'env(safe-area-inset-top)',
     paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
     paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
     paddingBlockEnd: `calc(${navClearance} + env(safe-area-inset-bottom))`,
@@ -34,8 +34,7 @@ export const styles = stylex.create({
   // clears the notch when stuck.
   topBar: {
     marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockStart: 'calc(-1 * max(var(--space-4), env(safe-area-inset-top)))',
-    paddingBlockStart: 'max(var(--space-4), env(safe-area-inset-top))'
+    marginBlockStart: 'calc(-1 * env(safe-area-inset-top))'
   },
   title: {
     margin: 0,

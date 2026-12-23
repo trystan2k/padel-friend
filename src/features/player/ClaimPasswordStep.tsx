@@ -44,8 +44,9 @@ export function ClaimPasswordStep({ canSkip = false, next }: { canSkip?: boolean
     }
   ];
 
-  // The step replaces the claim form (or a whole page): move focus to its heading.
+  // The step replaces the claim form (or a whole page): start at the top, focus on its heading.
   useEffect(() => {
+    window.scrollTo(0, 0);
     headingRef.current?.focus();
   }, []);
 

@@ -20,14 +20,17 @@ export const playerStyles = stylex.create({
     maxWidth: 'calc(var(--space-40) * 12)',
     minHeight: '100vh',
     marginInline: 'auto',
-    padding: 'var(--space-4) var(--space-20) var(--space-20)',
+    padding: '0 var(--space-20) var(--space-20)',
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
     minWidth: 0
   },
   // The shared top bar bleeds out of the page gutter (RN0yw).
-  barFrame: { marginInline: 'calc(-1 * var(--space-20))' },
+  barFrame: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
+  },
   header: { display: 'grid', gap: 'var(--space-4)' },
   // Highlight tiles: three fluid columns where they fit, wrapping at 320px instead of shrinking text.
   hero: {

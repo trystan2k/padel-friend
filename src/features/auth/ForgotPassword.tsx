@@ -12,7 +12,6 @@ import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { pageRunway } from '../../components/ui/StickyHeader/page-runway.styles';
 import { chromeStyles as styles } from './auth-chrome.styles';
 import { normalizeReturnPath } from './return-path';
 
@@ -115,7 +114,7 @@ export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
 
   return (
     <>
-      <main {...stylex.props(styles.page, pageRunway.privacyLink)}>
+      <main {...stylex.props(styles.page)}>
         <TopBar
           titleAs="p"
           title={t('auth.forgotBarTitle')}

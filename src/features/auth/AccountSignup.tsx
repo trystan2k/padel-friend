@@ -14,7 +14,6 @@ import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { Stepper } from '../../components/ui/Stepper/Stepper';
-import { pageRunway } from '../../components/ui/StickyHeader/page-runway.styles';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './account-signup.styles';
 import { navigateAfterAuth } from './navigate';
@@ -109,7 +108,7 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
 
   return (
     <>
-      <main {...stylex.props(chromeStyles.page, pageRunway.privacyLink)}>
+      <main {...stylex.props(chromeStyles.page)}>
         <TopBar
           titleAs="p"
           title={t('auth.accountBarTitle')}

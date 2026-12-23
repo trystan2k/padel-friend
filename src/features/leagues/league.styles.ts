@@ -29,7 +29,7 @@ export const styles = stylex.create({
     width: '100%',
     maxWidth: 'calc(var(--space-40) * 12)',
     marginInline: 'auto',
-    padding: 'var(--space-4) var(--space-20) var(--space-20)',
+    padding: '0 var(--space-20) var(--space-20)',
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
@@ -50,11 +50,12 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere'
   },
   // The shared top bar bleeds out of the page gutter; its context line centers under the title.
-  barFrame: { marginInline: 'calc(-1 * var(--space-20))' },
-  // The page gap would separate the line from the bar; tuck it up under the centered title.
+  barFrame: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
+  },
   contextCenter: {
     paddingInlineStart: 0,
-    marginBlockStart: 'calc(-1 * var(--space-8))',
     textAlign: 'center'
   },
   content: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)', minWidth: 0 },

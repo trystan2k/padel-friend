@@ -93,8 +93,6 @@ export const tabBarStyles = stylex.create({
     height: barHeight,
     display: {
       default: null,
-      // The page holds this space inside itself to keep its sticky header (page-runway.styles).
-      [stylex.when.ancestor(':has([data-page-runway])')]: 'none',
       [stylex.when.ancestor(':has([data-app-chrome="hidden"])')]: 'none'
     }
   },
@@ -103,9 +101,8 @@ export const tabBarStyles = stylex.create({
     scrollPaddingBlockEnd: {
       default: null,
       ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight,
-      // Pages with their own floating bottom bar (community admin, onboarding actions).
-      ':has([data-community-admin])': adminNavClearance,
-      ':has([data-onboarding])': 'calc(var(--space-40) * 2 + var(--space-16))'
+      // Community admin floats its own navigation.
+      ':has([data-community-admin])': adminNavClearance
     }
   }
 });

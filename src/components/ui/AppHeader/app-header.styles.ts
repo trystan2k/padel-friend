@@ -27,7 +27,11 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
-  // Two 44px controls, their 8px gap and the 12px header gap.
-  beforeControls: { maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)' },
+  // Two 44px controls, their 8px gap and the 12px header gap. The smallest phones step the wordmark
+  // down so it stays on one line, level with the controls.
+  beforeControls: {
+    maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)',
+    fontSize: { default: 'var(--font-size-24)', '@media (max-width: 359px)': 'var(--font-size-18)' }
+  },
   logo: { width: 'var(--space-40)', height: 'var(--space-40)', flexShrink: 0 }
 });

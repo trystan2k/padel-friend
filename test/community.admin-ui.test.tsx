@@ -37,8 +37,10 @@ vi.mock('@tanstack/react-router', () => ({
     params: _params,
     state: _state,
     to,
+    resetScroll,
     ...props
   }: {
+    resetScroll?: boolean;
     children: import('react').ReactNode;
     params?: object;
     state?: object;
@@ -46,6 +48,7 @@ vi.mock('@tanstack/react-router', () => ({
   }) => (
     <a
       href={to.replace('$communityId', 'community-id').replace('$membershipId', 'member-id')}
+      data-reset-scroll={resetScroll}
       {...props}
     >
       {children}
@@ -1662,7 +1665,7 @@ describe('community admin UI', () => {
           membershipId: '44444444-4444-4444-8444-444444444444'
         },
         replace: true,
-        state: undefined
+        resetScroll: false
       })
     );
   });
@@ -1992,6 +1995,14 @@ describe('community admin UI', () => {
     }
   );
 
+  // The sheet is a route drawn over the mounted roster, so opening it must not scroll the document.
+  it('keeps the roster scroll position when a member sheet opens', () => {
+    mount('members');
+    expect(
+      screen.getByRole('link', { name: 'Alicia Ramos' }).getAttribute('data-reset-scroll')
+    ).toBe('false');
+  });
+
   it('closes the member sheet by popping the roster history entry when opened from the roster', async () => {
     const user = userEvent.setup();
     const view = mount('members');
@@ -2042,7 +2053,9 @@ describe('community admin UI', () => {
       expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith({
         to: '/community/$communityId/admin/members',
         params: { communityId: 'community-id' },
-        replace: true
+        replace: true,
+        // Back from a profile remounts the sheet over an already scrolled roster.
+        resetScroll: false
       })
     );
     expect(mocks.historyBack).not.toHaveBeenCalled();

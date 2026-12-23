@@ -1,0 +1,1 @@
+- E2E flake: `matches-results.spec.ts` "assign two groups" can fail when the scheduled `result.entry_ready` dispatch fires between its notification snapshot and assertion (failed once in a full run, passed on rerun).

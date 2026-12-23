@@ -20,13 +20,16 @@ export const levelReviewClubhouse = stylex.create({
     maxWidth: 'calc(var(--space-40) * 12)',
     minHeight: '100vh',
     marginInline: 'auto',
-    padding: 'var(--space-4) var(--space-20) var(--space-20)',
+    padding: '0 var(--space-20) var(--space-20)',
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
   // The shared top bar sits on the frames' 8px inset: it bleeds out of the 20px page gutter.
-  barFrame: { marginInline: 'calc(-1 * var(--space-20))' },
+  barFrame: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
+  },
   body: {
     margin: 0,
     color: 'var(--color-muted)',

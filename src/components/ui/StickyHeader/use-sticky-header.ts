@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useRootScrollPadding } from './use-root-scroll-padding';
 
 /**
  * State of a header stuck to the top of the document. `scrolled` turns true once a marker at the
@@ -32,19 +33,7 @@ export function useStickyHeader<T extends HTMLElement>() {
     };
   }, []);
 
-  useEffect(() => {
-    const header = ref.current;
-    if (!header || typeof ResizeObserver === 'undefined') return undefined;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
-      root.style.scrollPaddingBlockStart = `${header.offsetHeight}px`;
-    });
-    observer.observe(header, { box: 'border-box' });
-    return () => {
-      observer.disconnect();
-      root.style.scrollPaddingBlockStart = '';
-    };
-  }, []);
+  useRootScrollPadding(ref, 'scrollPaddingBlockStart');
 
   return { ref, scrolled };
 }

@@ -112,14 +112,17 @@ export const historyStyles = stylex.create({
     maxWidth: 'calc(var(--space-40) * 12)',
     minHeight: '100vh',
     marginInline: 'auto',
-    padding: 'var(--space-4) var(--space-20) var(--space-20)',
+    padding: '0 var(--space-20) var(--space-20)',
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
     minWidth: 0
   },
   // The shared top bar bleeds out of the page gutter (group detail).
-  barFrame: { marginInline: 'calc(-1 * var(--space-20))' },
+  barFrame: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
+  },
   pageHeader: { display: 'grid', gap: 'var(--space-8)' },
   title: {
     margin: 0,

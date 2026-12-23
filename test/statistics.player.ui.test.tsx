@@ -495,7 +495,7 @@ describe('player statistics header and highlights geometry (390px / 320px)', () 
   it('lets the shared top bar own the chrome so the page reserves no floating-controls width', () => {
     expect(source).not.toMatch(/lead: \{/);
     expect(source).toContain("const TOUCH = 'calc(var(--space-40) + var(--space-4))'");
-    expect(source).toMatch(/barFrame: \{ marginInline: 'calc\(-1 \* var\(--space-20\)\)' \}/);
+    expect(source).toMatch(/barFrame: \{\s*marginInline: 'calc\(-1 \* var\(--space-20\)\)',/);
   });
 
   it.each([390, 320])('leaves a readable title column at %ipx', (viewport) => {
