@@ -261,6 +261,8 @@ function MembersView({ community, members }: ViewProps<'members'>) {
                   <Link
                     to="/community/$communityId/admin/members/$membershipId"
                     params={{ communityId, membershipId: person.membership_id }}
+                    // The sheet opens over the roster, which keeps its place.
+                    resetScroll={false}
                     onClick={(event) => {
                       if (
                         event.button === 0 &&
@@ -564,6 +566,7 @@ function AdminViewFrame({
   return (
     <section
       aria-labelledby="admin-screen-title"
+      data-community-admin=""
       data-route-chrome="navigation"
       {...stylex.props(styles.content)}
     >
@@ -652,9 +655,11 @@ function MemberSheetFrame({
       router.history.back();
       return;
     }
-    void router.navigate({ to: membersPath, params: { communityId }, replace: true }).catch(() => {
-      closing.current = false;
-    });
+    void router
+      .navigate({ to: membersPath, params: { communityId }, replace: true, resetScroll: false })
+      .catch(() => {
+        closing.current = false;
+      });
   }
 
   // Every exit path (close, Escape, backdrop, browser Back) unmounts the sheet: return focus to
@@ -890,7 +895,8 @@ function MemberView(props: ViewProps<'member'>) {
         await router.navigate({
           to: '/community/$communityId/admin/members/$membershipId',
           params: { communityId: community.id, membershipId: result.membership_id },
-          replace: true
+          replace: true,
+          resetScroll: false
         });
       }
     } catch {
@@ -1196,7 +1202,7 @@ function SettingsView(props: ViewProps<'settings'>) {
                 <Select.Icon aria-hidden="true">⌄</Select.Icon>
               </Select.Trigger>
               <Select.Portal>
-                <Select.Positioner>
+                <Select.Positioner {...stylex.props(styles.settingsTimezonePositioner)}>
                   <Select.Popup {...stylex.props(styles.settingsTimezonePopup)}>
                     <Select.Item
                       value="Europe/Madrid"

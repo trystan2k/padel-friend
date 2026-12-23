@@ -11,7 +11,10 @@ const focusRing = {
 
 export const communityStyles = stylex.create({
   // The page gutter is 20px; the shared top bar brings its own 8px inset, so it bleeds to the edges.
-  bar: { marginInline: 'calc(-1 * var(--space-20))' },
+  bar: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
+  },
   // Scope chips (o9iaC1) with the jump to the real filter form that keeps the URL state actionable.
   chipRow: {
     display: 'flex',

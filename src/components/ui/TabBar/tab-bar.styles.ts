@@ -1,9 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
+import { adminNav } from './admin-nav.stylex';
 
 const target = 'calc(var(--space-40) + var(--space-16))';
 // Frame g76UL "Tab bar": 24px icons, 6px top pad + 56px controls + the bottom inset, never below the home-indicator.
 const barHeight =
   'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))';
+// Community admin draws its own floating navigation instead of the tab bar.
+const adminNavClearance = `calc(${adminNav.clearance} + env(safe-area-inset-bottom))`;
 
 // Full-screen forms inside a tab destination (the profile edit screen draws its own sticky action
 // bar) mark their main with data-app-chrome="hidden"; the tab bar and its clearance step aside.
@@ -97,7 +100,9 @@ export const tabBarStyles = stylex.create({
   documentInset: {
     scrollPaddingBlockEnd: {
       default: null,
-      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight
+      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight,
+      // Community admin floats its own navigation.
+      ':has([data-community-admin])': adminNavClearance
     }
   }
 });

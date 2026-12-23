@@ -21,7 +21,10 @@ export const rootStyles = stylex.create({
     },
     gap: 'var(--space-8)'
   },
+  // Pinned over the sticky public header row, above it.
   homeControls: {
+    position: 'fixed',
+    zIndex: 4,
     top: 'calc(var(--space-16) + env(safe-area-inset-top, 0px))',
     right:
       'max(var(--space-24), calc((100% - var(--space-40) * 12) / 2 + var(--space-24)), env(safe-area-inset-right, 0px))'

@@ -39,7 +39,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
     }
   };
   return (
-    <section {...stylex.props(styles.page)}>
+    <section {...stylex.props(styles.page, styles.statePage)}>
       <Card role="alert">
         <h1 {...stylex.props(styles.title)}>
           {t(
@@ -77,7 +77,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
 export function CommunityAdminLoading() {
   const { t } = useTranslation();
   return (
-    <section {...stylex.props(styles.page)}>
+    <section {...stylex.props(styles.page, styles.statePage)}>
       <output {...stylex.props(styles.copy)}>{t('communityAdmin.loading')}</output>
     </section>
   );

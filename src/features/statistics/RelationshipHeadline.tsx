@@ -30,6 +30,7 @@ export function RelationshipTopBar({
   return (
     <>
       <TopBar
+        xstyle={s.barFrame}
         title={t(`statistics.relationships.${kind}.title`)}
         back={{
           to: '/players/$playerId',

@@ -1,12 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const onboardingStyles = stylex.create({
-  page: { height: '100dvh' },
-  content: {
-    gap: 'var(--space-14)',
-    overflowY: 'auto',
-    scrollPaddingBlock: 'var(--space-20)'
-  },
+  content: { gap: 'var(--space-14)' },
   claimContent: { gap: 'var(--space-12)' },
   reliability: { alignSelf: 'flex-start' },
   label: {

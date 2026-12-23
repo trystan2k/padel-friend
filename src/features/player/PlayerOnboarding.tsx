@@ -387,7 +387,7 @@ export function PlayerOnboarding({
   );
 
   return (
-    <main {...stylex.props(chrome.page, styles.page)}>
+    <main {...stylex.props(chrome.page)}>
       <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
         <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>
@@ -530,7 +530,7 @@ export function PlayerOnboarding({
             <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
           </Card>
         </div>
-        <StickyActions>
+        <StickyActions reservesScrollPadding>
           {failed && (
             <p role="alert" {...stylex.props(ui.error)}>
               {t(claim ? 'auth.claim.failed' : 'onboarding.failed')}

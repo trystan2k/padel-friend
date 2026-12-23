@@ -73,6 +73,7 @@ const picker = () => screen.getByLabelText<HTMLInputElement>(copy.avatarLabel);
 const uploader = () => userEvent.setup({ applyAccept: false });
 
 beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   for (const mock of Object.values(mocks)) mock.mockReset();
   createObjectURL.mockReset();
   revokeObjectURL.mockReset();
@@ -593,6 +594,8 @@ describe('photo with claim error routing', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: en.auth.claim.passwordTitle })
     ).toBeTruthy();
+    // The step replaces a form the user had scrolled to the end of.
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
     expect(mocks.assign).not.toHaveBeenCalled();
   });
 

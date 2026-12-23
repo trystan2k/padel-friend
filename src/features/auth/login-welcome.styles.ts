@@ -18,8 +18,8 @@ export const styles = stylex.create({
     flexDirection: 'column',
     gap: 'var(--space-14)'
   },
-  // The page already provides the side rails, so the app header drops its own.
-  header: { paddingInlineStart: 0, paddingInlineEnd: 0 },
+  // The header spans the page gutters, so its own rails replace them.
+  header: { marginInline: 'calc(-1 * (var(--space-20) + var(--space-4)))' },
   form: {
     display: 'flex',
     flexDirection: 'column',
