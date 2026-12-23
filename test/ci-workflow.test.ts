@@ -369,7 +369,7 @@ describe('ci.yml test-stack contract', () => {
     const guard = step.slice(0, step.indexOf('\n      - run: pnpm knip'));
     expect(guard).toContain('pnpm build:preview');
     expect(guard).toContain('node scripts/preview-deploy-guard.mjs check');
-    expect(guard).toContain('PREVIEW_APP_ORIGIN: https://release-padel-friend.ci-fake.workers.dev');
+    expect(guard).toContain('PREVIEW_APP_ORIGIN: https://padel-friend-preview.ci-fake.workers.dev');
     expect(guard).toMatch(/PREVIEW_SUPABASE_PROJECT_REF: [a-z]{20}\n/);
     expect(guard).toContain('PREVIEW_SUPABASE_PUBLISHABLE_KEY: sb_publishable_');
     // The e2e selectors from GITHUB_ENV are cleared, and no secret or Cloudflare credential is named.
@@ -381,8 +381,8 @@ describe('ci.yml test-stack contract', () => {
       'name: Upload shared build'
     ])
       expect(body.indexOf(earlier)).toBeLessThan(body.indexOf('name: Guard a real preview build'));
-    // The guard checks a release-root shaped copy, never the workspace itself.
-    expect(guard).toContain('RELEASE_ROOT="$root"');
+    // The guard checks a PR-root shaped copy, never the workspace itself.
+    expect(guard).toContain('PR_ROOT="$root"');
     expect(guard).toContain('cp -R .cloudflare/output "$root/.cloudflare/output"');
   });
 

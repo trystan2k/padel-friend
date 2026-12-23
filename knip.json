@@ -49,7 +49,9 @@
     "scripts/production-release-guard.d.mts",
     "scripts/production-migrations.d.mts",
     "scripts/preview-deploy-guard.d.mts",
-    "scripts/preview-migrations.d.mts",
+    "scripts/preview-database.d.mts",
+    "scripts/preview-report.d.mts",
+    "scripts/preview-order.d.mts",
     "scripts/verify-test-stack-isolation.d.mts",
     "scripts/isolation-proof-product-fixtures.d.mts"
   ],

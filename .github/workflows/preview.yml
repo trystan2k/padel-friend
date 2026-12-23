@@ -1,44 +1,88 @@
 name: Preview
-run-name: Preview @ ${{ github.event.workflow_run.head_sha }}
-# Release preview (PAF-180, PAF-255 Part B): a successful Release Please PR deploys to the `release`
-# Worker Preview of the `padel-friend` Worker (cf previews deploy) and the dedicated preview Supabase
-# project. A Preview is a sub-resource of the production Worker, so the Cloudflare token is Editor on
-# padel-friend (accepted risk, see the preview runbook); the guard checks the production deployments
-# are unchanged before and after.
+run-name: Preview for PR #${{ github.event.issue.number }}
+# On-demand PR preview (PAF-265): a `/deploy-preview` comment from a user with write access deploys
+# that PR's head to the `padel-friend-preview` Worker and a dedicated preview Supabase project, whose
+# database is reset on every deploy. Owner guide: docs/preview-runbook.md.
 #
-# Trust boundary: the Release Please head arrives through workflow_run, so it is PR code. It runs only
-# in the build job: that job references no secret and only reads public preview variables. The deploy
-# job runs on a separate runner, checks out only the default branch, installs cf/supabase from
-# its lockfile, and never installs, builds or executes release code. It downloads the build output as
-# untrusted data; scripts/preview-deploy-guard.mjs validates the Build Output (Worker config and bundles) before any
-# write. The release's SQL migrations are also data here, but they do run on the preview database.
-# The boundary covers these two runners only, not repository-wide GitHub features.
-# Names consumed here are documented for owners in the preview runbook.
+# Trust boundary: the PR head is untrusted on a public repository. It runs only in the build job, which
+# references no secret and only reads public preview variables. The deploy job runs on a separate
+# runner, checks out only the default branch, installs cf/supabase from its lockfile, and never
+# installs, builds or executes PR code. It downloads the build output, migrations and sample seed as
+# untrusted data: scripts/preview-deploy-guard.mjs validates the build output before any write, and
+# the SQL runs on the preview database only. No job may read or write the Actions cache, so PR code
+# cannot poison what release workflows restore. The boundary covers these runners only, not
+# repository-wide GitHub features.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  issue_comment:
+    types: [created]
 permissions:
   contents: read
+cache-mode: none
 jobs:
+  gate:
+    # Only the exact command on an open PR from plausible collaborators (the real permission is
+    # checked through the API in the first step).
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.body == '/deploy-preview' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    name: Check the request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+    steps:
+      # Unauthorised commenters get no reply.
+      - name: Check the commenter can write
+        env:
+          ACTOR: ${{ github.event.comment.user.login }}
+        run: |
+          set -euo pipefail
+          PERM=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$PERM" in
+            admin|maintain|write) ;;
+            *) echo "::error::$ACTOR has '$PERM' permission, write is required"; exit 1 ;;
+          esac
+      - name: Acknowledge the command
+        env:
+          COMMENT: ${{ github.event.comment.id }}
+        run: gh api -X POST "repos/$REPO/issues/comments/$COMMENT/reactions" -f content=eyes > /dev/null || true
+      # The head is pinned here: later pushes need a new comment.
+      - name: Pin the PR head
+        id: pr
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          if [ "$(jq -r .head.repo.full_name "$RUNNER_TEMP/pr.json")" != "$REPO" ]; then
+            gh pr comment "$PR" -R "$REPO" --body 'Preview not deployed: only branches of this repository can be previewed, not forks.'
+            exit 1
+          fi
+          echo "sha=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
   build:
-    # Exact release branch (single root release package). The literal appears once: job-level
-    # conditions cannot read env, and a gate job would cost a runner for every CI run.
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_branch == 'release-please--branches--main--components--padel-friend' && github.event.workflow_run.head_repository.full_name == github.repository
+    needs: gate
     name: Build preview
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Only for the public preview variables: no step in this job may reference a secret.
     environment: preview
     steps:
-      - name: Checkout release head
+      - name: Checkout PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha }}
-          path: release
-      # Runs before any release code: such files would silently feed the build.
+          ref: ${{ needs.gate.outputs.sha }}
+          path: pr
+      # Runs before any PR code: such files would silently feed the build.
       - name: Reject local env files
-        working-directory: release
+        working-directory: pr
         run: |
           if [ -n "$(find . -maxdepth 1 \( -name '.env' -o -name '.env.*' -o -name '.dev.vars' -o -name '.dev.vars.*' \) ! -name '*.example')" ]; then
             echo '[preview-build] local env file present' >&2
@@ -48,60 +92,85 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.13.0
-      # No dependency cache on this path.
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      - name: Install release dependencies
-        working-directory: release
+      - name: Install PR dependencies
+        working-directory: pr
         run: pnpm install --frozen-lockfile
-      # Public values only: no secret. `pnpm build:preview` makes a Worker Preview build (isPreview) in
-      # `--mode preview`; both are recorded in the Build Output, which the deploy job's guard re-checks.
+      # Public values only: no secret. `pnpm build:preview` builds in `--mode preview`, which the Build
+      # Output records and the deploy job's guard re-checks.
       - name: Build preview artifact
-        working-directory: release
+        working-directory: pr
         run: pnpm build:preview
         env:
           PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
           VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
           VITE_TURNSTILE_SITE_KEY: ''
-      # Paths keep their layout below release/. Build Output sits in a hidden directory, which
+      # Paths keep their layout below pr/. Build Output sits in a hidden directory, which
       # upload-artifact skips unless asked.
       - name: Upload preview artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview-build-${{ github.event.workflow_run.head_sha }}
+          name: preview-build-${{ needs.gate.outputs.sha }}
           path: |
-            release/.cloudflare/output/
-            release/supabase/migrations/
+            pr/.cloudflare/output/
+            pr/supabase/migrations/
+            pr/supabase/preview-seed.sql
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
           overwrite: true
   deploy:
-    needs: build
+    needs: [gate, build]
     name: Deploy preview
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: preview
+    # One preview for all PRs. Nothing is cancelled: by default an older run arriving here would
+    # replace a newer pending one, so every run queues and the first step drops the outdated ones.
     concurrency:
-      group: padel-friend-preview-release
+      group: padel-friend-pr-preview
       cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      url: ${{ vars.PREVIEW_APP_ORIGIN }}
+      superseded_by: ${{ steps.order.outputs.superseded_by }}
+      reset_started: ${{ steps.database.outputs.reset_started }}
+      reason: ${{ steps.order.outputs.reason || steps.preflight.outputs.reason || steps.guard.outputs.reason || steps.database.outputs.reason || steps.worker.outputs.reason || steps.verify.outputs.reason }}
     env:
-      RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
-      RELEASE_ROOT: ${{ github.workspace }}/release
+      PR_SHA: ${{ needs.gate.outputs.sha }}
+      PR_ROOT: ${{ github.workspace }}/pr
+      PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
+      PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+      PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+      PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
     steps:
-      # workflow_run checks out the default branch when no ref is given: trusted scripts and tooling.
+      # issue_comment checks out the default branch when no ref is given: trusted scripts and tooling.
       - name: Checkout trusted default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: trusted
+      # Newest request wins: stop before touching anything if a later comment will deploy.
+      - name: Stop if a newer request exists
+        id: order
+        working-directory: trusted
+        run: node scripts/preview-order.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.13.0
-      # No dependency cache on this privileged path.
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -112,71 +181,71 @@ jobs:
       - name: Download preview artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: preview-build-${{ github.event.workflow_run.head_sha }}
-          path: release
+          name: preview-build-${{ needs.gate.outputs.sha }}
+          path: pr
       - name: Preflight preview inputs
+        id: preflight
         working-directory: trusted
         run: node scripts/preview-deploy-guard.mjs preflight
         env:
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
-          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-          # Presence markers, except the account ID: its shape is checked here, before migrations.
+          # Presence markers, except the account ID: its shape is checked here, before the reset.
           PREVIEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN != '' && 'present' || '' }}
           PREVIEW_SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD != '' && 'present' || '' }}
           PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY != '' && 'present' || '' }}
           PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
           PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN != '' && 'present' || '' }}
+          PREVIEW_TEST_USER_PASSWORD: ${{ secrets.PREVIEW_TEST_USER_PASSWORD != '' && 'present' || '' }}
       - name: Guard Build Output
         id: guard
         working-directory: trusted
         run: node scripts/preview-deploy-guard.mjs check
-        env:
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
-          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-      - name: Apply pending preview migrations
-        id: migrate
+      - name: Reset and seed the preview database
+        id: database
         working-directory: trusted
-        run: node scripts/preview-migrations.mjs
+        run: node scripts/preview-database.mjs
         env:
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
-          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
           PREVIEW_SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN }}
           PREVIEW_SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD }}
+          PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY }}
+          PREVIEW_TEST_USER_PASSWORD: ${{ secrets.PREVIEW_TEST_USER_PASSWORD }}
+          PREVIEW_TESTER_EMAILS: ${{ secrets.PREVIEW_TESTER_EMAILS }}
       - name: Deploy guarded preview Worker
         id: worker
         working-directory: trusted
         run: node scripts/preview-deploy-guard.mjs deploy
         env:
           GUARDED_OUTPUT_SHA256: ${{ steps.guard.outputs.output_sha256 }}
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
-          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
           PREVIEW_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY }}
           PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
           PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
-      - name: Verify deployed Worker and Supabase project
+      - name: Verify the live preview
         id: verify
         working-directory: trusted
         run: node scripts/preview-deploy-guard.mjs verify
+  report:
+    needs: [gate, build, deploy]
+    if: always() && needs.gate.result == 'success'
+    name: Report on the PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      deployments: write
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Comment the result
+        run: node scripts/preview-report.mjs
         env:
-          PREVIEW_APP_ORIGIN: ${{ vars.PREVIEW_APP_ORIGIN }}
-          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
-          PREVIEW_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
-          PREVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
-          PREVIEW_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
-          PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
-      - name: Report incomplete preview release
-        if: always() && (steps.migrate.outcome == 'failure' || (steps.migrate.outcome == 'success' && steps.verify.outcome != 'success'))
-        run: |
-          if [ '${{ steps.migrate.outcome }}' = 'failure' ]; then
-            printf '%s\n' 'Preview migration failed. The preview schema may be partially changed and no Worker was deployed. Inspect the preview migration history before retrying; do not retry blindly.' >> "$GITHUB_STEP_SUMMARY"
-          else
-            printf '%s\n' 'Preview release incomplete after migration. The preview Worker may already be live. Review the preview migration history and Worker version before retrying.' >> "$GITHUB_STEP_SUMMARY"
-          fi
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          PR_SHA: ${{ needs.gate.outputs.sha }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SUPERSEDED_BY: ${{ needs.deploy.outputs.superseded_by }}
+          DEPLOY_REASON: ${{ needs.deploy.outputs.reason }}
+          RESET_STARTED: ${{ needs.deploy.outputs.reset_started }}
+          PREVIEW_URL: ${{ needs.deploy.outputs.url }}

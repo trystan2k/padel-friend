@@ -19,12 +19,6 @@ export interface PreviewArtifact extends PreviewTarget {
   worker: string;
 }
 
-export interface PreviewDeployReceipt {
-  deploymentId: string;
-  version: string;
-  ref: string;
-}
-
 export type PreviewEnv = Record<string, string | undefined>;
 
 export type PreviewExec = (
@@ -42,7 +36,6 @@ export type PreviewExec = (
 export interface PreviewFetchResponse {
   ok: boolean;
   headers: { get(name: string): string | null };
-  json(): Promise<unknown>;
 }
 
 export type PreviewFetch = (
@@ -51,7 +44,7 @@ export type PreviewFetch = (
     headers: Record<string, string>;
     signal: AbortSignal;
     redirect: 'error';
-    cache?: 'no-store';
+    cache: 'no-store';
   }
 ) => Promise<PreviewFetchResponse>;
 
@@ -63,16 +56,13 @@ export interface PreviewIO {
   fs: PreviewFS;
   exec: PreviewExec;
   fetch: PreviewFetch;
+  sleep: (ms: number) => Promise<void>;
   append: (file: string, text: string) => void;
   out: { write(text: string): unknown };
 }
 
 export const WORKER_NAME: string;
-export const PREVIEW_NAME: string;
 export const OUTPUT_DIR: string;
-export const PRODUCTION_BEFORE_FILE: string;
-export const PRODUCTION_CHANGED: string;
-export const RECEIPT_FILE: string;
 export const PRODUCTION_PROJECT_REF: string;
 export function validatePreviewTarget(env: PreviewEnv): PreviewTarget;
 export function assertPreviewSecrets(env: PreviewEnv, names?: string[]): void;
@@ -83,8 +73,8 @@ export function checkPreviewArtifact(options: {
   env: PreviewEnv;
   fs: PreviewFS;
 }): Promise<PreviewArtifact>;
-export function deployPreview(io: PreviewIO): Promise<PreviewDeployReceipt>;
+export function deployPreview(io: PreviewIO): Promise<PreviewArtifact>;
 export function verifyPreview(
-  io: Pick<PreviewIO, 'env' | 'fs' | 'fetch' | 'runnerTemp'>
-): Promise<PreviewDeployReceipt>;
+  io: Pick<PreviewIO, 'env' | 'fetch' | 'sleep'>
+): Promise<PreviewTarget>;
 export function main(argv: string[], io: PreviewIO): Promise<void>;
