@@ -7,8 +7,8 @@ afterEach(cleanup);
 
 describe('AppHeader', () => {
   it('is a header landmark with the wordmark beside a decorative logo', () => {
-    render(<AppHeader brand="Padel Friends" />);
-    const wordmark = screen.getByText('Padel Friends');
+    render(<AppHeader brand="Padel Friend" />);
+    const wordmark = screen.getByText('Padel Friend');
     expect(screen.getByRole('banner').contains(wordmark)).toBe(true);
     const logo = wordmark.previousElementSibling;
     expect(logo?.getAttribute('alt')).toBe('');
@@ -17,7 +17,7 @@ describe('AppHeader', () => {
   });
 
   it('can render without a landmark for pages that provide their own', () => {
-    render(<AppHeader as="div" brand="Padel Friends" />);
+    render(<AppHeader as="div" brand="Padel Friend" />);
     expect(screen.queryByRole('banner')).toBeNull();
   });
 });

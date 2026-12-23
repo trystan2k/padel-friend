@@ -1,0 +1,1 @@
+- `AGENTS.md` suggests `pnpm exec vitest related --run <files>` as a unit-only check, but without `--config vitest.unit.config.ts` it also picks integration suites, which fail with no stack env.

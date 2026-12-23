@@ -1,17 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { TextLink, textLinkProps } from '../TextLink/TextLink';
+import { TextAnchor, TextLink } from '../TextLink/TextLink';
 import { styles } from './privacy-link.styles';
 
 export function PrivacyLink({ canonical = false }: { canonical?: boolean }) {
   const { t } = useTranslation();
   if (canonical) {
     // Use the same literal URL that Google OAuth Branding links to.
-    return (
-      <a href="/privacy" {...textLinkProps()}>
-        {t('auth.privacyLink')}
-      </a>
-    );
+    return <TextAnchor href="/privacy">{t('auth.privacyLink')}</TextAnchor>;
   }
   return (
     <div {...stylex.props(styles.row)}>

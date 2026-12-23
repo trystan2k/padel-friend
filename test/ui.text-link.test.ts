@@ -13,7 +13,7 @@ import {
 import { createElement } from 'react';
 import { jsx } from 'react/jsx-runtime';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TextLink } from '../src/components/ui/TextLink/TextLink';
+import { TextAnchor, TextLink } from '../src/components/ui/TextLink/TextLink';
 
 afterEach(cleanup);
 
@@ -37,6 +37,15 @@ async function renderLink() {
   render(createElement(RouterProvider, { router }));
   return router;
 }
+
+describe('TextAnchor', () => {
+  it('renders a plain anchor that keeps its destination', () => {
+    render(createElement(TextAnchor, { href: 'mailto:someone@example.com' }, 'Write'));
+    expect(screen.getByRole('link', { name: 'Write' }).getAttribute('href')).toBe(
+      'mailto:someone@example.com'
+    );
+  });
+});
 
 describe('TextLink', () => {
   it('uses a native keyboard-accessible link for TanStack navigation', async () => {

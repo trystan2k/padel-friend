@@ -1,34 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
 
-const rail = 'calc(var(--space-12) * 2)';
-const majorGap = 'calc(var(--space-16) * 2)';
-const tile = 'calc(var(--space-40) + var(--space-4))';
-const pageRailLeft = 'max(calc(var(--space-12) * 2), env(safe-area-inset-left, 0px))';
-const pageRailRight = 'max(calc(var(--space-12) * 2), env(safe-area-inset-right, 0px))';
-
 export const styles = stylex.create({
-  page: {
-    backgroundColor: 'var(--color-bg)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    minHeight: '100dvh',
-    width: '100%',
-    maxWidth: 'calc(var(--space-40) * 12)',
-    marginInline: 'auto'
-  },
+  // Takes the spare height, so the footer band sits at the bottom of tall viewports.
   main: {
+    flexGrow: 1,
     display: 'flex',
     flexDirection: 'column',
-    gap: majorGap,
+    gap: 'var(--space-32)',
     paddingTop: 'var(--space-20)',
-    paddingBottom: majorGap,
-    paddingLeft: pageRailLeft,
-    paddingRight: pageRailRight
+    paddingBottom: 'var(--space-32)'
   },
   hero: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)' },
   title: {
     margin: 0,
-    fontSize: 'calc(var(--font-size-15) * 2)',
+    fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)',
     overflowWrap: 'break-word'
@@ -37,7 +22,7 @@ export const styles = stylex.create({
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-16)',
-    lineHeight: 'var(--font-line-height-body)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'break-word'
   },
   actions: {
@@ -50,14 +35,14 @@ export const styles = stylex.create({
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-size-17)'
+    lineHeight: 'var(--font-line-height-comfortable)'
   },
   features: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)' },
   sectionTitle: {
     margin: 0,
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-size-22)'
+    lineHeight: 'var(--font-line-height-snug)'
   },
   featureList: {
     listStyle: 'none',
@@ -74,23 +59,13 @@ export const styles = stylex.create({
     // Pencil strokes are not included in auto-layout padding.
     padding: 'calc(var(--space-16) - var(--border-width-sm))'
   },
-  iconTile: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: tile,
-    height: tile,
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green)'
-  },
-  icon: { width: 'var(--font-size-22)', height: 'var(--font-size-22)' },
+  featureGlyph: { color: 'var(--color-green)' },
   cardCopy: { display: 'grid', gap: 'var(--space-4)', minWidth: 0 },
   cardTitle: {
     margin: 0,
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
-    lineHeight: '1.2',
+    lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'break-word'
   },
   body: {
@@ -101,14 +76,17 @@ export const styles = stylex.create({
     overflowWrap: 'break-word'
   },
   footer: {
+    backgroundColor: 'var(--color-surface)',
+    borderTopWidth: 'var(--border-width-sm)',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-hairline)'
+  },
+  footerContent: {
     display: 'grid',
     gap: 'var(--space-16)',
-    backgroundColor: 'var(--color-surface)',
-    borderTop: 'var(--border-width-sm) solid var(--color-hairline)',
-    paddingTop: 'calc(' + rail + ' - var(--border-width-sm))',
-    paddingBottom: 'max(calc(var(--space-16) * 2), env(safe-area-inset-bottom, 0px))',
-    paddingLeft: pageRailLeft,
-    paddingRight: pageRailRight
+    // Pencil strokes are not included in auto-layout padding.
+    paddingTop: 'calc(var(--space-24) - var(--border-width-sm))',
+    paddingBottom: 'max(var(--space-32), env(safe-area-inset-bottom, 0px))'
   },
   footerLinks: { display: 'grid', justifyItems: 'start', gap: 'var(--space-4)' },
   contact: {

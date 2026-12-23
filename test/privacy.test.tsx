@@ -48,6 +48,7 @@ vi.mock('../src/i18n/locale.functions', () => ({
   saveLocale: vi.fn<() => void>()
 }));
 
+import * as localeFunctions from '../src/i18n/locale.functions';
 import { routeTree } from '../src/routeTree.gen';
 
 const catalogs = { en, es, 'pt-BR': pt } as const;
@@ -99,6 +100,24 @@ describe('/privacy route', () => {
     expect(router.state.location.pathname).toBe('/privacy');
     expect(router.routesById['/privacy'].options.beforeLoad).toBeUndefined();
     expect(playerFunctions.getOnboardingStatus).not.toHaveBeenCalled();
+    expect(router.state.matches.flatMap((match) => match.meta ?? [])).toContainEqual({
+      title: `${en.privacy.title} · ${en.publicHomepage.brand}`
+    });
+  });
+});
+
+describe('/privacy document title', () => {
+  it('uses the server-resolved locale in the route head', async () => {
+    vi.mocked(localeFunctions.getInitialLocale).mockResolvedValueOnce('es');
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ['/privacy'] })
+    });
+    await router.load();
+
+    expect(router.state.matches.flatMap((match) => match.meta ?? [])).toContainEqual({
+      title: `${es.privacy.title} · ${es.publicHomepage.brand}`
+    });
   });
 });
 
@@ -116,13 +135,13 @@ describe('skip link target', () => {
     const target = targets[0];
     expect(target?.getAttribute('tabindex')).toBe('-1');
     expect(target?.querySelector('main')).not.toBeNull();
-    // Frame QqUGZ (light/dark via theme): the legal sections follow a brand header with a Back to home link; no
+    // Frame QqUGZ (light/dark via theme): a brand header landmark, then the Back to home link and sections; no
     // homepage hero or footer spills into the policy.
     expect(target?.querySelectorAll('main > section')).toHaveLength(PRIVACY_SECTIONS.length);
-    expect(target?.querySelector('main > header a')?.getAttribute('href')).toBe('/');
-    expect(target?.querySelector('main > footer, [data-public-homepage]')).toBeNull();
+    expect(target?.querySelector('main a')?.getAttribute('href')).toBe('/');
+    expect(target?.querySelector('footer, [data-public-homepage]')).toBeNull();
     // D8: the header carries the owner-approved app icon asset (decorative; the wordmark is adjacent).
-    const logo = target?.querySelector('main > header img');
+    const logo = target?.querySelector('header img');
     expect(logo?.getAttribute('src')).toContain('padel-friends-app-icon.png');
     expect(logo?.getAttribute('alt')).toBe('');
     // Public chrome of the frames: icon chips (language, theme) instead of text pills.
@@ -151,6 +170,26 @@ describe('PrivacyPolicy page', () => {
       const section = screen.getByRole('region', { name: sectionOf(locale, id).title });
       expect(within(section).queryAllByRole('listitem')).toHaveLength(items);
     }
+  });
+
+  it.each(['legalBases', 'transfers'])(
+    'closes the %s section with its second paragraph, after the list',
+    async (id) => {
+      await renderPolicy('en');
+      const { title, p1, p2 } = sectionOf('en', id);
+      const section = screen.getByRole('region', { name: title });
+      const blocks = [...section.children].map((child) =>
+        child.tagName === 'UL' ? 'list' : child.textContent
+      );
+      expect(blocks).toEqual([title, p1, 'list', p2]);
+    }
+  );
+
+  it.each(supportedLocales)('titles the document in %s', async (locale) => {
+    await renderPolicy(locale);
+
+    const { privacy, publicHomepage } = catalogs[locale];
+    expect(document.title).toBe(`${privacy.title} · ${publicHomepage.brand}`);
   });
 
   it('shows the update date localized from the content constant', async () => {

@@ -4,6 +4,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { I18nextProvider } from 'react-i18next';
 import {
   Outlet,
@@ -16,6 +17,7 @@ import {
 import { createI18n, supportedLocales, type Locale } from '../src/i18n/config';
 import { PRIVACY_CONTACT_EMAIL } from '../src/features/privacy/privacy-content';
 import { PublicHomepage } from '../src/features/public-homepage/PublicHomepage';
+import { styles } from '../src/features/public-homepage/public-homepage.styles';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import pt from '../src/locales/pt-BR/translation.json';
@@ -145,6 +147,22 @@ describe('PublicHomepage', () => {
   });
 });
 
+// StyleX emits nothing for border shorthands, so compare the compiled classes of the footer.
+const hairline = stylex.create({
+  top: {
+    borderTopWidth: 'var(--border-width-sm)',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-hairline)'
+  }
+});
+
+describe('publicHomepage footer hairline', () => {
+  it('compiles to a top border', () => {
+    expect(Object.keys(hairline.top).length).toBeGreaterThan(1);
+    expect(styles.footer).toMatchObject(hairline.top);
+  });
+});
+
 describe('publicHomepage copy contract', () => {
   const leafPaths = (value: object, prefix = ''): string[] =>
     Object.entries(value).flatMap(([key, child]) =>
@@ -202,7 +220,7 @@ describe('publicHomepage copy contract', () => {
   it('keeps the approved English copy', () => {
     expect(en.publicHomepage.hero.title).toBe('Find your next padel match.');
     expect(en.publicHomepage.footer.operator).toBe(
-      'Padel Friends is run by Thiago Mendonça, an individual operator based in Spain.'
+      'Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.'
     );
     expect(en.publicHomepage.footer.audience).toBe('For players aged 16 and over.');
   });

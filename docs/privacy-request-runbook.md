@@ -51,9 +51,9 @@ The operator command is `pnpm privacy:operator <command> [reference] [options]`.
 2. `start-verification <ref>` creates a single-use code valid for 30 minutes. The code is printed **once**, on your console, together with the **address on file in Auth**. Only a digest and the expiry are stored; the code never reaches the database. Starting again invalidates the previous code and returns the case to `received`.
 3. **You send the code yourself** from the operator mailbox to that address (never to an address typed in the request). Template sketch (adapt per language, keep it short, no account details):
 
-   > Subject: Your Padel Friends privacy request {reference}
+   > Subject: Your Padel Friend privacy request {reference}
    >
-   > We received a request to delete the Padel Friends account for this address. To confirm it was you, reply with this one-time code: {code}. It expires in 30 minutes. If you did not make this request, ignore this message; nothing is erased on the request alone.
+   > We received a request to delete the Padel Friend account for this address. To confirm it was you, reply with this one-time code: {code}. It expires in 30 minutes. If you did not make this request, ignore this message; nothing is erased on the request alone.
 
 4. When the requester replies with the code: `confirm-proof <ref> --code <code> --confirm`. The proof is rejected when the code is wrong (five attempts at most), expired, already consumed, or issued for another case, and `--confirm` is mandatory. Verification becomes stale if the account email changes before arming (the arm is refused and verification restarts).
 5. `dry-run <ref> [--successors <json>]` is read-only. Review the coarse impact counts, ownership counts and the **blockers**. Successors (communities, leagues, matches that need a new owner) must be consenting, eligible, active, non-provisional members or admins; supply them as `{"communities":{"<id>":"<userId>"},"leagues":{…},"matches":{…}}`. With no successor the approved fallback applies: the community is archived without an owner, unsupported future activity is cancelled, and official results stay.
