@@ -1,7 +1,7 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { authCookieOptions } from '../../lib/supabase/cookie-options';
 import type { Database } from '../../lib/supabase/database.types';
-import { normalizeReturnPath } from './return-path';
+import { normalizeReturnPath, optionalReturnPath } from './return-path';
 
 function cookieName(request: Request) {
   return new URL(request.url).protocol === 'https:'
@@ -77,8 +77,12 @@ function pendingInvite(request: Request): PendingInvite | null {
   }
 }
 
-function confirmationPage(type: ConfirmationType) {
-  return type === 'signup' ? '/auth/confirm-invite?kind=signup' : '/auth/confirm-invite';
+// A sign-up page also gets the return path, for its links once the cookie can no longer be used.
+// It is a navigation hint only: verification takes `next` from the signed cookie.
+function confirmationPage(type: ConfirmationType, next: unknown) {
+  if (type !== 'signup') return '/auth/confirm-invite';
+  const search = new URLSearchParams({ kind: 'signup', ...optionalReturnPath(next) });
+  return `/auth/confirm-invite?${search.toString()}`;
 }
 
 export function stageInvite(
@@ -103,7 +107,7 @@ export function stageInvite(
     serializeCookieHeader(cookieName(request), JSON.stringify(pending), cookieOptions(url))
   );
   // Do not propagate the bearer token to rendered URLs, assets or navigation.
-  headers.set('Location', new URL(confirmationPage(type), url).toString());
+  headers.set('Location', new URL(confirmationPage(type, pending.next), url).toString());
   return new Response(null, { status: 303, headers });
 }
 
@@ -221,9 +225,12 @@ export async function confirmInvite(request: Request) {
   const pending = pendingInvite(request);
   const form = new URLSearchParams(await request.text());
   // The link expired or was already used since the page loaded: show its expired state. The
-  // cookie that named the link is gone, so the posted kind picks the wording and nothing else.
+  // cookie that named the link is gone, so the posted kind and next only shape that page.
   if (!pending) {
-    const page = confirmationPage(form.get('kind') === 'signup' ? 'signup' : 'invite');
+    const page = confirmationPage(
+      form.get('kind') === 'signup' ? 'signup' : 'invite',
+      form.get('next')
+    );
     headers.set('Location', new URL(page, url).toString());
     return new Response(null, { status: 303, headers });
   }
@@ -260,7 +267,9 @@ export async function confirmInvite(request: Request) {
     // the link could not be verified.
     if (!current)
       destination =
-        pending.type === 'signup' ? new URL(confirmationPage(pending.type), url) : login();
+        pending.type === 'signup'
+          ? new URL(confirmationPage(pending.type, pending.next), url)
+          : login();
     else if (current.account !== account) status = 403;
     else {
       headers.append(

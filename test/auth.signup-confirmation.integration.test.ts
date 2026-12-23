@@ -155,7 +155,9 @@ describe('sign-up confirmation link against real Auth', () => {
     expect(link.searchParams.get('next')).toBe(NEXT);
     const { landing, response, device, replay } = await confirm(link);
 
-    expect(landing.headers.get('location')).toBe(`${ORIGIN}/auth/confirm-invite?kind=signup`);
+    expect(landing.headers.get('location')).toBe(
+      `${ORIGIN}/auth/confirm-invite?${new URLSearchParams({ kind: 'signup', next: NEXT })}`
+    );
     expect(response.status).toBe(303);
     expect(response.headers.get('location')).toBe(`${ORIGIN}${NEXT}`);
     expect([...device.jar.keys()].some((name) => /^sb-.*-auth-token/.test(name))).toBe(true);

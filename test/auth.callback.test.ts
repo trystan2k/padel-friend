@@ -473,6 +473,19 @@ describe('/auth/callback handler', () => {
     }
   );
 
+  it.each([
+    ['signup', '/matches/e1?tab=a&b=1', '?kind=signup&next=%2Fmatches%2Fe1%3Ftab%3Da%26b%3D1'],
+    ['signup', '//evil.com', '?kind=signup'],
+    ['signup', 'https://evil.com', '?kind=signup'],
+    ['invite', '/matches/e1', '']
+  ])('keeps only a safe posted next without a pending link (%s, %s)', async (kind, next, query) => {
+    const body = new URLSearchParams({ csrf: '0'.repeat(64), kind, next });
+
+    const response = await submit('', body);
+
+    expect(response.headers.get('location')).toBe(`${BASE}/auth/confirm-invite${query}`);
+  });
+
   it('binds the warning to trusted claims and refuses stale account switches', async () => {
     supabaseSsr.getClaims.mockResolvedValue({
       data: { claims: { sub: 'current-account', email: 'current@example.test' } },
@@ -542,9 +555,23 @@ describe('/auth/callback handler', () => {
     it('stages on GET without contacting Auth', async () => {
       const response = await callbackRequest('?next=%2Fmatches&token_hash=abc123&type=signup');
       expect(response.status).toBe(303);
-      expect(response.headers.get('location')).toBe(`${BASE}/auth/confirm-invite?kind=signup`);
+      expect(response.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches`
+      );
       expect(response.headers.getSetCookie()).toHaveLength(1);
       expect(supabaseSsr.createServerClient).not.toHaveBeenCalled();
+    });
+
+    it('keeps a hostile next off the confirmation page', async () => {
+      const response = await callbackRequest('?next=%2F%2Fevil.com&token_hash=abc123&type=signup');
+      expect(response.headers.get('location')).toBe(`${BASE}/auth/confirm-invite?kind=signup`);
+    });
+
+    it('takes next from the signed cookie, not from the form', async () => {
+      const { cookie, body } = await stagedSignup();
+      body.set('next', '/matches/other');
+      supabaseSsr.verifyOtp.mockResolvedValue({ error: null });
+      expect((await submit(cookie, body)).headers.get('location')).toBe(`${BASE}/matches/e1`);
     });
 
     it('verifies the hash as a sign-up on POST and keeps next', async () => {
@@ -581,7 +608,9 @@ describe('/auth/callback handler', () => {
       const response = await submit(cookie, body);
 
       expect(response.status).toBe(303);
-      expect(response.headers.get('location')).toBe(`${BASE}/auth/confirm-invite?kind=signup`);
+      expect(response.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+      );
       expect(response.headers.getSetCookie()).toEqual([]);
       expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
     });

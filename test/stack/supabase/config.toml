@@ -64,7 +64,8 @@ secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
 [auth.email]
 # Local only: makes the starter auth/notes example immediately testable.
 enable_confirmations = false
-# Lifetime of emailed links; the confirm email screen states it (EMAIL_LINK_LIFETIME_HOURS).
+# Global: every emailed link and code (sign-up, invitation, password recovery, email change).
+# The confirm email screen states it (EMAIL_LINK_LIFETIME_HOURS).
 otp_expiry = 3600
 
 [auth.email.template.confirmation]

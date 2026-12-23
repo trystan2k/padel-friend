@@ -20,6 +20,8 @@ type InviteConfirmationProps = {
     | null;
   /** A sign-up confirmation link; without it the screen is about an invitation. */
   kind?: 'signup';
+  /** Sanitized return path of a sign-up link; ignored for invitations. */
+  next?: string;
 };
 
 const COPY = {
@@ -114,8 +116,10 @@ function BackToSignIn() {
   );
 }
 
-export function InviteConfirmation({ confirmation, kind }: InviteConfirmationProps) {
+export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmationProps) {
   const { t } = useTranslation();
+  const returnPath = kind === 'signup' ? next : undefined;
+  const query = returnPath ? `?next=${encodeURIComponent(returnPath)}` : '';
   const copy = COPY[kind ?? 'invite'];
   const [busy, setBusy] = useState(false);
 
@@ -157,8 +161,8 @@ export function InviteConfirmation({ confirmation, kind }: InviteConfirmationPro
         <StickyActions>
           {kind === 'signup' ? (
             <>
-              <ButtonAnchor href="/login">{t('auth.loginSubmit')}</ButtonAnchor>
-              <ButtonAnchor href="/onboarding/account" variant="secondary">
+              <ButtonAnchor href={`/login${query}`}>{t('auth.loginSubmit')}</ButtonAnchor>
+              <ButtonAnchor href={`/onboarding/account${query}`} variant="secondary">
                 {t('auth.signupLink')}
               </ButtonAnchor>
             </>
@@ -182,8 +186,9 @@ export function InviteConfirmation({ confirmation, kind }: InviteConfirmationPro
       >
         <input type="hidden" name="csrf" value={confirmation.csrf} />
         <input type="hidden" name="account" value={confirmation.account} />
-        {/* Wording only, for a submit after the link's cookie has gone. */}
+        {/* For a submit after the link's cookie has gone: the expired page's wording and links. */}
         {kind && <input type="hidden" name="kind" value={kind} />}
+        {returnPath && <input type="hidden" name="next" value={returnPath} />}
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone="green">{busy ? loaderCircle : mailCheck}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
@@ -211,7 +216,7 @@ export function InviteConfirmation({ confirmation, kind }: InviteConfirmationPro
             {t(busy ? copy.busyAction : confirmation.account ? copy.switchAction : copy.action)}
           </Button>
           {!busy && (
-            <ButtonAnchor href="/login" variant="secondary">
+            <ButtonAnchor href={`/login${query}`} variant="secondary">
               {t(
                 kind === 'signup' && !confirmation.account
                   ? 'auth.confirmCancel'

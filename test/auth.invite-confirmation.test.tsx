@@ -23,10 +23,15 @@ vi.mock('../src/features/auth/invite-confirmation.functions', () => ({
 
 type Confirmation = Parameters<typeof InviteConfirmation>[0]['confirmation'];
 
-function mount(confirmation: Confirmation, locale: 'en' | 'es' | 'pt-BR' = 'en', kind?: 'signup') {
+function mount(
+  confirmation: Confirmation,
+  locale: 'en' | 'es' | 'pt-BR' = 'en',
+  kind?: 'signup',
+  next?: string
+) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
-      <InviteConfirmation confirmation={confirmation} kind={kind} />
+      <InviteConfirmation confirmation={confirmation} kind={kind} next={next} />
     </I18nextProvider>
   );
 }
@@ -195,14 +200,38 @@ describe('sign-up confirmation (same layout, account copy)', () => {
   });
 });
 
-describe('/auth/confirm-invite route', () => {
-  // The router merges the raw search back into the validated one, so unknown values get through.
+describe('sign-up confirmation keeps the return path', () => {
+  const next = '/matches/e1?tab=a&b=1';
+  const query = `?next=${encodeURIComponent(next)}`;
+  const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+
   it.each([
-    ['', en.auth.inviteExpiredTitle],
-    ['?kind=signup', en.auth.confirmLinkExpiredTitle],
-    ['?kind=bogus', en.auth.inviteExpiredTitle],
-    ['?kind=toString', en.auth.inviteExpiredTitle]
-  ])('renders "%s" without crashing', async (query, title) => {
+    ['expired', null],
+    ['unverified', { error: 'verification_failed' as const }]
+  ])('on the %s state links', (_state, confirmation) => {
+    mount(confirmation, 'en', 'signup', next);
+    expect(href(en.auth.loginSubmit)).toBe(`/login${query}`);
+    expect(href(en.auth.signupLink)).toBe(`/onboarding/account${query}`);
+  });
+
+  it('on the form: posted for a stale submit, and on cancel', () => {
+    const { container } = mount({ csrf: 't', account: '', email: null }, 'en', 'signup', next);
+    expect(container.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(next);
+    expect(href(en.auth.confirmCancel)).toBe(`/login${query}`);
+  });
+
+  it('but never on an invitation', () => {
+    const { container } = mount({ csrf: 't', account: '', email: null }, 'en', undefined, next);
+    expect(container.querySelector('input[name="next"]')).toBeNull();
+    expect(href(en.auth.inviteCancel)).toBe('/login');
+    cleanup();
+    mount(null, 'en', undefined, next);
+    expect(href(en.auth.inviteBackToSignIn)).toBe('/login');
+  });
+});
+
+describe('/auth/confirm-invite route', () => {
+  async function renderRoute(query: string) {
     const i18n = createI18n('en');
     const rootRoute = createRootRoute();
     const route = createRoute({
@@ -225,6 +254,28 @@ describe('/auth/confirm-invite route', () => {
           </I18nextProvider>
         )
     );
+  }
+
+  // The router merges the raw search back into the validated one, so unknown values get through.
+  it.each([
+    ['', en.auth.inviteExpiredTitle],
+    ['?kind=signup', en.auth.confirmLinkExpiredTitle],
+    ['?kind=bogus', en.auth.inviteExpiredTitle],
+    ['?kind=toString', en.auth.inviteExpiredTitle]
+  ])('renders "%s" without crashing', async (query, title) => {
+    await renderRoute(query);
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
+  });
+
+  it.each([
+    ['?kind=signup&next=%2Fmatches%2Fe1', '/login?next=%2Fmatches%2Fe1'],
+    ['?kind=signup&next=%2F%2Fevil.com', '/login'],
+    ['?kind=signup&next=https%3A%2F%2Fevil.com', '/login'],
+    ['?kind=signup&next=1', '/login']
+  ])('normalizes next from "%s"', async (query, login) => {
+    await renderRoute(query);
+    expect(screen.getByRole('link', { name: en.auth.loginSubmit }).getAttribute('href')).toBe(
+      login
+    );
   });
 });
