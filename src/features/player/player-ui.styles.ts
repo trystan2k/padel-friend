@@ -113,24 +113,6 @@ export const ui = stylex.create({
     fontSize: 'var(--font-size-12)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  input: {
-    fontFamily: 'var(--font-family-body)',
-    width: '100%',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    backgroundColor: 'var(--color-bg)',
-    borderWidth: 0,
-    borderStyle: 'none',
-    borderRadius: 'var(--radius-10)',
-    padding: 'var(--space-12)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-13)',
-    '::placeholder': { color: 'var(--color-muted)', opacity: 1 },
-    ':focus-visible': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-2)'
-    }
-  },
-  textarea: { resize: 'vertical' },
   fieldset: { borderWidth: 0, borderStyle: 'none', margin: 0, minWidth: 0 },
   bareFieldset: { padding: 0 },
   stateCard: {
@@ -168,13 +150,6 @@ export const ui = stylex.create({
     fontWeight: 'var(--font-weight-bold)'
   },
   stack: { display: 'flex', flexDirection: 'column', gap: 'var(--space-10)' },
-  availabilityGroups: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
-  availabilityChoices: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-8)',
-    marginTop: 'var(--space-10)'
-  },
   availabilitySummaryValue: { overflowWrap: 'anywhere', textAlign: 'end' },
   srOnly: {
     position: 'absolute',

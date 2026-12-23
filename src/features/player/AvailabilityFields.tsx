@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckboxChip } from '../../components/ui/Chip/CheckboxChip';
@@ -10,11 +11,7 @@ import {
   type PlayingTime
 } from './player-availability';
 import { chips, profileEdit } from './profile-edit.styles';
-
-const profileEditFieldset = profileEdit.subgroup;
-const profileEditLegend = profileEdit.legend;
-import { ui } from './player-ui.styles';
-import { onboardingStyles as styles } from './player-onboarding.styles';
+import { onboardingStyles } from './player-onboarding.styles';
 
 type Props = {
   days: readonly PlayingDay[] | null;
@@ -22,14 +19,16 @@ type Props = {
   onDaysChange: (next: PlayingDay[] | null) => void;
   onTimesChange: (next: PlayingTime[] | null) => void;
   disabled?: boolean;
-  onboarding?: boolean;
-  /** Profile edit presentation: equal-width pills with short day names (frames VpcMM/xlgw8). */
-  pills?: boolean;
+  /** Visible help above the groups (onboarding). Without it the help is for screen readers only. */
+  help?: string;
+  daysLegend?: string;
+  timesLegend?: string;
 };
 
 /**
- * Optional, independent playing-day and time-of-day preferences. Two checkbox groups; no
- * selection means "not provided" (null), never an error. Shared by onboarding and profile edit.
+ * Optional, independent playing-day and time-of-day preferences: two rows of equal-width pills with
+ * short day names (frames VpcMM, xlgw8, PdRtP). No selection means "not provided" (null), never an
+ * error. Shared by onboarding and profile edit.
  */
 export function AvailabilityFields({
   days,
@@ -37,102 +36,57 @@ export function AvailabilityFields({
   onDaysChange,
   onTimesChange,
   disabled = false,
-  onboarding = false,
-  pills = false
+  help,
+  daysLegend,
+  timesLegend
 }: Props) {
   const { t } = useTranslation();
   const helpId = useId();
-  if (pills)
-    return (
-      <>
-        <p id={helpId} {...stylex.props(chips.srOnly)}>
-          {t('profile.availabilityHelp')}
-        </p>
-        <PillGroup
-          legend={t('profile.preferredDays')}
-          helpId={helpId}
-          name="preferred-playing-days"
-          options={PLAYING_DAYS.map((value) => ({
-            value,
-            short: t(`profile.availabilityDaysShort.${value}`),
-            label: t(`profile.availabilityDays.${value}`),
-            checked: days?.includes(value) ?? false
-          }))}
-          disabled={disabled}
-          onToggle={(value, checked) =>
-            onDaysChange(toggleChoice(days, PLAYING_DAYS, value, checked))
-          }
-        />
-        <PillGroup
-          legend={t('profile.preferredTimes')}
-          helpId={helpId}
-          name="preferred-playing-times"
-          options={PLAYING_TIMES.map((value) => ({
-            value,
-            short: t(`profile.availabilityTimes.${value}`),
-            label: t(`profile.availabilityTimes.${value}`),
-            checked: times?.includes(value) ?? false
-          }))}
-          disabled={disabled}
-          onToggle={(value, checked) =>
-            onTimesChange(toggleChoice(times, PLAYING_TIMES, value, checked))
-          }
-        />
-      </>
-    );
+  const legendStyle = help === undefined ? undefined : onboardingStyles.legend;
   return (
-    <div {...stylex.props(ui.availabilityGroups)}>
-      <p id={helpId} {...stylex.props(ui.muted)}>
-        {t('profile.availabilityHelp')}
+    <>
+      <p id={helpId} {...stylex.props(help === undefined ? chips.srOnly : onboardingStyles.helper)}>
+        {help ?? t('profile.availabilityHelp')}
       </p>
-      <fieldset aria-describedby={helpId} {...stylex.props(ui.fieldset, ui.bareFieldset)}>
-        <legend {...stylex.props(ui.label, onboarding && styles.label)}>
-          {t('profile.availabilityDaysLegend')}
-        </legend>
-        <div {...stylex.props(ui.availabilityChoices)}>
-          {PLAYING_DAYS.map((value) => (
-            <CheckboxChip
-              key={value}
-              name="preferred-playing-days"
-              value={value}
-              checked={days?.includes(value) ?? false}
-              disabled={disabled}
-              onCheckedChange={(checked) =>
-                onDaysChange(toggleChoice(days, PLAYING_DAYS, value, checked))
-              }
-            >
-              {t(`profile.availabilityDays.${value}`)}
-            </CheckboxChip>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset aria-describedby={helpId} {...stylex.props(ui.fieldset, ui.bareFieldset)}>
-        <legend {...stylex.props(ui.label, onboarding && styles.label)}>
-          {t('profile.availabilityTimesLegend')}
-        </legend>
-        <div {...stylex.props(ui.availabilityChoices)}>
-          {PLAYING_TIMES.map((value) => (
-            <CheckboxChip
-              key={value}
-              name="preferred-playing-times"
-              value={value}
-              checked={times?.includes(value) ?? false}
-              disabled={disabled}
-              onCheckedChange={(checked) =>
-                onTimesChange(toggleChoice(times, PLAYING_TIMES, value, checked))
-              }
-            >
-              {t(`profile.availabilityTimes.${value}`)}
-            </CheckboxChip>
-          ))}
-        </div>
-      </fieldset>
-    </div>
+      <PillGroup
+        legend={daysLegend ?? t('profile.preferredDays')}
+        legendStyle={legendStyle}
+        helpId={helpId}
+        name="preferred-playing-days"
+        options={PLAYING_DAYS.map((value) => ({
+          value,
+          short: t(`profile.availabilityDaysShort.${value}`),
+          label: t(`profile.availabilityDays.${value}`),
+          checked: days?.includes(value) ?? false
+        }))}
+        disabled={disabled}
+        onToggle={(value, checked) =>
+          onDaysChange(toggleChoice(days, PLAYING_DAYS, value, checked))
+        }
+      />
+      <PillGroup
+        legend={timesLegend ?? t('profile.preferredTimes')}
+        legendStyle={legendStyle}
+        helpId={helpId}
+        name="preferred-playing-times"
+        options={PLAYING_TIMES.map((value) => ({
+          value,
+          short: t(`profile.availabilityTimes.${value}`),
+          label: t(`profile.availabilityTimes.${value}`),
+          checked: times?.includes(value) ?? false
+        }))}
+        disabled={disabled}
+        onToggle={(value, checked) =>
+          onTimesChange(toggleChoice(times, PLAYING_TIMES, value, checked))
+        }
+      />
+    </>
   );
 }
 
 function PillGroup<T extends string>({
   legend,
+  legendStyle,
   helpId,
   name,
   options,
@@ -140,6 +94,7 @@ function PillGroup<T extends string>({
   onToggle
 }: {
   legend: string;
+  legendStyle?: StyleXStyles;
   helpId: string;
   name: string;
   options: { value: T; short: string; label: string; checked: boolean }[];
@@ -147,8 +102,8 @@ function PillGroup<T extends string>({
   onToggle: (value: T, checked: boolean) => void;
 }) {
   return (
-    <fieldset aria-describedby={helpId} {...stylex.props(profileEditFieldset)}>
-      <legend {...stylex.props(profileEditLegend)}>{legend}</legend>
+    <fieldset aria-describedby={helpId} {...stylex.props(profileEdit.subgroup)}>
+      <legend {...stylex.props(profileEdit.legend, legendStyle)}>{legend}</legend>
       <div {...stylex.props(chips.row)}>
         {options.map(({ value, short, label, checked }) => (
           <CheckboxChip

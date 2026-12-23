@@ -1,0 +1,1 @@
+- PAF-269: AGENTS.md suggests `pnpm exec vitest related --run <files>`, but it also picks integration tests, which fail without the test-stack env (3 false failures). Used `pnpm test:unit` instead.

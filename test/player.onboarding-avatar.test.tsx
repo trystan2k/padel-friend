@@ -114,7 +114,12 @@ describe('OnboardingAvatar picker', () => {
     expect(screen.getByText(copy.avatarAltUnnamed)).toBeTruthy();
   });
 
-  it('exposes a labelled file control with help text and an explicit skip action', () => {
+  it('shows a placeholder icon, not initials, while the name is empty', () => {
+    renderIn('en', <Harness name="" />);
+    expect(screen.getByTestId('onboarding-avatar').querySelector('svg circle')).toBeTruthy();
+  });
+
+  it('exposes a labelled file control with help text and offers removal only for a chosen photo', async () => {
     renderIn('en', <Harness />);
     const input = picker();
     expect(input.type).toBe('file');
@@ -123,6 +128,8 @@ describe('OnboardingAvatar picker', () => {
     expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
       copy.avatarHelp
     );
+    expect(screen.queryByRole('button', { name: copy.avatarSkip })).toBeNull();
+    await uploader().upload(input, png());
     expect(screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarSkip }).type).toBe(
       'button'
     );
@@ -157,7 +164,7 @@ describe('OnboardingAvatar picker', () => {
     expect(screen.getByTestId('chosen').textContent).toBe('good.webp');
   });
 
-  it('skip clears the file, the native input, the preview and revokes the object URL', async () => {
+  it('remove clears the file, the native input, the preview and revokes the object URL', async () => {
     renderIn('en', <Harness />);
     const user = uploader();
     await user.upload(picker(), png());
@@ -167,6 +174,8 @@ describe('OnboardingAvatar picker', () => {
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getByText('AL')).toBeTruthy();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-1');
+    expect(screen.queryByRole('button', { name: copy.avatarSkip })).toBeNull();
+    expect(document.activeElement).toBe(picker());
   });
 
   it('revokes the previous object URL on replacement and everything on unmount', async () => {
@@ -189,16 +198,15 @@ describe('OnboardingAvatar picker', () => {
     expect(screen.getByRole('img')).toBeTruthy();
   });
 
-  it('disables the picker and skip while the form is frozen', () => {
-    renderIn(
-      'en',
-      <OnboardingAvatar
-        name="Ana"
-        file={null}
-        onFileChange={vi.fn<(file: File | null) => void>()}
-        disabled
-      />
+  it('disables the picker and removal while the form is frozen', async () => {
+    const onFileChange = vi.fn<(file: File | null) => void>();
+    const file = png();
+    const ui = (disabled: boolean) => (
+      <OnboardingAvatar name="Ana" file={file} onFileChange={onFileChange} disabled={disabled} />
     );
+    const view = renderIn('en', ui(false));
+    await uploader().upload(picker(), file);
+    view.rerender(<I18nextProvider i18n={createI18n('en')}>{ui(true)}</I18nextProvider>);
     expect(picker().disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarSkip }).disabled).toBe(
       true

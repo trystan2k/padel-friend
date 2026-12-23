@@ -14,6 +14,7 @@ import { TextField } from '../../components/ui/TextField/TextField';
 import { stripEdgeWhitespace } from '../../lib/edge-whitespace';
 import { ClaimPasswordStep } from './ClaimPasswordStep';
 import { AvailabilityFields } from './AvailabilityFields';
+import { LevelStepper } from './LevelStepper';
 import { OnboardingAvatar } from './OnboardingAvatar';
 import { uploadOwnerAvatar } from './avatar-upload';
 import {
@@ -37,6 +38,7 @@ import { onboardingStyles as styles } from './player-onboarding.styles';
 import { normalizeReturnPath, optionalReturnPath } from '../auth/return-path';
 
 const NAME_MAX_CODE_POINTS = 80;
+const BIO_MAX_LENGTH = 280;
 
 type ReadyClaim = Extract<ProvisionalClaim, { state: 'ready' }>;
 
@@ -285,7 +287,7 @@ export function PlayerOnboarding({
           aria-label={t('onboarding.levelScale')}
           aria-valuetext={formatLevel(sliderLevel)}
           aria-describedby={levelLocked ? 'claim-level-locked' : 'level-range-description'}
-          {...stylex.props(styles.slider)}
+          {...stylex.props(styles.slider, !claim && styles.setupSlider)}
         />
       </div>
       <div id="level-range-description" {...stylex.props(styles.endpoints)}>
@@ -386,151 +388,211 @@ export function PlayerOnboarding({
     </fieldset>
   );
 
+  const progress = (
+    <Stepper current={2} total={3} label={t('onboarding.step')} data-testid="onboarding-progress" />
+  );
+  const nameField = (
+    <TextField
+      id="player-name"
+      name="display-name"
+      label={t('onboarding.name')}
+      placeholder={t('onboarding.namePlaceholder')}
+      ref={nameRef}
+      value={name}
+      onChange={(event) => changeName(event.target.value)}
+      required
+      disabled={locked}
+      error={errors.name ? t(errors.name) : undefined}
+    />
+  );
+  const identityFields = (
+    <OnboardingAvatar name={name} file={photo} onFileChange={setPhoto} disabled={locked}>
+      {nameField}
+    </OnboardingAvatar>
+  );
+  const preciseLevelField = (
+    <TextField
+      id="player-level"
+      label={t('onboarding.preciseLevel')}
+      ref={levelRef}
+      type="number"
+      inputMode="decimal"
+      min={MIN_LEVEL}
+      max={MAX_LEVEL}
+      step={LEVEL_STEP}
+      value={level}
+      onChange={(event) => setLevel(event.target.value)}
+      required
+      disabled={levelLocked || locked}
+      error={errors.level ? t(errors.level) : undefined}
+    />
+  );
+  const bioField = (
+    <div {...stylex.props(styles.section)}>
+      <TextField
+        id="onboard-bio"
+        label={t('onboarding.bio')}
+        // In setup the section heading is the visible label.
+        hideLabel={!claim}
+        render={<textarea />}
+        placeholder={t('onboarding.bioPlaceholder')}
+        maxLength={BIO_MAX_LENGTH}
+        value={bio}
+        onChange={(event) => setBio(event.target.value)}
+        disabled={locked}
+        aria-describedby="onboard-bio-count"
+        xstyle={styles.bio}
+      />
+      <p id="onboard-bio-count" {...stylex.props(styles.helper, styles.bioCounter)}>
+        {bio.length} / {BIO_MAX_LENGTH}
+      </p>
+    </div>
+  );
+  const availabilityFields = (
+    <AvailabilityFields
+      help={t('onboarding.availabilityHelp')}
+      daysLegend={t('onboarding.days')}
+      timesLegend={t('onboarding.times')}
+      days={days}
+      times={times}
+      onDaysChange={setDays}
+      onTimesChange={setTimes}
+      disabled={locked}
+    />
+  );
+  const reliabilityBadge = (
+    <StatusBadge tone="positive" xstyle={styles.reliability}>
+      {t('onboarding.reliabilityLabel', { value: INITIAL_RELIABILITY_PERCENT })}
+    </StatusBadge>
+  );
+  const sectionHeader = (title: string, optional = false) => (
+    <div {...stylex.props(styles.sectionHeader)}>
+      <h2 {...stylex.props(styles.sectionTitle)}>{title}</h2>
+      {optional && <span {...stylex.props(styles.sectionTag)}>{t('onboarding.optional')}</span>}
+    </div>
+  );
+
+  const setupLayout = (
+    <div {...stylex.props(chrome.content, styles.content)}>
+      {progress}
+      <div {...stylex.props(styles.intro)}>
+        <h1 {...stylex.props(chrome.title)}>{t('onboarding.title')}</h1>
+        <p {...stylex.props(chrome.body)}>{t('onboarding.subtitle')}</p>
+      </div>
+      <section {...stylex.props(styles.section)}>
+        {sectionHeader(t('onboarding.sectionYou'))}
+        {identityFields}
+      </section>
+      <section {...stylex.props(styles.section)}>
+        {sectionHeader(t('onboarding.sectionLevel'))}
+        <Card data-testid="onboarding-level" xstyle={styles.setupLevelCard}>
+          <LevelStepper level={sliderLevel} onChange={setLevel} disabled={locked}>
+            {levelValue}
+          </LevelStepper>
+          {slider}
+          <div {...stylex.props(styles.reliabilityRow)}>
+            {reliabilityBadge}
+            <p {...stylex.props(styles.helper, styles.reliabilityCopy)}>
+              {t('onboarding.reliabilityHelp')}
+            </p>
+          </div>
+        </Card>
+        <p {...stylex.props(styles.helper)}>{t('onboarding.scaleDescription')}</p>
+        {preciseLevelField}
+      </section>
+      <section {...stylex.props(styles.section)}>
+        {sectionHeader(t('onboarding.sectionStyle'))}
+        {sideField}
+        {handField}
+      </section>
+      <section {...stylex.props(styles.section)}>
+        {sectionHeader(t('onboarding.sectionAvailability'), true)}
+        {availabilityFields}
+      </section>
+      <section {...stylex.props(styles.section)}>
+        {sectionHeader(t('onboarding.sectionAbout'), true)}
+        {bioField}
+      </section>
+    </div>
+  );
+  const claimLayout = (
+    <div {...stylex.props(chrome.content, styles.claimContent)}>
+      {progress}
+      {!levelLocked && claimNotice}
+      <h1 {...stylex.props(chrome.title)}>
+        {t(levelLocked ? 'auth.claim.lockedLevelTitle' : 'auth.claim.levelTitle')}
+      </h1>
+      {levelLocked ? (
+        <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
+          <div {...stylex.props(styles.valueRow)}>
+            {levelValue}
+            <span {...stylex.props(styles.locked)}>
+              <svg
+                aria-hidden="true"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              {t('auth.claim.locked')}
+            </span>
+          </div>
+          <p id="claim-level-locked" {...stylex.props(chrome.meta)}>
+            {t('auth.claim.levelLocked')}
+          </p>
+        </Card>
+      ) : (
+        <div data-testid="onboarding-level" {...stylex.props(styles.estimated)}>
+          <div {...stylex.props(styles.estimatedRow)}>
+            <span {...stylex.props(styles.label)}>{t('auth.claim.estimatedLevel')}</span>
+            {levelValue}
+          </div>
+          {slider}
+          <p {...stylex.props(chrome.meta)}>{t('auth.claim.levelNote')}</p>
+        </div>
+      )}
+      {levelLocked ? (
+        <>
+          {handField}
+          {sideField}
+        </>
+      ) : (
+        <>
+          {sideField}
+          {handField}
+        </>
+      )}
+      {levelLocked && claimNotice}
+      <p {...stylex.props(chrome.meta)}>{t('auth.claim.subtitle')}</p>
+      {identityFields}
+      <Card>
+        {levelLocked && slider}
+        {preciseLevelField}
+      </Card>
+      <Card>{bioField}</Card>
+      {/* No card: its padding would push the seventh day chip onto a second row. */}
+      <section {...stylex.props(styles.section)}>
+        <h2 {...stylex.props(styles.sectionTitle)}>{t('profile.availability')}</h2>
+        {availabilityFields}
+      </section>
+      <Card>
+        {reliabilityBadge}
+        <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
+      </Card>
+    </div>
+  );
+
   return (
     <main {...stylex.props(chrome.page)}>
       <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
-        <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>
-          <Stepper
-            current={2}
-            total={3}
-            label={t('onboarding.step')}
-            data-testid="onboarding-progress"
-          />
-          {!levelLocked && claimNotice}
-          <h1 {...stylex.props(chrome.title)}>
-            {t(levelLocked ? 'auth.claim.lockedLevelTitle' : 'onboarding.title')}
-          </h1>
-          {!claim && <p {...stylex.props(chrome.body)}>{t('onboarding.subtitle')}</p>}
-          {levelLocked ? (
-            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
-              <div {...stylex.props(styles.valueRow)}>
-                {levelValue}
-                <span {...stylex.props(styles.locked)}>
-                  <svg
-                    aria-hidden="true"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <rect x="5" y="10" width="14" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                  </svg>
-                  {t('auth.claim.locked')}
-                </span>
-              </div>
-              <p id="claim-level-locked" {...stylex.props(chrome.meta)}>
-                {t('auth.claim.levelLocked')}
-              </p>
-            </Card>
-          ) : claim ? (
-            <div data-testid="onboarding-level" {...stylex.props(styles.estimated)}>
-              <div {...stylex.props(styles.estimatedRow)}>
-                <span {...stylex.props(styles.label)}>{t('auth.claim.estimatedLevel')}</span>
-                {levelValue}
-              </div>
-              {slider}
-              <p {...stylex.props(chrome.meta)}>{t('auth.claim.levelNote')}</p>
-            </div>
-          ) : (
-            <Card data-testid="onboarding-level" xstyle={styles.levelCard}>
-              <div {...stylex.props(styles.valueRow)}>
-                {levelValue}
-                <span {...stylex.props(styles.label)}>{t('onboarding.level')}</span>
-              </div>
-              {slider}
-            </Card>
-          )}
-          {levelLocked ? (
-            <>
-              {handField}
-              {sideField}
-            </>
-          ) : (
-            <>
-              {sideField}
-              {handField}
-            </>
-          )}
-          {levelLocked && claimNotice}
-          <p {...stylex.props(chrome.meta)}>
-            {t(claim ? 'auth.claim.subtitle' : 'onboarding.scaleDescription')}
-          </p>
-          <TextField
-            id="player-name"
-            name="display-name"
-            label={t('onboarding.name')}
-            ref={nameRef}
-            value={name}
-            onChange={(event) => changeName(event.target.value)}
-            required
-            disabled={locked}
-            error={errors.name ? t(errors.name) : undefined}
-          />
-          <OnboardingAvatar name={name} file={photo} onFileChange={setPhoto} disabled={locked} />
-          <Card>
-            {levelLocked && slider}
-            <label htmlFor="player-level" {...stylex.props(styles.label)}>
-              {t('onboarding.preciseLevel')}
-            </label>
-            <input
-              id="player-level"
-              ref={levelRef}
-              type="number"
-              inputMode="decimal"
-              min={MIN_LEVEL}
-              max={MAX_LEVEL}
-              step={LEVEL_STEP}
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-              required
-              disabled={levelLocked || locked}
-              aria-invalid={Boolean(errors.level)}
-              aria-describedby={errors.level ? 'player-level-error' : undefined}
-              {...stylex.props(ui.input, styles.extraInput)}
-            />
-            {errors.level && (
-              <p id="player-level-error" role="alert" {...stylex.props(ui.error)}>
-                {t(errors.level)}
-              </p>
-            )}
-          </Card>
-          <Card>
-            <label htmlFor="onboard-bio" {...stylex.props(styles.label)}>
-              {t('onboarding.bio')}
-            </label>
-            <textarea
-              id="onboard-bio"
-              maxLength={280}
-              value={bio}
-              onChange={(event) => setBio(event.target.value)}
-              disabled={locked}
-              {...stylex.props(ui.input, ui.textarea, styles.extraInput)}
-            />
-          </Card>
-          <Card>
-            <h2 {...stylex.props(styles.label)}>{t('profile.availability')}</h2>
-            <AvailabilityFields
-              onboarding
-              days={days}
-              times={times}
-              onDaysChange={setDays}
-              onTimesChange={setTimes}
-              disabled={locked}
-            />
-          </Card>
-
-          <Card>
-            <StatusBadge tone="positive" xstyle={styles.reliability}>
-              {t('onboarding.reliabilityLabel', { value: INITIAL_RELIABILITY_PERCENT })}
-            </StatusBadge>
-            <p {...stylex.props(ui.muted)}>{t('onboarding.reliabilityHelp')}</p>
-          </Card>
-        </div>
-        <StickyActions>
+        {claim ? claimLayout : setupLayout}
+        <StickyActions helper={claim ? undefined : t('onboarding.communityFollows')}>
           {failed && (
             <p role="alert" {...stylex.props(ui.error)}>
               {t(claim ? 'auth.claim.failed' : 'onboarding.failed')}

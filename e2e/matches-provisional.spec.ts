@@ -207,9 +207,7 @@ test('added player opens the invitation, claims the prefilled profile and gains 
     await expect(player).toHaveURL(/\/onboarding\?next=/);
     await waitForHydratedPage(player);
     const claim = en.auth.claim;
-    await expect(
-      player.getByRole('heading', { level: 1, name: en.onboarding.title })
-    ).toBeVisible();
+    await expect(player.getByRole('heading', { level: 1, name: claim.levelTitle })).toBeVisible();
     await expect(player.getByLabel(en.onboarding.name)).toHaveValue('Carla Convidada');
     await expect(player.getByLabel(en.onboarding.preciseLevel)).toHaveValue('3.5');
     const level = player.getByTestId('onboarding-level');
@@ -229,11 +227,11 @@ test('added player opens the invitation, claims the prefilled profile and gains 
       .check();
     // Optional availability: both groups persist with the claim, in the same transaction.
     await player
-      .getByRole('group', { name: en.profile.availabilityDaysLegend })
+      .getByRole('group', { name: en.onboarding.days })
       .getByRole('checkbox', { name: en.profile.availabilityDays.SAT })
       .check();
     await player
-      .getByRole('group', { name: en.profile.availabilityTimesLegend })
+      .getByRole('group', { name: en.onboarding.times })
       .getByRole('checkbox', { name: en.profile.availabilityTimes.EVENING })
       .check();
     // Optional photo: chosen locally, uploaded only once the claim succeeded (the restricted

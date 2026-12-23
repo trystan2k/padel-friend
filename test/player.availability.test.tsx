@@ -145,8 +145,8 @@ describe('availability domain helpers', () => {
 describe('AvailabilityFields', () => {
   it('renders two labeled checkbox groups with every translated choice', () => {
     render(<Harness />);
-    const days = screen.getByRole('group', { name: en.profile.availabilityDaysLegend });
-    const times = screen.getByRole('group', { name: en.profile.availabilityTimesLegend });
+    const days = screen.getByRole('group', { name: en.profile.preferredDays });
+    const times = screen.getByRole('group', { name: en.profile.preferredTimes });
     expect(within(days).getAllByRole('checkbox')).toHaveLength(7);
     expect(within(times).getAllByRole('checkbox')).toHaveLength(3);
     expect(screen.getByText(en.profile.availabilityHelp)).toBeTruthy();
@@ -160,9 +160,9 @@ describe('AvailabilityFields', () => {
   it.each(['es', 'pt-BR'] as const)('translates groups and choices in %s', (locale) => {
     render(<Harness locale={locale} />);
     const copy = catalogs[locale].profile;
-    const days = screen.getByRole('group', { name: copy.availabilityDaysLegend });
+    const days = screen.getByRole('group', { name: copy.preferredDays });
     expect(within(days).getByRole('checkbox', { name: copy.availabilityDays.SAT })).toBeTruthy();
-    const times = screen.getByRole('group', { name: copy.availabilityTimesLegend });
+    const times = screen.getByRole('group', { name: copy.preferredTimes });
     expect(
       within(times).getByRole('checkbox', { name: copy.availabilityTimes.EVENING })
     ).toBeTruthy();
@@ -196,6 +196,26 @@ describe('AvailabilityFields', () => {
     await userEvent.click(friday);
     expect(friday.getAttribute('aria-checked')).toBe('false');
     expect(onChange).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it('shows the given help and group names instead of the profile ones', () => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <AvailabilityFields
+          help="Any time"
+          daysLegend="Days"
+          timesLegend="Times"
+          days={null}
+          times={null}
+          onDaysChange={() => {}}
+          onTimesChange={() => {}}
+        />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole('group', { name: 'Days' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Times' })).toBeTruthy();
+    expect(screen.getByText('Any time')).toBeTruthy();
+    expect(screen.queryByText(en.profile.availabilityHelp)).toBeNull();
   });
 
   it('disables every checkbox when frozen', () => {
@@ -233,17 +253,17 @@ describe('onboarding availability', () => {
     return user;
   };
 
-  it('follows the precise level and bio before the sticky action, and never blocks submit', async () => {
+  it('follows the precise level, precedes the bio and the sticky action, and never blocks submit', async () => {
     mountOnboarding();
     const submit = screen.getByRole('button', { name: new RegExp(en.onboarding.save) });
     const precise = screen.getByLabelText(en.onboarding.preciseLevel);
     const bio = screen.getByLabelText(en.onboarding.bio);
-    const group = screen.getByRole('group', { name: en.profile.availabilityDaysLegend });
+    const group = screen.getByRole('group', { name: en.onboarding.days });
     const after = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after(group, submit)).toBe(true);
     expect(after(precise, group)).toBe(true);
-    expect(after(bio, group)).toBe(true);
+    expect(after(group, bio)).toBe(true);
     expect(screen.getAllByRole<HTMLInputElement>('checkbox').some((box) => box.required)).toBe(
       false
     );

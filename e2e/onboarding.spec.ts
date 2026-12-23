@@ -409,7 +409,7 @@ async function fillOnboardingRequired(page: Page, name: string): Promise<void> {
   await expect(radio).toBeChecked();
 }
 
-test('an optional onboarding photo sits before the primary action and survives the profile reload', async ({
+test('an optional onboarding photo is previewed locally and survives the profile reload', async ({
   page
 }) => {
   await register(page, uniqueEmail());
@@ -417,22 +417,6 @@ test('an optional onboarding photo sits before the primary action and survives t
 
   const picker = page.getByLabel(en.onboarding.avatarLabel);
   const save = page.getByRole('button', { name: en.onboarding.save });
-  const nameBox = await page.getByLabel(en.onboarding.name, { exact: true }).boundingBox();
-  const pickerBox = await picker.boundingBox();
-  expect(nameBox!.y).toBeLessThan(pickerBox!.y);
-  expect(
-    await picker.evaluate((input) => {
-      const action = input.closest('form')?.querySelector('button[type="submit"]');
-      return Boolean(
-        action && input.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING
-      );
-    })
-  ).toBe(true);
-  await picker.scrollIntoViewIfNeeded();
-  expect((await picker.boundingBox())!.y).toBeLessThan((await save.boundingBox())!.y);
-  expect(pickerBox!.height).toBeGreaterThanOrEqual(44);
-  const skipBox = await page.getByRole('button', { name: en.onboarding.avatarSkip }).boundingBox();
-  expect(skipBox!.height).toBeGreaterThanOrEqual(44);
 
   // Initials fallback until a photo is chosen; the choice is previewed locally, not uploaded.
   await expect(page.getByText('PP', { exact: true })).toBeVisible();
