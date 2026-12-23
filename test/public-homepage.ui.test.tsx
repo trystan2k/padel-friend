@@ -220,7 +220,7 @@ describe('publicHomepage copy contract', () => {
   it('keeps the approved English copy', () => {
     expect(en.publicHomepage.hero.title).toBe('Find your next padel match.');
     expect(en.publicHomepage.footer.operator).toBe(
-      'Padel Friends is run by Thiago Mendonça, an individual operator based in Spain.'
+      'Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.'
     );
     expect(en.publicHomepage.footer.audience).toBe('For players aged 16 and over.');
   });

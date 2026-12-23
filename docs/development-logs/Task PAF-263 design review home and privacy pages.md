@@ -23,6 +23,8 @@ Review `/` and `/privacy` against Pencil (fidelity, tokens, shared components) a
 - Privacy: same header/main structure as Home, 24px rhythm, Text link styles, closing paragraphs after their lists, localized page title.
 - Pencil: `Glyph tile` component, homepage frames use it, privacy frame copy synced with shipped English text.
 
+- Brand copy renamed from "Padel Friends" to "Padel Friend" in the three locales, tests and Pencil (owner decision, 2026-12-23).
+
 ## Files Changed
 
 - `src/components/ui/{Icon,GlyphTile,TextLink,ListRow,CommunityCard,PrivacyLink}`
@@ -44,5 +46,5 @@ Review `/` and `/privacy` against Pencil (fidelity, tokens, shared components) a
 
 ## Risks and Follow-ups
 
-- Product name is "Padel Friend" in the root title and manifest, "Padel Friends" on screen.
+- The Google OAuth consent screen app name should match the on-screen name, "Padel Friend".
 - Border shorthands elsewhere may not render under StyleX (see ledger U8).

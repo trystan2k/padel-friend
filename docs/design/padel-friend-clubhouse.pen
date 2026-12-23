@@ -169,7 +169,7 @@
                                   "fontFamily": "$font-family-body",
                                   "fontSize": "$font-size-24",
                                   "fontWeight": "$font-weight-bold",
-                                  "content": "Padel Friends"
+                                  "content": "Padel Friend"
                                 }
                               ]
                             },
@@ -4400,7 +4400,7 @@
           "id": "bi8Au",
           "x": 1400,
           "y": 9458,
-          "name": "Padel Friends — visual direction",
+          "name": "Padel Friend — visual direction",
           "width": 1200,
           "height": 112,
           "fill": "$bg",
@@ -4422,12 +4422,12 @@
                 {
                   "type": "text",
                   "id": "c0zxf1",
-                  "name": "Padel Friends · Clubhouse",
+                  "name": "Padel Friend · Clubhouse",
                   "fill": "$text",
                   "fontFamily": "$font-family-body",
                   "fontSize": 24,
                   "fontWeight": "800",
-                  "content": "Padel Friends · Clubhouse"
+                  "content": "Padel Friend · Clubhouse"
                 },
                 {
                   "type": "text",
@@ -30519,7 +30519,7 @@
                               "fontSize": 14,
                               "fontWeight": "regular",
                               "lineHeight": 1.45,
-                              "content": "You'll still see everything in-app. To enable push, allow notifications for Padel Friends in browser settings.",
+                              "content": "You'll still see everything in-app. To enable push, allow notifications for Padel Friend in browser settings.",
                               "textGrowth": "fixed-width"
                             }
                           ]
@@ -56002,12 +56002,12 @@
                         {
                           "type": "text",
                           "id": "ccl130h",
-                          "name": "Padel Friends",
+                          "name": "Padel Friend",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
                           "fontSize": 15,
                           "fontWeight": "600",
-                          "content": "Padel Friends"
+                          "content": "Padel Friend"
                         }
                       ]
                     },
@@ -56509,12 +56509,12 @@
                         {
                           "type": "text",
                           "id": "cdunpky",
-                          "name": "Padel Friends",
+                          "name": "Padel Friend",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
                           "fontSize": 15,
                           "fontWeight": "600",
-                          "content": "Padel Friends"
+                          "content": "Padel Friend"
                         }
                       ]
                     },
@@ -57016,12 +57016,12 @@
                         {
                           "type": "text",
                           "id": "cf3y70j",
-                          "name": "Padel Friends",
+                          "name": "Padel Friend",
                           "fill": "$text",
                           "fontFamily": "$font-family-body",
                           "fontSize": 15,
                           "fontWeight": "600",
-                          "content": "Padel Friends"
+                          "content": "Padel Friend"
                         }
                       ]
                     },
@@ -67186,12 +67186,12 @@
                         {
                           "type": "text",
                           "id": "cthqjwb",
-                          "name": "Padel Friends",
+                          "name": "Padel Friend",
                           "fill": "#0F6B47",
                           "fontFamily": "$font-family-body",
                           "fontSize": 15,
                           "fontWeight": "700",
-                          "content": "Padel Friends"
+                          "content": "Padel Friend"
                         },
                         {
                           "type": "text",
@@ -93201,7 +93201,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Padel Friends helps you organize matches, invite your friends and keep track of results and ratings.",
+                          "content": "Padel Friend helps you organize matches, invite your friends and keep track of results and ratings.",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -93604,7 +93604,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Padel Friends is run by Thiago Mendonça, an individual operator based in Spain.",
+                              "content": "Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -93690,7 +93690,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Padel Friends helps you organize matches, invite your friends and keep track of results and ratings.",
+                          "content": "Padel Friend helps you organize matches, invite your friends and keep track of results and ratings.",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -94086,7 +94086,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Padel Friends is run by Thiago Mendonça, an individual operator based in Spain.",
+                              "content": "Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -94172,7 +94172,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Padel Friends te ayuda a organizar partidos, invitar a tus amigos y llevar el registro de resultados y valoraciones.",
+                          "content": "Padel Friend te ayuda a organizar partidos, invitar a tus amigos y llevar el registro de resultados y valoraciones.",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -94575,7 +94575,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Padel Friends lo gestiona Thiago Mendonça, operador individual con sede en España.",
+                              "content": "Padel Friend lo gestiona Thiago Mendonça, operador individual con sede en España.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -94661,7 +94661,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "O Padel Friends ajuda você a organizar partidas, convidar seus amigos e acompanhar resultados e avaliações.",
+                          "content": "O Padel Friend ajuda você a organizar partidas, convidar seus amigos e acompanhar resultados e avaliações.",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -95064,7 +95064,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "O Padel Friends é operado por Thiago Mendonça, operador individual com sede na Espanha.",
+                              "content": "O Padel Friend é operado por Thiago Mendonça, operador individual com sede na Espanha.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -95216,7 +95216,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Padel Friends is run by Thiago Mendonça, an individual based in Spain, who decides how the personal data described here is used (the data controller). This policy explains what personal data the app handles, why, and what rights you have.",
+                          "content": "Padel Friend is run by Thiago Mendonça, an individual based in Spain, who decides how the personal data described here is used (the data controller). This policy explains what personal data the app handles, why, and what rights you have.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -95252,7 +95252,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Depending on how you use Padel Friends, we process:",
+                          "content": "Depending on how you use Padel Friend, we process:",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -96011,7 +96011,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "We do not use Google user data for advertising, we do not sell it or give it to data brokers, we do not use it to train AI or machine learning models, and we share it only with the service providers listed below that run Padel Friends.",
+                          "content": "We do not use Google user data for advertising, we do not sell it or give it to data brokers, we do not use it to train AI or machine learning models, and we share it only with the service providers listed below that run Padel Friend.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -96347,7 +96347,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "We rely on these service providers to run Padel Friends. They process data as needed to provide their service, under their own terms and privacy policies:",
+                          "content": "We rely on these service providers to run Padel Friend. They process data as needed to provide their service, under their own terms and privacy policies:",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -96750,7 +96750,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Connections to Padel Friends use HTTPS. Passwords are handled by our authentication provider and are not stored by us in readable form. Access to data in the database is restricted by account-based permissions. No system is perfectly secure, and we cannot guarantee absolute security.",
+                          "content": "Connections to Padel Friend use HTTPS. Passwords are handled by our authentication provider and are not stored by us in readable form. Access to data in the database is restricted by account-based permissions. No system is perfectly secure, and we cannot guarantee absolute security.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -97181,7 +97181,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "Padel Friends is intended for people aged 16 or over. We do not verify age. If you believe someone younger has given us personal data, contact us so we can look into it.",
+                          "content": "Padel Friend is intended for people aged 16 or over. We do not verify age. If you believe someone younger has given us personal data, contact us so we can look into it.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -97217,7 +97217,7 @@
                           "fontSize": "$font-size-16",
                           "fontWeight": "$font-weight-regular",
                           "lineHeight": "$line-height-comfortable",
-                          "content": "We may update this policy as Padel Friends changes. The date at the top shows when it last changed.",
+                          "content": "We may update this policy as Padel Friend changes. The date at the top shows when it last changed.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -98759,7 +98759,7 @@
                                   "fontSize": "$font-size-15",
                                   "fontWeight": "$font-weight-regular",
                                   "lineHeight": "$line-height-comfortable",
-                                  "content": "Open the email from Padel Friends",
+                                  "content": "Open the email from Padel Friend",
                                   "textGrowth": "fixed-width"
                                 }
                               ]
@@ -104332,7 +104332,7 @@
                           "fontFamily": "$font-family-body",
                           "fontSize": "$font-size-24",
                           "fontWeight": "$font-weight-bold",
-                          "content": "Padel Friends"
+                          "content": "Padel Friend"
                         }
                       ]
                     },

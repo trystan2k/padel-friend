@@ -148,7 +148,7 @@
     "invitationEmail": {
       "subject": "You were added to a padel match",
       "heading": "You're in the game",
-      "body": "{{inviter}} added you to {{event}} on Padel Friends. Accept the invitation to set up your player profile and see the match.",
+      "body": "{{inviter}} added you to {{event}} on Padel Friend. Accept the invitation to set up your player profile and see the match.",
       "cta": "Accept invitation",
       "footer": "Didn't expect this email? You can safely ignore it.",
       "privacy": "{{inviter}} entered your name and email address, and estimated your level, to add you to this match. We store this data to send the invitation and to set up your player profile, and other players in the match can see your name. To read how we handle your data or to make a privacy request, use the link below or email {{contact}}.",
@@ -181,7 +181,7 @@
       "passwordBarTitle": "Set password"
     },
     "welcomeBrand": "PADEL FRIENDS",
-    "loginBrand": "Padel Friends",
+    "loginBrand": "Padel Friend",
     "welcomeTitle": "Find your next match",
     "welcomeSubtitle": "Log in to play with your community.",
     "forgotLink": "Forgot password?",
@@ -3633,11 +3633,11 @@
     "updated": "Last updated: {{date}}",
     "who": {
       "title": "About this policy",
-      "p1": "Padel Friends is run by Thiago Mendonça, an individual based in Spain, who decides how the personal data described here is used (the data controller). This policy explains what personal data the app handles, why, and what rights you have."
+      "p1": "Padel Friend is run by Thiago Mendonça, an individual based in Spain, who decides how the personal data described here is used (the data controller). This policy explains what personal data the app handles, why, and what rights you have."
     },
     "collect": {
       "title": "What we collect",
-      "p1": "Depending on how you use Padel Friends, we process:",
+      "p1": "Depending on how you use Padel Friend, we process:",
       "i1": "Account data: your email address and password, or your Google account identity if you sign in with Google.",
       "i2": "Profile data: your display name, court side, level and, if you add one, your avatar image.",
       "i3": "Activity data: matches, communities and memberships, results, ratings, level reviews, photos you add to matches or community venues, and the statistics derived from them.",
@@ -3674,7 +3674,7 @@
     "google": {
       "title": "Sign in with Google",
       "p1": "If you choose Sign in with Google, Google shares basic profile information with our authentication provider, Supabase, such as your email address and, where Google provides them, your name and profile picture. We use it only to create your account and sign you in.",
-      "p2": "We do not use Google user data for advertising, we do not sell it or give it to data brokers, we do not use it to train AI or machine learning models, and we share it only with the service providers listed below that run Padel Friends."
+      "p2": "We do not use Google user data for advertising, we do not sell it or give it to data brokers, we do not use it to train AI or machine learning models, and we share it only with the service providers listed below that run Padel Friend."
     },
     "sharing": {
       "title": "Who can see your information",
@@ -3696,7 +3696,7 @@
     },
     "providers": {
       "title": "Service providers",
-      "p1": "We rely on these service providers to run Padel Friends. They process data as needed to provide their service, under their own terms and privacy policies:",
+      "p1": "We rely on these service providers to run Padel Friend. They process data as needed to provide their service, under their own terms and privacy policies:",
       "i1": "Supabase: database, authentication and file storage.",
       "i2": "Cloudflare: hosting and delivery of the website and, where enabled, the Turnstile bot check.",
       "i3": "Google: sign-in with Google, if you choose it.",
@@ -3719,7 +3719,7 @@
     },
     "security": {
       "title": "Security",
-      "p1": "Connections to Padel Friends use HTTPS. Passwords are handled by our authentication provider and are not stored by us in readable form. Access to data in the database is restricted by account-based permissions. No system is perfectly secure, and we cannot guarantee absolute security."
+      "p1": "Connections to Padel Friend use HTTPS. Passwords are handled by our authentication provider and are not stored by us in readable form. Access to data in the database is restricted by account-based permissions. No system is perfectly secure, and we cannot guarantee absolute security."
     },
     "requests": {
       "title": "Your requests",
@@ -3751,11 +3751,11 @@
     },
     "age": {
       "title": "Age",
-      "p1": "Padel Friends is intended for people aged 16 or over. We do not verify age. If you believe someone younger has given us personal data, contact us so we can look into it."
+      "p1": "Padel Friend is intended for people aged 16 or over. We do not verify age. If you believe someone younger has given us personal data, contact us so we can look into it."
     },
     "changes": {
       "title": "Changes to this policy",
-      "p1": "We may update this policy as Padel Friends changes. The date at the top shows when it last changed."
+      "p1": "We may update this policy as Padel Friend changes. The date at the top shows when it last changed."
     },
     "contact": {
       "title": "Contact",
@@ -3763,10 +3763,10 @@
     }
   },
   "publicHomepage": {
-    "brand": "Padel Friends",
+    "brand": "Padel Friend",
     "hero": {
       "title": "Find your next padel match.",
-      "description": "Padel Friends helps you organize matches, invite your friends and keep track of results and ratings."
+      "description": "Padel Friend helps you organize matches, invite your friends and keep track of results and ratings."
     },
     "actions": {
       "signIn": "Sign in",
@@ -3792,7 +3792,7 @@
     "footer": {
       "contact": "Contact",
       "contactEmail": "{{email}}",
-      "operator": "Padel Friends is run by Thiago Mendonça, an individual operator based in Spain.",
+      "operator": "Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.",
       "audience": "For players aged 16 and over."
     }
   }

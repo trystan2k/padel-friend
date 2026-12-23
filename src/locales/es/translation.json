@@ -148,7 +148,7 @@
     "invitationEmail": {
       "subject": "Te han añadido a un partido de pádel",
       "heading": "Estás en el partido",
-      "body": "{{inviter}} te añadió a {{event}} en Padel Friends. Acepta la invitación para configurar tu perfil de jugador y ver el partido.",
+      "body": "{{inviter}} te añadió a {{event}} en Padel Friend. Acepta la invitación para configurar tu perfil de jugador y ver el partido.",
       "cta": "Aceptar invitación",
       "footer": "¿No esperabas este correo? Puedes ignorarlo sin problema.",
       "privacy": "{{inviter}} introdujo tu nombre y tu correo electrónico, y estimó tu nivel, para añadirte a este partido. Guardamos estos datos para enviar la invitación y configurar tu perfil de jugador, y los demás jugadores del partido pueden ver tu nombre. Para consultar cómo tratamos tus datos o hacer una solicitud de privacidad, usa el enlace de abajo o escribe a {{contact}}.",
@@ -181,7 +181,7 @@
       "passwordBarTitle": "Definir contraseña"
     },
     "welcomeBrand": "PADEL FRIENDS",
-    "loginBrand": "Padel Friends",
+    "loginBrand": "Padel Friend",
     "welcomeTitle": "Encuentra tu próximo partido",
     "welcomeSubtitle": "Inicia sesión para jugar con tu comunidad.",
     "forgotLink": "¿Olvidaste la contraseña?",
@@ -3633,11 +3633,11 @@
     "updated": "Última actualización: {{date}}",
     "who": {
       "title": "Sobre esta política",
-      "p1": "Padel Friends está gestionado por Thiago Mendonça, una persona física con sede en España, que decide cómo se usan los datos personales descritos aquí (responsable del tratamiento). Esta política explica qué datos personales trata la aplicación, para qué y qué derechos tienes."
+      "p1": "Padel Friend está gestionado por Thiago Mendonça, una persona física con sede en España, que decide cómo se usan los datos personales descritos aquí (responsable del tratamiento). Esta política explica qué datos personales trata la aplicación, para qué y qué derechos tienes."
     },
     "collect": {
       "title": "Qué datos recogemos",
-      "p1": "Según cómo uses Padel Friends, tratamos:",
+      "p1": "Según cómo uses Padel Friend, tratamos:",
       "i1": "Datos de cuenta: tu correo electrónico y contraseña, o la identidad de tu cuenta de Google si inicias sesión con Google.",
       "i2": "Datos de perfil: tu nombre visible, lado de pista, nivel y, si la añades, tu imagen de avatar.",
       "i3": "Datos de actividad: partidos, comunidades y membresías, resultados, valoraciones, revisiones de nivel, fotos que añades a partidos o sedes de comunidad, y las estadísticas derivadas.",
@@ -3674,7 +3674,7 @@
     "google": {
       "title": "Inicio de sesión con Google",
       "p1": "Si eliges iniciar sesión con Google, Google comparte información básica de perfil con nuestro proveedor de autenticación, Supabase, como tu correo electrónico y, cuando Google los facilita, tu nombre y foto de perfil. La usamos solo para crear tu cuenta y permitirte iniciar sesión.",
-      "p2": "No usamos los datos de usuario de Google para publicidad, no los vendemos ni los cedemos a intermediarios de datos, no los usamos para entrenar modelos de IA o aprendizaje automático, y solo los compartimos con los proveedores de servicios indicados a continuación que operan Padel Friends."
+      "p2": "No usamos los datos de usuario de Google para publicidad, no los vendemos ni los cedemos a intermediarios de datos, no los usamos para entrenar modelos de IA o aprendizaje automático, y solo los compartimos con los proveedores de servicios indicados a continuación que operan Padel Friend."
     },
     "sharing": {
       "title": "Quién puede ver tu información",
@@ -3696,7 +3696,7 @@
     },
     "providers": {
       "title": "Proveedores de servicios",
-      "p1": "Contamos con estos proveedores para operar Padel Friends. Tratan datos en la medida necesaria para prestar su servicio, según sus propios términos y políticas de privacidad:",
+      "p1": "Contamos con estos proveedores para operar Padel Friend. Tratan datos en la medida necesaria para prestar su servicio, según sus propios términos y políticas de privacidad:",
       "i1": "Supabase: base de datos, autenticación y almacenamiento de archivos.",
       "i2": "Cloudflare: alojamiento y entrega del sitio web y, cuando está activada, la comprobación anti-bots Turnstile.",
       "i3": "Google: inicio de sesión con Google, si lo eliges.",
@@ -3719,7 +3719,7 @@
     },
     "security": {
       "title": "Seguridad",
-      "p1": "Las conexiones con Padel Friends usan HTTPS. Las contraseñas las gestiona nuestro proveedor de autenticación y no las almacenamos en forma legible. El acceso a los datos de la base de datos está restringido mediante permisos basados en cuentas. Ningún sistema es perfectamente seguro y no podemos garantizar una seguridad absoluta."
+      "p1": "Las conexiones con Padel Friend usan HTTPS. Las contraseñas las gestiona nuestro proveedor de autenticación y no las almacenamos en forma legible. El acceso a los datos de la base de datos está restringido mediante permisos basados en cuentas. Ningún sistema es perfectamente seguro y no podemos garantizar una seguridad absoluta."
     },
     "requests": {
       "title": "Tus solicitudes",
@@ -3751,11 +3751,11 @@
     },
     "age": {
       "title": "Edad",
-      "p1": "Padel Friends está pensado para personas de 16 años o más. No verificamos la edad. Si crees que una persona menor nos ha facilitado datos personales, contáctanos para que lo revisemos."
+      "p1": "Padel Friend está pensado para personas de 16 años o más. No verificamos la edad. Si crees que una persona menor nos ha facilitado datos personales, contáctanos para que lo revisemos."
     },
     "changes": {
       "title": "Cambios en esta política",
-      "p1": "Podemos actualizar esta política a medida que Padel Friends cambie. La fecha al inicio indica cuándo cambió por última vez."
+      "p1": "Podemos actualizar esta política a medida que Padel Friend cambie. La fecha al inicio indica cuándo cambió por última vez."
     },
     "contact": {
       "title": "Contacto",
@@ -3763,10 +3763,10 @@
     }
   },
   "publicHomepage": {
-    "brand": "Padel Friends",
+    "brand": "Padel Friend",
     "hero": {
       "title": "Encuentra tu próximo partido de pádel.",
-      "description": "Padel Friends te ayuda a organizar partidos, invitar a tus amigos y llevar el registro de resultados y valoraciones."
+      "description": "Padel Friend te ayuda a organizar partidos, invitar a tus amigos y llevar el registro de resultados y valoraciones."
     },
     "actions": {
       "signIn": "Iniciar sesión",
@@ -3792,7 +3792,7 @@
     "footer": {
       "contact": "Contacto",
       "contactEmail": "{{email}}",
-      "operator": "Padel Friends lo gestiona Thiago Mendonça, operador individual con sede en España.",
+      "operator": "Padel Friend lo gestiona Thiago Mendonça, operador individual con sede en España.",
       "audience": "Para jugadores a partir de 16 años."
     }
   }
