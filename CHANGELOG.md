@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/trystan2k/padel-friend/compare/v0.15.0...v0.16.0) (2026-12-23)
+
+
+### Features
+
+* deploy a preview environment on demand from pull requests ([#114](https://github.com/trystan2k/padel-friend/issues/114)) ([2cfed68](https://github.com/trystan2k/padel-friend/commit/2cfed68ddbf87175c32b7f05cb13f50fb42f6507))
+
 ## [0.15.0](https://github.com/trystan2k/padel-friend/compare/v0.14.2...v0.15.0) (2026-12-23)
 
 
