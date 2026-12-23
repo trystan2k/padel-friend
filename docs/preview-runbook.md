@@ -108,6 +108,7 @@ The failure comment carries the reason and links the run. The run log shows only
 | `database link: CLI exit …`                                                          | Token permissions (2.4) or database password (2.1)                              |
 | `database probe: CLI exit …, SQLSTATE 28P01`                                         | Wrong database password (2.1). Nothing was changed                              |
 | `database probe: bucket listing failed`                                              | Wrong or revoked service key (2.3). Nothing was changed                         |
+| `database probe: CLI exit …` (other than 28P01)                                      | Token permissions (2.4) or project health. Nothing was changed                  |
 | `database reset: CLI exit …`                                                         | Wiping failed, before any PR SQL ran: token permissions (2.4) or project health |
 | `database storage: bucket listing failed`, `database storage: bucket removal failed` | The key already passed the probe: a Storage error. Deploy again                 |
 | `database migrate: …, migration <file>, SQLSTATE …`                                  | That migration of the PR fails: fix it in the PR                                |
@@ -124,7 +125,7 @@ To stop everything: `gh workflow disable preview.yml`, then revoke the two token
 Check these on the first deploy:
 
 - `cf deploy` with a per-Worker **Editor** token. If it is refused, report it; do not widen the token.
-- The four Read only token permissions are enough for `supabase link`. If `database reset` is refused for permissions, add **Database** (Read and write) to the token.
+- The four Read only token permissions are enough for `supabase link`. If `database probe` or `database reset` is refused for permissions, add **Database** (Read and write) to the token.
 - Database reset and push may also need a `projects_read`-type permission (dashboard: **Projects (account-wide)**, Read only) alongside **Database**.
 - The `queue: max` deploy queue and the newer-request check (its job token has read access only).
 - The remote database reset may drop and recreate the `pg_cron` extension and clear the `auth` tables on a hosted project as it does locally.
