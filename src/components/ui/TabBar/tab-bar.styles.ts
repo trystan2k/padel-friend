@@ -4,6 +4,9 @@ const target = 'calc(var(--space-40) + var(--space-16))';
 // Frame g76UL "Tab bar": 24px icons, 6px top pad + 56px controls + the bottom inset, never below the home-indicator.
 const barHeight =
   'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))';
+// Community admin draws its own floating navigation instead of the tab bar.
+const adminNavClearance =
+  'calc(var(--space-20) + var(--space-40) + var(--space-16) + var(--space-40) + env(safe-area-inset-bottom))';
 
 // Full-screen forms inside a tab destination (the profile edit screen draws its own sticky action
 // bar) mark their main with data-app-chrome="hidden"; the tab bar and its clearance step aside.
@@ -90,6 +93,8 @@ export const tabBarStyles = stylex.create({
     height: barHeight,
     display: {
       default: null,
+      // The page holds this space inside itself to keep its sticky header (page-runway.styles).
+      [stylex.when.ancestor(':has([data-page-runway])')]: 'none',
       [stylex.when.ancestor(':has([data-app-chrome="hidden"])')]: 'none'
     }
   },
@@ -97,7 +102,10 @@ export const tabBarStyles = stylex.create({
   documentInset: {
     scrollPaddingBlockEnd: {
       default: null,
-      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight
+      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight,
+      // Pages with their own floating bottom bar (community admin, onboarding actions).
+      ':has([data-community-admin])': adminNavClearance,
+      ':has([data-onboarding])': 'calc(var(--space-40) * 2 + var(--space-16))'
     }
   }
 });

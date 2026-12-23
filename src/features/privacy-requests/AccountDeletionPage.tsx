@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
+import { pageRunway } from '../../components/ui/StickyHeader/page-runway.styles';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import {
@@ -159,7 +160,11 @@ export function AccountDeletionPage({
     : '';
 
   return (
-    <main data-route-chrome="navigation" {...stylex.props(s.page)}>
+    <main
+      data-route-chrome="navigation"
+      data-page-runway=""
+      {...stylex.props(s.page, pageRunway.tabBar)}
+    >
       <TopBar
         xstyle={s.barFrame}
         title={t('accountDeletion.title')}

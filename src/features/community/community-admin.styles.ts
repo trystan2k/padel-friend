@@ -16,7 +16,6 @@ const navClearance = 'calc(var(--space-20) + var(--space-40) + var(--space-16) +
 export const styles = stylex.create({
   page: {
     boxSizing: 'border-box',
-    height: '100vh',
     minHeight: '100vh',
     maxWidth: 'calc(var(--space-40) * 16)',
     marginInline: 'auto',
@@ -29,15 +28,15 @@ export const styles = stylex.create({
     gap: 'var(--space-12)',
     backgroundColor: 'var(--color-bg)',
     color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    overflowY: 'auto',
-    // The 100vh scrollport starts below the wrapping locale/theme controls. Clear their offset as
-    // well as the fixed navigation when native Tab focus scrolls.
-    scrollPaddingBottom: `calc(${navClearance} + var(--space-40))`
+    fontFamily: 'var(--font-family-body)'
   },
-  // The shared top bar sits inside the page gutter and top inset, so it bleeds back out to the edges
-  // and leaves the inset to the page.
-  topBar: { marginInline: 'calc(-1 * var(--space-20))', paddingBlockStart: 0 },
+  // The shared top bar bleeds out of the page gutter and top inset, and takes the inset over, so it
+  // clears the notch when stuck.
+  topBar: {
+    marginInline: 'calc(-1 * var(--space-20))',
+    marginBlockStart: 'calc(-1 * max(var(--space-4), env(safe-area-inset-top)))',
+    paddingBlockStart: 'max(var(--space-4), env(safe-area-inset-top))'
+  },
   title: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
@@ -56,13 +55,13 @@ export const styles = stylex.create({
   content: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   confirmBackdrop: {
     position: 'fixed',
-    zIndex: 2,
+    zIndex: 20,
     inset: 0,
     backgroundColor: 'var(--color-scrim)'
   },
   confirmViewport: {
     position: 'fixed',
-    zIndex: 2,
+    zIndex: 21,
     inset: 0,
     display: 'flex',
     alignItems: 'center',
@@ -166,7 +165,7 @@ export const styles = stylex.create({
   },
   sheetViewport: {
     position: 'fixed',
-    zIndex: 2,
+    zIndex: 21,
     inset: 0,
     display: 'flex',
     alignItems: 'flex-end',
@@ -484,8 +483,8 @@ export const styles = stylex.create({
   },
   settingsSwitchChecked: { backgroundColor: 'var(--color-green)' },
   settingsSwitchThumbChecked: { transform: 'translateX(var(--space-20))' },
+  settingsTimezonePositioner: { zIndex: 10 },
   settingsTimezonePopup: {
-    zIndex: 10,
     minWidth: 'calc(var(--space-40) * 4)',
     padding: 'var(--space-4)',
     borderWidth: 'var(--border-width-sm)',

@@ -3,6 +3,8 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { ComponentProps, ReactNode, Ref } from 'react';
 import { controlStyles } from '../control.styles';
+import { stickyHeaderStyles as sticky } from '../StickyHeader/sticky-header.styles';
+import { useStickyHeader } from '../StickyHeader/use-sticky-header';
 import { topBarStyles as styles } from './top-bar.styles';
 
 type TopBarProps = {
@@ -44,9 +46,13 @@ export function TopBar({
   trailing,
   xstyle
 }: TopBarProps) {
+  const { ref, scrolled } = useStickyHeader<HTMLElement>();
   const focusable = headingId !== undefined || headingRef !== undefined;
   return (
-    <header {...stylex.props(styles.bar, xstyle)}>
+    <header
+      ref={ref}
+      {...stylex.props(styles.bar, sticky.header, scrolled && sticky.scrolled, xstyle)}
+    >
       <div {...stylex.props(styles.startSlot)}>
         {back && (
           <Link

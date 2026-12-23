@@ -104,7 +104,7 @@ export function MatchParticipantActions({
           <span aria-hidden="true">⋯</span>
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner>
+          <Menu.Positioner {...stylex.props(s.menuPositioner)}>
             <Menu.Popup {...stylex.props(s.menu)}>
               <Menu.Item onClick={() => setOpen(true)} {...stylex.props(s.button)}>
                 {t('matches.management.remove')}

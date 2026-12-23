@@ -564,6 +564,7 @@ function AdminViewFrame({
   return (
     <section
       aria-labelledby="admin-screen-title"
+      data-community-admin=""
       data-route-chrome="navigation"
       {...stylex.props(styles.content)}
     >
@@ -1196,7 +1197,7 @@ function SettingsView(props: ViewProps<'settings'>) {
                 <Select.Icon aria-hidden="true">⌄</Select.Icon>
               </Select.Trigger>
               <Select.Portal>
-                <Select.Positioner>
+                <Select.Positioner {...stylex.props(styles.settingsTimezonePositioner)}>
                   <Select.Popup {...stylex.props(styles.settingsTimezonePopup)}>
                     <Select.Item
                       value="Europe/Madrid"

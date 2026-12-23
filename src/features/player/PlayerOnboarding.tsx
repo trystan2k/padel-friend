@@ -387,7 +387,7 @@ export function PlayerOnboarding({
   );
 
   return (
-    <main {...stylex.props(chrome.page, styles.page)}>
+    <main data-onboarding="" {...stylex.props(chrome.page)}>
       <TopBar titleAs="p" title={t('onboarding.barTitle')} />
       <form onSubmit={(event) => void submit(event)} noValidate {...stylex.props(chrome.form)}>
         <div {...stylex.props(chrome.content, claim ? styles.claimContent : styles.content)}>

@@ -223,11 +223,13 @@ export const styles = stylex.create({
   detailValue: { margin: 0, overflowWrap: 'anywhere' },
   dialogBackdrop: {
     position: 'fixed',
+    zIndex: 20,
     inset: 0,
     backgroundColor: 'var(--color-scrim)'
   },
   dialogViewport: {
     position: 'fixed',
+    zIndex: 21,
     inset: 0,
     display: 'flex',
     alignItems: 'center',

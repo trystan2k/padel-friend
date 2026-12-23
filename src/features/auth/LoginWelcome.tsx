@@ -15,6 +15,7 @@ import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWi
 import { useCaptcha } from '../../lib/captcha';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
+import { pageRunway } from '../../components/ui/StickyHeader/page-runway.styles';
 import { chromeStyles } from './auth-chrome.styles';
 import { styles } from './login-welcome.styles';
 import { navigateAfterAuth } from './navigate';
@@ -102,7 +103,7 @@ export function LoginWelcome({
 
   return (
     <>
-      <main {...stylex.props(styles.page)}>
+      <main {...stylex.props(styles.page, pageRunway.privacyLink, pageRunway.gap14)}>
         <AppHeader as="div" controls={false} brand={t('auth.loginBrand')} xstyle={styles.header} />
         <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
         <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
