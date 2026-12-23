@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/trystan2k/padel-friend/compare/v0.14.2...v0.15.0) (2026-12-23)
+
+
+### Features
+
+* keep page headers sticky with a shadow on scroll ([#112](https://github.com/trystan2k/padel-friend/issues/112)) ([b025470](https://github.com/trystan2k/padel-friend/commit/b025470659add8f3f35efc1df4d19bfa80d468c2))
+
 ## [0.14.2](https://github.com/trystan2k/padel-friend/compare/v0.14.1...v0.14.2) (2026-12-23)
 
 
