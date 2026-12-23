@@ -47,6 +47,7 @@ permalink: docs/development-logs/task-paf-264-sticky-page-headers
 - pnpm test:e2e: 76 passed before review; after fixes 75 passed and one match-results spec failed on a scheduled notification, then passed alone. No visual baseline changes.
 - Chromium browser checks across public, auth, onboarding, match, community admin, notification and statistics screens; WebKit on privacy, login, signup.
 - Independent code and UX reviews, plus delta re-reviews.
+- complete-check green on 42224f23; PR #112; OpenCode review: one nit fixed, one minor dismissed.
 
 ## Risks and Follow-ups
 

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { adminNav } from '../../components/ui/TabBar/admin-nav.stylex';
 
 // Clubhouse community administration (frames wFqGR members, jQDkx member actions, RgqPq requests,
 // N18Mu4 settings, A5Vio venues, E5CS5K audit). Every screen: 20px side padding, 56px bar with a
@@ -11,7 +12,7 @@ const focus = {
 };
 const sheetRadius =
   'calc(var(--space-20) + var(--space-8)) calc(var(--space-20) + var(--space-8)) 0 0';
-const navClearance = 'calc(var(--space-20) + var(--space-40) + var(--space-16) + var(--space-40))';
+const navClearance = adminNav.clearance;
 
 export const styles = stylex.create({
   page: {

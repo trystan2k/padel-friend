@@ -10,3 +10,5 @@
 | F6 | minor | optional | src/components/ui/StickyHeader/sticky-header.styles.ts:8 | Header stays pinned on very short viewports | observed | - | 1 | Spec requires header always sticky |
 | F7 | minor | required | src/features/leagues/league.styles.ts:32, community-admin.styles.ts | Loading/error states without TopBar lost top inset | fixed | orchestrator | 2 | Introduced by F4 fix; source test failed before, passes after |
 | F8 | nit | optional | src/components/ui/StickyActions/StickyActions.tsx:30 | Unexplained non-null assertion | fixed | orchestrator | 2 | Comment added |
+| F9 | minor | related | src/components/ui/StickyHeader/use-root-scroll-padding.ts:23 | Cleanup may clear another owner's scroll padding (OC review) | dismissed | - | 3 | No screen mounts two shared headers or two reserving StickyActions; InviteConfirmation bars are exclusive branches; on route swaps cleanup runs before the new effects |
+| F10 | nit | required | src/components/ui/TabBar/tab-bar.styles.ts:8 | Admin nav clearance formula duplicated (OC review) | fixed | orchestrator | 3 | Shared via admin-nav.stylex.ts; compiled CSS values unchanged |
