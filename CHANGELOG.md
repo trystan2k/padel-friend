@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.2](https://github.com/trystan2k/padel-friend/compare/v0.14.1...v0.14.2) (2026-12-23)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump es-toolkit from 1.52.0 to 1.54.0 ([#109](https://github.com/trystan2k/padel-friend/issues/109)) ([d778db4](https://github.com/trystan2k/padel-friend/commit/d778db4db6ea65316d5204d8e5ffa0828436029b))
+* **deps:** bump postcss-selector-parser from 7.1.6 to 7.2.1 ([#110](https://github.com/trystan2k/padel-friend/issues/110)) ([9bb0a7e](https://github.com/trystan2k/padel-friend/commit/9bb0a7e522800264fd861effc7004efb6302fc66))
+
 ## [0.14.1](https://github.com/trystan2k/padel-friend/compare/v0.14.0...v0.14.1) (2026-12-23)
 
 
