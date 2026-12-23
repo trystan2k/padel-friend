@@ -18,9 +18,15 @@ export const Route = createFileRoute('/auth/callback')({
         const next = normalizeReturnPath(url.searchParams.get('next'));
 
         const tokenHash = url.searchParams.get('token_hash');
-        const invite = tokenHash && url.searchParams.get('type') === 'invite' ? tokenHash : null;
-        if (!code && invite && invite.length <= 1024 && !url.searchParams.has('error')) {
-          return stageInvite(request, invite, next);
+        const type = url.searchParams.get('type');
+        if (
+          !code &&
+          tokenHash &&
+          tokenHash.length <= 1024 &&
+          (type === 'invite' || type === 'signup') &&
+          !url.searchParams.has('error')
+        ) {
+          return stageInvite(request, tokenHash, next, type);
         }
 
         if (code && !url.searchParams.has('error')) {

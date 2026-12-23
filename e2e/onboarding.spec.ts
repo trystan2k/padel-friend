@@ -23,7 +23,6 @@ type LocaleCopy = {
     signupPasswordLabel: string;
     signupSignIn: string;
     unauthorized: string;
-    returnPrompt: string;
     accountStep: string;
     emailAddress: string;
     emailPlaceholder: string;

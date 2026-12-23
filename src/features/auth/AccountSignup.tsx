@@ -1,12 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
 import { Divider } from '../../components/ui/Divider/Divider';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
-import { Card } from '../../components/ui/Card/Card';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
@@ -16,10 +14,11 @@ import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { chromeStyles } from './auth-chrome.styles';
-import { styles } from './account-signup.styles';
+import { ConfirmEmail } from './ConfirmEmail';
 import { navigateAfterAuth } from './navigate';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from './password-policy';
 import { normalizeReturnPath } from './return-path';
+import { signupRedirectTo } from './signup-email';
 import { useGoogleSignIn } from './use-google-sign-in';
 
 export function AccountSignup({ next: returnPath }: { next?: string }) {
@@ -28,11 +27,18 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
   const ready = useHydrated();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirmationRequired, setConfirmationRequired] = useState(false);
+  // The submitted address: the confirm screen shows it, and "Change" puts it back in the form.
+  const [email, setEmail] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const emailInput = useRef<HTMLInputElement>(null);
   const [passwordInvalid, setPasswordInvalid] = useState(false);
   const { submitRef, ...captcha } = useCaptcha();
 
   const signInWithGoogle = useGoogleSignIn({ next, setBusy, setMessage });
+
+  useEffect(() => {
+    if (!confirming && email) emailInput.current?.focus();
+  }, [confirming, email]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,9 +46,9 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
     const form = new FormData(event.currentTarget);
     const emailValue = form.get('email');
     const passwordValue = form.get('password');
-    const email = typeof emailValue === 'string' ? emailValue.trim() : '';
+    const submittedEmail = typeof emailValue === 'string' ? emailValue.trim() : '';
     const password = typeof passwordValue === 'string' ? passwordValue : '';
-    if (!email) {
+    if (!submittedEmail) {
       setMessage('auth.signupInvalid');
       return;
     }
@@ -61,42 +67,33 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
     }
     try {
       const { data, error } = await getBrowserClient().auth.signUp({
-        email,
+        email: submittedEmail,
         password,
-        ...(captcha.enabled ? { options: captchaOptions } : {})
+        options: {
+          emailRedirectTo: signupRedirectTo(window.location.origin, next),
+          ...captchaOptions
+        }
       });
       captcha.reset();
       if (error) {
         // Generic errors prevent enumeration; confirmation-enabled Supabase may return synthetic users.
-        setMessage('auth.unauthorized');
+        setMessage('auth.signupFailed');
         setBusy(false);
         return;
       }
       if (!data.session) {
-        setConfirmationRequired(true);
+        setEmail(submittedEmail);
+        setConfirming(true);
         setBusy(false);
         return;
       }
       navigateAfterAuth(next);
     } catch {
       captcha.reset();
-      setMessage('auth.unauthorized');
+      setMessage('auth.signupFailed');
       setBusy(false);
     }
   }
-
-  const intro = (
-    <>
-      <Stepper current={1} total={3} label={t('auth.accountStep')} />
-      <h1 {...stylex.props(chromeStyles.title)}>{t('auth.accountTitle')}</h1>
-      <p {...stylex.props(chromeStyles.body)}>{t('auth.accountSubtitle')}</p>
-    </>
-  );
-  const alert = message && (
-    <p role="alert" {...stylex.props(chromeStyles.error)}>
-      {t(message)}
-    </p>
-  );
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
@@ -105,27 +102,17 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
         title={t('auth.accountBarTitle')}
         back={{ to: '/login', search: { next }, label: t('auth.back') }}
       />
-      {confirmationRequired ? (
-        <div {...stylex.props(chromeStyles.content)}>
-          {intro}
-          <Card>
-            <output>{t('checkEmail')}</output>
-          </Card>
-          {alert}
-          <div {...stylex.props(styles.prompt)}>
-            <AccountPrompt
-              text={t('auth.returnPrompt')}
-              action={t('auth.signupSignIn')}
-              to="/login"
-              search={{ next }}
-            />
-          </div>
-        </div>
+      {confirming ? (
+        <ConfirmEmail email={email} next={next} onChangeEmail={() => setConfirming(false)} />
       ) : (
         <form onSubmit={(event) => void submit(event)} {...stylex.props(chromeStyles.form)}>
           <div {...stylex.props(chromeStyles.content)}>
-            {intro}
+            <Stepper current={1} total={3} label={t('auth.accountStep')} />
+            <h1 {...stylex.props(chromeStyles.title)}>{t('auth.accountTitle')}</h1>
+            <p {...stylex.props(chromeStyles.body)}>{t('auth.accountSubtitle')}</p>
             <TextField
+              ref={emailInput}
+              defaultValue={email}
               id="signup-email"
               name="email"
               type="email"
@@ -152,7 +139,11 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
               }
               onChange={() => setPasswordInvalid(false)}
             />
-            {alert}
+            {message && (
+              <p role="alert" {...stylex.props(chromeStyles.error)}>
+                {t(message)}
+              </p>
+            )}
             <Divider label={t('auth.or')} />
             <Button
               variant="secondary"

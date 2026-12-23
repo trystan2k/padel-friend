@@ -64,6 +64,12 @@ secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
 [auth.email]
 # Local only: makes the starter auth/notes example immediately testable.
 enable_confirmations = false
+# Lifetime of emailed links; the confirm email screen states it (EMAIL_LINK_LIFETIME_HOURS).
+otp_expiry = 3600
+
+[auth.email.template.confirmation]
+subject = "Confirm your email | Confirma tu correo | Confirme seu e-mail"
+content_path = "./supabase/templates/confirmation.html"
 
 # Invitation email for players added by name and email. One template serves every
 # locale: the server renders localized copy per send into the invite `data`

@@ -172,7 +172,7 @@ describe('/auth/callback handler', () => {
   });
 
   it('rejects unsupported invitation types without contacting Auth', async () => {
-    for (const type of ['recovery', 'signup', 'magiclink', 'email_change', '']) {
+    for (const type of ['recovery', 'magiclink', 'email_change', '']) {
       const response = await callbackRequest(`?token_hash=abc&type=${type}`);
       expect(response.headers.get('location')).toBe(`${BASE}/login?authError=1`);
     }
@@ -491,6 +491,97 @@ describe('/auth/callback handler', () => {
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('Path=/');
     expect(cookie).not.toContain('Domain=');
+  });
+
+  describe('sign-up confirmation links', () => {
+    async function stagedSignup(next = '/matches/e1') {
+      const response = await callbackRequest(
+        `?next=${encodeURIComponent(next)}&token_hash=abc123&type=signup`
+      );
+      const cookie = response.headers.getSetCookie()[0]!.split(';')[0]!;
+      const confirmation = await readInviteConfirmation(
+        new Request(`${BASE}/auth/confirm-invite`, { headers: { cookie } })
+      );
+      if (!confirmation || 'error' in confirmation) throw new Error('missing confirmation');
+      const body = new URLSearchParams({ csrf: confirmation.csrf, account: confirmation.account });
+      return { response, cookie, body };
+    }
+
+    const tamper = (cookie: string, change: (pending: Record<string, unknown>) => void) => {
+      const [name, value] = [
+        cookie.slice(0, cookie.indexOf('=')),
+        cookie.slice(cookie.indexOf('=') + 1)
+      ];
+      const pending: Record<string, unknown> = JSON.parse(decodeURIComponent(value));
+      change(pending);
+      return `${name}=${encodeURIComponent(JSON.stringify(pending))}`;
+    };
+
+    it('stages on GET without contacting Auth', async () => {
+      const response = await callbackRequest('?next=%2Fmatches&token_hash=abc123&type=signup');
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe(`${BASE}/auth/confirm-invite?kind=signup`);
+      expect(response.headers.getSetCookie()).toHaveLength(1);
+      expect(supabaseSsr.createServerClient).not.toHaveBeenCalled();
+    });
+
+    it('verifies the hash as a sign-up on POST and keeps next', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({ error: null });
+
+      const response = await submit(cookie, body);
+
+      expect(response.headers.get('location')).toBe(`${BASE}/matches/e1`);
+      expect(supabaseSsr.verifyOtp).toHaveBeenCalledExactlyOnceWith({
+        token_hash: 'abc123',
+        type: 'signup'
+      });
+    });
+
+    it('rejects a hostile next', async () => {
+      const { cookie, body } = await stagedSignup('https://evil.com');
+      supabaseSsr.verifyOtp.mockResolvedValue({ error: null });
+      expect((await submit(cookie, body)).headers.get('location')).toBe(`${BASE}/dashboard`);
+    });
+
+    it('sends a failed verification to the login screen with linkError', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({ error: new Error('spent') });
+      expect((await submit(cookie, body)).headers.get('location')).toBe(
+        `${BASE}/login?linkError=1&next=%2Fmatches%2Fe1`
+      );
+    });
+
+    it('refuses a pending link whose type was altered', async () => {
+      const { cookie, body } = await stagedSignup();
+      const altered = tamper(cookie, (pending) => {
+        pending.type = 'invite';
+      });
+      expect((await submit(altered, body)).status).toBe(403);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('treats a pending cookie without a type as an invitation', async () => {
+      const { cookie } = await staged();
+      const legacy = tamper(cookie, (pending) => {
+        delete pending.type;
+      });
+      const confirmation = await readInviteConfirmation(
+        new Request(`${BASE}/auth/confirm-invite`, { headers: { cookie: legacy } })
+      );
+      if (!confirmation || 'error' in confirmation) throw new Error('missing confirmation');
+      supabaseSsr.verifyOtp.mockResolvedValue({ error: null });
+
+      await submit(
+        legacy,
+        new URLSearchParams({ csrf: confirmation.csrf, account: confirmation.account })
+      );
+
+      expect(supabaseSsr.verifyOtp).toHaveBeenCalledExactlyOnceWith({
+        token_hash: 'abc123',
+        type: 'invite'
+      });
+    });
   });
 
   it('keeps PKCE exchange authoritative when both code and hash are supplied', async () => {

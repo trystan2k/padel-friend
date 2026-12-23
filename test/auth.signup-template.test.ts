@@ -1,0 +1,32 @@
+import { readFile } from 'node:fs/promises';
+import { describe, expect, it } from 'vitest';
+import { parseSimpleToml } from '../scripts/test-stack.mjs';
+import { EMAIL_LINK_LIFETIME_HOURS } from '../src/features/auth/signup-email';
+
+const template = await readFile('supabase/templates/confirmation.html', 'utf8');
+
+describe('sign-up confirmation email', () => {
+  it('links every language to the callback with the token hash', () => {
+    const links = [...template.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(
+      Array(3).fill('{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup')
+    );
+    for (const lang of ['en', 'es', 'pt-BR']) expect(template).toContain(`<div lang="${lang}">`);
+  });
+
+  // Sign-up metadata comes from the public API: printing it would let anyone write our emails.
+  it('never prints user metadata', () => {
+    expect(template).not.toContain('.Data');
+  });
+
+  it.each(['supabase/config.toml', 'test/stack/supabase/config.toml'])(
+    'expires links when the confirm screen says, per %s',
+    async (file) => {
+      const config = parseSimpleToml(await readFile(file, 'utf8'));
+      expect(Number(config['auth.email.otp_expiry']) / 3600).toBe(EMAIL_LINK_LIFETIME_HOURS);
+      expect(config['auth.email.template.confirmation.content_path']).toBe(
+        './supabase/templates/confirmation.html'
+      );
+    }
+  );
+});

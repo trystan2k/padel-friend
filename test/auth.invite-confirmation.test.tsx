@@ -11,10 +11,10 @@ import ptBR from '../src/locales/pt-BR/translation.json';
 
 type Confirmation = Parameters<typeof InviteConfirmation>[0]['confirmation'];
 
-function mount(confirmation: Confirmation, locale: 'en' | 'es' | 'pt-BR' = 'en') {
+function mount(confirmation: Confirmation, locale: 'en' | 'es' | 'pt-BR' = 'en', kind?: 'signup') {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
-      <InviteConfirmation confirmation={confirmation} />
+      <InviteConfirmation confirmation={confirmation} kind={kind} />
     </I18nextProvider>
   );
 }
@@ -126,5 +126,42 @@ describe('invite confirmation (Clubhouse frames)', () => {
     for (const copy of [en, es, ptBR])
       for (const key of ['inviteConfirm', 'inviteSwitchConfirm', 'inviteCancel'] as const)
         expect(copy.auth[key]).not.toBe(copy.auth[key].toUpperCase());
+  });
+});
+
+describe('sign-up confirmation (same layout, account copy)', () => {
+  it('asks to confirm the email under the create account bar', () => {
+    const { container } = mount({ csrf: 'token', account: '', email: null }, 'en', 'signup');
+    expect(screen.getByText(en.auth.accountBarTitle)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: en.auth.confirmTitle })).toBeTruthy();
+    expect(screen.getByText(en.auth.confirmLinkDescription)).toBeTruthy();
+    expect(screen.getByRole('button', { name: en.auth.confirmAction })).toBeTruthy();
+
+    const form = container.querySelector('form')!;
+    form.addEventListener('submit', (event) => event.preventDefault());
+    fireEvent.submit(form);
+    expect(screen.getByRole('heading', { level: 1, name: en.auth.confirmBusyTitle })).toBeTruthy();
+    expect(screen.getByRole('button', { name: en.auth.confirmBusyAction })).toBeTruthy();
+  });
+
+  it('warns before replacing the signed-in account', () => {
+    mount({ csrf: 'token', account: 'user-1', email: 'sam@example.com' }, 'en', 'signup');
+    expect(screen.getByRole('alert').textContent).toContain('sam@example.com');
+    expect(screen.getByRole('button', { name: en.auth.confirmSwitchAction })).toBeTruthy();
+  });
+
+  it('expired: offers log in and create account, without the organizer help', () => {
+    mount(null, 'en', 'signup');
+    expect(
+      screen.getByRole('heading', { level: 1, name: en.auth.confirmLinkExpiredTitle })
+    ).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(en.auth.confirmLinkExpired);
+    expect(screen.queryByText(en.auth.inviteHelpTitle)).toBeNull();
+    expect(screen.getByRole('link', { name: en.auth.loginSubmit }).getAttribute('href')).toBe(
+      '/login'
+    );
+    expect(screen.getByRole('link', { name: en.auth.signupLink }).getAttribute('href')).toBe(
+      '/onboarding/account'
+    );
   });
 });

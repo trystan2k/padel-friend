@@ -99197,7 +99197,10 @@
                       "descendants": {
                         "irchh": {
                           "enabled": true,
-                          "content": "The link expires in 24 hours."
+                          "content": "The link expires in 1 hour."
+                        },
+                        "MEgSU": {
+                          "enabled": false
                         },
                         "MEgSU/xWUkK": {
                           "content": "Open email app"

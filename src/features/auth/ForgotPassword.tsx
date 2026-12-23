@@ -12,31 +12,12 @@ import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { chromeStyles as styles } from './auth-chrome.styles';
+import { isCaptchaRejection, isRetryableFailure } from './auth-errors';
 import { normalizeReturnPath } from './return-path';
 
 type ForgotPasswordProps = { next?: string };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function isRetryableFailure(error: unknown): boolean {
-  if (error instanceof TypeError) return true;
-  if (typeof error !== 'object' || error === null) return false;
-
-  const name = 'name' in error && typeof error.name === 'string' ? error.name : '';
-  const status = 'status' in error && typeof error.status === 'number' ? error.status : undefined;
-  return (
-    name === 'AuthRetryableFetchError' || status === 429 || (status !== undefined && status >= 500)
-  );
-}
-
-function isCaptchaRejection(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === 'captcha_failed'
-  );
-}
 
 export function ForgotPassword({ next: returnPath }: ForgotPasswordProps) {
   const { t } = useTranslation();

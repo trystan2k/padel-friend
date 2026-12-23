@@ -61,7 +61,12 @@ function providers(node: ReactElement) {
   return createElement(I18nextProvider, { i18n }, node);
 }
 
-type WelcomeProps = { next?: string; authError?: boolean; resetSent?: boolean };
+type WelcomeProps = {
+  next?: string;
+  authError?: boolean;
+  linkError?: boolean;
+  resetSent?: boolean;
+};
 
 async function renderWelcome(props: WelcomeProps = {}) {
   const rootRoute = createRootRoute({
@@ -424,5 +429,11 @@ describe('LoginWelcome', () => {
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toBe(en.googleSignInError);
+  });
+
+  it('explains a failed sign-up link without talking about Google', async () => {
+    await renderWelcome({ linkError: true });
+
+    expect(screen.getByRole('alert').textContent).toBe(en.auth.linkFailed);
   });
 });

@@ -10,7 +10,11 @@ function cookieName(request: Request) {
 }
 const MAX_AGE = 10 * 60;
 
+/** Which emailed link is waiting for confirmation: an invitation or a sign-up. */
+export type ConfirmationType = 'invite' | 'signup';
+
 type PendingInvite = {
+  type: ConfirmationType;
   tokenHash: string;
   next: string;
   expires: number;
@@ -44,6 +48,7 @@ function pendingInvite(request: Request): PendingInvite | null {
     if (
       typeof pending !== 'object' ||
       pending === null ||
+      ('type' in pending && pending.type !== 'invite' && pending.type !== 'signup') ||
       !('tokenHash' in pending) ||
       typeof pending.tokenHash !== 'string' ||
       !pending.tokenHash ||
@@ -60,6 +65,8 @@ function pendingInvite(request: Request): PendingInvite | null {
     )
       return null;
     return {
+      // Cookies staged before this field existed are invitations.
+      type: 'type' in pending && pending.type === 'signup' ? 'signup' : 'invite',
       tokenHash: pending.tokenHash,
       next: normalizeReturnPath(pending.next),
       expires: pending.expires,
@@ -70,10 +77,16 @@ function pendingInvite(request: Request): PendingInvite | null {
   }
 }
 
-export function stageInvite(request: Request, tokenHash: string, next: string) {
+export function stageInvite(
+  request: Request,
+  tokenHash: string,
+  next: string,
+  type: ConfirmationType
+) {
   const url = new URL(request.url);
   const headers = privateInviteHeaders();
   const pending: PendingInvite = {
+    type,
     tokenHash,
     next: normalizeReturnPath(next),
     expires: Date.now() + MAX_AGE * 1000,
@@ -86,7 +99,8 @@ export function stageInvite(request: Request, tokenHash: string, next: string) {
     serializeCookieHeader(cookieName(request), JSON.stringify(pending), cookieOptions(url))
   );
   // Do not propagate the bearer token to rendered URLs, assets or navigation.
-  headers.set('Location', new URL('/auth/confirm-invite', url).toString());
+  const page = type === 'signup' ? '/auth/confirm-invite?kind=signup' : '/auth/confirm-invite';
+  headers.set('Location', new URL(page, url).toString());
   return new Response(null, { status: 303, headers });
 }
 
@@ -150,7 +164,7 @@ async function currentAccount(session: InviteSession) {
 
 function message(pending: PendingInvite, account: string) {
   return new TextEncoder().encode(
-    JSON.stringify([pending.tokenHash, pending.next, pending.expires, account])
+    JSON.stringify([pending.type, pending.tokenHash, pending.next, pending.expires, account])
   );
 }
 
@@ -223,7 +237,9 @@ export async function confirmInvite(request: Request) {
   // is built, and a thrown Auth call fails closed like a failed one.
   const session = inviteSession(request);
   const login = (next?: string) => {
-    const destination = new URL('/login?authError=1', url);
+    // authError talks about Google on the login screen; a sign-up link gets its own message.
+    const flag = pending.type === 'signup' ? 'linkError' : 'authError';
+    const destination = new URL(`/login?${flag}=1`, url);
     if (next && next !== '/dashboard') destination.searchParams.set('next', next);
     return destination;
   };
@@ -243,7 +259,7 @@ export async function confirmInvite(request: Request) {
       );
       const { error } = await session.client.auth.verifyOtp({
         token_hash: pending.tokenHash,
-        type: 'invite'
+        type: pending.type
       });
       destination = error ? login(pending.next) : new URL(normalizeReturnPath(pending.next), url);
     }
