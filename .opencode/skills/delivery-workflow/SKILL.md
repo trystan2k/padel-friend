@@ -13,7 +13,7 @@ Load the `linear-cli` skill for flags you don't know. Common calls:
 
 ```bash
 linear issue view PAF-123                       # title, description, AC, children
-linear issue update PAF-123 --status "In Progress"
+linear issue update PAF-123 --state "In Progress"
 linear issue create --title "…" --description-file "$TMPDIR/desc.md" --team PadelFriend --project PadelFriend [--parent PAF-100]
 ```
 
