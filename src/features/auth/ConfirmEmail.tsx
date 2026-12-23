@@ -121,7 +121,12 @@ export function ConfirmEmail({ email, next, onChangeEmail }: ConfirmEmailProps) 
           <span {...stylex.props(styles.emailIcon)}>
             <Icon name="at-sign" />
           </span>
-          <span {...stylex.props(styles.email)}>{email}</span>
+          <span {...stylex.props(styles.email)}>
+            {/* A break before the @ keeps a short address from being cut mid-word. */}
+            {email.slice(0, email.lastIndexOf('@'))}
+            <wbr />
+            {email.slice(email.lastIndexOf('@'))}
+          </span>
           <button
             type="button"
             aria-label={t('auth.confirmChangeLabel')}
@@ -183,7 +188,7 @@ export function ConfirmEmail({ email, next, onChangeEmail }: ConfirmEmailProps) 
               ? t('auth.confirmResendIn', { time: formatTime(seconds) })
               : t('auth.confirmResend')}
         </Button>
-        <TurnstileWidget {...captcha.widgetProps} purpose="signup" />
+        <TurnstileWidget {...captcha.widgetProps} purpose="resend" />
       </StickyActions>
     </>
   );

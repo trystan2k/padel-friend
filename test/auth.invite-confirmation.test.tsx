@@ -1,13 +1,25 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter
+} from '@tanstack/react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
 import { InviteConfirmation } from '../src/features/auth/InviteConfirmation';
+import { Route } from '../src/routes/auth.confirm-invite';
 import { createI18n } from '../src/i18n/config';
 import { PRIVACY_CONTACT_EMAIL } from '../src/features/privacy/privacy-content';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import ptBR from '../src/locales/pt-BR/translation.json';
+
+vi.mock('../src/features/auth/invite-confirmation.functions', () => ({
+  getInviteConfirmation: vi.fn<() => Promise<null>>(async () => null)
+}));
 
 type Confirmation = Parameters<typeof InviteConfirmation>[0]['confirmation'];
 
@@ -163,5 +175,56 @@ describe('sign-up confirmation (same layout, account copy)', () => {
     expect(screen.getByRole('link', { name: en.auth.signupLink }).getAttribute('href')).toBe(
       '/onboarding/account'
     );
+  });
+
+  it('posts its kind with the form, for the wording if the link has gone', () => {
+    const { container } = mount({ csrf: 'token', account: '', email: null }, 'en', 'signup');
+    expect(container.querySelector<HTMLInputElement>('input[name="kind"]')!.value).toBe('signup');
+    cleanup();
+    const invite = mount({ csrf: 'token', account: '', email: null });
+    expect(invite.container.querySelector('input[name="kind"]')).toBeNull();
+  });
+
+  it('says plain Cancel when there is no account to keep', () => {
+    mount({ csrf: 'token', account: '', email: null }, 'en', 'signup');
+    expect(screen.getByRole('link', { name: en.auth.confirmCancel })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: en.auth.inviteCancel })).toBeNull();
+    cleanup();
+    mount({ csrf: 'token', account: 'user-1', email: 'sam@example.com' }, 'en', 'signup');
+    expect(screen.getByRole('link', { name: en.auth.inviteCancel })).toBeTruthy();
+  });
+});
+
+describe('/auth/confirm-invite route', () => {
+  // The router merges the raw search back into the validated one, so unknown values get through.
+  it.each([
+    ['', en.auth.inviteExpiredTitle],
+    ['?kind=signup', en.auth.confirmLinkExpiredTitle],
+    ['?kind=bogus', en.auth.inviteExpiredTitle],
+    ['?kind=toString', en.auth.inviteExpiredTitle]
+  ])('renders "%s" without crashing', async (query, title) => {
+    const i18n = createI18n('en');
+    const rootRoute = createRootRoute();
+    const route = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/auth/confirm-invite',
+      validateSearch: Route.options.validateSearch,
+      loader: () => null,
+      component: Route.options.component
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([route]),
+      history: createMemoryHistory({ initialEntries: [`/auth/confirm-invite${query}`] })
+    });
+    await router.load();
+    await act(
+      async () =>
+        void render(
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        )
+    );
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
   });
 });

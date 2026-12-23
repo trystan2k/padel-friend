@@ -182,6 +182,8 @@ export function InviteConfirmation({ confirmation, kind }: InviteConfirmationPro
       >
         <input type="hidden" name="csrf" value={confirmation.csrf} />
         <input type="hidden" name="account" value={confirmation.account} />
+        {/* Wording only, for a submit after the link's cookie has gone. */}
+        {kind && <input type="hidden" name="kind" value={kind} />}
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone="green">{busy ? loaderCircle : mailCheck}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
@@ -210,7 +212,11 @@ export function InviteConfirmation({ confirmation, kind }: InviteConfirmationPro
           </Button>
           {!busy && (
             <ButtonAnchor href="/login" variant="secondary">
-              {t('auth.inviteCancel')}
+              {t(
+                kind === 'signup' && !confirmation.account
+                  ? 'auth.confirmCancel'
+                  : 'auth.inviteCancel'
+              )}
             </ButtonAnchor>
           )}
         </StickyActions>

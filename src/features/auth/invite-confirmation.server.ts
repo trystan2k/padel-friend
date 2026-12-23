@@ -77,6 +77,10 @@ function pendingInvite(request: Request): PendingInvite | null {
   }
 }
 
+function confirmationPage(type: ConfirmationType) {
+  return type === 'signup' ? '/auth/confirm-invite?kind=signup' : '/auth/confirm-invite';
+}
+
 export function stageInvite(
   request: Request,
   tokenHash: string,
@@ -99,8 +103,7 @@ export function stageInvite(
     serializeCookieHeader(cookieName(request), JSON.stringify(pending), cookieOptions(url))
   );
   // Do not propagate the bearer token to rendered URLs, assets or navigation.
-  const page = type === 'signup' ? '/auth/confirm-invite?kind=signup' : '/auth/confirm-invite';
-  headers.set('Location', new URL(page, url).toString());
+  headers.set('Location', new URL(confirmationPage(type), url).toString());
   return new Response(null, { status: 303, headers });
 }
 
@@ -216,8 +219,14 @@ export async function confirmInvite(request: Request) {
     return forbidden();
 
   const pending = pendingInvite(request);
-  if (!pending) return forbidden();
   const form = new URLSearchParams(await request.text());
+  // The link expired or was already used since the page loaded: show its expired state. The
+  // cookie that named the link is gone, so the posted kind picks the wording and nothing else.
+  if (!pending) {
+    const page = confirmationPage(form.get('kind') === 'signup' ? 'signup' : 'invite');
+    headers.set('Location', new URL(page, url).toString());
+    return new Response(null, { status: 303, headers });
+  }
   const csrf = form.get('csrf') ?? '';
   const account = form.get('account') ?? '';
   if (!/^[a-f0-9]{64}$/.test(csrf)) return forbidden();
@@ -247,7 +256,11 @@ export async function confirmInvite(request: Request) {
   let destination: URL | undefined;
   try {
     const current = await currentAccount(session);
-    if (!current) destination = login();
+    // An unchecked session spends nothing: a sign-up keeps its link and next, and the page says
+    // the link could not be verified.
+    if (!current)
+      destination =
+        pending.type === 'signup' ? new URL(confirmationPage(pending.type), url) : login();
     else if (current.account !== account) status = 403;
     else {
       headers.append(

@@ -38,6 +38,7 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
+    textOverflow: 'ellipsis',
     '::placeholder': { color: 'var(--color-muted)', opacity: 1 },
     ':disabled': { cursor: 'not-allowed' }
   },

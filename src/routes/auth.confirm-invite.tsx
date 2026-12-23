@@ -12,5 +12,7 @@ export const Route = createFileRoute('/auth/confirm-invite')({
 });
 
 function ConfirmationRoute() {
-  return <InviteConfirmation confirmation={Route.useLoaderData()} kind={Route.useSearch().kind} />;
+  // The router merges the raw search back into the validated one, so narrow it again.
+  const kind = Route.useSearch().kind === 'signup' ? 'signup' : undefined;
+  return <InviteConfirmation confirmation={Route.useLoaderData()} kind={kind} />;
 }

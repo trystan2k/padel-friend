@@ -114,6 +114,14 @@ describe('ConfirmEmail (frame g0ssH)', () => {
     expect(signIn.getAttribute('href')).toBe('/login?next=%2Fmatches%2Fe1');
   });
 
+  it('offers a line break before the @, so a short address is not cut mid-word', async () => {
+    await mount();
+    const address = screen.getByText(EMAIL);
+    expect(address.querySelector('wbr')?.nextSibling?.textContent).toBe(
+      EMAIL.slice(EMAIL.indexOf('@'))
+    );
+  });
+
   it('asks the parent to change the address', async () => {
     await mount();
     fireEvent.click(screen.getByRole('button', { name: en.auth.confirmChangeLabel }));
@@ -156,7 +164,7 @@ describe('ConfirmEmail (frame g0ssH)', () => {
       }
     });
     expect(captcha.reset).toHaveBeenCalledOnce();
-    expect(screen.getByTestId('captcha-signup')).toBeTruthy();
+    expect(screen.getByTestId('captcha-resend')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe(en.auth.confirmResent);
     expect(resendButton().textContent).toBe('Resend email in 1:00');
   });

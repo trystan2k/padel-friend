@@ -52,6 +52,8 @@ export const styles = stylex.create({
   change: {
     flexShrink: 0,
     justifyContent: 'center',
+    // The 44px target overflows the text row, so the card keeps the frame's height.
+    marginBlock: 'calc((var(--space-18) - var(--space-40) - var(--space-4)) / 2)',
     padding: 0,
     borderWidth: 0,
     backgroundColor: 'transparent',
@@ -116,5 +118,6 @@ export const styles = stylex.create({
   },
   failed: { textAlign: 'center' },
   // Muted rather than dimmed, so the countdown stays readable.
-  coolingDown: { color: 'var(--color-muted)', opacity: 1 }
+  // Replaces the button's own [aria-disabled] dimming; a plain opacity does not reach that rule.
+  coolingDown: { color: 'var(--color-muted)', '[aria-disabled="true"]': { opacity: 1 } }
 });
