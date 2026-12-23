@@ -2,11 +2,11 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 
 // One complete config per mode (no inheritance between modes):
 // - production (default for `vite build`): the `padel-friend` Worker with the cron sweep.
-// - Worker Preview (`CLOUDFLARE_PREVIEW_BUILD=true vite build --mode preview`, `isPreview`): the
-//   release preview (PAF-180/PAF-255) is a Preview of this same `padel-friend` Worker, deployed
-//   with `cf previews deploy --prebuilt`. Push is off, there is no cron, route, domain or resource
-//   binding. APP_ORIGIN comes from PREVIEW_APP_ORIGIN at build time; the placeholder is undeployable
-//   and scripts/preview-deploy-guard.mjs rejects it. The only secret is the service-role key, which
+// - preview (`vite build --mode preview`): the on-demand PR preview, a separate Worker
+//   `padel-friend-preview` deployed with `cf deploy --prebuilt` (docs/preview-runbook.md). Served on
+//   workers.dev only, push off, no cron, route, domain or resource binding. APP_ORIGIN comes from
+//   PREVIEW_APP_ORIGIN at build time; the placeholder is undeployable and
+//   scripts/preview-deploy-guard.mjs rejects it. The only secret is the service-role key, which
 //   must be declared to be uploaded from `--secrets-file` (undeclared keys are dropped).
 // - e2e (`E2E_BUILD=true`, see vite.config.ts): throwaway Worker whose bindings come from
 //   scripts/e2e-build-env.mjs through process.env.
@@ -36,12 +36,14 @@ const base = {
   }
 };
 
-export default defineConfig(({ mode, isPreview }) => {
-  if (isPreview) {
+export default defineConfig(({ mode }) => {
+  if (mode === 'preview') {
     return {
       worker: {
         ...base,
-        name: 'padel-friend',
+        name: 'padel-friend-preview',
+        workersDev: true,
+        previewUrls: false,
         env: {
           APP_ORIGIN: bindings.text(process.env.PREVIEW_APP_ORIGIN || 'https://preview.invalid'),
           WEB_PUSH_ENABLED: bindings.text('false'),

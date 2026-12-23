@@ -8,7 +8,7 @@ const docs = [
   'ARCHITECTURE.md',
   'INITIAL_SETUP.md',
   'docs/production-release-runbook.md',
-  'docs/release-preview-runbook.md',
+  'docs/preview-runbook.md',
   'docs/account-deletion-design.md',
   'docs/ci.md'
 ];

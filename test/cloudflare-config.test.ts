@@ -15,13 +15,12 @@ type WorkerShape = {
   env: Record<string, Binding>;
 };
 
-async function worker(mode: string | undefined, isPreview = false): Promise<WorkerShape> {
+async function worker(mode: string | undefined): Promise<WorkerShape> {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the config is a defineConfig function; the test pins its resolved shape
   const resolve = configInput as unknown as (ctx: {
     mode: string | undefined;
-    isPreview: boolean;
   }) => Promise<{ worker: WorkerShape }> | { worker: WorkerShape };
-  return (await resolve({ mode, isPreview })).worker;
+  return (await resolve({ mode })).worker;
 }
 
 // The dashboard settings of the `padel-friend` Worker, pinned as literals (camelCase as in `cf/config`).
@@ -113,47 +112,46 @@ describe('cloudflare.config.ts production mode', () => {
   });
 });
 
-describe('cloudflare.config.ts Worker Preview (isPreview)', () => {
-  const origin = 'https://release-padel-friend.sub.workers.dev';
+describe('cloudflare.config.ts preview mode', () => {
+  const origin = 'https://padel-friend-preview.sub.workers.dev';
 
-  it('is a Preview of the one padel-friend Worker: no cron, no production-only settings, no extra bindings', async () => {
+  it('is a separate Worker on workers.dev only: no version URLs, cron or extra bindings', async () => {
     vi.stubEnv('PREVIEW_APP_ORIGIN', origin);
-    const preview = await worker('preview', true);
+    const preview = await worker('preview');
     expect(preview).toMatchObject({
-      name: 'padel-friend',
+      name: 'padel-friend-preview',
       entrypoint: './src/server.ts',
       compatibilityDate: '2026-09-25',
       compatibilityFlags: ['nodejs_compat'],
-      observability: { enabled: true }
+      observability: OBSERVABILITY,
+      workersDev: true,
+      previewUrls: false
     });
-    // workersDev/previewUrls belong to the production Worker's own settings, never to a Preview.
-    expect(preview.workersDev).toBeUndefined();
-    expect(preview.previewUrls).toBeUndefined();
     expect(preview.triggers).toBeUndefined();
-    expect(Object.keys(preview.env).sort()).toEqual(
+    expect(Object.keys(preview).sort()).toEqual(
       [
-        'APP_ORIGIN',
-        'SUPABASE_SERVICE_ROLE_KEY',
-        'WEB_PUSH_ENABLED',
-        'WEB_PUSH_VAPID_KEY_ID',
-        'WEB_PUSH_VAPID_PUBLIC_KEY',
-        'WEB_PUSH_VAPID_SUBJECT'
+        'name',
+        'entrypoint',
+        'compatibilityDate',
+        'compatibilityFlags',
+        'observability',
+        'workersDev',
+        'previewUrls',
+        'env'
       ].sort()
     );
   });
 
   it('declares the service-role key as the only secret so --secrets-file can upload it', async () => {
-    const preview = await worker('preview', true);
-    expect(
-      Object.entries(preview.env)
-        .filter(([, binding]) => binding.type !== 'text')
-        .map(([name, binding]) => [name, binding])
-    ).toEqual([['SUPABASE_SERVICE_ROLE_KEY', { type: 'secret' }]]);
+    const preview = await worker('preview');
+    expect(Object.entries(preview.env).filter(([, binding]) => binding.type !== 'text')).toEqual([
+      ['SUPABASE_SERVICE_ROLE_KEY', { type: 'secret' }]
+    ]);
   });
 
   it('keeps push off with empty VAPID values and takes APP_ORIGIN from PREVIEW_APP_ORIGIN', async () => {
     vi.stubEnv('PREVIEW_APP_ORIGIN', origin);
-    expect(text((await worker('preview', true)).env)).toEqual({
+    expect(text((await worker('preview')).env)).toEqual({
       APP_ORIGIN: origin,
       WEB_PUSH_ENABLED: 'false',
       WEB_PUSH_VAPID_PUBLIC_KEY: '',
@@ -166,22 +164,9 @@ describe('cloudflare.config.ts Worker Preview (isPreview)', () => {
     'falls back to the undeployable placeholder origin when PREVIEW_APP_ORIGIN is %j',
     async (value) => {
       vi.stubEnv('PREVIEW_APP_ORIGIN', value);
-      expect(text((await worker('preview', true)).env).APP_ORIGIN).toBe('https://preview.invalid');
+      expect(text((await worker('preview')).env).APP_ORIGIN).toBe('https://preview.invalid');
     }
   );
-
-  it('branches on isPreview only: the preview mode name alone never yields preview values', async () => {
-    vi.stubEnv('PREVIEW_APP_ORIGIN', origin);
-    expect(await worker('preview')).toEqual(await worker('production'));
-  });
-
-  it('leaves the production effective config unchanged by the Preview support', async () => {
-    const production = await worker('production');
-    expect(production.name).toBe('padel-friend');
-    expect(production.workersDev).toBeUndefined();
-    expect(production.previewUrls).toBeUndefined();
-    expect(production.env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
-  });
 });
 
 describe('cloudflare.config.ts local modes', () => {
