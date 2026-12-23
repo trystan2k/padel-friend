@@ -28,6 +28,7 @@ export function StickyActions({
   ...props
 }: StickyActionsProps) {
   const bar = useRef<HTMLDivElement>(null);
+  // The element always renders, so the ref is set before the handle is read.
   useImperativeHandle(ref, () => bar.current!, []);
   useRootScrollPadding(bar, 'scrollPaddingBlockEnd', reservesScrollPadding);
   return (

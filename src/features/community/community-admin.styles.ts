@@ -30,6 +30,8 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
+  // Loading and error states have no top bar to give them a top inset.
+  statePage: { paddingBlockStart: 'max(var(--space-20), env(safe-area-inset-top))' },
   // The shared top bar bleeds out of the page gutter and top inset, and takes the inset over, so it
   // clears the notch when stuck.
   topBar: {

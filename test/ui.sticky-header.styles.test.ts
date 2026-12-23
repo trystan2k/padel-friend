@@ -24,6 +24,18 @@ describe('pages under a sticky top bar', () => {
   });
 });
 
+describe('screens without a top bar', () => {
+  it.each([
+    ['features/leagues/league', 'features/leagues/LeagueRouteStates.tsx'],
+    ['features/community/community-admin', 'features/community/CommunityAdmin.tsx']
+  ])('%s state screens keep their own top inset', (styles, screen) => {
+    expect(source(`${styles}.styles.ts`)).toContain(
+      "statePage: { paddingBlockStart: 'max(var(--space-20), env(safe-area-inset-top))' }"
+    );
+    expect(source(screen).match(/styles\.page, styles\.statePage/g)).toHaveLength(2);
+  });
+});
+
 describe('public header at narrow widths', () => {
   // At 320px the 24px wordmark wraps beside the controls, which then sit off centre.
   it('steps the wordmark down beside the floating controls', () => {

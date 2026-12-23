@@ -11,7 +11,7 @@ import { styles } from './league.styles';
 export function LeagueLoading() {
   const { t } = useTranslation();
   return (
-    <main {...stylex.props(styles.page)}>
+    <main {...stylex.props(styles.page, styles.statePage)}>
       <output {...stylex.props(styles.context)}>{t('leagues.loading')}</output>
     </main>
   );
@@ -36,7 +36,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
     }
   };
   return (
-    <main {...stylex.props(styles.page)}>
+    <main {...stylex.props(styles.page, styles.statePage)}>
       <Card role="alert" xstyle={styles.card}>
         <h1 {...stylex.props(styles.title)}>
           {t(denied ? 'leagues.deniedTitle' : 'leagues.errorTitle')}

@@ -34,6 +34,8 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
+  // Loading and error states have no top bar to give them a top inset.
+  statePage: { paddingBlockStart: 'max(var(--space-20), env(safe-area-inset-top))' },
   title: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
