@@ -15,3 +15,5 @@
 | UX7 | minor | unrelated (user asked to fix) | en/translation.json:86 | Join failure copy mentions fields and refresh | fixed |
 | UX8 | minor | unrelated (user asked to fix) | CommunityOnboarding.tsx:440 | Focus lost after community created | fixed |
 | UX9 | nit | optional | .pen dSEX3 | Card meta in frame is stale | fixed |
+| OC1 | minor | related | InviteConfirmation.tsx | Sign-up expired/failed state drops return path | fixed |
+| OC2 | minor | related | config.toml, INITIAL_SETUP.md | Link lifetime is global, docs said sign-up only | fixed |
