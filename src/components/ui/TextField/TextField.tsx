@@ -12,6 +12,8 @@ export type TextFieldProps = Omit<ComponentProps<typeof Field.Control>, 'childre
   hideLabel?: boolean;
   /** Decorative glyph before the value. */
   leadingIcon?: ReactNode;
+  /** `lg` is the 20px search glyph with a 10px gap. */
+  leadingIconSize?: 'md' | 'lg';
   /** Icon button after the value; `label` is its accessible name. */
   trailingAction?: { label: string; icon: ReactNode; onClick: () => void; pressed?: boolean };
   helper?: ReactNode;
@@ -24,6 +26,7 @@ export function TextField({
   label,
   hideLabel,
   leadingIcon,
+  leadingIconSize = 'md',
   trailingAction,
   helper,
   error,
@@ -52,6 +55,7 @@ export function TextField({
     styles.input,
     controlStyles.ringedByWrapper,
     Boolean(leadingIcon) && styles.inputAfterIcon,
+    Boolean(leadingIcon) && leadingIconSize === 'lg' && styles.inputAfterLargeIcon,
     Boolean(trailingAction) && styles.inputBeforeAction,
     xstyle
   );
@@ -95,7 +99,13 @@ export function TextField({
         )}
       >
         {leadingIcon && (
-          <span aria-hidden="true" {...stylex.props(styles.leadingIcon)}>
+          <span
+            aria-hidden="true"
+            {...stylex.props(
+              styles.leadingIcon,
+              leadingIconSize === 'lg' && styles.leadingIconLarge
+            )}
+          >
             {leadingIcon}
           </span>
         )}

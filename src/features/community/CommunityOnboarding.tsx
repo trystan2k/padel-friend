@@ -234,6 +234,7 @@ export function CommunityOnboarding({
               label={t('communityOnboarding.searchLabel')}
               hideLabel
               leadingIcon={<Icon name="search" />}
+              leadingIconSize="lg"
               value={draft}
               maxLength={80}
               placeholder={t('communityOnboarding.searchPlaceholder')}
@@ -345,6 +346,7 @@ export function CommunityOnboarding({
           )}
           <Button
             variant="secondary"
+            size="md"
             onClick={() => {
               navigationOrigin.current = { query: draft.trim(), revision: editRevision.current };
               void navigate({
