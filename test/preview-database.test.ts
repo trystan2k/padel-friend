@@ -384,6 +384,31 @@ describe('preview database', () => {
     await expect(h.run()).rejects.toHaveProperty('message', 'migrate: CLI exit 1');
   });
 
+  const failingCleanup = (h: ReturnType<typeof harness>) => {
+    const options = h.options();
+    return { ...options, fs: { ...options.fs, remove: () => Promise.reject(new Error(failure)) } };
+  };
+  const warning = 'Warning: temporary preview workspace not removed\n';
+
+  it('only warns when the workspace cannot be removed after a successful run', async () => {
+    const h = harness();
+    await expect(preparePreviewDatabase(failingCleanup(h))).resolves.toEqual({
+      migrations: 2,
+      testers: 2
+    });
+    expect(h.out.at(-1)).toBe(warning);
+  });
+
+  it('keeps the original reason when the workspace cannot be removed either', async () => {
+    const h = harness();
+    h.state.userError = failure;
+    await expect(preparePreviewDatabase(failingCleanup(h))).rejects.toHaveProperty(
+      'message',
+      'users: user creation failed'
+    );
+    expect(h.out).toEqual([warning]);
+  });
+
   it('keeps the sample seed and the script agreed on the accounts', () => {
     const seed = readFileSync('supabase/' + SEED_FILE, 'utf8');
     expect(seed).toContain("'preview.player' || n.i || '@example.com'");

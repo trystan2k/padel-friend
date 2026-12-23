@@ -319,7 +319,8 @@ export async function preparePreviewDatabase({
       try {
         await fs.remove(root);
       } catch {
-        fail('cleanup: operation failed');
+        // Never changes the outcome: the runner is ephemeral.
+        out.write('Warning: temporary preview workspace not removed\n');
       }
     }
   }
