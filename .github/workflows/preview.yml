@@ -129,15 +129,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: preview
-    # One preview for all PRs. A running deploy is never cancelled; GitHub keeps only the newest
-    # pending one.
+    # One preview for all PRs. Nothing is cancelled: by default an older run arriving here would
+    # replace a newer pending one, so every run queues and the first step drops the outdated ones.
     concurrency:
       group: padel-friend-pr-preview
       cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
     outputs:
       url: ${{ vars.PREVIEW_APP_ORIGIN }}
+      superseded_by: ${{ steps.order.outputs.superseded_by }}
       reset_started: ${{ steps.database.outputs.reset_started }}
-      reason: ${{ steps.preflight.outputs.reason || steps.guard.outputs.reason || steps.database.outputs.reason || steps.worker.outputs.reason || steps.verify.outputs.reason }}
+      reason: ${{ steps.order.outputs.reason || steps.preflight.outputs.reason || steps.guard.outputs.reason || steps.database.outputs.reason || steps.worker.outputs.reason || steps.verify.outputs.reason }}
     env:
       PR_SHA: ${{ needs.gate.outputs.sha }}
       PR_ROOT: ${{ github.workspace }}/pr
@@ -152,6 +158,15 @@ jobs:
         with:
           persist-credentials: false
           path: trusted
+      # Newest request wins: stop before touching anything if a later comment will deploy.
+      - name: Stop if a newer request exists
+        id: order
+        working-directory: trusted
+        run: node scripts/preview-order.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -230,6 +245,7 @@ jobs:
           PR_SHA: ${{ needs.gate.outputs.sha }}
           BUILD_RESULT: ${{ needs.build.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SUPERSEDED_BY: ${{ needs.deploy.outputs.superseded_by }}
           DEPLOY_REASON: ${{ needs.deploy.outputs.reason }}
           RESET_STARTED: ${{ needs.deploy.outputs.reset_started }}
           PREVIEW_URL: ${{ needs.deploy.outputs.url }}

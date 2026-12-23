@@ -38,6 +38,17 @@ describe('preview guide', () => {
     expect(guide).toContain('`<PREVIEW_APP_ORIGIN>/auth/callback`');
   });
 
+  it('blames the service key only on stages that use it first', () => {
+    const rows = guide.split('\n').filter((line) => line.startsWith('|'));
+    for (const reason of [
+      'database probe: bucket listing failed',
+      'database storage: bucket listing failed',
+      'database storage: bucket removal failed'
+    ])
+      expect(rows.some((row) => row.includes(reason))).toBe(true);
+    expect(rows.find((row) => row.includes('database users:'))).not.toMatch(/service key/i);
+  });
+
   it('contains placeholders only, never real-looking secret values', () => {
     for (const shape of [
       /sb_secret_[A-Za-z0-9]/,

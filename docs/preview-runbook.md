@@ -87,7 +87,8 @@ If you created a Cloudflare token or an environment entry for the former release
 
 - Only users with write access, only branches of this repository (no forks). Nothing deploys automatically, release PRs included: comment on them too.
 - The comment deploys the head at that moment. Push again, comment again.
-- Last deploy wins. All data, users and uploads are removed on every deploy.
+- The newest comment wins, across all PRs. Deploys queue one at a time; a running one finishes, and a queued one stops if a newer accepted `/deploy-preview` exists, even if that newer one later fails (comment again).
+- All data, users and uploads are removed on every deploy.
 - The PR's SQL migrations and [sample seed](../supabase/preview-seed.sql) run on the preview database; its code runs on the preview Worker with the preview service key. Read a PR before deploying it.
 - No Web Push, cron triggers, Turnstile or custom domain. Sample matches have no photo.
 - Emails (password reset, invitations) use the built-in Supabase mail: only organization team members receive them, at a low rate.
@@ -95,21 +96,26 @@ If you created a Cloudflare token or an environment entry for the former release
 
 ## Troubleshooting
 
-The failure comment carries the reason and links the run. If it says the database was already reset, the live preview may be broken: fix the cause and deploy again.
+The failure comment carries the reason and links the run. The run log shows only that line, never the CLI or SQL output (it could hold private values). For a migration or seed failure, reproduce it locally: `pnpm db:reset` on the PR branch, and `pnpm test:integration test/preview-seed.integration.test.ts` for the seed. If the comment says the database was already reset, the live preview may be broken: fix the cause and deploy again.
 
-| Reason                                              | Fix                                                                                            |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Build failed, or `check: …`, on an old branch       | Merge `main` into the branch                                                                   |
-| `preflight: missing secret: …`, `… invalid (…)`     | Fix the named entry (section 4)                                                                |
-| `database project: preview project is paused`       | Restore the project                                                                            |
-| `database project: project lookup failed`           | Token expired or wrong scope (2.4), or wrong ref                                               |
-| `database link: CLI exit …`                         | Token permissions (2.4) or database password (2.1)                                             |
-| `database reset: CLI exit …`, `database migrate: …` | Open the run; usually a failing migration in the PR. A wrong database password also fails here |
-| `database seed: …`                                  | The PR's schema change broke `supabase/preview-seed.sql`: update it in the PR                  |
-| `database users: user creation failed`              | Password policy (2.6) or service key (2.3)                                                     |
-| `deploy: cf exit …`                                 | Token (1.3, expiry), account ID, and that the Worker exists (1.1)                              |
-| `verify: preview app unavailable`                   | Worker → **Settings → Domains & Routes**: `workers.dev` on; check Worker logs                  |
-| `verify: preview CSP project mismatch`              | The three Supabase variables must name the same project                                        |
+| Reason                                                                               | Fix                                                                             |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Build failed, or `check: …`, on an old branch                                        | Merge `main` into the branch                                                    |
+| `preflight: missing secret: …`, `… invalid (…)`                                      | Fix the named entry (section 4)                                                 |
+| `order: GitHub request failed: …`                                                    | Comment again                                                                   |
+| `database project: preview project is paused`                                        | Restore the project                                                             |
+| `database project: project lookup failed`                                            | Token expired or wrong scope (2.4), or wrong ref                                |
+| `database link: CLI exit …`                                                          | Token permissions (2.4) or database password (2.1)                              |
+| `database probe: CLI exit …, SQLSTATE 28P01`                                         | Wrong database password (2.1). Nothing was changed                              |
+| `database probe: bucket listing failed`                                              | Wrong or revoked service key (2.3). Nothing was changed                         |
+| `database reset: CLI exit …`                                                         | Wiping failed, before any PR SQL ran: token permissions (2.4) or project health |
+| `database storage: bucket listing failed`, `database storage: bucket removal failed` | The key already passed the probe: a Storage error. Deploy again                 |
+| `database migrate: …, migration <file>, SQLSTATE …`                                  | That migration of the PR fails: fix it in the PR                                |
+| `database users: user creation failed`                                               | Test password against the policy (2.6)                                          |
+| `database seed: …`                                                                   | The PR's schema change broke `supabase/preview-seed.sql`: update it in the PR   |
+| `deploy: cf exit …`                                                                  | Token (1.3, expiry), account ID, and that the Worker exists (1.1)               |
+| `verify: preview app unavailable`                                                    | Worker → **Settings → Domains & Routes**: `workers.dev` on; check Worker logs   |
+| `verify: preview CSP project mismatch`                                               | The three Supabase variables must name the same project                         |
 
 To stop everything: `gh workflow disable preview.yml`, then revoke the two tokens.
 
@@ -119,4 +125,6 @@ Check these on the first deploy:
 
 - `cf deploy` with a per-Worker **Editor** token. If it is refused, report it; do not widen the token.
 - The four Read only token permissions are enough for `supabase link`. If `database reset` is refused for permissions, add **Database** (Read and write) to the token.
+- Database reset and push may also need a `projects_read`-type permission (dashboard: **Projects (account-wide)**, Read only) alongside **Database**.
+- The `queue: max` deploy queue and the newer-request check (its job token has read access only).
 - The remote database reset may drop and recreate the `pg_cron` extension and clear the `auth` tables on a hosted project as it does locally.

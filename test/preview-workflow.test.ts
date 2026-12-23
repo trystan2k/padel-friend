@@ -89,8 +89,15 @@ describe('preview workflow safety contract', () => {
   it('keeps write permissions out of the jobs that handle PR code', () => {
     expect(workflow).toContain('permissions:\n  contents: read\n');
     expect(build).not.toContain('permissions:');
-    expect(deploy).not.toContain('permissions:');
-    expect(build + deploy).not.toMatch(/github\.token|GITHUB_TOKEN|GH_TOKEN/);
+    // The deploy job only reads, and only the ordering step holds its token.
+    expect(deploy).toContain(
+      '    permissions:\n      contents: read\n      issues: read\n      pull-requests: read\n'
+    );
+    expect(deploy).not.toMatch(/: write/);
+    expect(build).not.toMatch(/github\.token|GITHUB_TOKEN|GH_TOKEN/);
+    expect(deploySteps.filter((item) => item.includes('github.token')).map(stepName)).toEqual([
+      'Stop if a newer request exists'
+    ]);
   });
 
   // issue_comment runs on the default branch, whose caches release workflows restore.
@@ -108,10 +115,19 @@ describe('preview workflow safety contract', () => {
     for (const checkout of checkouts) expect(checkout).toContain('persist-credentials: false');
   });
 
-  it('serialises deploys without cancelling a running one', () => {
+  it('queues every deploy and skips one that a newer request replaced', () => {
+    // `queue: max`: by default an older run reaching the job would cancel a newer pending one.
     expect(deploy).toContain(
-      '    concurrency:\n      group: padel-friend-pr-preview\n      cancel-in-progress: false\n'
+      '    concurrency:\n      group: padel-friend-pr-preview\n      cancel-in-progress: false\n      queue: max\n'
     );
+    expect(deploySteps.slice(0, 2).map(stepName)).toEqual([
+      'Checkout trusted default branch',
+      'Stop if a newer request exists'
+    ]);
+    const order = deploySteps[1]!;
+    expect(order).toContain('run: node scripts/preview-order.mjs');
+    expect(order).toContain('COMMENT_ID: ${{ github.event.comment.id }}');
+    expect(report).toContain('SUPERSEDED_BY: ${{ needs.deploy.outputs.superseded_by }}');
     expect(executable.match(/concurrency:/g)).toHaveLength(1);
   });
 
@@ -140,6 +156,7 @@ describe('preview workflow safety contract', () => {
     expect(deploy.match(/actions\/checkout@/g)).toHaveLength(1);
     expect(deploy).not.toMatch(/working-directory: pr|pnpm build/);
     expect(runsOf(deploySteps)).toEqual([
+      'node scripts/preview-order.mjs',
       'pnpm install --frozen-lockfile',
       'node scripts/preview-deploy-guard.mjs preflight',
       'node scripts/preview-deploy-guard.mjs check',
@@ -208,7 +225,7 @@ describe('preview workflow safety contract', () => {
   });
 
   it('passes the failure reason and the reset marker to the report', () => {
-    for (const id of ['preflight', 'guard', 'database', 'worker', 'verify'])
+    for (const id of ['order', 'preflight', 'guard', 'database', 'worker', 'verify'])
       expect(deploy).toContain('steps.' + id + '.outputs.reason');
     expect(deploy).toContain('reset_started: ${{ steps.database.outputs.reset_started }}');
     expect(report).toContain('RESET_STARTED: ${{ needs.deploy.outputs.reset_started }}');
@@ -222,6 +239,7 @@ describe('preview workflow safety contract', () => {
       'scripts/preview-deploy-guard.mjs',
       'scripts/preview-database.mjs',
       'scripts/preview-report.mjs',
+      'scripts/preview-order.mjs',
       'supabase/preview-seed.sql',
       'cloudflare.config.ts'
     ])

@@ -22,11 +22,21 @@ export function message(env) {
       run +
       ')'
     );
+  if (env.SUPERSEDED_BY)
+    return (
+      'Preview of ' +
+      sha +
+      ' was not deployed: there is a newer `/deploy-preview` on ' +
+      (env.SUPERSEDED_BY === env.PR_NUMBER ? 'this PR' : '#' + env.SUPERSEDED_BY) +
+      ', which takes its place. Nothing was changed. [Run](' +
+      run +
+      ')'
+    );
   if (env.DEPLOY_RESULT === 'cancelled' && env.RESET_STARTED !== 'true')
     return (
       'Preview of ' +
       sha +
-      ' was cancelled before it changed anything, usually because a newer `/deploy-preview` took its place. [Run](' +
+      ' was cancelled before it changed anything. Comment `/deploy-preview` again to retry. [Run](' +
       run +
       ')'
     );

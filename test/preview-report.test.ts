@@ -83,10 +83,19 @@ describe('preview report', () => {
     ).toContain('merge `main`');
   });
 
-  it('says a cancelled pending deploy was superseded', () => {
-    expect(message({ ...ENV, DEPLOY_RESULT: 'cancelled', RESET_STARTED: '' })).toContain(
-      'newer `/deploy-preview`'
-    );
+  it('says a stale request was skipped for the newer one and changed nothing', async () => {
+    const env = { DEPLOY_RESULT: 'failure', RESET_STARTED: '', SUPERSEDED_BY: '12' };
+    const calls = await run(env, 3);
+    expect(routes(calls)).toEqual(['/issues/7/comments']);
+    expect(calls[0]!.body!.body).toContain('newer `/deploy-preview` on #12');
+    expect(calls[0]!.body!.body).not.toContain('failed');
+    expect(message({ ...ENV, ...env, SUPERSEDED_BY: '7' })).toContain('on this PR');
+  });
+
+  it('does not blame a newer request for a cancelled run', () => {
+    const text = message({ ...ENV, DEPLOY_RESULT: 'cancelled', RESET_STARTED: '' });
+    expect(text).toContain('Comment `/deploy-preview` again');
+    expect(text).not.toContain('newer');
     expect(message({ ...ENV, DEPLOY_RESULT: 'cancelled' })).toContain('may be broken');
   });
 

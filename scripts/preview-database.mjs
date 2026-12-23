@@ -9,11 +9,12 @@ import { assertPreviewSecrets, validatePreviewTarget } from './preview-deploy-gu
 // Rebuilds the PREVIEW Supabase database for `/deploy-preview` (PAF-265). Runs from the
 // default-branch checkout (Supabase CLI and client come from there); the PR head contributes only
 // supabase/migrations/*.sql and supabase/preview-seed.sql, as data. Order:
-//   link, wipe (remote reset with no migrations), delete storage buckets, push the PR migrations,
-//   create the test users, push the sample seed.
+//   link, probe the database password and service key, wipe (remote reset with no migrations),
+//   delete storage buckets, push the PR migrations, create the test users, push the sample seed.
 // The wipe runs without migrations so that buckets can be deleted while no application trigger
 // guards them; a remote reset itself leaves storage untouched.
-// Only fixed reasons escape this module; never attach command output or values.
+// Only fixed reasons escape this module, plus a validated migration file name and an SQLSTATE; never
+// attach other command output or values.
 
 // supabase/preview-seed.sql looks these accounts up by email.
 export const SAMPLE_EMAILS = [1, 2, 3, 4].map((n) => 'preview.player' + n + '@example.com');
@@ -45,6 +46,23 @@ function testerEmails(value = '') {
   if (emails.some((email) => !EMAIL.test(email) || SAMPLE_EMAILS.includes(email)))
     fail('tester email list invalid (PREVIEW_TESTER_EMAILS)');
   return emails;
+}
+
+/** The only parts of a failed command that are safe to repeat in a public run and PR comment. */
+function failureDetail({ stdout, stderr }, known) {
+  let message;
+  try {
+    message = JSON.parse(stdout).error.message;
+  } catch {
+    // No structured error: nothing to report.
+  }
+  // The server's head line ends with the code; later lines quote PR SQL.
+  const state = /\(SQLSTATE ([0-9A-Z]{5})\)\)*$/.exec(String(message ?? '').split('\n')[0])?.[1];
+  const applying = [...String(stderr).matchAll(/^Applying migration (.+)\.\.\.$/gm)].at(-1)?.[1];
+  return (
+    (known.includes(applying) ? ', migration ' + applying : '') +
+    (state ? ', SQLSTATE ' + state : '')
+  );
 }
 
 /** Reads the PR's migrations and sample seed, rejecting anything but regular, well named files. */
@@ -171,6 +189,8 @@ export async function preparePreviewDatabase({
 }) {
   let stage = 'preflight';
   let root;
+  // Validated migration file names: the only ones a failure may name.
+  let names = [];
   try {
     let target;
     try {
@@ -211,13 +231,18 @@ export async function preparePreviewDatabase({
         fail('CLI execution failed');
       }
       if (result.status !== 0)
-        fail('CLI exit ' + (Number.isInteger(result.status) ? result.status : 'unavailable'));
+        fail(
+          'CLI exit ' +
+            (Number.isInteger(result.status) ? result.status : 'unavailable') +
+            failureDetail(result, names)
+        );
       return result.stdout;
     };
     if (command(['--version'], 60_000).trim() !== '3.7.0') fail('CLI version mismatch');
 
     stage = 'workspace';
     const { migrations, seed } = await readSources(source, fs);
+    names = migrations.map((migration) => migration.name);
     root = await fs.mkdtemp(path.join(runnerTemp, 'preview-database-'));
     const supabase = path.join(root, 'supabase');
     await fs.mkdir(path.join(supabase, 'migrations'));
@@ -250,19 +275,23 @@ export async function preparePreviewDatabase({
       return result;
     };
 
+    // A wrong password or key must stop here, while the previous preview is still intact.
+    stage = 'probe';
+    cli(['migration', 'list', '--remote']);
+    const client = connect(url, env.PREVIEW_SUPABASE_SERVICE_ROLE_KEY);
+    if ((await client.storage.listBuckets()).error) fail('bucket listing failed');
+
     stage = 'reset';
     // The report job warns that the live preview may be broken once this is set.
     if (env.GITHUB_OUTPUT) append(env.GITHUB_OUTPUT, 'reset_started=true\n');
     cli(['db', 'reset', '--remote', '--no-seed'], 600_000);
 
     stage = 'storage';
-    const client = connect(url, env.PREVIEW_SUPABASE_SERVICE_ROLE_KEY);
     await deleteBuckets(client, sleep);
 
     stage = 'migrate';
     for (const { name, bytes } of migrations)
       await fs.write(path.join(supabase, 'migrations', name), bytes);
-    const names = migrations.map((migration) => migration.name);
     push([], names);
 
     stage = 'users';

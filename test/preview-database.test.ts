@@ -88,6 +88,8 @@ function harness() {
     linked: REF,
     pooler: 'postgresql://postgres.' + REF + '@aws-0-eu-west-1.pooler.supabase.com:5432/postgres',
     failOn: '',
+    failure: { stdout: failure, stderr: failure },
+    listError: null as unknown,
     status: 'ACTIVE_HEALTHY',
     target: { kind: 'linked', project_ref: REF } as unknown,
     seeds: ['supabase/' + SEED_FILE],
@@ -108,7 +110,7 @@ function harness() {
       stdout: typeof value === 'string' ? value : JSON.stringify(value),
       stderr: failure
     });
-    if (state.failOn === command) return { status: 1, stdout: failure, stderr: failure };
+    if (state.failOn === command) return { status: 1, ...state.failure };
     if (command === '--version') return ok(state.version + '\n');
     if (command === 'link --project-ref ' + REF) {
       put(ROOT + '/supabase/.temp/project-ref', state.linked);
@@ -116,6 +118,7 @@ function harness() {
       put(ROOT + '/supabase/.temp/pooler-url', state.pooler);
       return ok({ project_ref: REF });
     }
+    if (command === 'migration list --remote') return ok({ migrations: [], target: state.target });
     if (command === 'db reset --remote --no-seed') {
       atReset.push(list(ROOT + '/supabase/migrations'));
       return ok({ message: 'Reset remote database.' });
@@ -128,7 +131,10 @@ function harness() {
   };
   const client: PreviewDatabaseClient = {
     storage: {
-      listBuckets: async () => ({ data: state.buckets.map((id) => ({ id })), error: null }),
+      listBuckets: async () => {
+        trace.push('list buckets');
+        return { data: state.buckets.map((id) => ({ id })), error: state.listError };
+      },
       emptyBucket: async (id) => {
         trace.push('empty ' + id);
         return { error: state.emptyFailures-- > 0 ? failure : null };
@@ -197,7 +203,10 @@ describe('preview database', () => {
     expect(h.trace).toEqual([
       '--version',
       'link --project-ref ' + REF,
+      'migration list --remote',
+      'list buckets',
       'db reset --remote --no-seed',
+      'list buckets',
       'empty player-avatars',
       'delete player-avatars',
       'db push --remote --skip-vault',
@@ -319,6 +328,60 @@ describe('preview database', () => {
     expect(h.appended[1]).toMatch(/^reason=database /);
     for (const secret of CANARIES) expect(h.appended.join('')).not.toContain(secret);
     expect(h.entries.has(ROOT)).toBe(false);
+  });
+
+  const badPassword = (h: ReturnType<typeof harness>) => {
+    h.state.failOn = 'migration list --remote';
+    h.state.failure = {
+      stdout: JSON.stringify({
+        _tag: 'Error',
+        error: { message: 'password authentication failed (SQLSTATE 28P01))' }
+      }),
+      stderr: failure
+    };
+  };
+  const badKey = (h: ReturnType<typeof harness>) => (h.state.listError = failure);
+
+  it.each<[string, (h: ReturnType<typeof harness>) => unknown, string]>([
+    ['database password', badPassword, 'probe: CLI exit 1, SQLSTATE 28P01'],
+    ['service key', badKey, 'probe: bucket listing failed']
+  ])('stops on a bad %s before the reset marker', async (_label, arrange, reason) => {
+    const h = harness();
+    arrange(h);
+    await expect(h.run()).rejects.toHaveProperty('message', reason);
+    expect(destructive(h.trace)).toEqual([]);
+    expect(h.appended).toEqual([]);
+    // The owner guide names the stage that really fails.
+    const guide = readFileSync('docs/preview-runbook.md', 'utf8');
+    expect(guide).toContain('database ' + reason.replace('CLI exit 1', 'CLI exit …'));
+  });
+
+  const sqlFailure = (message: string, stderr: string) => ({
+    stdout: JSON.stringify({ _tag: 'Error', error: { message } }),
+    stderr
+  });
+
+  it('names the failing migration and SQLSTATE, and nothing else from the output', async () => {
+    const h = harness();
+    h.state.failOn = 'db push --remote --skip-vault';
+    h.state.failure = sqlFailure(
+      'ERROR: ' + failure + ' (SQLSTATE 22012)\nAt statement: 1\nselect (SQLSTATE AAAAA)',
+      'Applying migration ' + FIRST + '...\nApplying migration ' + SECOND + '...\n'
+    );
+    await expect(h.run()).rejects.toHaveProperty(
+      'message',
+      'migrate: CLI exit 1, migration ' + SECOND + ', SQLSTATE 22012'
+    );
+  });
+
+  it('drops a migration name it did not validate and a malformed SQLSTATE', async () => {
+    const h = harness();
+    h.state.failOn = 'db push --remote --skip-vault';
+    h.state.failure = sqlFailure(
+      'ERROR: x (SQLSTATE secret)',
+      'Applying migration ' + CANARIES[0] + '...\n'
+    );
+    await expect(h.run()).rejects.toHaveProperty('message', 'migrate: CLI exit 1');
   });
 
   it('keeps the sample seed and the script agreed on the accounts', () => {
