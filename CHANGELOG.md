@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.1](https://github.com/trystan2k/padel-friend/compare/v0.14.0...v0.14.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* align homepage and privacy page with the Pencil design ([#108](https://github.com/trystan2k/padel-friend/issues/108)) ([d783d16](https://github.com/trystan2k/padel-friend/commit/d783d165576bfb7775b243535279f3146f4ac0db))
+
+
+### Code Refactoring
+
+* align design tokens with Pencil Foundations ([#105](https://github.com/trystan2k/padel-friend/issues/105)) ([c5d7614](https://github.com/trystan2k/padel-friend/commit/c5d7614ca9666311c1b3b42081eb110f8c9f4b0c))
+* build the shared component library from the Pencil design ([#106](https://github.com/trystan2k/padel-friend/issues/106)) ([35ea9cf](https://github.com/trystan2k/padel-friend/commit/35ea9cfeae8d5f937ab3b85cc56dd0ed3eb60cc2))
+* **observability:** update config to mirror padel-friend dashboard settings ([8613ae8](https://github.com/trystan2k/padel-friend/commit/8613ae8f4410290b19315161dd811f557437a37e))
+
 ## [0.14.0](https://github.com/trystan2k/padel-friend/compare/v0.13.0...v0.14.0) (2026-12-21)
 
 
