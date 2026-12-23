@@ -16,3 +16,6 @@ C = code review, U = UX/UI review.
 | U8 | nit | unrelated | community-invitation.styles.ts:46 | Border shorthand may be dropped | observed | - | 1 | unverified; also record-match-result.styles.ts:123, notification-center.styles.ts:55 |
 | O1 | nit | related | test/public-homepage.ui.test.tsx:155 | Hairline test asserts on source text | fixed | orchestrator | 2 | asserts compiled StyleX classes; fails with shorthand |
 | O2 | nit | related | src/features/privacy/PrivacyPolicy.tsx:28 | Title effect duplicates route head | dismissed | - | 2 | locale switch does not invalidate the router, so head is not re-run; both use privacyDocumentTitle |
+| O3 | minor | required | src/locales/*/translation.json:183 | `auth.welcomeBrand` still "PADEL FRIENDS" | fixed | orchestrator | 3 | renamed in en, es, pt-BR; case-insensitive grep clean |
+| O4 | nit | related | docs/privacy-request-runbook.md:54 | Email templates use the old brand name | fixed | orchestrator | 3 | renamed |
+| G1 | minor | unrelated | test/matches.results.page.test.tsx:479 | Focus assertion failed once in complete-check | observed | - | 3 | unit rerun 5832/5832; file untouched |

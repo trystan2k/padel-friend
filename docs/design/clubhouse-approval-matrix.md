@@ -262,7 +262,7 @@ Top-level nodes not assigned to a unit/state:
 
 | ID | Name | Nature |
 | --- | --- | --- |
-| `bi8Au` | Padel Friends — visual direction | design title board |
+| `bi8Au` | Padel Friend — visual direction | design title board |
 | `R7ZBi1` | Favicon — 64 px | logo slot (D8) |
 | `UW2iX` | PWA icon — 512 px | logo slot (D8) |
 | `W1xIkQ` · `S9CktA` · `tCmpB` · `RhtqB` · `RNhC3` · `lBL0P` · `V8pq0d` · `R3H8j` · `CxTAV` | Flow headers (sign-in & onboarding, explore & join, create & manage, results, community, leagues, player profiles, notifications & PWA, design reference library) | section labels |
