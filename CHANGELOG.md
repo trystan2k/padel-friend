@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/trystan2k/padel-friend/compare/v0.16.0...v0.17.0) (2026-12-24)
+
+
+### Features
+
+* align login and onboarding screens with the design ([#116](https://github.com/trystan2k/padel-friend/issues/116)) ([816bc71](https://github.com/trystan2k/padel-friend/commit/816bc717ec168043f9fefb5b7a273ce5caaf99a4))
+
 ## [0.16.0](https://github.com/trystan2k/padel-friend/compare/v0.15.0...v0.16.0) (2026-12-23)
 
 
