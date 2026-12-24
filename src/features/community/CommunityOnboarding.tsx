@@ -234,6 +234,7 @@ export function CommunityOnboarding({
               label={t('communityOnboarding.searchLabel')}
               hideLabel
               leadingIcon={<Icon name="search" />}
+              leadingIconSize="lg"
               value={draft}
               maxLength={80}
               placeholder={t('communityOnboarding.searchPlaceholder')}
@@ -345,6 +346,7 @@ export function CommunityOnboarding({
           )}
           <Button
             variant="secondary"
+            size="md"
             onClick={() => {
               navigationOrigin.current = { query: draft.trim(), revision: editRevision.current };
               void navigate({
@@ -383,6 +385,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const finishRef = useRef<HTMLButtonElement>(null);
+
+  // The submit button leaves the page with the form; focus would otherwise fall to the body.
+  useEffect(() => {
+    if (created) finishRef.current?.focus();
+  }, [created]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -435,8 +443,12 @@ function CreateCommunityView({ onBack, onFinish }: { onBack: () => void; onFinis
         <h1 {...stylex.props(ui.title)}>{t('communityOnboarding.createLead')}</h1>
         {created ? (
           <>
-            <output {...stylex.props(ui.status)}>{t('communityOnboarding.created')}</output>
-            <Button onClick={onFinish}>{t('communityOnboarding.finish')}</Button>
+            <output id="community-created" {...stylex.props(ui.status)}>
+              {t('communityOnboarding.created')}
+            </output>
+            <Button ref={finishRef} aria-describedby="community-created" onClick={onFinish}>
+              {t('communityOnboarding.finish')}
+            </Button>
           </>
         ) : (
           <>

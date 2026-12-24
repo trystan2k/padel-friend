@@ -71,6 +71,7 @@ const STATUS_KEYS = {
 const DESCRIPTION_KEYS = {
   login: 'auth.captchaDialogLogin',
   signup: 'auth.captchaDialogSignup',
+  resend: 'auth.captchaDialogResend',
   reset: 'auth.captchaDialogReset'
 } as const;
 

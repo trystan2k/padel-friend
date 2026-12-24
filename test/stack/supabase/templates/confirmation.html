@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <body style="font-family: sans-serif; line-height: 1.5; color: #1a1a1a">
+    <div lang="en">
+      <h1>Confirm your email</h1>
+      <p>Confirm your email address to activate your Padel Friend account.</p>
+      <p>
+        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirm email</a>
+      </p>
+      <p style="color: #666666">Didn't create an account? You can safely ignore this email.</p>
+    </div>
+    <hr />
+    <div lang="es">
+      <h2>Confirma tu correo</h2>
+      <p>Confirma tu dirección de correo para activar tu cuenta de Padel Friend.</p>
+      <p>
+        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar correo</a>
+      </p>
+      <p style="color: #666666">¿No creaste una cuenta? Puedes ignorar este correo.</p>
+    </div>
+    <hr />
+    <div lang="pt-BR">
+      <h2>Confirme seu e-mail</h2>
+      <p>Confirme seu endereço de e-mail para ativar sua conta do Padel Friend.</p>
+      <p>
+        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar e-mail</a>
+      </p>
+      <p style="color: #666666">Não criou uma conta? Você pode ignorar este e-mail.</p>
+    </div>
+  </body>
+</html>

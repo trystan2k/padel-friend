@@ -18,6 +18,45 @@ type InviteConfirmationProps = {
     | { csrf: string; account: string; email: string | null }
     | { error: 'verification_failed' }
     | null;
+  /** A sign-up confirmation link; without it the screen is about an invitation. */
+  kind?: 'signup';
+  /** Sanitized return path of a sign-up link; ignored for invitations. */
+  next?: string;
+};
+
+const COPY = {
+  invite: {
+    bar: 'auth.inviteBarTitle',
+    title: 'auth.inviteConfirmTitle',
+    description: 'auth.inviteConfirmDescription',
+    busyTitle: 'auth.inviteBusyTitle',
+    busyDescription: 'auth.inviteBusyDescription',
+    busyAction: 'auth.inviteAccepting',
+    action: 'auth.inviteConfirm',
+    switchAction: 'auth.inviteSwitchConfirm',
+    accountWarning: 'auth.inviteAccountWarning',
+    accountWarningUnknown: 'auth.inviteAccountWarningUnknown',
+    failedTitle: 'auth.inviteFailedTitle',
+    failed: 'auth.inviteConfirmVerificationFailed',
+    expiredTitle: 'auth.inviteExpiredTitle',
+    expired: 'auth.inviteConfirmExpired'
+  },
+  signup: {
+    bar: 'auth.accountBarTitle',
+    title: 'auth.confirmTitle',
+    description: 'auth.confirmLinkDescription',
+    busyTitle: 'auth.confirmBusyTitle',
+    busyDescription: 'auth.confirmBusyDescription',
+    busyAction: 'auth.confirmBusyAction',
+    action: 'auth.confirmAction',
+    switchAction: 'auth.confirmSwitchAction',
+    accountWarning: 'auth.confirmAccountWarning',
+    accountWarningUnknown: 'auth.confirmAccountWarningUnknown',
+    failedTitle: 'auth.confirmLinkFailedTitle',
+    failed: 'auth.confirmLinkFailed',
+    expiredTitle: 'auth.confirmLinkExpiredTitle',
+    expired: 'auth.confirmLinkExpired'
+  }
 };
 
 function Icon({ children }: { children: ReactNode }) {
@@ -77,8 +116,11 @@ function BackToSignIn() {
   );
 }
 
-export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
+export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmationProps) {
   const { t } = useTranslation();
+  const returnPath = kind === 'signup' ? next : undefined;
+  const query = returnPath ? `?next=${encodeURIComponent(returnPath)}` : '';
+  const copy = COPY[kind ?? 'invite'];
   const [busy, setBusy] = useState(false);
 
   // The confirmation is a plain document POST: a bfcache restore must not stay stuck on "busy".
@@ -94,27 +136,39 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
     const failed = confirmation !== null;
     return (
       <main {...stylex.props(chromeStyles.page)}>
-        <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
+        <TopBar titleAs="p" title={t(copy.bar)} />
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone={failed ? 'red' : 'amber'}>{triangleAlert}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
             <h1 {...stylex.props(chromeStyles.title)}>
-              {t(failed ? 'auth.inviteFailedTitle' : 'auth.inviteExpiredTitle')}
+              {t(failed ? copy.failedTitle : copy.expiredTitle)}
             </h1>
             <p role="alert" {...stylex.props(chromeStyles.body)}>
-              {t(failed ? 'auth.inviteConfirmVerificationFailed' : 'auth.inviteConfirmExpired')}
+              {t(failed ? copy.failed : copy.expired)}
             </p>
           </div>
-          <Card xstyle={styles.helpCard}>
-            <h2 {...stylex.props(styles.helpTitle)}>{t('auth.inviteHelpTitle')}</h2>
-            <p {...stylex.props(styles.helpHint)}>{t('auth.inviteHelpHint')}</p>
-            <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} {...textLinkProps(styles.helpLink)}>
-              {t('auth.inviteHelpLink')}
-            </a>
-          </Card>
+          {/* The organizer help is about invitations only. */}
+          {kind !== 'signup' && (
+            <Card xstyle={styles.helpCard}>
+              <h2 {...stylex.props(styles.helpTitle)}>{t('auth.inviteHelpTitle')}</h2>
+              <p {...stylex.props(styles.helpHint)}>{t('auth.inviteHelpHint')}</p>
+              <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} {...textLinkProps(styles.helpLink)}>
+                {t('auth.inviteHelpLink')}
+              </a>
+            </Card>
+          )}
         </div>
         <StickyActions>
-          <BackToSignIn />
+          {kind === 'signup' ? (
+            <>
+              <ButtonAnchor href={`/login${query}`}>{t('auth.loginSubmit')}</ButtonAnchor>
+              <ButtonAnchor href={`/onboarding/account${query}`} variant="secondary">
+                {t('auth.signupLink')}
+              </ButtonAnchor>
+            </>
+          ) : (
+            <BackToSignIn />
+          )}
         </StickyActions>
       </main>
     );
@@ -122,7 +176,7 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <TopBar titleAs="p" title={t('auth.inviteBarTitle')} />
+      <TopBar titleAs="p" title={t(copy.bar)} />
       <form
         method="post"
         action="/auth/callback"
@@ -132,21 +186,24 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
       >
         <input type="hidden" name="csrf" value={confirmation.csrf} />
         <input type="hidden" name="account" value={confirmation.account} />
+        {/* For a submit after the link's cookie has gone: the expired page's wording and links. */}
+        {kind && <input type="hidden" name="kind" value={kind} />}
+        {returnPath && <input type="hidden" name="next" value={returnPath} />}
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
           <StatusTile tone="green">{busy ? loaderCircle : mailCheck}</StatusTile>
           <div {...stylex.props(chromeStyles.heading)}>
             <h1 id="invite-title" {...stylex.props(chromeStyles.title)}>
-              {t(busy ? 'auth.inviteBusyTitle' : 'auth.inviteConfirmTitle')}
+              {t(busy ? copy.busyTitle : copy.title)}
             </h1>
             <p {...stylex.props(chromeStyles.body)}>
-              {t(busy ? 'auth.inviteBusyDescription' : 'auth.inviteConfirmDescription')}
+              {t(busy ? copy.busyDescription : copy.description)}
             </p>
           </div>
           {confirmation.account && !busy && (
             <Notice tone="warning" role="alert">
               {confirmation.email
-                ? t('auth.inviteAccountWarning', { email: confirmation.email })
-                : t('auth.inviteAccountWarningUnknown')}
+                ? t(copy.accountWarning, { email: confirmation.email })
+                : t(copy.accountWarningUnknown)}
             </Notice>
           )}
         </div>
@@ -156,17 +213,15 @@ export function InviteConfirmation({ confirmation }: InviteConfirmationProps) {
             busy={busy}
             leadingIcon={busy ? <SharedIcon name="loader-circle" /> : undefined}
           >
-            {t(
-              busy
-                ? 'auth.inviteAccepting'
-                : confirmation.account
-                  ? 'auth.inviteSwitchConfirm'
-                  : 'auth.inviteConfirm'
-            )}
+            {t(busy ? copy.busyAction : confirmation.account ? copy.switchAction : copy.action)}
           </Button>
           {!busy && (
-            <ButtonAnchor href="/login" variant="secondary">
-              {t('auth.inviteCancel')}
+            <ButtonAnchor href={`/login${query}`} variant="secondary">
+              {t(
+                kind === 'signup' && !confirmation.account
+                  ? 'auth.confirmCancel'
+                  : 'auth.inviteCancel'
+              )}
             </ButtonAnchor>
           )}
         </StickyActions>

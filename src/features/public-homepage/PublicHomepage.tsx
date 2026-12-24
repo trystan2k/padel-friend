@@ -77,7 +77,7 @@ export function PublicHomepage({ authenticated }: { authenticated: boolean }) {
           {...stylex.props(publicPageStyles.column, publicPageStyles.rails, styles.footerContent)}
         >
           <div {...stylex.props(styles.footerLinks)}>
-            <PrivacyLink canonical />
+            <PrivacyLink />
             <div {...stylex.props(styles.contact)}>
               <p {...stylex.props(styles.contactLabel)}>{t('publicHomepage.footer.contact')}</p>
               <TextAnchor href={`mailto:${PRIVACY_CONTACT_EMAIL}`} xstyle={styles.contactLink}>

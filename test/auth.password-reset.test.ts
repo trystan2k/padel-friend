@@ -128,13 +128,10 @@ describe('ForgotPassword', () => {
     expect(email.getAttribute('aria-describedby')?.split(' ')).toContain(note.id);
   });
 
-  it('links to the public privacy policy', async () => {
+  it('leaves the privacy link to the public homepage', async () => {
     await renderAuthForm('/forgot-password');
 
-    const link = screen.getByRole('link', { name: en.auth.privacyLink });
-    expect(link.getAttribute('href')).toBe('/privacy');
-    // Outside <main>: the Pencil frame inside it keeps its exact geometry.
-    expect(link.closest('main')).toBeNull();
+    expect(screen.queryByRole('link', { name: en.auth.privacyLink })).toBeNull();
   });
 
   it('sends a reset request to the callback route and uses an enumeration-safe result', async () => {
@@ -242,8 +239,12 @@ describe('ResetPassword', () => {
     expect(heading.textContent).toBe(en.auth.resetTitle);
     // Frame ZthyR repeats "New password" as bar title and first field label.
     expect(screen.getByRole('main').firstElementChild?.textContent).toBe(en.auth.resetBarTitle);
-    // No safe back destination from a recovery session: the bar carries only its title.
-    expect(screen.queryByRole('link')).toBeNull();
+    const back = screen.getByRole('link', { name: en.auth.back });
+    expect(back.getAttribute('href')).toBe('/dashboard');
+    const intro = screen.getByText(en.auth.resetIntro);
+    expect(precedes(heading, intro)).toBe(true);
+    expect(precedes(intro, fields[0]!)).toBe(true);
+    expect(screen.getAllByRole('button', { name: en.auth.showPassword })).toHaveLength(2);
     expect(rules).not.toBeNull();
     expect(precedes(heading, fields[0]!)).toBe(true);
     expect(precedes(fields[1]!, rules!)).toBe(true);

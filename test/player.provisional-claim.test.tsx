@@ -94,13 +94,14 @@ describe('claim onboarding', () => {
       progress,
       screen.getByText(copy.onboarding.step),
       screen.getByRole('heading', { name: copy.onboarding.title }),
+      screen.getByLabelText(copy.onboarding.avatarLabel),
+      screen.getByLabelText(copy.onboarding.name),
       slider,
+      precise,
       screen.getByRole('group', { name: copy.onboarding.side }),
       screen.getByRole('group', { name: copy.onboarding.hand }),
-      screen.getByLabelText(copy.onboarding.name),
-      screen.getByLabelText(copy.onboarding.avatarLabel),
-      precise,
-      screen.getByRole('group', { name: copy.profile.availabilityDaysLegend }),
+      screen.getByRole('group', { name: copy.onboarding.days }),
+
       screen.getByRole('button', { name: copy.onboarding.save })
     ];
     for (const [index, current] of order.slice(1).entries())
@@ -112,12 +113,11 @@ describe('claim onboarding', () => {
     expect(precise.value).toBe('4.2');
     expect(slider.getAttribute('aria-valuetext')).toBe(locale === 'en' ? '4.2' : '4,2');
     const copyBlock = view.container.textContent;
-    expect(copyBlock).toContain(copy.onboarding.avatarChoose);
     expect(copyBlock).toContain(copy.onboarding.barTitle);
   });
   it('prefills the provisional name and level with claim copy', () => {
     mount({ canEditLevel: true });
-    expect(screen.getByRole('heading', { level: 1, name: en.onboarding.title })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: t.levelTitle })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.name).value).toBe(
       'Marta Provisional'
     );
@@ -126,6 +126,16 @@ describe('claim onboarding', () => {
     expect(screen.getByText(t.levelNote)).toBeTruthy();
     expect(screen.getByRole('button', { name: new RegExp(t.submit) })).toBeTruthy();
   });
+
+  it.each([true, false])(
+    'keeps the claim free of the setup stepper and bar note (editable: %s)',
+    (canEditLevel) => {
+      mount({ canEditLevel });
+      expect(screen.queryByRole('button', { name: en.onboarding.levelIncrease })).toBeNull();
+      expect(screen.queryByText(en.onboarding.communityFollows)).toBeNull();
+      expect(screen.queryByText(en.onboarding.sectionYou)).toBeNull();
+    }
+  );
 
   it('locks both level controls and explains why once rated history exists', () => {
     mount({ canEditLevel: false });

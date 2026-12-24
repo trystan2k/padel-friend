@@ -7,7 +7,6 @@ import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { AccountPrompt } from '../../components/ui/AccountPrompt/AccountPrompt';
 import { Button } from '../../components/ui/Button/Button';
 import { Divider } from '../../components/ui/Divider/Divider';
-import { PrivacyLink } from '../../components/ui/PrivacyLink/PrivacyLink';
 import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -20,10 +19,13 @@ import { styles } from './login-welcome.styles';
 import { navigateAfterAuth } from './navigate';
 import { PASSWORD_MIN_LENGTH, isPasswordValid } from './password-policy';
 import { normalizeReturnPath } from './return-path';
+import { useGoogleSignIn } from './use-google-sign-in';
 
 type LoginWelcomeProps = {
   next?: string;
   authError?: boolean;
+  /** An emailed sign-up link failed to verify. */
+  linkError?: boolean;
   expired?: boolean;
   resetSent?: boolean;
 };
@@ -31,6 +33,7 @@ type LoginWelcomeProps = {
 export function LoginWelcome({
   next: returnPath,
   authError,
+  linkError,
   expired,
   resetSent
 }: LoginWelcomeProps) {
@@ -43,26 +46,7 @@ export function LoginWelcome({
   const [legacyPassword, setLegacyPassword] = useState(false);
   const { submitRef, ...captcha } = useCaptcha();
 
-  async function signInWithGoogle() {
-    setMessage('');
-    setBusy(true);
-    try {
-      const callback = new URL('/auth/callback', window.location.origin);
-      if (next !== '/dashboard') callback.searchParams.set('next', next);
-      const { error } = await getBrowserClient().auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: callback.toString() }
-      });
-      if (error) {
-        setMessage('googleSignInError');
-        setBusy(false);
-      }
-      // No error means provider navigation is in progress; keep controls disabled.
-    } catch {
-      setMessage('googleSignInError');
-      setBusy(false);
-    }
-  }
+  const signInWithGoogle = useGoogleSignIn({ next, setBusy, setMessage });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,93 +85,114 @@ export function LoginWelcome({
   }
 
   return (
-    <>
-      <main {...stylex.props(styles.page)}>
-        <AppHeader as="div" controls={false} brand={t('auth.loginBrand')} xstyle={styles.header} />
-        <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
-        <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
+    <main {...stylex.props(styles.page)}>
+      <AppHeader as="div" brand={t('auth.loginBrand')} xstyle={styles.header} />
+      <h1 {...stylex.props(chromeStyles.title)}>{t('auth.welcomeTitle')}</h1>
+      <p {...stylex.props(chromeStyles.body)}>{t('auth.welcomeSubtitle')}</p>
 
-        {resetSent && (
-          <Notice tone="success" glyph="✉" render={<output aria-live="polite" />}>
+      {resetSent && (
+        <>
+          <Notice
+            tone="success"
+            glyph={
+              <span {...stylex.props(styles.noticeIcon)}>
+                <Icon name="mail" />
+              </span>
+            }
+            render={<output aria-live="polite" />}
+          >
             {t('auth.inboxNoticeCopy')}
           </Notice>
-        )}
-
-        <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
-          <TextField
-            id="login-email"
-            name="email"
-            type="email"
-            label={t('auth.loginEmailLabel')}
-            placeholder={t('auth.loginEmailPlaceholder')}
-            autoComplete="email"
-            required
-            disabled={!ready || busy}
-            onFocus={captcha.prepare}
-          />
-          <PasswordField
-            id="login-password"
-            name="password"
-            label={t('auth.loginPasswordLabel')}
-            placeholder={t('auth.loginPasswordPlaceholder')}
-            required
-            autoComplete="current-password"
-            disabled={!ready || busy}
-            helper={
-              legacyPassword
-                ? t('auth.passwordLegacyHint', { min: PASSWORD_MIN_LENGTH })
-                : undefined
-            }
-            onChange={(event) =>
-              setLegacyPassword(event.target.value !== '' && !isPasswordValid(event.target.value))
-            }
-          />
-          <div {...stylex.props(styles.forgotRow, styles.targetRow)}>
-            <TextLink
+          <div {...stylex.props(styles.promptRow)}>
+            <AccountPrompt
+              text={t('auth.resendPrompt')}
+              action={t('auth.resendLink')}
               to="/forgot-password"
               search={returnPath ? { next } : undefined}
-              xstyle={styles.forgotLink}
-            >
-              {t('auth.forgotLink')}
-            </TextLink>
+              xstyle={styles.promptText}
+            />
           </div>
-          <Button
-            ref={submitRef}
-            type="submit"
-            disabled={!ready}
-            busy={busy}
-            focusableWhenDisabled={captcha.enabled}
-          >
-            {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.loginSubmit')}
-          </Button>
-          <TurnstileWidget {...captcha.widgetProps} purpose="login" />
-        </form>
-        {(message || authError || expired) && (
-          <p role="alert" {...stylex.props(chromeStyles.error)}>
-            {t(message || (expired ? 'auth.sessionExpired' : 'googleSignInError'))}
-          </p>
-        )}
-        <Divider label={t('auth.or')} />
-        <Button
-          variant="secondary"
-          leadingIcon={<Icon name="google" />}
-          busy={busy}
-          onClick={() => void signInWithGoogle()}
-        >
-          {t('signInWithGoogle')}
-        </Button>
+        </>
+      )}
 
-        <div {...stylex.props(styles.targetRow)}>
-          <AccountPrompt
-            text={t('auth.accountPrompt')}
-            action={t('auth.signupLink')}
-            to="/onboarding/account"
-            search={{ next }}
-            xstyle={styles.promptText}
-          />
+      <form onSubmit={(event) => void submit(event)} {...stylex.props(styles.form)}>
+        <TextField
+          id="login-email"
+          name="email"
+          type="email"
+          label={t('auth.loginEmailLabel')}
+          placeholder={t('auth.loginEmailPlaceholder')}
+          autoComplete="email"
+          required
+          disabled={!ready || busy}
+          onFocus={captcha.prepare}
+        />
+        <PasswordField
+          id="login-password"
+          name="password"
+          label={t('auth.loginPasswordLabel')}
+          placeholder={t('auth.loginPasswordPlaceholder')}
+          required
+          autoComplete="current-password"
+          disabled={!ready || busy}
+          helper={
+            legacyPassword ? t('auth.passwordLegacyHint', { min: PASSWORD_MIN_LENGTH }) : undefined
+          }
+          onChange={(event) =>
+            setLegacyPassword(event.target.value !== '' && !isPasswordValid(event.target.value))
+          }
+        />
+        <div {...stylex.props(styles.forgotRow, styles.targetRow)}>
+          <TextLink
+            to="/forgot-password"
+            search={returnPath ? { next } : undefined}
+            xstyle={styles.forgotLink}
+          >
+            {t('auth.forgotLink')}
+          </TextLink>
         </div>
-      </main>
-      <PrivacyLink />
-    </>
+        <Button
+          ref={submitRef}
+          type="submit"
+          disabled={!ready}
+          busy={busy}
+          focusableWhenDisabled={captcha.enabled}
+        >
+          {t(captcha.waiting ? 'auth.captchaWaiting' : 'auth.loginSubmit')}
+        </Button>
+        <TurnstileWidget {...captcha.widgetProps} purpose="login" />
+      </form>
+      {(message || authError || linkError || expired) && (
+        <p role="alert" {...stylex.props(chromeStyles.error)}>
+          {t(
+            message ||
+              (expired
+                ? 'auth.sessionExpired'
+                : linkError
+                  ? 'auth.linkFailed'
+                  : 'googleSignInError')
+          )}
+        </p>
+      )}
+      <Divider label={t('auth.or')} />
+      <Button
+        variant="secondary"
+        leadingIcon={<Icon name="google" />}
+        busy={busy}
+        onClick={() => void signInWithGoogle()}
+      >
+        {t('signInWithGoogle')}
+      </Button>
+
+      <div {...stylex.props(styles.promptRow)}>
+        <AccountPrompt
+          text={t('auth.accountPrompt')}
+          action={t('auth.signupLink')}
+          to="/onboarding/account"
+          search={{ next }}
+          xstyle={styles.promptText}
+        />
+      </div>
+    </main>
   );
 }

@@ -14,7 +14,7 @@ describe('D1 group C implementation stays on the frame structure', () => {
     expect(page).toContain("t('privacy.backHome')");
     expect(page).not.toContain('<footer');
     expect(source('routes/privacy.tsx')).not.toContain('beforeLoad');
-    expect(source('routes/__root.tsx')).toContain("['/', '/privacy']");
+    expect(source('routes/__root.tsx')).toContain("['/', '/login', '/privacy']");
   });
 
   it('builds the league index from its Clubhouse styles', () => {

@@ -1,7 +1,7 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { authCookieOptions } from '../../lib/supabase/cookie-options';
 import type { Database } from '../../lib/supabase/database.types';
-import { normalizeReturnPath } from './return-path';
+import { normalizeReturnPath, optionalReturnPath } from './return-path';
 
 function cookieName(request: Request) {
   return new URL(request.url).protocol === 'https:'
@@ -10,7 +10,11 @@ function cookieName(request: Request) {
 }
 const MAX_AGE = 10 * 60;
 
+/** Which emailed link is waiting for confirmation: an invitation or a sign-up. */
+export type ConfirmationType = 'invite' | 'signup';
+
 type PendingInvite = {
+  type: ConfirmationType;
   tokenHash: string;
   next: string;
   expires: number;
@@ -44,6 +48,7 @@ function pendingInvite(request: Request): PendingInvite | null {
     if (
       typeof pending !== 'object' ||
       pending === null ||
+      ('type' in pending && pending.type !== 'invite' && pending.type !== 'signup') ||
       !('tokenHash' in pending) ||
       typeof pending.tokenHash !== 'string' ||
       !pending.tokenHash ||
@@ -60,6 +65,8 @@ function pendingInvite(request: Request): PendingInvite | null {
     )
       return null;
     return {
+      // Cookies staged before this field existed are invitations.
+      type: 'type' in pending && pending.type === 'signup' ? 'signup' : 'invite',
       tokenHash: pending.tokenHash,
       next: normalizeReturnPath(pending.next),
       expires: pending.expires,
@@ -70,10 +77,24 @@ function pendingInvite(request: Request): PendingInvite | null {
   }
 }
 
-export function stageInvite(request: Request, tokenHash: string, next: string) {
+// A sign-up page also gets the return path, for its links once the cookie can no longer be used.
+// It is a navigation hint only: verification takes `next` from the signed cookie.
+function confirmationPage(type: ConfirmationType, next: unknown) {
+  if (type !== 'signup') return '/auth/confirm-invite';
+  const search = new URLSearchParams({ kind: 'signup', ...optionalReturnPath(next) });
+  return `/auth/confirm-invite?${search.toString()}`;
+}
+
+export function stageInvite(
+  request: Request,
+  tokenHash: string,
+  next: string,
+  type: ConfirmationType
+) {
   const url = new URL(request.url);
   const headers = privateInviteHeaders();
   const pending: PendingInvite = {
+    type,
     tokenHash,
     next: normalizeReturnPath(next),
     expires: Date.now() + MAX_AGE * 1000,
@@ -86,7 +107,7 @@ export function stageInvite(request: Request, tokenHash: string, next: string) {
     serializeCookieHeader(cookieName(request), JSON.stringify(pending), cookieOptions(url))
   );
   // Do not propagate the bearer token to rendered URLs, assets or navigation.
-  headers.set('Location', new URL('/auth/confirm-invite', url).toString());
+  headers.set('Location', new URL(confirmationPage(type, pending.next), url).toString());
   return new Response(null, { status: 303, headers });
 }
 
@@ -150,7 +171,7 @@ async function currentAccount(session: InviteSession) {
 
 function message(pending: PendingInvite, account: string) {
   return new TextEncoder().encode(
-    JSON.stringify([pending.tokenHash, pending.next, pending.expires, account])
+    JSON.stringify([pending.type, pending.tokenHash, pending.next, pending.expires, account])
   );
 }
 
@@ -202,8 +223,17 @@ export async function confirmInvite(request: Request) {
     return forbidden();
 
   const pending = pendingInvite(request);
-  if (!pending) return forbidden();
   const form = new URLSearchParams(await request.text());
+  // The link expired or was already used since the page loaded: show its expired state. The
+  // cookie that named the link is gone, so the posted kind and next only shape that page.
+  if (!pending) {
+    const page = confirmationPage(
+      form.get('kind') === 'signup' ? 'signup' : 'invite',
+      form.get('next')
+    );
+    headers.set('Location', new URL(page, url).toString());
+    return new Response(null, { status: 303, headers });
+  }
   const csrf = form.get('csrf') ?? '';
   const account = form.get('account') ?? '';
   if (!/^[a-f0-9]{64}$/.test(csrf)) return forbidden();
@@ -223,7 +253,9 @@ export async function confirmInvite(request: Request) {
   // is built, and a thrown Auth call fails closed like a failed one.
   const session = inviteSession(request);
   const login = (next?: string) => {
-    const destination = new URL('/login?authError=1', url);
+    // authError talks about Google on the login screen; a sign-up link gets its own message.
+    const flag = pending.type === 'signup' ? 'linkError' : 'authError';
+    const destination = new URL(`/login?${flag}=1`, url);
     if (next && next !== '/dashboard') destination.searchParams.set('next', next);
     return destination;
   };
@@ -231,7 +263,13 @@ export async function confirmInvite(request: Request) {
   let destination: URL | undefined;
   try {
     const current = await currentAccount(session);
-    if (!current) destination = login();
+    // An unchecked session spends nothing: a sign-up keeps its link and next, and the page says
+    // the link could not be verified.
+    if (!current)
+      destination =
+        pending.type === 'signup'
+          ? new URL(confirmationPage(pending.type, pending.next), url)
+          : login();
     else if (current.account !== account) status = 403;
     else {
       headers.append(
@@ -243,7 +281,7 @@ export async function confirmInvite(request: Request) {
       );
       const { error } = await session.client.auth.verifyOtp({
         token_hash: pending.tokenHash,
-        type: 'invite'
+        type: pending.type
       });
       destination = error ? login(pending.next) : new URL(normalizeReturnPath(pending.next), url);
     }

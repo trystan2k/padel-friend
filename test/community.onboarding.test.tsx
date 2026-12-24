@@ -3,6 +3,8 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
+import { Button } from '../src/components/ui/Button/Button';
+import { TextField } from '../src/components/ui/TextField/TextField';
 import { createI18n } from '../src/i18n/config';
 import { CommunityOnboarding } from '../src/features/community/CommunityOnboarding';
 import type { PublicCommunity } from '../src/features/community/community.validators';
@@ -131,6 +133,47 @@ describe('community onboarding', () => {
     }
   );
   it.each([
+    ['en', 'Open', 'Anyone can find and join', 'Invite or approval only'],
+    ['es', 'Abierta', 'Cualquiera puede encontrarla y unirse', 'Solo con invitación o aprobación'],
+    ['pt-BR', 'Aberta', 'Qualquer pessoa pode encontrar e entrar', 'Só com convite ou aprovação']
+  ] as const)(
+    'uses the short join policy and option descriptions in %s',
+    (locale, open, publicHelp, privateHelp) => {
+      const { t } = createI18n(locale);
+      const discovery = mount(undefined, undefined, undefined, locale);
+      expect(screen.getByText(`Chamberí · ${open}`)).toBeTruthy();
+      discovery.unmount();
+      mount('create', undefined, undefined, locale);
+      const option = (name: 'public' | 'private') =>
+        screen.getByRole('radio', { name: t(`communityOnboarding.${name}`) });
+      const description = (name: 'public' | 'private') =>
+        document.getElementById(option(name).getAttribute('aria-describedby') ?? '')?.textContent;
+      expect(description('public')).toBe(publicHelp);
+      expect(description('private')).toBe(privateHelp);
+    }
+  );
+  it('sizes the create entry as a medium secondary button and the search icon large', () => {
+    const reference = render(
+      <>
+        <Button variant="secondary" size="md">
+          reference button
+        </Button>
+        <TextField label="reference field" leadingIcon={<i />} leadingIconSize="lg" />
+      </>
+    );
+    const buttonClass = screen.getByRole('button', { name: 'reference button' }).className;
+    const iconClass = reference.container.querySelector('i')!.parentElement!.className;
+    reference.unmount();
+    mount();
+    expect(screen.getByRole('button', { name: '+ Create a community' }).className).toBe(
+      buttonClass
+    );
+    const search = screen.getByRole('searchbox');
+    expect(search.parentElement!.querySelector('span[aria-hidden="true"]')!.className).toBe(
+      iconClass
+    );
+  });
+  it.each([
     [
       'COMMUNITY_CREATE_RATE_LIMITED',
       'You have created too many communities recently. Try again later.'
@@ -162,7 +205,7 @@ describe('community onboarding', () => {
     mocks.join.mockRejectedValue(new TypeError('Failed to fetch'));
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
-    await screen.findByText(/Could not confirm this change/);
+    await screen.findByText(/^Could not confirm your request\. Please try again\.$/);
     expect(screen.queryByText('Joined')).toBeNull();
     fireEvent(window, new Event('online'));
     expect(mocks.join).toHaveBeenCalledOnce();
@@ -314,7 +357,7 @@ describe('community onboarding', () => {
       .mockResolvedValueOnce({ status: 'active' })
       .mockResolvedValueOnce({ status: 'pending' });
     mount();
-    expect(screen.getByText('Chamberí · Open join')).toBeTruthy();
+    expect(screen.getByText('Chamberí · Open')).toBeTruthy();
     expect(screen.getByText('Retiro · Approval required')).toBeTruthy();
     expect(screen.getAllByText('3 members')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Join' }));
@@ -525,6 +568,11 @@ describe('community onboarding', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'First club');
     await userEvent.click(screen.getByRole('button', { name: 'Create community' }));
     expect(await screen.findByText('Your community is ready.')).toBeTruthy();
+    const finish = screen.getByRole('button', { name: 'Go to dashboard' });
+    await waitFor(() => expect(document.activeElement).toBe(finish));
+    expect(finish.getAttribute('aria-describedby')).toBe(
+      screen.getByText('Your community is ready.').id
+    );
     mounted.rerender(view(false));
     mounted.rerender(view(true));
     expect(screen.queryByText('Your community is ready.')).toBeNull();
@@ -539,7 +587,9 @@ describe('community onboarding', () => {
     mount();
     const button = screen.getByRole('button', { name: 'Join' });
     await userEvent.click(button);
-    expect(await screen.findByText(/Could not confirm this change/)).toBeTruthy();
+    expect(
+      await screen.findByText(/^Could not confirm your request\. Please try again\.$/)
+    ).toBeTruthy();
     await userEvent.click(button);
     await waitFor(() => expect(screen.getByText('Request sent')).toBeTruthy());
     expect(mocks.join).toHaveBeenCalledTimes(2);

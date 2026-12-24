@@ -21,14 +21,14 @@ export const ui = stylex.create({
     flexDirection: 'column',
     gap: 'var(--space-12)',
     minWidth: 0,
-    paddingBlockStart: 'var(--space-4)'
+    paddingBlockStart: 'var(--space-16)'
   },
   form: {
     display: 'flex',
     flex: 1,
     flexDirection: 'column',
     gap: 'var(--space-12)',
-    paddingBlockStart: 'var(--space-4)'
+    paddingBlockStart: 'var(--space-16)'
   },
   title: {
     margin: 0,

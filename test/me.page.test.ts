@@ -118,7 +118,6 @@ describe('Me composition sources', () => {
     const form = read('src/features/player/ProfileEditForm.tsx');
     expect(form).toContain('<TextField');
     expect(form).toContain('<AvailabilityFields');
-    expect(form).toContain('pills');
     expect(form).toContain('<Button');
     expect(form).not.toContain('ui.card');
     expect(read('src/features/player/profile-edit.styles.ts')).not.toMatch(/#[0-9a-f]{3,8}\b/i);

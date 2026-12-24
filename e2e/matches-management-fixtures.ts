@@ -196,7 +196,7 @@ export async function fixtures(
     await waitForHydratedPage(p);
     const copy = copies[locale];
     await p.getByLabel(copy.auth.loginEmailLabel).fill(who.email);
-    await p.getByLabel(copy.auth.loginPasswordLabel).fill('Password123!');
+    await p.getByLabel(copy.auth.loginPasswordLabel, { exact: true }).fill('Password123!');
     await p.getByRole('button', { name: copy.auth.loginSubmit }).click();
     // The post-login navigation is the authoritative signal; the default 5s budget loses to saturated workers.
     await expect(p).toHaveURL(/\/dashboard$/, { timeout: 15_000 });

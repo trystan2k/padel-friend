@@ -38,10 +38,12 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)',
+    textOverflow: 'ellipsis',
     '::placeholder': { color: 'var(--color-muted)', opacity: 1 },
     ':disabled': { cursor: 'not-allowed' }
   },
   inputAfterIcon: { paddingInlineStart: 'var(--space-8)' },
+  inputAfterLargeIcon: { paddingInlineStart: 'var(--space-10)' },
   inputBeforeAction: { paddingInlineEnd: 'var(--space-8)' },
   leadingIcon: {
     display: 'block',
@@ -52,6 +54,7 @@ export const styles = stylex.create({
     marginInlineStart: 'var(--space-12)',
     color: 'var(--color-muted)'
   },
+  leadingIconLarge: { width: 'var(--space-20)', height: 'var(--space-20)' },
   trailingAction: {
     display: 'flex',
     flexShrink: 0,

@@ -53,7 +53,7 @@ async function createOnboardedUser(page: Page, email: string): Promise<void> {
   const signupEmail = page.locator('#signup-email');
   await expect(signupEmail).toBeEnabled();
   await signupEmail.fill(email);
-  await page.getByLabel(en.auth.signupPasswordLabel).fill(ORIGINAL_PASSWORD);
+  await page.getByLabel(en.auth.signupPasswordLabel, { exact: true }).fill(ORIGINAL_PASSWORD);
   await submitAndWaitForAuthDestination(page, /\/onboarding$/, () =>
     page.getByRole('button', { name: en.auth.signupSubmit }).click()
   );
@@ -175,7 +175,7 @@ test('local Mailpit recovery updates a real password and preserves the authentic
   await expect(page.getByRole('heading', { name: en.auth.welcomeTitle })).toBeVisible();
   await waitForHydratedPage(page);
   await page.getByLabel(en.auth.loginEmailLabel).fill(email);
-  await page.getByLabel(en.auth.loginPasswordLabel).fill(RESET_PASSWORD);
+  await page.getByLabel(en.auth.loginPasswordLabel, { exact: true }).fill(RESET_PASSWORD);
   await page.getByRole('button', { name: en.auth.loginSubmit }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('#home-greeting').filter({ hasText: 'Recovery' })).toBeVisible();

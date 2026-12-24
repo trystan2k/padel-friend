@@ -84,7 +84,7 @@ export async function releaseWorld(browser: Browser) {
     await waitForHydratedPage(page);
     const copy = copies[locale];
     await page.getByLabel(copy.auth.loginEmailLabel).fill(who.email);
-    await page.getByLabel(copy.auth.loginPasswordLabel).fill('Password123!');
+    await page.getByLabel(copy.auth.loginPasswordLabel, { exact: true }).fill('Password123!');
     await page.getByRole('button', { name: copy.auth.loginSubmit }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await waitForHydratedPage(page);

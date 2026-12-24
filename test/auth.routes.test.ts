@@ -388,11 +388,22 @@ describe('search validation on the auth routes', () => {
       authError: true
     });
     expect(validateSearch({ authError: '0', reset: 'unknown' })).toEqual({});
+    expect(validateSearch({ linkError: '1' })).toEqual({ linkError: true });
     expect(validateSearch({ reset: 'sent' })).toEqual({ reset: 'sent' });
     expect(validateSearch({ next: '/dashboard', reset: 'sent' })).toEqual({
       next: '/dashboard',
       reset: 'sent'
     });
+  });
+
+  it('accepts only the sign-up kind on the confirmation page', () => {
+    const validateSearch = validatorOf(
+      routerForGuards.routesById['/auth/confirm-invite'].options,
+      '/auth/confirm-invite'
+    );
+    expect(validateSearch({ kind: 'signup' })).toEqual({ kind: 'signup' });
+    expect(validateSearch({ kind: 'invite' })).toEqual({});
+    expect(validateSearch({})).toEqual({});
   });
 
   it('normalizes the account next the same way', () => {

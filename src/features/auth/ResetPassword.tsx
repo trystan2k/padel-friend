@@ -74,10 +74,15 @@ export function ResetPassword() {
 
   return (
     <main {...stylex.props(chromeStyles.page)}>
-      <TopBar titleAs="p" title={t('auth.resetBarTitle')} />
+      <TopBar
+        titleAs="p"
+        title={t('auth.resetBarTitle')}
+        back={{ to: '/dashboard', label: t('auth.back') }}
+      />
       <form onSubmit={(event) => void submit(event)} {...stylex.props(chromeStyles.form)}>
         <div {...stylex.props(chromeStyles.content)}>
           <h1 {...stylex.props(chromeStyles.title)}>{t('auth.resetTitle')}</h1>
+          <p {...stylex.props(chromeStyles.body)}>{t('auth.resetIntro')}</p>
           <PasswordField
             id="reset-password"
             name="password"

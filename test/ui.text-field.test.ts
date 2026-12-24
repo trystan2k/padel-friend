@@ -134,6 +134,21 @@ describe('TextField adornments', () => {
     expect(screen.getByRole('textbox', { name: 'Email' })).toBeTruthy();
   });
 
+  it('offers a larger leading icon without changing the default', () => {
+    const slotClass = (leadingIconSize?: 'md' | 'lg') => {
+      const { unmount } = renderField({ leadingIcon: 'glyph', leadingIconSize });
+      const classes = [screen.getByText('glyph').className, screen.getByRole('textbox').className];
+      unmount();
+      return classes;
+    };
+
+    const [slot, input] = slotClass();
+    expect(slotClass('md')).toEqual([slot, input]);
+    const [largeSlot, largeInput] = slotClass('lg');
+    expect(largeSlot).not.toBe(slot);
+    expect(largeInput).not.toBe(input);
+  });
+
   it('names the trailing button, reports its pressed state and calls it without submitting', () => {
     const onClick = vi.fn<() => void>();
     renderField({

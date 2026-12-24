@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { Card } from '../../components/ui/Card/Card';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { playerInitials } from './player-initials';
 import { validateAvatarFile } from './player.validators';
 import { ui } from './player-ui.styles';
@@ -13,13 +13,16 @@ type Props = {
   file: File | null;
   onFileChange: (file: File | null) => void;
   disabled?: boolean;
+  /** The display-name field, drawn beside the picker. */
+  children?: ReactNode;
 };
 
 /**
- * Optional photo picker for onboarding. It only validates and previews the choice in memory:
- * nothing is uploaded until the profile exists (see `PlayerOnboarding`).
+ * Optional photo picker for onboarding. The whole circle is the file input. It only validates and
+ * previews the choice in memory: nothing is uploaded until the profile exists (see
+ * `PlayerOnboarding`).
  */
-export function OnboardingAvatar({ name, file, onFileChange, disabled = false }: Props) {
+export function OnboardingAvatar({ name, file, onFileChange, disabled = false, children }: Props) {
   const { t } = useTranslation();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -30,6 +33,7 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false }:
   const alt = trimmedName
     ? t('onboarding.avatarAlt', { name: trimmedName })
     : t('onboarding.avatarAltUnnamed');
+  const chosen = file !== null && preview !== null;
 
   useEffect(() => {
     if (!preview) return undefined;
@@ -58,57 +62,73 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false }:
     onFileChange(selected);
   }
 
-  function skip() {
+  function remove() {
     clearInput();
     setInvalid(false);
     setPreview(null);
     onFileChange(null);
+    // The remove button unmounts with the photo; keep focus on the picker.
+    inputRef.current?.focus();
   }
 
   return (
-    <Card data-testid="onboarding-avatar">
-      <div {...stylex.props(styles.avatar)}>
-        {file && preview ? (
-          <img src={preview} alt={alt} {...stylex.props(ui.avatar)} />
-        ) : (
-          <span {...stylex.props(ui.avatar)}>
-            <span aria-hidden="true">{initials}</span>
-            <span {...stylex.props(ui.srOnly)}>{alt}</span>
-          </span>
-        )}
-        <div {...stylex.props(styles.avatarBody)}>
-          <label htmlFor={`${id}-file`} {...stylex.props(styles.label)}>
-            {t('onboarding.avatarLabel')}
-          </label>
-          <div {...stylex.props(styles.avatarPicker, disabled && styles.disabled)}>
-            <span aria-hidden="true" {...stylex.props(styles.fileName)}>
-              {file?.name ?? t('onboarding.avatarChoose')}
+    <div data-testid="onboarding-avatar" {...stylex.props(styles.identity)}>
+      <div {...stylex.props(styles.identityRow)}>
+        <div {...stylex.props(styles.avatarPicker, disabled && styles.disabled)}>
+          {chosen ? (
+            <img src={preview} alt={alt} {...stylex.props(styles.avatarDisc)} />
+          ) : (
+            <span {...stylex.props(styles.avatarDisc, styles.avatarEmpty)}>
+              {initials && trimmedName ? (
+                <span aria-hidden="true">{initials}</span>
+              ) : (
+                <span {...stylex.props(styles.avatarPlaceholder)}>
+                  <Icon name="user-round" />
+                </span>
+              )}
+              <span {...stylex.props(ui.srOnly)}>{alt}</span>
             </span>
-            <input
-              ref={inputRef}
-              id={`${id}-file`}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={disabled}
-              aria-invalid={invalid}
-              aria-describedby={invalid ? `${id}-error` : `${id}-help`}
-              onChange={chooseFile}
-              {...stylex.props(styles.avatarFile)}
-            />
-          </div>
-          <p id={`${id}-help`} {...stylex.props(ui.muted)}>
-            {t('onboarding.avatarHelp')}
-          </p>
-          {invalid && (
-            <p id={`${id}-error`} role="alert" {...stylex.props(ui.error)}>
-              {t('onboarding.avatarInvalid')}
-            </p>
           )}
-          <Button type="button" variant="secondary" onClick={skip} disabled={disabled}>
-            {t('onboarding.avatarSkip')}
-          </Button>
+          <span aria-hidden="true" {...stylex.props(styles.cameraBadge)}>
+            <span {...stylex.props(styles.cameraIcon)}>
+              <Icon name="camera" />
+            </span>
+          </span>
+          <input
+            ref={inputRef}
+            id={`${id}-file`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label={t('onboarding.avatarLabel')}
+            disabled={disabled}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? `${id}-error` : `${id}-help`}
+            onChange={chooseFile}
+            {...stylex.props(styles.avatarFile)}
+          />
         </div>
+        <div {...stylex.props(styles.identityField)}>{children}</div>
       </div>
-    </Card>
+      <p id={`${id}-help`} {...stylex.props(styles.helper)}>
+        {t('onboarding.avatarHelp')}
+      </p>
+      {invalid && (
+        <p id={`${id}-error`} role="alert" {...stylex.props(ui.error)}>
+          {t('onboarding.avatarInvalid')}
+        </p>
+      )}
+      {chosen && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={remove}
+          disabled={disabled}
+          xstyle={styles.remove}
+        >
+          {t('onboarding.avatarSkip')}
+        </Button>
+      )}
+    </div>
   );
 }

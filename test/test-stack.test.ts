@@ -667,6 +667,9 @@ describe('test stack project files', () => {
       'auth.site_url',
       'auth.additional_redirect_urls',
       'auth.email.enable_confirmations',
+      'auth.email.otp_expiry',
+      'auth.email.template.confirmation.subject',
+      'auth.email.template.confirmation.content_path',
       'auth.email.template.invite.subject',
       'auth.email.template.invite.content_path',
       'auth.external.keycloak.enabled',
@@ -707,13 +710,16 @@ describe('test stack project files', () => {
     expect(await realpath(link)).toBe(await realpath(path.join(root, canonical)));
   });
 
-  it('keeps the invite template identical to the canonical one', async () => {
-    const copy = path.join(testSupabase, 'templates/invite.html');
-    expect((await lstat(copy)).isFile()).toBe(true);
-    expect(await readFile(copy)).toEqual(
-      await readFile(path.join(root, 'supabase/templates/invite.html'))
-    );
-  });
+  it.each(['invite', 'confirmation'])(
+    'keeps the %s template identical to the canonical one',
+    async (name) => {
+      const copy = path.join(testSupabase, `templates/${name}.html`);
+      expect((await lstat(copy)).isFile()).toBe(true);
+      expect(await readFile(copy)).toEqual(
+        await readFile(path.join(root, `supabase/templates/${name}.html`))
+      );
+    }
+  );
 
   it('ignores nested CLI artifacts and exposes the lifecycle scripts', async () => {
     const ignore = await readFile(path.join(root, '.gitignore'), 'utf8');

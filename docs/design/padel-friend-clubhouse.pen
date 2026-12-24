@@ -98180,7 +98180,7 @@
                             },
                             "KqgG8": {
                               "enabled": true,
-                              "content": "If an account exists, you'll get a link within a minute."
+                              "content": "If an account exists, you'll receive a reset link."
                             }
                           }
                         }
@@ -98575,7 +98575,7 @@
                               "fontSize": "$font-size-14",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "✓ At least 8 characters",
+                              "content": "✓ Use at least 10 characters with upper and lower case letters, a number and a symbol.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -98741,7 +98741,7 @@
                             },
                             "KqgG8": {
                               "enabled": true,
-                              "content": "At least 8 characters"
+                              "content": "Use at least 10 characters with upper and lower case letters, a number and a symbol."
                             }
                           }
                         },
@@ -99197,7 +99197,10 @@
                       "descendants": {
                         "irchh": {
                           "enabled": true,
-                          "content": "The link expires in 24 hours."
+                          "content": "The link expires in 1 hour."
+                        },
+                        "MEgSU": {
+                          "enabled": false
                         },
                         "MEgSU/xWUkK": {
                           "content": "Open email app"
@@ -99307,7 +99310,7 @@
                               "fontSize": "$font-size-16",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Help others find fair matches with you. Only name and level are required — you can edit everything later.",
+                              "content": "Help others find fair matches with you. You can edit everything except your starting level later.",
                               "textGrowth": "fixed-width"
                             }
                           ]
@@ -99426,7 +99429,7 @@
                                       "content": "Display name"
                                     },
                                     "ZSAFW": {
-                                      "content": "e.g. Thiago M."
+                                      "content": "e.g. Alex M."
                                     }
                                   }
                                 }
@@ -99537,16 +99540,6 @@
                                           "fontWeight": "$font-weight-extrabold",
                                           "lineHeight": "$line-height-tight",
                                           "content": "3.5"
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "CnHUJ",
-                                          "name": "Level Name",
-                                          "fill": "$muted",
-                                          "fontFamily": "$font-family-body",
-                                          "fontSize": "$font-size-14",
-                                          "fontWeight": "$font-weight-semibold",
-                                          "content": "Intermediate · plays with intent"
                                         }
                                       ]
                                     },
@@ -99729,8 +99722,24 @@
                               "fontSize": "$font-size-13",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Drag for a rough guess, use − / + for 0.1 steps. 0.0 beginner to 7.0 advanced.",
+                              "content": "Drag for a rough guess, use − / + for 0.1 steps. 0.0 beginner to 7.0 expert.",
                               "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "G2qSB",
+                              "type": "ref",
+                              "ref": "Ilxwe",
+                              "name": "Field · Exact level",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "content": "Exact starting level (0.1 steps)"
+                                },
+                                "ZSAFW": {
+                                  "content": "3.5",
+                                  "fill": "$text"
+                                }
+                              }
                             }
                           ]
                         },
@@ -99898,7 +99907,7 @@
                               "fontSize": "$font-size-13",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "We use this to suggest matches. Pick any days and times that usually work.",
+                              "content": "Pick any days and times that usually work.",
                               "textGrowth": "fixed-width"
                             },
                             {
@@ -99929,7 +99938,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "ilKdD": {
-                                      "content": "Mo"
+                                      "content": "Mon"
                                     }
                                   }
                                 },
@@ -99944,7 +99953,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "ilKdD": {
-                                      "content": "Tu"
+                                      "content": "Tue"
                                     }
                                   }
                                 },
@@ -99959,7 +99968,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "P8VXZ": {
-                                      "content": "We"
+                                      "content": "Wed"
                                     }
                                   }
                                 },
@@ -99974,7 +99983,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "ilKdD": {
-                                      "content": "Th"
+                                      "content": "Thu"
                                     }
                                   }
                                 },
@@ -99989,7 +99998,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "ilKdD": {
-                                      "content": "Fr"
+                                      "content": "Fri"
                                     }
                                   }
                                 },
@@ -100004,7 +100013,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "P8VXZ": {
-                                      "content": "Sa"
+                                      "content": "Sat"
                                     }
                                   }
                                 },
@@ -100019,7 +100028,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "P8VXZ": {
-                                      "content": "Su"
+                                      "content": "Sun"
                                     }
                                   }
                                 }
@@ -100172,7 +100181,7 @@
                                   "fontFamily": "$font-family-body",
                                   "fontSize": "$font-size-13",
                                   "fontWeight": "$font-weight-regular",
-                                  "content": "0 / 160"
+                                  "content": "0 / 280"
                                 }
                               ]
                             }
@@ -100326,7 +100335,7 @@
                               "content": "Padel Collective"
                             },
                             "fYbAe": {
-                              "content": "Public · Madrid · 120 members"
+                              "content": "Madrid · Open · 120 members"
                             },
                             "s3m09/Fg5Pd": {
                               "content": "Join"
@@ -100347,7 +100356,7 @@
                               "content": "Club Norte Social"
                             },
                             "fYbAe": {
-                              "content": "Private · Alcobendas · 42 members"
+                              "content": "Alcobendas · Approval required · 42 members"
                             },
                             "s3m09/Fg5Pd": {
                               "content": "Request"
@@ -100368,7 +100377,7 @@
                               "content": "Raqueta Madrid"
                             },
                             "fYbAe": {
-                              "content": "Public · Madrid · 310 members"
+                              "content": "Madrid · Open · 310 members"
                             },
                             "s3m09/Fg5Pd": {
                               "content": "Join"

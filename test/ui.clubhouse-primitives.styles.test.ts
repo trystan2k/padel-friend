@@ -47,6 +47,10 @@ describe('control sizing and focus', () => {
     expect(read(name)).toContain('controlStyles.focusRing');
   });
 
+  it('ends a clipped placeholder or value with an ellipsis', () => {
+    expect(field).toMatch(/input: \{[^}]*textOverflow: 'ellipsis'/);
+  });
+
   it('keeps the top bar back target at 48px', () => {
     const topBar = read('TopBar/top-bar.styles.ts');
     expect(topBar).toContain("const target = 'calc(var(--space-40) + var(--space-8))'");

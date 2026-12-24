@@ -141,7 +141,6 @@ export function ProfileEditForm({
               onDaysChange={setDays}
               onTimesChange={setTimes}
               disabled={saving}
-              pills
             />
           </section>
           {preferences && (

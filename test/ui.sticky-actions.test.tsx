@@ -44,7 +44,7 @@ describe('StickyActions', () => {
     expect(screen.getByRole('button', { name: 'Join' }).parentElement).toBe(ref.current);
   });
 
-  it('reserves its measured height as root scroll padding when asked to', () => {
+  it('reserves its measured height as root scroll padding', () => {
     let resize = () => {};
     vi.stubGlobal(
       'ResizeObserver',
@@ -58,7 +58,7 @@ describe('StickyActions', () => {
     );
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(99);
     const root = document.documentElement;
-    const { unmount } = render(<StickyActions reservesScrollPadding>a</StickyActions>);
+    const { unmount } = render(<StickyActions>a</StickyActions>);
     resize();
     expect(root.style.scrollPaddingBlockEnd).toBe('99px');
 

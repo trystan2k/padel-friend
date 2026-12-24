@@ -28,13 +28,19 @@ const supabaseBrowser = vi.hoisted(() => {
       error: Error | null;
     }>
   >();
-  const signInWithPassword = vi.fn<() => void>();
+  const signInWithOAuth =
+    vi.fn<
+      (credentials: {
+        provider: string;
+        options: { redirectTo: string };
+      }) => Promise<{ error: Error | null }>
+    >();
   return {
     signUp,
-    signInWithPassword,
+    signInWithOAuth,
     getBrowserClient: vi.fn<
-      () => { auth: { signUp: typeof signUp; signInWithPassword: typeof signInWithPassword } }
-    >(() => ({ auth: { signUp, signInWithPassword } }))
+      () => { auth: { signUp: typeof signUp; signInWithOAuth: typeof signInWithOAuth } }
+    >(() => ({ auth: { signUp, signInWithOAuth } }))
   };
 });
 vi.mock('../src/lib/supabase/client', () => ({
@@ -102,7 +108,7 @@ describe('AccountSignup', () => {
     expect(screen.getByText(en.auth.passwordRequirements.replace('{{min}}', '10'))).toBeTruthy();
     expect(screen.getByRole('button', { name: en.auth.signupSubmit })).toBeTruthy();
 
-    const backLink = screen.getByRole('link', { name: en.auth.signupSignIn });
+    const backLink = screen.getByRole('link', { name: en.auth.back });
     expect(backLink.getAttribute('href')?.startsWith('/login?')).toBe(true);
     expect(
       new URL(backLink.getAttribute('href') ?? '', 'http://localhost').searchParams.get('next')
@@ -136,17 +142,55 @@ describe('AccountSignup', () => {
     // The sticky CTA stays inside the form so it still submits it.
     expect(form?.contains(submit)).toBe(true);
     expect(form?.contains(note)).toBe(true);
-    // Signup never offers Google: that flow lives on the login screen only.
-    expect(screen.queryByText(en.signInWithGoogle)).toBeNull();
+    // Frame EGb2g: fields, "or", Google, then the bar. Google never submits the form.
+    const or = screen.getByText(en.auth.or, { exact: true });
+    const google = screen.getByRole('button', { name: en.signInWithGoogle });
+    expect(precedes(password, or)).toBe(true);
+    expect(precedes(or, google)).toBe(true);
+    expect(precedes(google, note)).toBe(true);
+    expect(google.getAttribute('type')).toBe('button');
+    // The frame has no sign-in row: the bar's back chevron leads to login.
+    expect(screen.queryByRole('link', { name: en.auth.signupSignIn })).toBeNull();
   });
 
-  it('links to the public privacy policy', async () => {
+  it.each([
+    [undefined, null],
+    ['/matches?tab=history', '/matches?tab=history']
+  ])('starts Google sign-up and preserves next (%s)', async (next, expected) => {
+    supabaseBrowser.signInWithOAuth.mockResolvedValueOnce({ error: null });
+    await renderSignup({ next });
+
+    await userEvent.click(screen.getByRole('button', { name: en.signInWithGoogle }));
+
+    const [credentials] = supabaseBrowser.signInWithOAuth.mock.calls[0]!;
+    expect(credentials.provider).toBe('google');
+    const callback = new URL(credentials.options.redirectTo);
+    expect(callback.pathname).toBe('/auth/callback');
+    expect(callback.searchParams.get('next')).toBe(expected);
+    expect(supabaseBrowser.signUp).not.toHaveBeenCalled();
+  });
+
+  it.each(['error result', 'rejection'])(
+    'shows the Google error and re-enables the form on %s',
+    async (kind) => {
+      if (kind === 'rejection')
+        supabaseBrowser.signInWithOAuth.mockRejectedValueOnce(new Error('offline'));
+      else supabaseBrowser.signInWithOAuth.mockResolvedValueOnce({ error: new Error('nope') });
+      await renderSignup();
+      const google = screen.getByRole('button', { name: en.signInWithGoogle });
+
+      await userEvent.click(google);
+
+      expect((await screen.findByRole('alert')).textContent).toBe(en.googleSignInError);
+      expect(google.hasAttribute('disabled')).toBe(false);
+      expect(screen.getByLabelText(en.auth.emailAddress).hasAttribute('disabled')).toBe(false);
+    }
+  );
+
+  it('leaves the privacy link to the public homepage', async () => {
     await renderSignup();
 
-    const link = screen.getByRole('link', { name: en.auth.privacyLink });
-    expect(link.getAttribute('href')).toBe('/privacy');
-    // Outside <main>: the Pencil frame inside it keeps its exact geometry.
-    expect(link.closest('main')).toBeNull();
+    expect(screen.queryByRole('link', { name: en.auth.privacyLink })).toBeNull();
   });
 
   it('keeps the signup autofill contract: email autocomplete and new-password on the password field', async () => {
@@ -198,7 +242,10 @@ describe('AccountSignup', () => {
     await waitFor(() => expect(supabaseBrowser.signUp).toHaveBeenCalledTimes(1));
     expect(supabaseBrowser.signUp).toHaveBeenCalledWith({
       email: 'player@test.local',
-      password: 'Password123!'
+      password: 'Password123!',
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard`
+      }
     });
   });
 
@@ -236,7 +283,7 @@ describe('AccountSignup', () => {
     });
     await renderSignup({ next: '//evil.com' });
 
-    const backLink = screen.getByRole('link', { name: en.auth.signupSignIn });
+    const backLink = screen.getByRole('link', { name: en.auth.back });
     expect(
       new URL(backLink.getAttribute('href') ?? '', 'http://localhost').searchParams.get('next')
     ).toBe('/dashboard');
@@ -262,11 +309,11 @@ describe('AccountSignup', () => {
     submitForm();
 
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(en.auth.unauthorized);
+    expect(alert.textContent).toBe(en.auth.signupFailed);
     expect(alert.textContent).not.toMatch(
       /already registered|already exists|account with this email/i
     );
-    const signInLink = screen.getByRole('link', { name: en.auth.signupSignIn });
+    const signInLink = screen.getByRole('link', { name: en.auth.back });
     expect(signInLink).toBeTruthy();
     expect(new URL(signInLink.getAttribute('href') ?? '', 'http://localhost').pathname).toBe(
       '/login'
@@ -284,7 +331,7 @@ describe('AccountSignup', () => {
     submitForm();
 
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(en.auth.unauthorized);
+    expect(alert.textContent).toBe(en.auth.signupFailed);
     expect(
       screen.getByRole('button', { name: en.auth.signupSubmit }).hasAttribute('disabled')
     ).toBe(false);
@@ -304,8 +351,49 @@ describe('AccountSignup', () => {
     submitForm();
 
     // Defensive confirmation-required state: guidance rendered, form withdrawn, no navigation.
-    expect(await screen.findByText(en.checkEmail)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: en.auth.confirmTitle })
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.auth.signupSubmit })).toBeNull();
     expect(locationAssign).not.toHaveBeenCalled();
+  });
+
+  async function signUpWithoutSession(next?: string) {
+    const user = userEvent.setup();
+    supabaseBrowser.signUp.mockResolvedValueOnce({
+      data: { user: { id: 'u1' }, session: null },
+      error: null
+    });
+    await renderSignup({ next });
+    await user.type(screen.getByLabelText(en.auth.emailAddress), 'player@test.local');
+    await user.type(screen.getByLabelText(en.auth.signupPasswordLabel), 'Password123!');
+    submitForm();
+    await screen.findByRole('heading', { level: 1, name: en.auth.confirmTitle });
+    return user;
+  }
+
+  it('sends the return path with the confirmation link and shows the address', async () => {
+    await signUpWithoutSession('/matches/e1');
+
+    expect(screen.getByText('player@test.local')).toBeTruthy();
+    expect(supabaseBrowser.signUp).toHaveBeenCalledWith({
+      email: 'player@test.local',
+      password: 'Password123!',
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fmatches%2Fe1`
+      }
+    });
+  });
+
+  it('returns to the form on Change with the email filled in, focused, and no password', async () => {
+    const user = await signUpWithoutSession();
+
+    await user.click(screen.getByRole('button', { name: en.auth.confirmChangeLabel }));
+
+    const email = screen.getByLabelText<HTMLInputElement>(en.auth.emailAddress);
+    expect(email.value).toBe('player@test.local');
+    expect(document.activeElement).toBe(email);
+    expect(screen.getByLabelText<HTMLInputElement>(en.auth.signupPasswordLabel).value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

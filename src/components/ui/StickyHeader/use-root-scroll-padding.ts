@@ -6,12 +6,11 @@ import { useEffect, type RefObject } from 'react';
  */
 export function useRootScrollPadding(
   ref: RefObject<HTMLElement | null>,
-  property: 'scrollPaddingBlockStart' | 'scrollPaddingBlockEnd',
-  enabled = true
+  property: 'scrollPaddingBlockStart' | 'scrollPaddingBlockEnd'
 ) {
   useEffect(() => {
     const bar = ref.current;
-    if (!enabled || !bar || typeof ResizeObserver === 'undefined') return undefined;
+    if (!bar || typeof ResizeObserver === 'undefined') return undefined;
     const root = document.documentElement;
     const observer = new ResizeObserver(() => {
       root.style[property] = `${bar.offsetHeight}px`;
@@ -21,5 +20,5 @@ export function useRootScrollPadding(
       observer.disconnect();
       root.style[property] = '';
     };
-  }, [ref, property, enabled]);
+  }, [ref, property]);
 }

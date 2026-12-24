@@ -6,7 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   saveLocale: vi.fn<(input: { data: string }) => Promise<void>>(),
-  cookie: 'en'
+  cookie: 'en',
+  pathname: '/dashboard'
 }));
 
 vi.mock('@tanstack/react-router', () => ({
@@ -17,7 +18,8 @@ vi.mock('@tanstack/react-router', () => ({
   HeadContent: () => null,
   Outlet: () => null,
   Scripts: () => null,
-  useRouterState: () => false
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select({ location: { pathname: mocks.pathname } })
 }));
 vi.mock('../src/components/PwaRegistration', () => ({ PwaRegistration: () => null }));
 vi.mock('../src/components/DevStyleXInject', () => ({ DevStyleXInject: () => null }));
@@ -49,6 +51,7 @@ function getLocaleSelect() {
 beforeEach(() => {
   document.cookie = 'locale=; path=/; max-age=0';
   mocks.cookie = 'en';
+  mocks.pathname = '/dashboard';
   mocks.saveLocale.mockReset().mockImplementation(async ({ data }) => persistedSave(data));
 });
 
@@ -73,6 +76,23 @@ it('keeps compact preference chips native with complete options and accessible n
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(theme.closest('label')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('Dark');
 });
+
+it('shows the homepage-style controls on /login', () => {
+  mocks.pathname = '/login';
+  renderRoot();
+  const chip = getLocaleSelect().closest('label')?.querySelector('[aria-hidden="true"]');
+  expect(chip?.querySelector('svg')).not.toBeNull();
+  expect(screen.getByRole('combobox', { name: 'Theme' })).toBeTruthy();
+});
+
+it.each(['/onboarding/account', '/forgot-password', '/reset-password'])(
+  'keeps the controls off %s',
+  (pathname) => {
+    mocks.pathname = pathname;
+    renderRoot();
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
+  }
+);
 
 it('updates root preference labels after changing locale', async () => {
   const user = userEvent.setup();

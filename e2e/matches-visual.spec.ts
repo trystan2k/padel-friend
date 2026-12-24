@@ -309,7 +309,7 @@ async function signIn(page: Page, actor: Actor, copy: Copy = en): Promise<void> 
   await page.goto('/login');
   await waitForHydratedPage(page);
   await page.getByLabel(copy.auth.loginEmailLabel).fill(actor.email);
-  await page.getByLabel(copy.auth.loginPasswordLabel).fill(password);
+  await page.getByLabel(copy.auth.loginPasswordLabel, { exact: true }).fill(password);
   await page.getByRole('button', { name: copy.auth.loginSubmit }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);

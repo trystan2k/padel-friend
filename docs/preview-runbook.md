@@ -91,6 +91,7 @@ If you created a Cloudflare token or an environment entry for the former release
 - All data, users and uploads are removed on every deploy.
 - The PR's SQL migrations and [sample seed](../supabase/preview-seed.sql) run on the preview database; its code runs on the preview Worker with the preview service key. Read a PR before deploying it.
 - No Web Push, cron triggers, Turnstile or custom domain. Sample matches have no photo.
+- Sign-ups are off, so the sign-up confirmation flow cannot be tested here.
 - Emails (password reset, invitations) use the built-in Supabase mail: only organization team members receive them, at a low rate.
 - A Free project pauses after about a week without use: **Restore project** in the dashboard, wait until healthy, comment again.
 
