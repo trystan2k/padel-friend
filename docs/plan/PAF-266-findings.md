@@ -17,3 +17,4 @@
 | UX9 | nit | optional | .pen dSEX3 | Card meta in frame is stale | fixed |
 | OC1 | minor | related | InviteConfirmation.tsx | Sign-up expired/failed state drops return path | fixed |
 | OC2 | minor | related | config.toml, INITIAL_SETUP.md | Link lifetime is global, docs said sign-up only | fixed |
+| OC3 | nit | optional | auth.invite-confirmation.test.tsx:318 | Possible assertion gap for failed state | dismissed: that state renders no form |
