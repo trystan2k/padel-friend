@@ -99724,22 +99724,6 @@
                               "lineHeight": "$line-height-comfortable",
                               "content": "Drag for a rough guess, use − / + for 0.1 steps. 0.0 beginner to 7.0 expert.",
                               "textGrowth": "fixed-width"
-                            },
-                            {
-                              "id": "G2qSB",
-                              "type": "ref",
-                              "ref": "Ilxwe",
-                              "name": "Field · Exact level",
-                              "width": "fill_container",
-                              "descendants": {
-                                "oMjkx": {
-                                  "content": "Exact starting level (0.1 steps)"
-                                },
-                                "ZSAFW": {
-                                  "content": "3.5",
-                                  "fill": "$text"
-                                }
-                              }
                             }
                           ]
                         },
