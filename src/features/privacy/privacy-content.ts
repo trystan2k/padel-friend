@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 export const PRIVACY_CONTACT_EMAIL = 'trystan2k@gmail.com';
 
 // ISO date of the last policy change; shown localized at the top of the page.
-export const PRIVACY_UPDATED_AT = '2026-11-27';
+export const PRIVACY_UPDATED_AT = '2026-12-25';
 
 // `closing`: how many of the trailing paragraphs follow the list instead of leading into it.
 export type PrivacySection = { id: string; paragraphs: number; items: number; closing?: number };

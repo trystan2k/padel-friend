@@ -244,7 +244,8 @@ describe('AccountSignup', () => {
       email: 'player@test.local',
       password: 'Password123!',
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard`
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard`,
+        data: { padel_lang: 'en' }
       }
     });
   });
@@ -380,7 +381,8 @@ describe('AccountSignup', () => {
       email: 'player@test.local',
       password: 'Password123!',
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fmatches%2Fe1`
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fmatches%2Fe1`,
+        data: { padel_lang: 'en' }
       }
     });
   });

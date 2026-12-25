@@ -3686,7 +3686,7 @@
     "collect": {
       "title": "Qué datos recogemos",
       "p1": "Según cómo uses Padel Friend, tratamos:",
-      "i1": "Datos de cuenta: tu correo electrónico y contraseña, o la identidad de tu cuenta de Google si inicias sesión con Google.",
+      "i1": "Datos de cuenta: tu correo electrónico y contraseña, o la identidad de tu cuenta de Google si inicias sesión con Google. Si te registras con correo electrónico, también guardamos el idioma de la app que usabas, para escribir en él el correo de confirmación.",
       "i2": "Datos de perfil: tu nombre visible, lado de pista, nivel y, si la añades, tu imagen de avatar.",
       "i3": "Datos de actividad: partidos, comunidades y membresías, resultados, valoraciones, revisiones de nivel, fotos que añades a partidos o sedes de comunidad, y las estadísticas derivadas.",
       "i4": "Datos de notificaciones: notificaciones dentro de la app, tus preferencias de notificación y, si activas las notificaciones push del navegador, la suscripción push de tu navegador.",

@@ -3686,7 +3686,7 @@
     "collect": {
       "title": "What we collect",
       "p1": "Depending on how you use Padel Friend, we process:",
-      "i1": "Account data: your email address and password, or your Google account identity if you sign in with Google.",
+      "i1": "Account data: your email address and password, or your Google account identity if you sign in with Google. If you sign up with email, we also keep the app language you used, to write the confirmation email in it.",
       "i2": "Profile data: your display name, court side, level and, if you add one, your avatar image.",
       "i3": "Activity data: matches, communities and memberships, results, ratings, level reviews, photos you add to matches or community venues, and the statistics derived from them.",
       "i4": "Notification data: in-app notifications, your notification preferences and, if you turn on browser push notifications, the push subscription from your browser.",

@@ -8,6 +8,7 @@ import { PasswordField } from '../../components/ui/PasswordField/PasswordField';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
+import { resolveLocale } from '../../i18n/config';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { useHydrated } from '../../lib/use-hydrated';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
@@ -22,7 +23,7 @@ import { signupRedirectTo } from './signup-email';
 import { useGoogleSignIn } from './use-google-sign-in';
 
 export function AccountSignup({ next: returnPath }: { next?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const next = normalizeReturnPath(returnPath);
   const ready = useHydrated();
   const [message, setMessage] = useState('');
@@ -71,6 +72,8 @@ export function AccountSignup({ next: returnPath }: { next?: string }) {
         password,
         options: {
           emailRedirectTo: signupRedirectTo(window.location.origin, next),
+          // Picks the language of the confirmation email (supabase/templates/confirmation.html).
+          data: { padel_lang: resolveLocale(i18n.language) },
           ...captchaOptions
         }
       });

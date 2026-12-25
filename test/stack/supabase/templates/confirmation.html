@@ -1,6 +1,27 @@
 <!doctype html>
 <html>
   <body style="font-family: sans-serif; line-height: 1.5; color: #1a1a1a">
+    {{/* padel_lang is user-controlled sign-up metadata: compare it, never print it. printf keeps eq
+    from failing on a missing or non-string value. */}} {{ $lang := printf "%v" .Data.padel_lang }}
+    {{ if eq $lang "es" }}
+    <div lang="es">
+      <h1>Confirma tu correo</h1>
+      <p>Confirma tu dirección de correo para activar tu cuenta de Padel Friend.</p>
+      <p>
+        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar correo</a>
+      </p>
+      <p style="color: #666666">¿No creaste una cuenta? Puedes ignorar este correo.</p>
+    </div>
+    {{ else if eq $lang "pt-BR" }}
+    <div lang="pt-BR">
+      <h1>Confirme seu e-mail</h1>
+      <p>Confirme seu endereço de e-mail para ativar sua conta do Padel Friend.</p>
+      <p>
+        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar e-mail</a>
+      </p>
+      <p style="color: #666666">Não criou uma conta? Você pode ignorar este e-mail.</p>
+    </div>
+    {{ else }}
     <div lang="en">
       <h1>Confirm your email</h1>
       <p>Confirm your email address to activate your Padel Friend account.</p>
@@ -9,23 +30,6 @@
       </p>
       <p style="color: #666666">Didn't create an account? You can safely ignore this email.</p>
     </div>
-    <hr />
-    <div lang="es">
-      <h2>Confirma tu correo</h2>
-      <p>Confirma tu dirección de correo para activar tu cuenta de Padel Friend.</p>
-      <p>
-        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar correo</a>
-      </p>
-      <p style="color: #666666">¿No creaste una cuenta? Puedes ignorar este correo.</p>
-    </div>
-    <hr />
-    <div lang="pt-BR">
-      <h2>Confirme seu e-mail</h2>
-      <p>Confirme seu endereço de e-mail para ativar sua conta do Padel Friend.</p>
-      <p>
-        <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup">Confirmar e-mail</a>
-      </p>
-      <p style="color: #666666">Não criou uma conta? Você pode ignorar este e-mail.</p>
-    </div>
+    {{ end }}
   </body>
 </html>

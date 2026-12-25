@@ -33,18 +33,26 @@ Follow this checklist for **each project created from this template**. Replace e
 
 5. **Sign-up confirmation email (hosted, per environment).** New accounts confirm their address through `/auth/callback?next=<path>&token_hash=…&type=signup`, a link that also works on another device. Set up, in this order:
 
-   | When                              | Where in Supabase                           | What                                                                                                                                                               |
-   | --------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-   | Before the release                | Auth → Providers → Email                    | **Confirm email** on. **Email OTP expiration** 3600 s (the app says "1 hour"). Applies to **all** emailed links.                                                   |
-   | Before the release                | Auth → URL Configuration                    | Site URL exactly `https://app.padelfriend.es`; `/auth/callback` in Redirect URLs.                                                                                  |
-   | Before the release                | Auth → Emails → SMTP                        | Custom SMTP on, and **link tracking off** at the mail provider (tracking rewrites links and breaks them).                                                          |
-   | Before the release                | Auth → Rate Limits / SMTP                   | Minimum interval per user 60 s, to match the resend countdown.                                                                                                     |
-   | **After the release is deployed** | Auth → Emails → Templates → Confirm sign up | Subject `Confirm your email \| Confirma tu correo \| Confirme seu e-mail`, body of [`supabase/templates/confirmation.html`](supabase/templates/confirmation.html). |
-   | After pasting                     | A real inbox                                | Sign up on one device and open the link on another.                                                                                                                |
+   | When                              | Where in Supabase                           | What                                                                                                                                                      |
+   | --------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Before the release                | Auth → Providers → Email                    | **Confirm email** on. **Email OTP expiration** 3600 s (the app says "1 hour"). Applies to **all** emailed links.                                          |
+   | Before the release                | Auth → URL Configuration                    | Site URL exactly `https://app.padelfriend.es`; `/auth/callback` in Redirect URLs.                                                                         |
+   | Before the release                | Auth → Emails → SMTP                        | Custom SMTP on, and **link tracking off** at the mail provider (tracking rewrites links and breaks them).                                                 |
+   | Before the release                | Auth → Rate Limits / SMTP                   | Minimum interval per user 60 s, to match the resend countdown.                                                                                            |
+   | **After the release is deployed** | Auth → Emails → Templates → Confirm sign up | Subject: the line below the table. Body: the whole of [`supabase/templates/confirmation.html`](supabase/templates/confirmation.html). Save both together. |
+   | After pasting                     | A real inbox                                | Sign up with the app in Spanish or Portuguese: subject and body arrive in that language only. Open the link on another device.                            |
+
+   Subject (paste as one line):
+
+   ```text
+   {{ $lang := printf "%v" .Data.padel_lang }}{{ if eq $lang "es" }}Confirma tu correo{{ else if eq $lang "pt-BR" }}Confirme seu e-mail{{ else }}Confirm your email{{ end }}
+   ```
+
+   The email is written in the language the player used to sign up (`padel_lang` in the sign-up metadata; `en`, `es`, `pt-BR`). Accounts without it, including those created before this change, and any other value get English. Resending keeps the language.
 
    **Email OTP expiration** is one global setting, not a sign-up one: it also sets the lifetime of invitation, password recovery and email change links.
 
-   The template must come **last**: an earlier build rejects `type=signup`, so pasting it early breaks every sign-up. To roll back, restore the default template (the link then works only in the browser that signed up). Never add `{{ .Data }}` values to this template: sign-up metadata comes from the public API. Locally, `[auth.email.template.confirmation]` in `supabase/config.toml` loads the same file (restart with `pnpm db:stop && pnpm db:start` after editing).
+   The template must come **last**: an earlier build rejects `type=signup`, so pasting it early breaks every sign-up. Pasting it late is safe (the previous template keeps working), while pasting it before the release would send everyone English. To roll back, paste the previous template and subject back. Sign-up metadata comes from the public API, so this template and subject may only **compare** `.Data.padel_lang`, never print any `.Data` value. Keep the `printf` line: comparing a missing or non-string value directly makes `eq` fail. Locally, `[auth.email.template.confirmation]` in `supabase/config.toml` loads the same file (restart with `pnpm db:stop && pnpm db:start` after editing) and the same subject.
 
 ## 3. Google OAuth (hosted Supabase)
 
