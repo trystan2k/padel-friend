@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import userEvent from '@testing-library/user-event';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
@@ -244,10 +244,40 @@ describe('AccountSignup', () => {
       email: 'player@test.local',
       password: 'Password123!',
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard`
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fdashboard`,
+        data: { padel_lang: 'en' }
       }
     });
   });
+
+  it.each(['es', 'pt-BR'])(
+    'sends the app language (%s) in use at submit time with signUp',
+    async (language) => {
+      const user = userEvent.setup();
+      supabaseBrowser.signUp.mockResolvedValueOnce({
+        data: { user: { id: 'u1' }, session: { access_token: 't' } },
+        error: null
+      });
+      await renderSignup();
+
+      await user.type(screen.getByLabelText(en.auth.emailAddress), 'player@test.local');
+      await user.type(screen.getByLabelText(en.auth.signupPasswordLabel), 'Password123!');
+      try {
+        // Changed after mount: the value must be read at submit, not captured on first render.
+        await act(() => i18n.changeLanguage(language));
+        submitForm();
+
+        await waitFor(() => expect(supabaseBrowser.signUp).toHaveBeenCalledTimes(1));
+        expect(supabaseBrowser.signUp).toHaveBeenCalledWith(
+          expect.objectContaining({
+            options: expect.objectContaining({ data: { padel_lang: language } })
+          })
+        );
+      } finally {
+        await act(() => i18n.changeLanguage('en'));
+      }
+    }
+  );
 
   it('disables the form while signUp is pending and navigates to the safe next on success', async () => {
     const user = userEvent.setup();
@@ -380,7 +410,8 @@ describe('AccountSignup', () => {
       email: 'player@test.local',
       password: 'Password123!',
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fmatches%2Fe1`
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fmatches%2Fe1`,
+        data: { padel_lang: 'en' }
       }
     });
   });

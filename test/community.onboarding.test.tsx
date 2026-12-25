@@ -110,7 +110,7 @@ describe('community onboarding', () => {
       expect(screen.getByText(t('communityOnboarding.step')).getAttribute('aria-current')).toBe(
         'step'
       );
-      // dSEX3: the sticky footer always carries Finish (once) beside the skip action, and the top
+      // dSEX3: the sticky footer carries a single Finish action, and the top
       // bar a Back target that leaves for the validated return path.
       expect(screen.getAllByRole('button', { name: t('communityOnboarding.done') })).toHaveLength(
         1
@@ -352,7 +352,7 @@ describe('community onboarding', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull());
   });
 
-  it('shows real city and policy only, joins with server-authoritative outcomes and supports skip', async () => {
+  it('shows real city and policy only, joins with server-authoritative outcomes and finishes to the dashboard', async () => {
     mocks.join
       .mockResolvedValueOnce({ status: 'active' })
       .mockResolvedValueOnce({ status: 'pending' });
@@ -366,11 +366,11 @@ describe('community onboarding', () => {
     await waitFor(() => expect(screen.getByText('Request sent')).toBeTruthy());
     expect(mocks.join).toHaveBeenCalledTimes(2);
     expect(mocks.join).toHaveBeenCalledWith({ data: { community_id: row.id } });
-    await userEvent.click(screen.getByRole('button', { name: 'I’ll do this later' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard' });
   });
 
-  it('debounces name or city search, leaves skip available on list failure', async () => {
+  it('debounces name or city search, leaves Finish available on list failure', async () => {
     const user = userEvent.setup();
     mount(undefined, { communities: [], next_offset: null, failed: true });
     expect(screen.getByRole('alert').textContent).toContain('Could not load');
@@ -384,7 +384,7 @@ describe('community onboarding', () => {
         replace: true
       })
     );
-    await user.click(screen.getByRole('button', { name: 'I’ll do this later' }));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard' });
   });
 

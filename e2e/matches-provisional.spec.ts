@@ -209,10 +209,10 @@ test('added player opens the invitation, claims the prefilled profile and gains 
     const claim = en.auth.claim;
     await expect(player.getByRole('heading', { level: 1, name: claim.levelTitle })).toBeVisible();
     await expect(player.getByLabel(en.onboarding.name)).toHaveValue('Carla Convidada');
-    await expect(player.getByLabel(en.onboarding.preciseLevel)).toHaveValue('3.5');
     const level = player.getByTestId('onboarding-level');
     await expect(level.getByText(claim.estimatedLevel)).toBeVisible();
     await expect(level.getByRole('slider', { name: en.onboarding.levelScale })).toBeEnabled();
+    await expect(level.getByRole('slider', { name: en.onboarding.levelScale })).toHaveValue('3.5');
 
     // Nothing else is reachable before the claim: other pages send the player back here.
     const probe = await context.newPage();

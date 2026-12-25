@@ -13,14 +13,12 @@ type LocaleCopy = {
   };
   onboarding: {
     name: string;
-    preciseLevel: string;
     side: string;
     sideLeftShort: string;
     save: string;
   };
   communityOnboarding: { [key: string]: string } & {
     lead: string;
-    skip: string;
     createLead: string;
     createEntry: string;
     nameLabel: string;
@@ -76,7 +74,6 @@ async function player(page: Page): Promise<string> {
   );
   await waitForHydratedPage(page);
   await page.getByLabel(en.onboarding.name).fill('Discovery Player');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   await page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort })

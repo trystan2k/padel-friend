@@ -13,7 +13,6 @@ type Copy = {
   auth: { loginEmailLabel: string; loginPasswordLabel: string; loginSubmit: string };
   onboarding: {
     name: string;
-    preciseLevel: string;
     side: string;
     sideEitherShort: string;
     save: string;

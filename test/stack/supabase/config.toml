@@ -69,7 +69,8 @@ enable_confirmations = false
 otp_expiry = 3600
 
 [auth.email.template.confirmation]
-subject = "Confirm your email | Confirma tu correo | Confirme seu e-mail"
+# One language, chosen like the body: compare the sign-up metadata, never print it.
+subject = '{{ $lang := printf "%v" .Data.padel_lang }}{{ if and (ne $lang "en") (ne $lang "es") (ne $lang "pt-BR") }}{{ $lang = printf "%v" .Data.padel_invite_lang }}{{ end }}{{ if eq $lang "es" }}Confirma tu correo{{ else if eq $lang "pt-BR" }}Confirme seu e-mail{{ else }}Confirm your email{{ end }}'
 content_path = "./supabase/templates/confirmation.html"
 
 # Invitation email for players added by name and email. One template serves every

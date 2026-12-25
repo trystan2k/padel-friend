@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { useState, type ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
@@ -10,6 +10,7 @@ import { PlayerOnboarding } from '../src/features/player/PlayerOnboarding';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import ptBR from '../src/locales/pt-BR/translation.json';
+import { stubCameraDevice } from './helpers/camera-device';
 
 const mocks = vi.hoisted(() => ({
   claim: vi.fn<(input: { data: Record<string, unknown> }) => Promise<void>>(),
@@ -71,10 +72,16 @@ function renderIn(locale: 'en' | 'es' | 'pt-BR', ui: ReactNode) {
 
 const picker = () => screen.getByLabelText<HTMLInputElement>(copy.avatarLabel);
 const uploader = () => userEvent.setup({ applyAccept: false });
+// jsdom decodes nothing: every file is a tiny decodable image unless a test says otherwise.
+const decode = vi.fn<() => Promise<{ width: number; height: number; close: () => void }>>();
+const settled = () => waitFor(() => expect(screen.queryByText(copy.avatarProcessing)).toBeNull());
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   for (const mock of Object.values(mocks)) mock.mockReset();
+  decode.mockReset();
+  decode.mockResolvedValue({ width: 1, height: 1, close: () => {} });
+  vi.stubGlobal('createImageBitmap', decode);
   createObjectURL.mockReset();
   revokeObjectURL.mockReset();
   let counter = 0;
@@ -93,7 +100,11 @@ beforeEach(() => {
     value: { assign: mocks.assign, reload: mocks.reload }
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'mediaDevices');
+});
 
 describe('OnboardingAvatar picker', () => {
   it('shows initials from the current name until a photo is chosen and follows name edits', () => {
@@ -130,6 +141,7 @@ describe('OnboardingAvatar picker', () => {
     );
     expect(screen.queryByRole('button', { name: copy.avatarSkip })).toBeNull();
     await uploader().upload(input, png());
+    await settled();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarSkip }).type).toBe(
       'button'
     );
@@ -138,6 +150,7 @@ describe('OnboardingAvatar picker', () => {
   it('previews a valid image in memory without uploading', async () => {
     renderIn('en', <Harness />);
     await uploader().upload(picker(), png());
+    await settled();
     expect(screen.getByTestId('chosen').textContent).toBe('me.png');
     const img = screen.getByRole<HTMLImageElement>('img');
     expect(img.src).toBe('blob:preview-1');
@@ -145,10 +158,11 @@ describe('OnboardingAvatar picker', () => {
     expect(mocks.upload).not.toHaveBeenCalled();
   });
 
-  it('rejects wrong types and oversize files with an alert and clears the choice', async () => {
+  it('rejects wrong types and undecodable files with an alert and clears the choice', async () => {
     renderIn('en', <Harness />);
     const user = uploader();
     await user.upload(picker(), png('ok.png'));
+    await settled();
     await user.upload(picker(), png('anim.gif', 'image/gif'));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.avatarInvalid);
     expect(screen.getByTestId('chosen').textContent).toBe('');
@@ -156,18 +170,80 @@ describe('OnboardingAvatar picker', () => {
     expect(picker().getAttribute('aria-describedby')).toBe(
       screen.getByRole('alert').getAttribute('id')
     );
-    await user.upload(picker(), png('big.png', 'image/png', 2 * 1024 * 1024 + 1));
-    expect(screen.getByRole('alert').textContent).toBe(copy.avatarInvalid);
+    decode.mockRejectedValueOnce(new Error('InvalidStateError'));
+    await user.upload(picker(), png('broken.png'));
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.avatarInvalid);
     expect(screen.getByTestId('chosen').textContent).toBe('');
     await user.upload(picker(), png('good.webp', 'image/webp'));
+    await settled();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByTestId('chosen').textContent).toBe('good.webp');
+  });
+
+  it('shows a busy state and keeps only the latest choice', async () => {
+    let releaseFirst!: () => void;
+    decode.mockReturnValueOnce(
+      new Promise((resolve) => {
+        releaseFirst = () => resolve({ width: 1, height: 1, close: () => {} });
+      })
+    );
+    renderIn('en', <Harness />);
+    const user = uploader();
+    // The harness has its own <output>: take the picker's.
+    const region = () => screen.getByTestId('onboarding-avatar').querySelector('output')!;
+    const status = region();
+    expect(status.textContent).toBe('');
+    await user.upload(picker(), png('slow.png'));
+    // The same, already mounted region announces the change.
+    expect(region()).toBe(status);
+    expect(status.textContent).toBe(copy.avatarProcessing);
+    await user.upload(picker(), png('fast.png'));
+    await settled();
+    await act(async () => releaseFirst());
+    expect(screen.getByTestId('chosen').textContent).toBe('fast.png');
+  });
+
+  it('blocks submitting while the chosen photo is still being prepared', async () => {
+    let release!: () => void;
+    decode.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve({ width: 1, height: 1, close: () => {} });
+      })
+    );
+    mountFlow(false);
+    await fillAndPick({ photo: null });
+    await uploader().upload(picker(), png());
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarProcessing });
+    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-busy')).toBe('true');
+    fireEvent.submit(save.closest('form')!);
+    expect(mocks.onboard).not.toHaveBeenCalled();
+    await act(async () => release());
+    await userEvent.click(save);
+    await waitFor(() => expect(mocks.finalize).toHaveBeenCalledTimes(1));
+  });
+
+  it('previews a photo taken with the camera and removes it like a chosen one', async () => {
+    stubCameraDevice();
+    renderIn('en', <Harness />);
+    await screen.findByRole('button', { name: copy.avatarTakePhoto });
+    const user = uploader();
+    await user.upload(screen.getByTestId('camera-input'), png('shot.png'));
+    await settled();
+    expect(screen.getByTestId('chosen').textContent).toBe('shot.png');
+    expect(screen.getByRole<HTMLImageElement>('img').src).toBe('blob:preview-1');
+    const row = screen.getByTestId('photo-actions');
+    expect(row.contains(screen.getByRole('button', { name: copy.avatarTakePhoto }))).toBe(true);
+    expect(row.contains(screen.getByRole('button', { name: copy.avatarSkip }))).toBe(true);
+    await user.click(screen.getByRole('button', { name: copy.avatarSkip }));
+    expect(screen.getByTestId('chosen').textContent).toBe('');
   });
 
   it('remove clears the file, the native input, the preview and revokes the object URL', async () => {
     renderIn('en', <Harness />);
     const user = uploader();
     await user.upload(picker(), png());
+    await settled();
     await user.click(screen.getByRole('button', { name: copy.avatarSkip }));
     expect(screen.getByTestId('chosen').textContent).toBe('');
     expect(picker().value).toBe('');
@@ -182,7 +258,9 @@ describe('OnboardingAvatar picker', () => {
     const view = renderIn('en', <Harness />);
     const user = uploader();
     await user.upload(picker(), png('a.png'));
+    await settled();
     await user.upload(picker(), png('b.png'));
+    await settled();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-1');
     expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:preview-2');
     view.unmount();
@@ -192,6 +270,7 @@ describe('OnboardingAvatar picker', () => {
   it('treats a cancelled picker as neither an error nor a reset', async () => {
     renderIn('en', <Harness />);
     await uploader().upload(picker(), png());
+    await settled();
     fireEvent.change(picker(), { target: { files: [] } });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByTestId('chosen').textContent).toBe('me.png');
@@ -206,6 +285,7 @@ describe('OnboardingAvatar picker', () => {
     );
     const view = renderIn('en', ui(false));
     await uploader().upload(picker(), file);
+    await settled();
     view.rerender(<I18nextProvider i18n={createI18n('en')}>{ui(true)}</I18nextProvider>);
     expect(picker().disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarSkip }).disabled).toBe(
@@ -235,7 +315,10 @@ async function fillAndPick(options: { claim?: boolean; photo?: File | null } = {
   const { claim = false, photo = png() } = options;
   if (!claim) await userEvent.type(screen.getByLabelText(copy.name), 'Ana Lopez');
   await userEvent.click(screen.getAllByRole('radio', { name: copy.sideLeftShort })[0]!);
-  if (photo) await uploader().upload(picker(), photo);
+  if (photo) {
+    await uploader().upload(picker(), photo);
+    await settled();
+  }
 }
 
 const submitName = (claim: boolean) => new RegExp(`^${claim ? en.auth.claim.submit : copy.save}$`);

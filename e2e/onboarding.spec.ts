@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { submitAndWaitForAuthDestination, waitForHydratedPage } from './auth-helpers';
 
 type LocaleCopy = {
@@ -39,7 +41,6 @@ type LocaleCopy = {
     avatarRetry: string;
     side: string;
     level: string;
-    preciseLevel: string;
     levelChoice: string;
     levelScale: string;
     beginner: string;
@@ -56,9 +57,8 @@ type LocaleCopy = {
     failed: string;
     validationName: string;
     validationSide: string;
-    validationLevel: string;
   };
-  communityOnboarding: { skip: string };
+  communityOnboarding: { done: string };
   profile: {
     title: string;
     edit: string;
@@ -186,10 +186,10 @@ async function register(page: Page, email: string, copy: LocaleCopy = en): Promi
   await waitForHydratedPage(page);
 }
 
-async function skipCommunity(page: Page): Promise<void> {
+async function finishCommunity(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/onboarding\/community$/);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.communityOnboarding.skip }).click();
+  await page.getByRole('button', { name: en.communityOnboarding.done }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   // Home greeting heading marks the post-onboarding landing; the profile now lives on /me.
   await expect(page.locator('#home-greeting')).toBeVisible();
@@ -201,7 +201,7 @@ async function skipCommunity(page: Page): Promise<void> {
 
 async function completeOnboarding(page: Page, name: string, level: string): Promise<void> {
   await page.getByLabel(en.onboarding.name, { exact: true }).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill(level);
+  await page.getByRole('slider', { name: en.onboarding.levelScale }).fill(String(Number(level)));
   const radio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
@@ -209,7 +209,7 @@ async function completeOnboarding(page: Page, name: string, level: string): Prom
   // The form is hydrated once a controlled re-render keeps the radio checked.
   await expect(radio).toBeChecked();
   await page.getByRole('button', { name: en.onboarding.save }).click();
-  await skipCommunity(page);
+  await finishCommunity(page);
 }
 
 test('a new signup is blocked by onboarding, rejects invalid input, then lands on the dashboard', async ({
@@ -229,13 +229,6 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await expect(page.getByText(en.onboarding.validationName)).toBeVisible();
   await expect(page.getByText(en.onboarding.validationSide)).toBeVisible();
 
-  // Invalid level (not a tenth) shows the level error.
-  await page.getByLabel(en.onboarding.name, { exact: true }).fill('   ');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.05');
-  await page.getByRole('button', { name: en.onboarding.save }).click();
-  await expect(page.getByText(en.onboarding.validationName)).toBeVisible();
-  await expect(page.getByText(en.onboarding.validationLevel)).toBeVisible();
-
   // The hero paragraph and the reliability helper are two DISTINCT localized strings: both
   // must render on the same screen, never one shared sentence (round-2 copy split).
   expect(en.onboarding.scaleDescription).not.toBe(en.onboarding.reliabilityHelp);
@@ -243,17 +236,12 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await expect(page.getByText(en.onboarding.scaleDescription)).toBeVisible();
   await expect(page.getByText(en.onboarding.reliabilityHelp)).toBeVisible();
 
-  // Level control fidelity (design vARtQ): numeric input bounded to 0–7 with exact 0.1 steps
-  // alongside a native 0.1-step slider with BEGINNER/ADVANCED captions.
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
-  const levelInput = page.getByLabel(en.onboarding.preciseLevel);
-  await expect(levelInput).toHaveAttribute('min', '0');
-  await expect(levelInput).toHaveAttribute('max', '7');
-  await expect(levelInput).toHaveAttribute('step', '0.1');
+  // The level is set by the 0.1-step slider and its stepper; there is no numeric field.
+  await expect(page.getByRole('spinbutton')).toHaveCount(0);
   await expect(page.getByText(en.onboarding.beginner, { exact: true })).toBeVisible();
   await expect(page.getByText(en.onboarding.advanced, { exact: true })).toBeVisible();
 
-  // The native slider offers every tenth while the numeric field preserves exact entry.
+  // The native slider offers every tenth.
   await page.setViewportSize({ width: 390, height: 844 });
   const scale = page.getByRole('slider', { name: en.onboarding.levelScale });
   await expect(scale).toHaveAttribute('min', '0');
@@ -272,30 +260,25 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
 
   await scale.focus();
   await page.keyboard.press('Home');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('0.0');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('0.0');
   await page.keyboard.press('End');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('7.0');
-  await levelInput.fill('1.0');
-  await expect(scale).toHaveValue('1');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('1.0');
-
-  // The numeric input remains the exact 0.1-step control.
-  await levelInput.fill('6.4');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('6.4');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('7.0');
+  await scale.fill('6.4');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('6.4');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // Valid save: onboarding shows design's one-decimal level; profile shows two decimals.
   await page.getByLabel(en.onboarding.name, { exact: true }).fill('Taka Onboard');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
+  await scale.fill('3');
   const sideRadio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
   await sideRadio.check();
   // The form is hydrated once a controlled re-render keeps the radio checked.
   await expect(sideRadio).toBeChecked();
-  await expect(page.locator('output[for~=player-level]')).toHaveText('3.0');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('3.0');
   await page.getByRole('button', { name: en.onboarding.save }).click();
-  await skipCommunity(page);
+  await finishCommunity(page);
 
   // The profile header action is a 48×48 icon-only button carrying its own accessible name
   // (round-2 header): no visible text label to target.
@@ -340,7 +323,7 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   expect(await page.locator('main').textContent()).not.toContain(email);
 });
 
-test('the dashboard allows profile edits but exposes no level control, and avatar uploads enforce MIME and size', async ({
+test('the dashboard allows profile edits but exposes no level control, and avatar uploads reject files that are not images', async ({
   page
 }) => {
   const email = uniqueEmail();
@@ -348,7 +331,7 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   await completeOnboarding(page, 'Mila Edit', '3.0');
 
   // No level control anywhere on the dashboard: the rating is immutable from the UI.
-  await expect(page.getByLabel(en.onboarding.preciseLevel)).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: en.onboarding.levelScale })).toHaveCount(0);
 
   await page.getByRole('button', { name: en.profile.edit }).click();
   // Exact label excludes the invitee-discovery consent checkbox inside dashboard main.
@@ -369,7 +352,7 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   });
   await expect(page.getByText(en.profile.avatarInvalid)).toBeVisible();
 
-  // Oversized PNG (>2 MiB) is rejected with the same localized error.
+  // An undecodable file is rejected with the same localized error, whatever its size.
   await fileInput.setInputFiles({
     name: 'big.png',
     mimeType: 'image/png',
@@ -393,14 +376,33 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   await expect(avatar).toHaveAttribute('src', /\/object\/sign\//);
 });
 
-const TINY_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
+/** A real, decodable PNG over 2 MiB: random pixels do not compress. */
+function oversizedPng(): Buffer {
+  const size = 900;
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const frame = Buffer.alloc(body.length + 8);
+    frame.writeUInt32BE(data.length, 0);
+    body.copy(frame, 4);
+    frame.writeUInt32BE(crc32(body), body.length + 4);
+    return frame;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2], 8); // 8-bit RGB
+  const rows = randomBytes(size * (size * 3 + 1));
+  for (let row = 0; row < size; row += 1) rows[row * (size * 3 + 1)] = 0; // no filter
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
 
 async function fillOnboardingRequired(page: Page, name: string): Promise<void> {
   await page.getByLabel(en.onboarding.name, { exact: true }).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   const radio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
@@ -420,11 +422,12 @@ test('an optional onboarding photo is previewed locally and survives the profile
 
   // Initials fallback until a photo is chosen; the choice is previewed locally, not uploaded.
   await expect(page.getByText('PP', { exact: true })).toBeVisible();
-  await picker.setInputFiles({ name: 'pia.png', mimeType: 'image/png', buffer: TINY_PNG });
+  // Larger than the 2 MB upload limit: resized in the browser before upload.
+  await picker.setInputFiles({ name: 'pia.png', mimeType: 'image/png', buffer: oversizedPng() });
   await expect(page.getByAltText(avatarAlt('Pia Photo'))).toHaveAttribute('src', /^blob:/);
 
   await save.click();
-  await skipCommunity(page);
+  await finishCommunity(page);
   const avatar = page.getByAltText(avatarAlt('Pia Photo')).first();
   await expect(avatar).toHaveAttribute('src', /\/object\/sign\//);
   await page.reload();

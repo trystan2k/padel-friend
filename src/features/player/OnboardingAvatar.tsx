@@ -1,10 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
+import { takeChosenFile, useAvatarResize } from './avatar-resize';
+import { PhotoHelp } from './PhotoHelp';
 import { playerInitials } from './player-initials';
-import { validateAvatarFile } from './player.validators';
+import { TakePhotoButton } from './TakePhotoButton';
 import { ui } from './player-ui.styles';
 import { onboardingStyles as styles } from './player-onboarding.styles';
 
@@ -13,21 +15,31 @@ type Props = {
   file: File | null;
   onFileChange: (file: File | null) => void;
   disabled?: boolean;
+  /** True while a chosen photo is being resized; the form must not submit meanwhile. */
+  onProcessingChange?: (processing: boolean) => void;
   /** The display-name field, drawn beside the picker. */
   children?: ReactNode;
 };
 
 /**
- * Optional photo picker for onboarding. The whole circle is the file input. It only validates and
+ * Optional photo picker for onboarding. The whole circle is the file input. It only resizes and
  * previews the choice in memory: nothing is uploaded until the profile exists (see
  * `PlayerOnboarding`).
  */
-export function OnboardingAvatar({ name, file, onFileChange, disabled = false, children }: Props) {
+export function OnboardingAvatar({
+  name,
+  file,
+  onFileChange,
+  disabled = false,
+  onProcessingChange,
+  children
+}: Props) {
   const { t } = useTranslation();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const { processing, prepare, cancel } = useAvatarResize();
   const trimmedName = name.trim();
   const initials = playerInitials(name);
   const alt = trimmedName
@@ -40,30 +52,27 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false, c
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function clearInput() {
-    if (inputRef.current) inputRef.current.value = '';
-  }
-
-  function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0];
+  async function chooseFile(selected: File | undefined) {
     // A cancelled picker reports no file: keep the previous valid choice and show no error.
     if (!selected) return;
-    try {
-      validateAvatarFile({ type: selected.type, size: selected.size });
-    } catch {
-      clearInput();
+    setInvalid(false);
+    onProcessingChange?.(true);
+    const result = await prepare(selected);
+    if (!result) return;
+    onProcessingChange?.(false);
+    if (!result.file) {
       setInvalid(true);
       setPreview(null);
       onFileChange(null);
       return;
     }
-    setInvalid(false);
-    setPreview(URL.createObjectURL(selected));
-    onFileChange(selected);
+    setPreview(URL.createObjectURL(result.file));
+    onFileChange(result.file);
   }
 
   function remove() {
-    clearInput();
+    cancel();
+    onProcessingChange?.(false);
     setInvalid(false);
     setPreview(null);
     onFileChange(null);
@@ -103,32 +112,35 @@ export function OnboardingAvatar({ name, file, onFileChange, disabled = false, c
             disabled={disabled}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-error` : `${id}-help`}
-            onChange={chooseFile}
+            onChange={(event) => void chooseFile(takeChosenFile(event.target))}
             {...stylex.props(styles.avatarFile)}
           />
         </div>
         <div {...stylex.props(styles.identityField)}>{children}</div>
       </div>
-      <p id={`${id}-help`} {...stylex.props(styles.helper)}>
-        {t('onboarding.avatarHelp')}
-      </p>
+      <PhotoHelp
+        helpId={`${id}-help`}
+        help={t('onboarding.avatarHelp')}
+        status={processing ? t('onboarding.avatarProcessing') : ''}
+      />
       {invalid && (
         <p id={`${id}-error`} role="alert" {...stylex.props(ui.error)}>
           {t('onboarding.avatarInvalid')}
         </p>
       )}
-      {chosen && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={remove}
+      {/* One row, its height reserved on touch devices: the camera is detected after mounting. */}
+      <div data-testid="photo-actions" {...stylex.props(styles.photoActions)}>
+        <TakePhotoButton
+          label={t('onboarding.avatarTakePhoto')}
+          onPhoto={(photo) => void chooseFile(photo)}
           disabled={disabled}
-          xstyle={styles.remove}
-        >
-          {t('onboarding.avatarSkip')}
-        </Button>
-      )}
+        />
+        {chosen && (
+          <Button type="button" variant="ghost" size="sm" onClick={remove} disabled={disabled}>
+            {t('onboarding.avatarSkip')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

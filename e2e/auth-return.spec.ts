@@ -26,12 +26,11 @@ type LocaleCopy = {
   onboarding: {
     name: string;
     side: string;
-    preciseLevel: string;
     sideEitherShort: string;
     sideRightShort: string;
     save: string;
   };
-  communityOnboarding: { skip: string };
+  communityOnboarding: { done: string };
   matches: {
     detail: {
       title: string;
@@ -99,12 +98,11 @@ async function signIn(page: Page, email: string): Promise<void> {
 async function createOnboardedUser(page: Page, email: string, name: string): Promise<void> {
   await register(page, email);
   await page.getByLabel(en.onboarding.name).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   await page.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await expect(page).toHaveURL(/\/onboarding\/community(\?.*)?$/);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.communityOnboarding.skip }).click();
+  await page.getByRole('button', { name: en.communityOnboarding.done }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);
   await page.goto('/me');
@@ -467,12 +465,11 @@ test.describe.serial('shared match link returns to the exact event', () => {
       );
       await waitForHydratedPage(fresh);
       await fresh.getByLabel(en.onboarding.name).fill('Fresh Returner');
-      await fresh.getByLabel(en.onboarding.preciseLevel).fill('3.0');
       await fresh.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
       await fresh.getByRole('button', { name: en.onboarding.save }).click();
       await expect(fresh).toHaveURL(/\/onboarding\/community(\?.*)?$/);
       await waitForHydratedPage(fresh);
-      await fresh.getByRole('button', { name: en.communityOnboarding.skip }).click();
+      await fresh.getByRole('button', { name: en.communityOnboarding.done }).click();
       // Landed on the exact authorized event (public community_open, readable nonmember).
       expect(new URL(fresh.url()).pathname).toBe(sharedPath);
       await expect(fresh.getByRole('heading', { level: 1, name: detailHeading })).toBeVisible();
@@ -491,12 +488,11 @@ test.describe.serial('shared match link returns to the exact event', () => {
       );
       await waitForHydratedPage(plain);
       await plain.getByLabel(en.onboarding.name).fill('Plain Returner');
-      await plain.getByLabel(en.onboarding.preciseLevel).fill('3.0');
       await plain.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
       await plain.getByRole('button', { name: en.onboarding.save }).click();
       await expect(plain).toHaveURL(/\/onboarding\/community(\?.*)?$/);
       await waitForHydratedPage(plain);
-      await plain.getByRole('button', { name: en.communityOnboarding.skip }).click();
+      await plain.getByRole('button', { name: en.communityOnboarding.done }).click();
       await expect(plain).toHaveURL(/\/dashboard$/);
       await expect(plain.locator('#home-greeting').filter({ hasText: 'Plain' })).toBeVisible();
     } finally {

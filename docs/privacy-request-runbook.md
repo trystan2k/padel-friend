@@ -68,9 +68,13 @@ The operator command is `pnpm privacy:operator <command> [reference] [options]`.
 
 Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs, emails, tokens, storage paths or raw provider errors into notes, tickets or chat.
 
-### Deleting your own test accounts
+### Account shortcuts (`users:admin`)
 
-`pnpm privacy:delete-test-user <email> [--allow-production]` runs steps 2, 4, 5 and 7 of the list above for one account: it files the request as that user, verifies it **without the mail challenge**, shows the dry-run plan and arms it once you retype the email. Use it only for test accounts you own, never for another person's request.
+`pnpm users:admin <confirm|delete> <email> [--env-file <path>] [--allow-production] [--run-sweep [--allow-remote-sweep]]` works on whichever project the environment names. Keep one env file per hosted project (for example `.env.operator.local` for production, `.env.operator.preview.local` for preview). Every hosted project, preview included, needs `--allow-production`.
+
+`confirm` marks the account email as confirmed. It sends no mail and proves nothing about who owns the mailbox.
+
+`delete` runs steps 2, 4, 5 and 7 of the list above for one account: it files the request as that user, verifies it **without the mail challenge**, shows the dry-run plan and arms it once you retype the email. Use it only for test accounts you own, never for another person's request.
 
 - Both this command and `privacy:operator` accept `--env-file <path>`; values in the file win over the shell. Keep it named `.env.operator*` (gitignored), mode `600`, because it holds the service role key. `--allow-production` stays a command-line flag:
 
@@ -84,9 +88,9 @@ Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs,
   ```
 
 - Same environment and production guards as the operator, plus `SUPABASE_PUBLISHABLE_KEY` of the same project.
-- Needs a claimed account with a profile. A signup without a profile, or a provisional player, is refused.
+- A signup that never finished onboarding has no profile and no case: after you retype the email, its Auth user is deleted directly. A provisional player is refused.
 - It stops with `OPEN_CASE_EXISTS` when a case is already open; handle that case with the operator steps.
-- The Worker cron performs the erasure (a local dev server does not run it on its own). Official results of other players stay, anonymized.
+- The production Worker cron performs the erasure. Preview has no cron and a local dev server does not run it on its own: pass `--run-sweep` there, which runs the Worker's processor from your machine (it processes every armed case of that project). On a hosted project, preview included, it also needs `--allow-remote-sweep`; do not use it on production, where the cron already runs. Official results of other players stay, anonymized.
 
 ## 3. Verification for people without an in-app request
 

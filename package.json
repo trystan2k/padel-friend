@@ -39,7 +39,7 @@
     "db:reset": "pnpm test:stack:reset",
     "db:reset:dev": "supabase --workdir . db reset",
     "privacy:operator": "node scripts/privacy-operator.mjs",
-    "privacy:delete-test-user": "node scripts/delete-test-user.mjs",
+    "users:admin": "node scripts/user-admin.mjs",
     "db:types": "node scripts/db-types.mjs",
     "db:types:check": "node scripts/db-types.mjs --check",
     "release:restore": "node scripts/release-backup-restore.mjs",

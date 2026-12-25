@@ -25,12 +25,11 @@ type LocaleCopy = {
   };
   onboarding: {
     name: string;
-    preciseLevel: string;
     side: string;
     sideLeftShort: string;
     save: string;
   };
-  communityOnboarding: { skip: string };
+  communityOnboarding: { done: string };
 };
 
 const en: LocaleCopy = JSON.parse(
@@ -59,7 +58,6 @@ async function createOnboardedUser(page: Page, email: string): Promise<void> {
   );
   await waitForHydratedPage(page);
   await page.getByLabel(en.onboarding.name).fill('Recovery Player');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   await page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort })
@@ -67,7 +65,7 @@ async function createOnboardedUser(page: Page, email: string): Promise<void> {
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await expect(page).toHaveURL(/\/onboarding\/community$/);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.communityOnboarding.skip }).click();
+  await page.getByRole('button', { name: en.communityOnboarding.done }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);
   await page.goto('/me');

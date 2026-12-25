@@ -93392,7 +93392,7 @@
           "theme": {
             "mode": "light"
           },
-          "fill": "#314c7c",
+          "fill": "#c9ced6",
           "cornerRadius": "$radius-28",
           "gap": 56,
           "padding": 128,
@@ -99445,8 +99445,37 @@
                               "fontSize": "$font-size-13",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Tap the photo to add one (optional). JPEG, PNG or WebP, up to 2 MB.",
+                              "content": "Tap the photo to add one (optional). JPEG, PNG or WebP.",
                               "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BQXd8",
+                              "name": "Photo Actions",
+                              "context": "Take photo shows only on touch devices with a camera and opens the phone's camera. Hidden otherwise. Once a photo is chosen, a ghost sm 'Remove photo' button sits beside it.",
+                              "width": "fill_container",
+                              "gap": "$space-12",
+                              "children": [
+                                {
+                                  "id": "fHfd3",
+                                  "type": "ref",
+                                  "ref": "ideKA",
+                                  "name": "Button · Take photo",
+                                  "variant": {
+                                    "style": "secondary",
+                                    "size": "sm",
+                                    "leading": "icon"
+                                  },
+                                  "descendants": {
+                                    "p44Be": {
+                                      "icon": "camera"
+                                    },
+                                    "VkO0J": {
+                                      "content": "Take photo"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },
@@ -99908,6 +99937,7 @@
                               "type": "frame",
                               "id": "PiuCg",
                               "name": "Days Row",
+                              "context": "Day chips share the row equally. Min width $space-40 (40px), side padding $space-4, gap $space-6, height stays 44px. All seven days stay on one line down to a 360px wide screen.",
                               "width": "fill_container",
                               "gap": "$space-6",
                               "children": [
@@ -99920,6 +99950,10 @@
                                   },
                                   "name": "Chip · Mo",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Mon"
@@ -99935,6 +99969,10 @@
                                   },
                                   "name": "Chip · Tu",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Tue"
@@ -99950,6 +99988,10 @@
                                   },
                                   "name": "Chip · We",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Wed"
@@ -99965,6 +100007,10 @@
                                   },
                                   "name": "Chip · Th",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Thu"
@@ -99980,6 +100026,10 @@
                                   },
                                   "name": "Chip · Fr",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Fri"
@@ -99995,6 +100045,10 @@
                                   },
                                   "name": "Chip · Sa",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Sat"
@@ -100010,6 +100064,10 @@
                                   },
                                   "name": "Chip · Su",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Sun"
@@ -100395,12 +100453,6 @@
                       "descendants": {
                         "MEgSU/xWUkK": {
                           "content": "Finish"
-                        },
-                        "exQbA": {
-                          "enabled": true
-                        },
-                        "exQbA/a53wE1": {
-                          "content": "I'll do this later"
                         }
                       }
                     }

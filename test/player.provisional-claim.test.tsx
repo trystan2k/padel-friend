@@ -89,7 +89,6 @@ describe('claim onboarding', () => {
     expect(progress.childElementCount).toBe(3);
     expect(progress.getAttribute('aria-hidden')).toBe('true');
     const slider = screen.getByRole('slider', { name: copy.onboarding.levelScale });
-    const precise = screen.getByLabelText<HTMLInputElement>(copy.onboarding.preciseLevel);
     const order = [
       progress,
       screen.getByText(copy.onboarding.step),
@@ -97,7 +96,6 @@ describe('claim onboarding', () => {
       screen.getByLabelText(copy.onboarding.avatarLabel),
       screen.getByLabelText(copy.onboarding.name),
       slider,
-      precise,
       screen.getByRole('group', { name: copy.onboarding.side }),
       screen.getByRole('group', { name: copy.onboarding.hand }),
       screen.getByRole('group', { name: copy.onboarding.days }),
@@ -110,7 +108,7 @@ describe('claim onboarding', () => {
       ).toBeTruthy();
     expect(slider.getAttribute('aria-valuetext')).toBe(locale === 'en' ? '3.0' : '3,0');
     fireEvent.change(slider, { target: { value: '4.2' } });
-    expect(precise.value).toBe('4.2');
+    expect(screen.queryByRole('spinbutton')).toBeNull();
     expect(slider.getAttribute('aria-valuetext')).toBe(locale === 'en' ? '4.2' : '4,2');
     const copyBlock = view.container.textContent;
     expect(copyBlock).toContain(copy.onboarding.barTitle);
@@ -121,7 +119,8 @@ describe('claim onboarding', () => {
     expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.name).value).toBe(
       'Marta Provisional'
     );
-    expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.preciseLevel).value).toBe('3.5');
+    expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('3.5');
+    expect(screen.queryByRole('spinbutton')).toBeNull();
     expect(screen.getByRole<HTMLInputElement>('slider').disabled).toBe(false);
     expect(screen.getByText(t.levelNote)).toBeTruthy();
     expect(screen.getByRole('button', { name: new RegExp(t.submit) })).toBeTruthy();
@@ -137,15 +136,16 @@ describe('claim onboarding', () => {
     }
   );
 
-  it('locks both level controls and explains why once rated history exists', () => {
+  it('shows only the read-only level card once rated history exists', () => {
     mount({ canEditLevel: false });
-    const slider = screen.getByRole<HTMLInputElement>('slider');
-    expect(slider.disabled).toBe(true);
-    expect(screen.getByTestId('onboarding-level').contains(slider)).toBe(false);
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    const card = screen.getByTestId('onboarding-level');
+    expect(card.textContent).toContain('3.5');
+    expect(card.querySelector('output')!.getAttribute('for')).toBeFalsy();
     expect(screen.getByRole('heading', { level: 1, name: t.lockedLevelTitle })).toBeTruthy();
     expect(screen.getByText(t.locked)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.name).disabled).toBe(false);
-    expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.preciseLevel).disabled).toBe(true);
     expect(screen.getByText(t.levelLocked)).toBeTruthy();
     expect(screen.queryByText(t.levelNote)).toBeNull();
   });

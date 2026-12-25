@@ -15,9 +15,20 @@ describe('sign-up confirmation email', () => {
   });
 
   // Sign-up metadata comes from the public API: printing it would let anyone write our emails.
-  it('never prints user metadata', () => {
-    expect(template).not.toContain('.Data');
-  });
+  it.each(['supabase/config.toml', 'test/stack/supabase/config.toml'])(
+    'only compares user metadata, never prints it, per %s',
+    async (file) => {
+      const config = parseSimpleToml(await readFile(file, 'utf8'));
+      for (const text of [template, String(config['auth.email.template.confirmation.subject'])]) {
+        const uses = text.match(/\{\{[^{}]*\.Data[^{}]*\}\}/g) ?? [];
+        expect(uses.filter((use) => !use.startsWith('{{/*'))).toEqual([
+          '{{ $lang := printf "%v" .Data.padel_lang }}',
+          '{{ $lang = printf "%v" .Data.padel_invite_lang }}'
+        ]);
+        expect(text).not.toMatch(/\{\{-? *\$lang *-?\}\}/);
+      }
+    }
+  );
 
   it.each(['supabase/config.toml', 'test/stack/supabase/config.toml'])(
     'expires links when the confirm screen says, per %s',

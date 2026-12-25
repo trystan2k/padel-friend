@@ -51,19 +51,21 @@ The PRD also names rating history (§11.2), which is not a column in either tabl
 
 New player setup follows `PdRtP`: step 2 progress, title and intro, then five sections.
 
-1. **You on court:** the optional photo picker (the whole circle is the file input, with a camera badge; "Remove photo" appears once one is chosen) beside the required display name.
-2. **Starting level:** a card with − / + buttons (0.1 steps) around the value, the slider with its 0.0 Beginner and 7.0 Expert ends, and the reliability pill; below it the helper and the exact-level field. There is no level name or band under the value: the code only names the two ends of the scale.
+1. **You on court:** the optional photo picker (the whole circle is the file input, with a camera badge; "Remove photo" appears once one is chosen; touch devices with a camera also offer "Take photo") beside the required display name.
+2. **Starting level:** a card with − / + buttons (0.1 steps) around the value, the slider with its 0.0 Beginner and 7.0 Expert ends, and the reliability pill; below it the helper. There is no exact-level number field: the stepper and slider set the level in 0.1 steps. There is no level name or band under the value: the code only names the two ends of the scale.
 3. **Play style:** court side (required) and dominant hand (optional, "Rather not say" submits `null`).
 4. **When you play** (optional): one row of three-letter day chips and one of time chips.
 5. **About you** (optional): bio with a 280-character counter.
 
 The sticky bar notes "Next, find or start a community." above Continue. Copy does not say court side is optional, and everything except the starting level can be edited later.
 
-The claim flow shares the fields but keeps its own order. The editable claim follows `cs78ezj`: invited-match notice when applicable, estimated-level slider, then court side. The history-locked claim follows `ct4tab0`: lock badge and read-only **starting** level (the current evolving rating is not in the claim payload), then dominant hand. The locked claim retains a read-only copy of both level controls; its prefilled display name is still editable. Those two frames do not draw the name, photo, exact-level, bio, availability or reliability controls; the form keeps them before the sticky Continue action.
+The claim flow shares the fields but keeps its own order. The editable claim follows `cs78ezj`: invited-match notice when applicable, estimated-level slider, then court side. The history-locked claim follows `ct4tab0`: lock badge and read-only **starting** level (the current evolving rating is not in the claim payload), then dominant hand. The locked claim shows only the read-only level card (no level control); its prefilled display name is still editable. Those two frames do not draw the name, photo, bio, availability or reliability controls; the form keeps them before the sticky Continue action.
 
 The frame's sample selections are illustrative and do not become app defaults. The frame back affordance has no equivalent in this guarded flow; no navigation behavior was added. Claim password and mailbox verification have no approved frame and were left unchanged (D1).
 
-The field contract below predates Clubhouse; placement notes describe the pre-redesign implementation.
+A chosen or taken photo has no size limit: the browser resizes it to fit the 2 MB upload limit (JPEG, PNG or WebP).
+
+The field contract below predates Clubhouse; placement notes describe the pre-redesign implementation (including the since-removed exact-level input and the 2 MB limit on the chosen file).
 
 ## 4. Pre-Clubhouse field placement
 

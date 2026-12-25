@@ -253,16 +253,16 @@ describe('onboarding availability', () => {
     return user;
   };
 
-  it('follows the precise level, precedes the bio and the sticky action, and never blocks submit', async () => {
+  it('follows the level slider, precedes the bio and the sticky action, and never blocks submit', async () => {
     mountOnboarding();
     const submit = screen.getByRole('button', { name: new RegExp(en.onboarding.save) });
-    const precise = screen.getByLabelText(en.onboarding.preciseLevel);
+    const slider = screen.getByRole('slider', { name: en.onboarding.levelScale });
     const bio = screen.getByLabelText(en.onboarding.bio);
     const group = screen.getByRole('group', { name: en.onboarding.days });
     const after = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(after(group, submit)).toBe(true);
-    expect(after(precise, group)).toBe(true);
+    expect(after(slider, group)).toBe(true);
     expect(after(group, bio)).toBe(true);
     expect(screen.getAllByRole<HTMLInputElement>('checkbox').some((box) => box.required)).toBe(
       false

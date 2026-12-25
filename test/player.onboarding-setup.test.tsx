@@ -22,8 +22,8 @@ function mount(locale: 'en' | 'es' | 'pt-BR' = 'en') {
   );
 }
 
-const value = () => document.querySelector('output')!.textContent;
-const precise = () => screen.getByLabelText<HTMLInputElement>(copy.preciseLevel);
+const value = () => document.querySelector('output[for]')!.textContent;
+const slider = () => screen.getByRole<HTMLInputElement>('slider');
 const decrease = () => screen.getByRole('button', { name: copy.levelDecrease });
 const increase = () => screen.getByRole('button', { name: copy.levelIncrease });
 
@@ -72,47 +72,35 @@ describe('player setup layout', () => {
 });
 
 describe('level stepper', () => {
-  it('moves by exact tenths and keeps slider, exact field and value in step', async () => {
+  it('moves by exact tenths and keeps slider and value in step', async () => {
     const user = userEvent.setup();
     mount();
-    const slider = screen.getByRole<HTMLInputElement>('slider');
     for (let press = 0; press < 3; press += 1) await user.click(increase());
     expect(value()).toBe('3.3');
-    expect(precise().value).toBe('3.3');
-    expect(slider.value).toBe('3.3');
-    expect(slider.getAttribute('aria-valuetext')).toBe('3.3');
+    expect(slider().value).toBe('3.3');
+    expect(slider().getAttribute('aria-valuetext')).toBe('3.3');
     await user.click(decrease());
-    expect(precise().value).toBe('3.2');
+    expect(value()).toBe('3.2');
+    expect(screen.queryByRole('spinbutton')).toBeNull();
   });
 
   it('stops at both ends of the scale with a focusable, disabled button', async () => {
     const user = userEvent.setup();
     mount();
-    fireEvent.change(precise(), { target: { value: '0.1' } });
+    fireEvent.change(slider(), { target: { value: '0.1' } });
     await user.click(decrease());
-    expect(precise().value).toBe('0.0');
+    expect(value()).toBe('0.0');
     expect(decrease().getAttribute('aria-disabled')).toBe('true');
     expect(decrease().hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(decrease());
     await user.click(decrease());
-    expect(precise().value).toBe('0.0');
+    expect(value()).toBe('0.0');
 
-    fireEvent.change(precise(), { target: { value: '6.9' } });
+    fireEvent.change(slider(), { target: { value: '6.9' } });
     await user.click(increase());
     await user.click(increase());
-    expect(precise().value).toBe('7.0');
+    expect(value()).toBe('7.0');
     expect(increase().getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('steps from the clamped level after out-of-range or empty text', async () => {
-    const user = userEvent.setup();
-    mount();
-    fireEvent.change(precise(), { target: { value: '12' } });
-    await user.click(decrease());
-    expect(precise().value).toBe('6.9');
-    fireEvent.change(precise(), { target: { value: '' } });
-    await user.click(increase());
-    expect(precise().value).toBe('0.1');
   });
 });
 
