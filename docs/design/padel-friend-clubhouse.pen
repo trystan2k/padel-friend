@@ -93392,7 +93392,7 @@
           "theme": {
             "mode": "light"
           },
-          "fill": "#314c7c",
+          "fill": "#c9ced6",
           "cornerRadius": "$radius-28",
           "gap": 56,
           "padding": 128,
