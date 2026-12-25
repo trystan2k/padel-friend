@@ -1,6 +1,7 @@
 import { createHash, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
 // Scoped privacy-request operator command (PAF-199 unit C). Trusted operator only: it uses the
@@ -52,7 +53,7 @@ export const HELP = [
   '                                         erase an add-by-email invitation record that has no account; without',
   '                                         --confirm it only reports counts. Verify the address by challenge first.',
   '',
-  'Environment (fail closed when missing):',
+  'Environment (fail closed when missing), from the shell or --env-file <path> (the file wins):',
   '  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   target project (service role: handle as a production secret)',
   '  PRIVACY_OPERATOR_ALLOWED_PROJECTS         comma list of allowed project refs (default: local)',
   '  Non-local projects also need --allow-production and PRIVACY_OPERATOR_PRODUCTION_EVIDENCE.',
@@ -82,6 +83,25 @@ const COMMANDS = [
   'list-cleanup-obligations',
   'retry-cleanup-unban'
 ];
+
+/**
+ * Takes `--env-file <path>` (or `=path`) out of the arguments and lays the file over the environment:
+ * a file named on the command line beats a stray shell variable pointing at another project.
+ */
+export function withEnvFile(argv, env) {
+  const rest = [...argv];
+  const index = rest.findIndex((arg) => arg === '--env-file' || arg.startsWith('--env-file='));
+  if (index < 0) return { argv: rest, env };
+  const [flag] = rest.splice(index, 1);
+  const path = flag === '--env-file' ? rest.splice(index, 1)[0] : flag.slice('--env-file='.length);
+  let text;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    throw new Error('ENV_FILE_UNREADABLE');
+  }
+  return { argv: rest, env: { ...env, ...parseEnv(text) } };
+}
 
 /** Loopback instances are the 'local' project; a hosted project is the first host label. */
 export function projectRefOf(url) {
@@ -624,7 +644,8 @@ export async function runCommand(client, parsed, target, source) {
   }
 }
 
-export async function main(argv, env) {
+export async function main(rawArgv, shellEnv) {
+  const { argv, env } = withEnvFile(rawArgv, shellEnv);
   if (argv.length === 0 || argv[0] === '--help' || argv[0] === 'help') {
     console.log(HELP);
     return 0;

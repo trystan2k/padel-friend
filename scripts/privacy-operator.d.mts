@@ -1,4 +1,8 @@
 export const HELP: string;
+export function withEnvFile(
+  argv: string[],
+  env: Record<string, string | undefined>
+): { argv: string[]; env: Record<string, string | undefined> };
 export function projectRefOf(url: unknown): string | null;
 export function generateChallenge(): string;
 export function challengeDigest(reference: string, code: string): string;

@@ -17,6 +17,8 @@ test-results/
 # `vite build --mode preview` loads these
 .env.preview
 .env.preview.local
+# Operator scripts read these through --env-file; they hold the service role key
+.env.operator*
 .dev.vars
 .dev.vars.*
 !.dev.vars.example

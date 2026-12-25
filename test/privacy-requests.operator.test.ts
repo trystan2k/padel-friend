@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   HELP,
@@ -12,6 +15,7 @@ import {
   sweepRemnants,
   resolveTarget,
   runCommand,
+  withEnvFile,
   type OperatorClient
 } from '../scripts/privacy-operator.mjs';
 
@@ -24,6 +28,26 @@ const client = (reply: unknown = { status: 'ok' }): OperatorClient => ({
 });
 const target = { projectRef: 'local', environment: 'local' };
 const parse = (...argv: string[]) => parseArgs(argv);
+
+describe('privacy operator env file', () => {
+  it('lays the file over the shell environment and removes the flag', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'operator-env-')), '.env.operator.local');
+    writeFileSync(
+      file,
+      '# comment\nSUPABASE_URL=https://abc.supabase.co\nEVIDENCE="own account"\n'
+    );
+    const shell = { SUPABASE_URL: 'http://127.0.0.1:1', KEPT: 'yes' };
+    for (const flag of [['--env-file', file], ['--env-file=' + file]]) {
+      expect(withEnvFile(['list', ...flag, '--allow-production'], shell)).toEqual({
+        argv: ['list', '--allow-production'],
+        env: { SUPABASE_URL: 'https://abc.supabase.co', EVIDENCE: 'own account', KEPT: 'yes' }
+      });
+    }
+    expect(() => withEnvFile(['list', '--env-file', file + '.missing'], shell)).toThrow(
+      'ENV_FILE_UNREADABLE'
+    );
+  });
+});
 
 describe('privacy operator challenge', () => {
   it('generates distinct short codes and binds the digest to the case', () => {

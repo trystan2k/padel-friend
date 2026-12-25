@@ -1,0 +1,65 @@
+import { createClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { deleteTestUser } from '../scripts/delete-test-user.mjs';
+import { scalar } from './helpers/account-erasure-fixtures';
+import { localSupabaseEnv } from './helpers/local-supabase-env';
+import { caseRow, operator } from './helpers/privacy-request-fixtures';
+import { signUpFixtureActor, sqlText } from './helpers/provisional-player-fixtures';
+import { trustedClient } from './helpers/trusted-client';
+
+const environment = localSupabaseEnv();
+const target = { projectRef: 'local', environment: 'local' };
+
+describe.skipIf(!environment.env)('delete-test-user script', { timeout: 300_000 }, () => {
+  let email: string;
+  let armedReference: string | undefined;
+
+  const run = (address: string, confirmed: boolean) =>
+    deleteTestUser({
+      email: address,
+      target,
+      admin: trustedClient(),
+      userClient: createClient(environment.env!.url, environment.env!.key, {
+        auth: { persistSession: false }
+      }),
+      confirm: () => Promise.resolve(confirmed)
+    });
+  const usersWith = async (address: string) =>
+    Number(await scalar('select count(*) from auth.users where email = ' + sqlText(address)));
+
+  beforeAll(async () => {
+    // Only a claimed account with a profile can request deletion.
+    const actor = await signUpFixtureActor(environment.env!, 'delete-script', {
+      displayName: 'Delete Script',
+      level: 3
+    });
+    email = actor.email;
+  });
+
+  // An armed case left behind would be executed by another suite's processor sweep.
+  afterAll(async () => {
+    if (armedReference) await operator('refuse', armedReference);
+  });
+
+  it('never creates an account for an unknown address', async () => {
+    const unknown = 'nobody-' + crypto.randomUUID() + '@example.test';
+    await expect(run(unknown, true)).rejects.toThrow('USER_NOT_FOUND');
+    expect(await usersWith(unknown)).toBe(0);
+  });
+
+  it('withdraws the request when the operator does not confirm', async () => {
+    const result = await run(email, false);
+    expect(result.status).toBe('aborted');
+    expect(await caseRow(result.reference)).toMatchObject({ state: 'withdrawn' });
+    expect(await usersWith(email)).toBe(1);
+  });
+
+  it('arms the erasure after confirmation and leaves an existing case alone', async () => {
+    const result = await run(email.toUpperCase(), true);
+    expect(result.status).toBe('armed');
+    armedReference = result.reference;
+    expect(await caseRow(result.reference)).toMatchObject({ state: 'ready' });
+    await expect(run(email, true)).rejects.toThrow('OPEN_CASE_EXISTS');
+    expect(await caseRow(result.reference)).toMatchObject({ state: 'ready' });
+  });
+});

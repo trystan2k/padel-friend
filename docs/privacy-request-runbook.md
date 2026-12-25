@@ -68,6 +68,26 @@ The operator command is `pnpm privacy:operator <command> [reference] [options]`.
 
 Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs, emails, tokens, storage paths or raw provider errors into notes, tickets or chat.
 
+### Deleting your own test accounts
+
+`pnpm privacy:delete-test-user <email> [--allow-production]` runs steps 2, 4, 5 and 7 of the list above for one account: it files the request as that user, verifies it **without the mail challenge**, shows the dry-run plan and arms it once you retype the email. Use it only for test accounts you own, never for another person's request.
+
+- Both this command and `privacy:operator` accept `--env-file <path>`; values in the file win over the shell. Keep it named `.env.operator*` (gitignored), mode `600`, because it holds the service role key. `--allow-production` stays a command-line flag:
+
+  ```sh
+  # .env.operator.local
+  SUPABASE_URL=https://<project-ref>.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY=<service role key>
+  SUPABASE_PUBLISHABLE_KEY=<publishable key>
+  PRIVACY_OPERATOR_ALLOWED_PROJECTS=<project-ref>
+  PRIVACY_OPERATOR_PRODUCTION_EVIDENCE="owner cleanup of own test account"
+  ```
+
+- Same environment and production guards as the operator, plus `SUPABASE_PUBLISHABLE_KEY` of the same project.
+- Needs a claimed account with a profile. A signup without a profile, or a provisional player, is refused.
+- It stops with `OPEN_CASE_EXISTS` when a case is already open; handle that case with the operator steps.
+- The Worker cron performs the erasure (a local dev server does not run it on its own). Official results of other players stay, anonymized.
+
 ## 3. Verification for people without an in-app request
 
 For an unclaimed invitee, an awaiting-identity person (an add-by-email with no Auth user), a provisional account, or anyone who cannot sign in:
