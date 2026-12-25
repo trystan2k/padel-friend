@@ -164,8 +164,33 @@ describe('sign-up confirmation link against real Auth', () => {
     const confirmed = await admin.auth.admin.getUserById(userId);
     expect(confirmed.data.user?.email_confirmed_at).toBeTruthy();
 
+    // Clicking the same link again in the same browser returns to the destination without
+    // consuming or re-verifying the single-use token.
+    const repeat = await handlers.GET({
+      request: new Request(link, { headers: { cookie: device.cookie() } })
+    });
+    expect(repeat.status).toBe(303);
+    expect(repeat.headers.get('location')).toBe(`${ORIGIN}${NEXT}`);
+
+    // A used link opened on another device goes through the confirmation step, then fails
+    // safely into the expired-link recovery page without granting a session.
+    const other = await confirm(link);
+    const expiredPage = `${ORIGIN}/auth/confirm-invite?${new URLSearchParams({
+      kind: 'signup',
+      next: NEXT
+    })}`;
+    expect(other.landing.headers.get('location')).toBe(expiredPage);
+    expect(other.response.status).toBe(303);
+    expect(other.response.headers.get('location')).toBe(expiredPage);
+    expect([...other.device.jar.keys()].some((name) => /^sb-.*-auth-token/.test(name))).toBe(false);
+    expect(other.device.jar.has('pf-invite-confirmation')).toBe(false);
+
+    // A stale form replay still fails safely into the expired-link recovery page.
     const again = await replay();
-    expect(new URL(again.headers.get('location')!).searchParams.get('linkError')).toBe('1');
+    expect(again.status).toBe(303);
+    expect(again.headers.get('location')).toBe(
+      `${ORIGIN}/auth/confirm-invite?${new URLSearchParams({ kind: 'signup', next: NEXT })}`
+    );
     expect(again.headers.getSetCookie().join('\n')).not.toMatch(/auth-token=base64-/);
   });
 

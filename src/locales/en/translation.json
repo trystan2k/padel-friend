@@ -276,10 +276,10 @@
     "confirmAccountWarningUnknown": "You are currently signed in. Continuing will replace your current session with the account for this link. Cancel to keep your current account.",
     "confirmLinkFailedTitle": "Link couldn’t be verified",
     "confirmLinkFailed": "We could not verify your current account. Try opening the link in your email again.",
-    "confirmLinkExpiredTitle": "Link expired",
-    "confirmLinkExpired": "This confirmation has expired or is unavailable. Log in if you already confirmed, or create your account again to get a new link.",
-    "signupFailed": "We couldn't create your account. Check your details, wait a minute and try again.",
-    "linkFailed": "This link has expired or was already used. Try logging in, or create your account again to get a new link."
+    "confirmLinkExpiredTitle": "Link expired or already used",
+    "confirmLinkExpired": "This confirmation link has expired or was already used. Enter your email to get a new link, or sign in if you already confirmed your account.",
+    "confirmRetryFailed": "We couldn't verify your link right now. Try again.",
+    "signupFailed": "We couldn't create your account. Check your details, wait a minute and try again."
   },
   "onboarding": {
     "barTitle": "Player profile",

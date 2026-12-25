@@ -276,10 +276,10 @@
     "confirmAccountWarningUnknown": "Você está conectado. Continuar substituirá sua sessão atual pela conta deste link. Cancele para manter sua conta atual.",
     "confirmLinkFailedTitle": "Não foi possível verificar o link",
     "confirmLinkFailed": "Não foi possível verificar sua conta atual. Tente abrir novamente o link do seu e-mail.",
-    "confirmLinkExpiredTitle": "Link expirado",
-    "confirmLinkExpired": "Esta confirmação expirou ou não está disponível. Entre se você já confirmou ou crie sua conta novamente para receber outro link.",
-    "signupFailed": "Não foi possível criar sua conta. Confira seus dados, espere um minuto e tente novamente.",
-    "linkFailed": "Este link expirou ou já foi usado. Tente entrar ou crie sua conta novamente para receber outro."
+    "confirmLinkExpiredTitle": "Link expirado ou já usado",
+    "confirmLinkExpired": "Este link de confirmação expirou ou já foi usado. Informe seu e-mail para receber outro ou entre se você já confirmou sua conta.",
+    "confirmRetryFailed": "Não foi possível verificar seu link agora. Tente novamente.",
+    "signupFailed": "Não foi possível criar sua conta. Confira seus dados, espere um minuto e tente novamente."
   },
   "onboarding": {
     "barTitle": "Perfil do jogador",

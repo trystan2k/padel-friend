@@ -27,11 +27,12 @@ function mount(
   confirmation: Confirmation,
   locale: 'en' | 'es' | 'pt-BR' = 'en',
   kind?: 'signup',
-  next?: string
+  next?: string,
+  retry?: boolean
 ) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
-      <InviteConfirmation confirmation={confirmation} kind={kind} next={next} />
+      <InviteConfirmation confirmation={confirmation} kind={kind} next={next} retry={retry} />
     </I18nextProvider>
   );
 }
@@ -167,19 +168,48 @@ describe('sign-up confirmation (same layout, account copy)', () => {
     expect(screen.getByRole('button', { name: en.auth.confirmSwitchAction })).toBeTruthy();
   });
 
-  it('expired: offers log in and create account, without the organizer help', () => {
+  it('expired: offers email resend and log in, without the organizer help', () => {
     mount(null, 'en', 'signup');
     expect(
       screen.getByRole('heading', { level: 1, name: en.auth.confirmLinkExpiredTitle })
     ).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe(en.auth.confirmLinkExpired);
     expect(screen.queryByText(en.auth.inviteHelpTitle)).toBeNull();
+    expect(screen.getByLabelText(en.auth.emailAddress)).toBeTruthy();
+    expect(screen.getByRole('button', { name: en.auth.confirmResend })).toBeTruthy();
+    expect(screen.getByRole('link', { name: en.auth.loginSubmit }).getAttribute('href')).toBe(
+      '/login'
+    );
+  });
+
+  it('expired with a failed verification: offers the recovery action again', () => {
+    mount({ error: 'verification_failed' }, 'en', 'signup');
+    expect(
+      screen.getByRole('heading', { level: 1, name: en.auth.confirmLinkFailedTitle })
+    ).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(en.auth.confirmLinkFailed);
     expect(screen.getByRole('link', { name: en.auth.loginSubmit }).getAttribute('href')).toBe(
       '/login'
     );
     expect(screen.getByRole('link', { name: en.auth.signupLink }).getAttribute('href')).toBe(
       '/onboarding/account'
     );
+  });
+
+  it('keeps the pending confirmation usable after a retryable verification failure', () => {
+    mount(
+      { csrf: 'token', account: 'user-1', email: 'sam@example.com' },
+      'en',
+      'signup',
+      undefined,
+      true
+    );
+    expect(
+      screen
+        .getAllByRole('alert')
+        .some((node) => node.textContent?.includes(en.auth.confirmRetryFailed))
+    ).toBe(true);
+    expect(screen.getByRole('button', { name: en.auth.confirmSwitchAction })).toBeTruthy();
   });
 
   it('posts its kind with the form, for the wording if the link has gone', () => {
@@ -208,9 +238,13 @@ describe('sign-up confirmation keeps the return path', () => {
   it.each([
     ['expired', null],
     ['unverified', { error: 'verification_failed' as const }]
-  ])('on the %s state links', (_state, confirmation) => {
+  ])('on the %s state preserves next on sign in', (_state, confirmation) => {
     mount(confirmation, 'en', 'signup', next);
     expect(href(en.auth.loginSubmit)).toBe(`/login${query}`);
+  });
+
+  it('on the unverified state preserves next on create account', () => {
+    mount({ error: 'verification_failed' }, 'en', 'signup', next);
     expect(href(en.auth.signupLink)).toBe(`/onboarding/account${query}`);
   });
 

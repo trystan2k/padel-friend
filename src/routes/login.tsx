@@ -9,13 +9,11 @@ export const Route = createFileRoute('/login')({
   ): {
     next?: string;
     authError?: boolean;
-    linkError?: boolean;
     expired?: boolean;
     reset?: 'sent';
   } => ({
     ...(search.next !== undefined ? { next: normalizeReturnPath(search.next) } : {}),
     ...(search.authError === '1' ? { authError: true } : {}),
-    ...(search.linkError === '1' ? { linkError: true } : {}),
     ...(search.expired === '1' ? { expired: true } : {}),
     ...(search.reset === 'sent' ? { reset: 'sent' } : {})
   }),
@@ -30,12 +28,11 @@ export const Route = createFileRoute('/login')({
 });
 
 function Login() {
-  const { next, authError, linkError, expired, reset } = Route.useSearch();
+  const { next, authError, expired, reset } = Route.useSearch();
   return (
     <LoginWelcome
       next={next}
       authError={authError}
-      linkError={linkError}
       expired={expired}
       resetSent={reset === 'sent'}
     />
