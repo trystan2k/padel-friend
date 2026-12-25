@@ -89,6 +89,8 @@ describe.skipIf(!environment.env)('user-admin script', { timeout: 300_000 }, () 
 
   // Runs the real processor, loaded the way the command line loads it.
   it('finishes an armed erasure without the Worker cron', async () => {
+    // Fail at once, not after the sweep's polling, when the arming test above did not run.
+    expect(armedReference, 'no armed case from the previous test').toBeDefined();
     const outcome = await finishDeletion({
       reference: armedReference!,
       admin: trustedClient(),

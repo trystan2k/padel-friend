@@ -16,7 +16,7 @@ import { resolveTarget, runCommand, withEnvFile } from './privacy-operator.mjs';
 const OPERATIONS = ['delete', 'confirm'];
 
 export const HELP = [
-  'Usage: pnpm users:admin <operation> <email> [--env-file <path>] [--allow-production] [--run-sweep]',
+  'Usage: pnpm users:admin <operation> <email> [--env-file <path>] [--allow-production] [--run-sweep [--allow-remote-sweep]]',
   '',
   'Operations:',
   '  confirm   mark the account email as confirmed (no mail is sent; no proof of mailbox ownership)',
@@ -25,6 +25,9 @@ export const HELP = [
   '',
   '  --run-sweep   delete only: run the erasure from this machine instead of waiting for the Worker',
   '                cron. Needed where there is no cron (preview, local). Processes every armed case.',
+  '  --allow-remote-sweep',
+  '                required with --run-sweep on any hosted project. Not meant for production,',
+  '                where the Worker cron already runs.',
   '',
   'Environment (shell or --env-file; the file wins): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and',
   'SUPABASE_PUBLISHABLE_KEY for delete. Every hosted project, preview included, also needs',
@@ -172,11 +175,20 @@ async function retypeToDelete(email, projectRef, plan) {
 export async function main(rawArgv, shellEnv) {
   const { argv, env } = withEnvFile(rawArgv, shellEnv);
   const [operation, email, ...extra] = argv.filter((arg) => !arg.startsWith('--'));
-  if (argv.includes('--help') || !OPERATIONS.includes(operation) || !email || extra.length) {
+  const runSweep = argv.includes('--run-sweep');
+  const badArguments =
+    !OPERATIONS.includes(operation) ||
+    !email ||
+    extra.length > 0 ||
+    (runSweep && operation !== 'delete');
+  if (argv.includes('--help') || badArguments) {
     console.log(HELP);
     return argv.includes('--help') ? 0 : 1;
   }
   const target = resolveTarget(env, { 'allow-production': argv.includes('--allow-production') });
+  // A hosted project may have its own cron, and the pass processes every armed case there.
+  if (runSweep && target.projectRef !== 'local' && !argv.includes('--allow-remote-sweep'))
+    throw new Error('REMOTE_SWEEP_FLAG_REQUIRED');
   const options = {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   };
@@ -204,7 +216,7 @@ export async function main(rawArgv, shellEnv) {
 
   const closeHint =
     'When the case is closed: pnpm privacy:operator record-response ' + result.reference;
-  if (argv.includes('--run-sweep')) {
+  if (runSweep) {
     console.log('Armed. Running the erasure from this machine; this can take a few minutes.');
     const outcome = await finishDeletion({ reference: result.reference, admin, target });
     console.log(JSON.stringify(outcome, null, 2));
@@ -215,7 +227,7 @@ export async function main(rawArgv, shellEnv) {
   console.log(
     [
       'Armed. The Worker cron deletes it within about 5 minutes (the approval expires after 15).',
-      'Preview and local have no cron: use --run-sweep there.',
+      'Preview and local have no cron: use --run-sweep there (preview also --allow-remote-sweep).',
       'Check with: pnpm privacy:operator list',
       closeHint
     ].join('\n')

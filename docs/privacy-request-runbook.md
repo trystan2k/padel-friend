@@ -70,7 +70,7 @@ Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs,
 
 ### Account shortcuts (`users:admin`)
 
-`pnpm users:admin <confirm|delete> <email> [--env-file <path>] [--allow-production] [--run-sweep]` works on whichever project the environment names. Keep one env file per hosted project (for example `.env.operator.local` for production, `.env.operator.preview.local` for preview). Every hosted project, preview included, needs `--allow-production`.
+`pnpm users:admin <confirm|delete> <email> [--env-file <path>] [--allow-production] [--run-sweep [--allow-remote-sweep]]` works on whichever project the environment names. Keep one env file per hosted project (for example `.env.operator.local` for production, `.env.operator.preview.local` for preview). Every hosted project, preview included, needs `--allow-production`.
 
 `confirm` marks the account email as confirmed. It sends no mail and proves nothing about who owns the mailbox.
 
@@ -90,7 +90,7 @@ Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs,
 - Same environment and production guards as the operator, plus `SUPABASE_PUBLISHABLE_KEY` of the same project.
 - A signup that never finished onboarding has no profile and no case: after you retype the email, its Auth user is deleted directly. A provisional player is refused.
 - It stops with `OPEN_CASE_EXISTS` when a case is already open; handle that case with the operator steps.
-- The production Worker cron performs the erasure. Preview has no cron and a local dev server does not run it on its own: pass `--run-sweep` there, which runs the Worker's processor from your machine (it processes every armed case of that project). Official results of other players stay, anonymized.
+- The production Worker cron performs the erasure. Preview has no cron and a local dev server does not run it on its own: pass `--run-sweep` there, which runs the Worker's processor from your machine (it processes every armed case of that project). On a hosted project, preview included, it also needs `--allow-remote-sweep`; do not use it on production, where the cron already runs. Official results of other players stay, anonymized.
 
 ## 3. Verification for people without an in-app request
 
