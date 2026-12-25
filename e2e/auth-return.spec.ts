@@ -30,7 +30,7 @@ type LocaleCopy = {
     sideRightShort: string;
     save: string;
   };
-  communityOnboarding: { skip: string };
+  communityOnboarding: { done: string };
   matches: {
     detail: {
       title: string;
@@ -102,7 +102,7 @@ async function createOnboardedUser(page: Page, email: string, name: string): Pro
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await expect(page).toHaveURL(/\/onboarding\/community(\?.*)?$/);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.communityOnboarding.skip }).click();
+  await page.getByRole('button', { name: en.communityOnboarding.done }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForHydratedPage(page);
   await page.goto('/me');
@@ -469,7 +469,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
       await fresh.getByRole('button', { name: en.onboarding.save }).click();
       await expect(fresh).toHaveURL(/\/onboarding\/community(\?.*)?$/);
       await waitForHydratedPage(fresh);
-      await fresh.getByRole('button', { name: en.communityOnboarding.skip }).click();
+      await fresh.getByRole('button', { name: en.communityOnboarding.done }).click();
       // Landed on the exact authorized event (public community_open, readable nonmember).
       expect(new URL(fresh.url()).pathname).toBe(sharedPath);
       await expect(fresh.getByRole('heading', { level: 1, name: detailHeading })).toBeVisible();
@@ -492,7 +492,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
       await plain.getByRole('button', { name: en.onboarding.save }).click();
       await expect(plain).toHaveURL(/\/onboarding\/community(\?.*)?$/);
       await waitForHydratedPage(plain);
-      await plain.getByRole('button', { name: en.communityOnboarding.skip }).click();
+      await plain.getByRole('button', { name: en.communityOnboarding.done }).click();
       await expect(plain).toHaveURL(/\/dashboard$/);
       await expect(plain.locator('#home-greeting').filter({ hasText: 'Plain' })).toBeVisible();
     } finally {

@@ -72,7 +72,6 @@
     "join": "Join",
     "requestToJoin": "Request",
     "createEntry": "+ Create a community",
-    "skip": "I’ll do this later",
     "cityPolicy": "{{city}} · {{policy}}",
     "memberCount_one": "{{formattedCount}} member",
     "memberCount_other": "{{formattedCount}} members",

@@ -58,7 +58,7 @@ type LocaleCopy = {
     validationName: string;
     validationSide: string;
   };
-  communityOnboarding: { skip: string };
+  communityOnboarding: { done: string };
   profile: {
     title: string;
     edit: string;
@@ -186,10 +186,10 @@ async function register(page: Page, email: string, copy: LocaleCopy = en): Promi
   await waitForHydratedPage(page);
 }
 
-async function skipCommunity(page: Page): Promise<void> {
+async function finishCommunity(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/onboarding\/community$/);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: en.communityOnboarding.skip }).click();
+  await page.getByRole('button', { name: en.communityOnboarding.done }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   // Home greeting heading marks the post-onboarding landing; the profile now lives on /me.
   await expect(page.locator('#home-greeting')).toBeVisible();
@@ -209,7 +209,7 @@ async function completeOnboarding(page: Page, name: string, level: string): Prom
   // The form is hydrated once a controlled re-render keeps the radio checked.
   await expect(radio).toBeChecked();
   await page.getByRole('button', { name: en.onboarding.save }).click();
-  await skipCommunity(page);
+  await finishCommunity(page);
 }
 
 test('a new signup is blocked by onboarding, rejects invalid input, then lands on the dashboard', async ({
@@ -278,7 +278,7 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await expect(sideRadio).toBeChecked();
   await expect(page.locator('output[for~=player-level-slider]')).toHaveText('3.0');
   await page.getByRole('button', { name: en.onboarding.save }).click();
-  await skipCommunity(page);
+  await finishCommunity(page);
 
   // The profile header action is a 48×48 icon-only button carrying its own accessible name
   // (round-2 header): no visible text label to target.
@@ -427,7 +427,7 @@ test('an optional onboarding photo is previewed locally and survives the profile
   await expect(page.getByAltText(avatarAlt('Pia Photo'))).toHaveAttribute('src', /^blob:/);
 
   await save.click();
-  await skipCommunity(page);
+  await finishCommunity(page);
   const avatar = page.getByAltText(avatarAlt('Pia Photo')).first();
   await expect(avatar).toHaveAttribute('src', /\/object\/sign\//);
   await page.reload();

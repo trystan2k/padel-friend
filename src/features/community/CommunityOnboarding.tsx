@@ -362,11 +362,7 @@ export function CommunityOnboarding({
             {t('communityOnboarding.createEntry')}
           </Button>
           <StickyActions as="footer" xstyle={ui.actions} data-community-actions>
-            {/* One Finish with the same finish/return semantics as skip; skip stays available. */}
             <Button onClick={finish}>{t('communityOnboarding.done')}</Button>
-            <Button variant="ghost" size="md" onClick={finish}>
-              {t('communityOnboarding.skip')}
-            </Button>
           </StickyActions>
         </div>
       )}

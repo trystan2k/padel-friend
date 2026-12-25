@@ -19,7 +19,6 @@ type LocaleCopy = {
   };
   communityOnboarding: { [key: string]: string } & {
     lead: string;
-    skip: string;
     createLead: string;
     createEntry: string;
     nameLabel: string;

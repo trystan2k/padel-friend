@@ -72,7 +72,6 @@
     "join": "Unirme",
     "requestToJoin": "Solicitar",
     "createEntry": "+ Crear una comunidad",
-    "skip": "Lo haré más tarde",
     "cityPolicy": "{{city}} · {{policy}}",
     "memberCount_one": "{{formattedCount}} miembro",
     "memberCount_other": "{{formattedCount}} miembros",
