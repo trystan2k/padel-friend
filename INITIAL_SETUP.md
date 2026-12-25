@@ -45,7 +45,7 @@ Follow this checklist for **each project created from this template**. Replace e
    Subject (paste as one line):
 
    ```text
-   {{ $lang := printf "%v" .Data.padel_lang }}{{ if and (ne $lang "en") (ne $lang "es") (ne $lang "pt-BR") }}{{ $lang = printf "%v" .Data.padel_invite_lang }}{{ end }}{{ if eq $lang "es" }}Confirma tu correo{{ else if eq $lang "pt-BR" }}Confirme seu e-mail{{ else }}Confirm your email{{ end }}
+   {{$l:=printf "%v" .Data.padel_lang}}{{if not (eq $l "en" "es" "pt-BR")}}{{$l = printf "%v" .Data.padel_invite_lang}}{{end}}{{if eq $l "es"}}Confirma tu correo{{else if eq $l "pt-BR"}}Confirme seu e-mail{{else}}Confirm your email{{end}}
    ```
 
    The email is written in the language the player used to sign up (`padel_lang` in the sign-up metadata; `en`, `es`, `pt-BR`). Without a valid one, an invited account falls back to `padel_invite_lang`, and anything else (including accounts created before this change) gets English. Resending keeps the language. Limits: Auth discards the data of a sign-up for an existing unconfirmed account, so an invited player who signs up gets the **organizer's** invitation language, and a repeated sign-up keeps the language of the first one.

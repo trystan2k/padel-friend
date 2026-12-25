@@ -19,14 +19,22 @@ describe('sign-up confirmation email', () => {
     'only compares user metadata, never prints it, per %s',
     async (file) => {
       const config = parseSimpleToml(await readFile(file, 'utf8'));
-      for (const text of [template, String(config['auth.email.template.confirmation.subject'])]) {
+      const subject = String(config['auth.email.template.confirmation.subject']);
+      // The subject spells the same logic compactly, to fit the hosted length limit.
+      for (const [text, declare, assign] of [
+        [template, '{{ $lang := ', '{{ $lang = '],
+        [subject, '{{$l:=', '{{$l = ']
+      ] as const) {
+        const close = declare.endsWith(' := ') ? ' }}' : '}}';
         const uses = text.match(/\{\{[^{}]*\.Data[^{}]*\}\}/g) ?? [];
         expect(uses.filter((use) => !use.startsWith('{{/*'))).toEqual([
-          '{{ $lang := printf "%v" .Data.padel_lang }}',
-          '{{ $lang = printf "%v" .Data.padel_invite_lang }}'
+          `${declare}printf "%v" .Data.padel_lang${close}`,
+          `${assign}printf "%v" .Data.padel_invite_lang${close}`
         ]);
-        expect(text).not.toMatch(/\{\{-? *\$lang *-?\}\}/);
+        expect(text).not.toMatch(/\{\{-? *\$l(ang)? *-?\}\}/);
       }
+      // Hosted Supabase rejects a longer subject; local Auth does not enforce it.
+      expect(subject.length).toBeLessThanOrEqual(255);
     }
   );
 
