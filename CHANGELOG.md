@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.18.0](https://github.com/trystan2k/padel-friend/compare/v0.17.0...v0.18.0) (2026-12-25)
+
+
+### Features
+
+* **privacy-operator:** add delete-test-user command ([d9780c6](https://github.com/trystan2k/padel-friend/commit/d9780c670da506f92be17a7a1d6156fb2841c33d))
+
+
+### Bug Fixes
+
+* **auth.email.template:** shorten confirmation email subject for hosted limit ([bacae5b](https://github.com/trystan2k/padel-friend/commit/bacae5b78c2caacc6fc9da7fbb061d6dbd12830a))
+* photo upload, camera, level field and sign-up email language ([#119](https://github.com/trystan2k/padel-friend/issues/119)) ([7f942e4](https://github.com/trystan2k/padel-friend/commit/7f942e4b06f17fa8751903951fcfbdf839631d59))
+
 ## [0.17.0](https://github.com/trystan2k/padel-friend/compare/v0.16.0...v0.17.0) (2026-12-24)
 
 
