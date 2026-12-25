@@ -21,6 +21,7 @@ export const HELP = [
   'Operations:',
   '  confirm   mark the account email as confirmed (no mail is sent; no proof of mailbox ownership)',
   '  delete    erase a TEST account you own: there is no identity check, and it cannot be undone',
+  '            an account without a player profile is deleted at once',
   '',
   '  --run-sweep   delete only: run the erasure from this machine instead of waiting for the Worker',
   '                cron. Needed where there is no cron (preview, local). Processes every armed case.',
@@ -61,11 +62,14 @@ function accepted(result, step) {
 /**
  * Request, verify, dry run and arm for one account. `confirm` receives the plan and must resolve to
  * true before anything destructive is armed; every earlier stop withdraws the request again.
+ * An account that never finished onboarding cannot file a request and has no player data: after the
+ * same `confirm` its Auth user is deleted directly.
  */
 export async function deleteTestUser({ email, target, admin, userClient, confirm }) {
   const address = email.trim().toLowerCase();
   // Look up first: generateLink would CREATE an account for an unknown address.
-  if (!(await findUser(admin, address))) throw new Error('USER_NOT_FOUND');
+  const user = await findUser(admin, address);
+  if (!user) throw new Error('USER_NOT_FOUND');
 
   const link = await admin.auth.admin.generateLink({ type: 'magiclink', email: address });
   if (link.error) throw new Error('SESSION_FAILED');
@@ -78,6 +82,14 @@ export async function deleteTestUser({ email, target, admin, userClient, confirm
   const request = await userClient.rpc('request_account_deletion', { p_command_id: randomUUID() });
   if (request.error) {
     const message = request.error.message;
+    // The database refuses provisional players earlier, with another error.
+    if (message === 'PRIVACY_REQUEST_ACCOUNT_REQUIRED') {
+      if (!(await confirm({ profile: 'none', action: 'delete the Auth user' })))
+        return { status: 'aborted' };
+      const { error } = await admin.auth.admin.deleteUser(user.id, false);
+      if (error) throw new Error('AUTH_DELETE_FAILED');
+      return { status: 'removed' };
+    }
     throw new Error(/^[A-Z_]+$/.test(message) ? message : 'REQUEST_FAILED');
   }
   const { reference, replayed } = request.data;
@@ -186,6 +198,8 @@ export async function main(rawArgv, shellEnv) {
     confirm: (plan) => retypeToDelete(email, target.projectRef, plan)
   });
   console.log(JSON.stringify(result, null, 2));
+  // No profile: already gone, with no case to sweep or answer.
+  if (result.status === 'removed') return 0;
   if (result.status !== 'armed') return 1;
 
   const closeHint =

@@ -99447,6 +99447,35 @@
                               "lineHeight": "$line-height-comfortable",
                               "content": "Tap the photo to add one (optional). JPEG, PNG or WebP.",
                               "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BQXd8",
+                              "name": "Photo Actions",
+                              "context": "Take photo shows only on touch devices with a camera and opens the phone's camera. Hidden otherwise. Once a photo is chosen, a ghost sm 'Remove photo' button sits beside it.",
+                              "width": "fill_container",
+                              "gap": "$space-12",
+                              "children": [
+                                {
+                                  "id": "fHfd3",
+                                  "type": "ref",
+                                  "ref": "ideKA",
+                                  "name": "Button · Take photo",
+                                  "variant": {
+                                    "style": "secondary",
+                                    "size": "sm",
+                                    "leading": "icon"
+                                  },
+                                  "descendants": {
+                                    "p44Be": {
+                                      "icon": "camera"
+                                    },
+                                    "VkO0J": {
+                                      "content": "Take photo"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },

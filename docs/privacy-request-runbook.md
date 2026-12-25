@@ -88,7 +88,7 @@ Case logs hold safe codes, counts and timestamps only. Never copy subject UUIDs,
   ```
 
 - Same environment and production guards as the operator, plus `SUPABASE_PUBLISHABLE_KEY` of the same project.
-- Needs a claimed account with a profile. A signup without a profile, or a provisional player, is refused.
+- A signup that never finished onboarding has no profile and no case: after you retype the email, its Auth user is deleted directly. A provisional player is refused.
 - It stops with `OPEN_CASE_EXISTS` when a case is already open; handle that case with the operator steps.
 - The production Worker cron performs the erasure. Preview has no cron and a local dev server does not run it on its own: pass `--run-sweep` there, which runs the Worker's processor from your machine (it processes every armed case of that project). Official results of other players stay, anonymized.
 

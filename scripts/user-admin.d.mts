@@ -4,8 +4,9 @@ export const HELP: string;
 
 type Target = { projectRef: string; environment: string };
 type DeletionResult = {
-  status: 'armed' | 'aborted' | 'blocked' | 'deleted' | 'pending';
-  reference: string;
+  status: 'armed' | 'aborted' | 'blocked' | 'deleted' | 'pending' | 'removed';
+  /** Absent when the account had no profile, so no privacy case was opened. */
+  reference?: string;
   blockers?: unknown[];
 };
 

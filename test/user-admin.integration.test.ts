@@ -56,6 +56,15 @@ describe.skipIf(!environment.env)('user-admin script', { timeout: 300_000 }, () 
     }
   });
 
+  it('deletes an account without a profile only after confirmation', async () => {
+    const address = 'no-profile-' + crypto.randomUUID() + '@example.test';
+    await trustedClient().auth.admin.createUser({ email: address, email_confirm: true });
+    expect(await run(address, false)).toEqual({ status: 'aborted' });
+    expect(await usersWith(address)).toBe(1);
+    expect(await run(address, true)).toEqual({ status: 'removed' });
+    expect(await usersWith(address)).toBe(0);
+  });
+
   it('never creates an account for an unknown address', async () => {
     const unknown = 'nobody-' + crypto.randomUUID() + '@example.test';
     await expect(run(unknown, true)).rejects.toThrow('USER_NOT_FOUND');
@@ -65,7 +74,7 @@ describe.skipIf(!environment.env)('user-admin script', { timeout: 300_000 }, () 
   it('withdraws the request when the operator does not confirm', async () => {
     const result = await run(email, false);
     expect(result.status).toBe('aborted');
-    expect(await caseRow(result.reference)).toMatchObject({ state: 'withdrawn' });
+    expect(await caseRow(result.reference!)).toMatchObject({ state: 'withdrawn' });
     expect(await usersWith(email)).toBe(1);
   });
 
@@ -73,9 +82,9 @@ describe.skipIf(!environment.env)('user-admin script', { timeout: 300_000 }, () 
     const result = await run(email.toUpperCase(), true);
     expect(result.status).toBe('armed');
     armedReference = result.reference;
-    expect(await caseRow(result.reference)).toMatchObject({ state: 'ready' });
+    expect(await caseRow(result.reference!)).toMatchObject({ state: 'ready' });
     await expect(run(email, true)).rejects.toThrow('OPEN_CASE_EXISTS');
-    expect(await caseRow(result.reference)).toMatchObject({ state: 'ready' });
+    expect(await caseRow(result.reference!)).toMatchObject({ state: 'ready' });
   });
 
   // Runs the real processor, loaded the way the command line loads it.
