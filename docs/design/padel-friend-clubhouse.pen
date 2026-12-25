@@ -99937,6 +99937,7 @@
                               "type": "frame",
                               "id": "PiuCg",
                               "name": "Days Row",
+                              "context": "Day chips share the row equally. Min width $space-40 (40px), side padding $space-4, gap $space-6, height stays 44px. All seven days stay on one line down to a 360px wide screen.",
                               "width": "fill_container",
                               "gap": "$space-6",
                               "children": [
@@ -99949,6 +99950,10 @@
                                   },
                                   "name": "Chip · Mo",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Mon"
@@ -99964,6 +99969,10 @@
                                   },
                                   "name": "Chip · Tu",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Tue"
@@ -99979,6 +99988,10 @@
                                   },
                                   "name": "Chip · We",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Wed"
@@ -99994,6 +100007,10 @@
                                   },
                                   "name": "Chip · Th",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Thu"
@@ -100009,6 +100026,10 @@
                                   },
                                   "name": "Chip · Fr",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "ilKdD": {
                                       "content": "Fri"
@@ -100024,6 +100045,10 @@
                                   },
                                   "name": "Chip · Sa",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Sat"
@@ -100039,6 +100064,10 @@
                                   },
                                   "name": "Chip · Su",
                                   "width": "fill_container",
+                                  "padding": [
+                                    0,
+                                    "$space-4"
+                                  ],
                                   "descendants": {
                                     "P8VXZ": {
                                       "content": "Sun"

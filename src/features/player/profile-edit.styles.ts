@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 // Frames VpcMM / xlgw8 (profile edit): 56px top bar with the 48px back target and a centered 17/700
 // title, 28/800 heading, 56px avatar row with a green change-photo link, 52px fields, 18/800 group
 // titles, 44px availability chips, segmented theme control and a sticky Cancel / Save bar.
-// Tokens only; every target is at least 44px.
+// Tokens only; every target is at least 44px, except availability chips (40px min width, 44px tall).
 const touchTarget = 'calc(var(--space-40) + var(--space-4))';
 const focusRing = {
   outline: 'var(--focus-width) solid var(--color-focus)',
@@ -164,7 +164,7 @@ export const avatarRow = stylex.create({
 
 // Availability chip row (frames "Days of the week" / "Times of day"); the look is the shared Chip.
 export const chips = stylex.create({
-  // Wraps below the 7 x 44px the day row needs (narrow phones); the frame width keeps one row.
+  // The seven days need 7 x 40px plus gaps: one row down to 360px screens, wrapping below that.
   row: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -172,7 +172,7 @@ export const chips = stylex.create({
     paddingInline: 'var(--space-1)'
   },
   // Equal-width chips so the seven days share one row when it fits.
-  pill: { flex: '1 1 0', paddingInline: 'var(--space-4)' },
+  pill: { flex: '1 1 0', minWidth: 'var(--space-40)', paddingInline: 'var(--space-4)' },
   srOnly: {
     position: 'absolute',
     width: 'var(--space-1)',
