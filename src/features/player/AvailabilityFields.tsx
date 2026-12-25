@@ -27,7 +27,7 @@ type Props = {
 
 /**
  * Optional, independent playing-day and time-of-day preferences: two rows of equal-width pills with
- * short day names (frames VpcMM, xlgw8, PdRtP). No selection means "not provided" (null), never an
+ * short day names (frames VpcMM, PdRtP). No selection means "not provided" (null), never an
  * error. Shared by onboarding and profile edit.
  */
 export function AvailabilityFields({

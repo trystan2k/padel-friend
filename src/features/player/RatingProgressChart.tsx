@@ -29,7 +29,7 @@ function ChartIcon() {
 }
 
 /**
- * Lifetime progression (frames lNj83 / PYxIz): the latest level and its all-time change, one bar
+ * Lifetime progression (frame lNj83): the latest level and its all-time change, one bar
  * per month plus the latest level, and the full data table behind a disclosure. The plot is
  * decorative; the screen-reader summary and the table carry every value.
  */

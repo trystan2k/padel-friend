@@ -111,7 +111,7 @@ describe('Me composition sources', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('opens the profile edit as its own screen on the Clubhouse form (frames VpcMM / xlgw8)', () => {
+  it('opens the profile edit as its own screen on the Clubhouse form (frame VpcMM)', () => {
     expect(profile).toContain('if (editing)');
     expect(profile).toContain('<ProfileEditForm');
     expect(profile).not.toContain('<AvatarUpload');

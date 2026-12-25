@@ -66,7 +66,7 @@ const preferences = (): AppPreferences => ({
   changeTheme: vi.fn<(next: 'light' | 'dark') => void>()
 });
 
-describe('ProfileEditForm (frames VpcMM / xlgw8)', () => {
+describe('ProfileEditForm (frame VpcMM)', () => {
   it('lays out the frame groups: heading, name, availability pills, preferences, actions', () => {
     setup(preferences());
     expect(screen.getByRole('heading', { level: 1, name: en.profile.edit })).toBeTruthy();

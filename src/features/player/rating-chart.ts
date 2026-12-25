@@ -1,7 +1,7 @@
 import { MAX_LEVEL, MIN_LEVEL } from './rating-config';
 import type { RatingProgress } from './rating-contracts';
 
-// Level chart of the Clubhouse rating journey frames (lNj83 / PYxIz): one bar per month with the
+// Level chart of the Clubhouse rating journey frame (lNj83): one bar per month with the
 // level the player held at the end of that month, then a highlighted bar for the latest level.
 // Everything is derived from the committed projection points; no value is invented.
 

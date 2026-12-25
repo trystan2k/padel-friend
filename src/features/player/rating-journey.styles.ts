@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames lNj83 / DtbIE / JYWDi (+ dark twins): 28/800 heading, a 20px card with the 40/800 level,
+// Frames lNj83 / DtbIE / JYWDi: 28/800 heading, a 20px card with the 40/800 level,
 // a green or red change line, a 144px bar plot on a 3-5 tick axis, a swatch legend, then a
 // "Recent games" card of hairline-divided rows. Empty and error states are their own cards.
 // Tokens only; every target is at least 44px.

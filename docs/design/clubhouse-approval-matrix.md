@@ -29,7 +29,7 @@ Status vocabulary: `mapped` (exact route-specific frame(s) found) · `mapped*` (
 | Top-level Pencil nodes | 129 |
 | Top-level nodes assigned to a unit or state (seed list) | 117 |
 | Top-level nodes with no unit (annotation / section / logo) | 12 (see section 5) |
-| Nested state frames identified in composites | 28 (`OkNwP` 10 · `cnU76` 18) |
+| Nested state frames identified in composites | 25 (`OkNwP` 7 · `cnU76` 18) |
 | Route status: mapped | 18 |
 | Route status: mapped* (caveat in section 4) | 11 |
 | Route status: partial | 4 (`onboarding`, `…record`, both platform level-review routes, which are also flagged conflicting in D7) |
@@ -76,8 +76,9 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | `_protected.matches.my` | `/matches/my` | MatchesPage (my) | page | `uePpj` | Route-specific | mapped | U11 |
 | `_protected.matches.past` | `/matches/past` | MatchesPage + MatchHistory | page | `w25dY` | `BcpYH` is "Match history detail" (group detail), not the list | mapped | U11 |
 | `_protected.matches.create` | `/matches/create` | CreateMatchPage (4 steps, state not URL) | page | `wHaAb` details · `vAxZh` players · `b5RR4` teams · `RDV2r` review | Step is component state; `b5RR4` pair selectors have no stored fields (D6) | mapped* | U13 |
-| `_protected.matches.$eventId` | `/matches/$eventId` | MatchDetailPage, RegistrationPanel, ParticipantActions, RosterCard, InvitationPanel, RequestQueue, StatusBanner, organizer/result panels; Outlet when child route active | page + outlet (hybrid) | `eYIgj` friendly · `nNzWb` competitive unranked · `fo8Zn` direct join · `SYMLa` full · `tYXlh` closed · `t1ywa` participation variants · `Cpd7L` quartet filled · `xC04T` roster states · `Fyhbv` invited · `CLn9x` requests organizer · `Za6r4` requester states · `PNmYG` joined, group filling · `JLqMT` public guest | `JLqMT` contradicts protected access (D3). `OkNwP` nested: invitation Accepted `c27ucrt` / Declined `c37x0cg` / Expired `c4aviyi`, creator action menu `c5xzgnc`, organizer-only `c7o7c5e`, Cancelled `c8dcjv8`, minor edit conflict `c9n78kb`, reconfirmation summary `cb5peff`, started unavailable `ccicygl`, results protected `cdqb0a4`. Top-level management frames: `lJHUZ` minor edit · `t0SZec` major change · `oVtuS` reconfirmation · `uiRqp` cutoff excluded · `q2TCnQ` remove · `Ht2Oq` cancel · `m7hh3` withdraw/transfer · `dmvWu` unavailable. Add-player (`cnU76`) states: dialog empty/filled/errors/submitting/light, rate limited, invitation failed, offline, cutoff passed, owner entries (menu, roster header), success playing/reserve. Result states on this page: `sLXK7` approve · `alZmm` pending · `iXRPp` started unavailable + record entry · `JXjNs` pending/auto-confirm board · `CWJkF` dispute · `H6VcqC` reject dialog · `GMcbD` partial resolution · `adujr` amendment request · `s5TRC` corrected review | mapped* (D3: `JLqMT` visuals for authorized states only) | U12/U14/U16 |
-| `_protected.matches.$eventId.record` | `/matches/$eventId/record` | RecordMatchResultPage | page | Route-specific wins: `XySt5` score · `GPo9z` review win · `c0wbmu` review incomplete · `NZk5H` review friendly · `wsXWA` invalid set. Generic (conventions only): `lKv9B` full page · `Hzcid` WIN preview · `BnwEB` INCOMPLETE · `u78yF` friendly no-effect · `LD9Jv` per-set error | `Route ·` frames are 188–204px tall (fragments), generic `lKv9B` is full 844px: confirm fragments only replace the region they show (D7) | partial (D7: route-specific fragments win over `lKv9B`) | U15 |
+| `_protected.matches.$eventId` | `/matches/$eventId` | MatchDetailPage, RegistrationPanel, ParticipantActions, RosterCard, InvitationPanel, RequestQueue, StatusBanner, organizer/result panels; Outlet when child route active | page + outlet (hybrid) | `eYIgj` friendly · `nNzWb` competitive unranked · `fo8Zn` direct join · `SYMLa` full · `tYXlh` closed · `t1ywa` participation variants · `Cpd7L` quartet filled · `xC04T` roster states · `PNmYG` joined, group filling · `JLqMT` public guest. Place requests (`t3B9J7`), requester: `dq6Hz` request sent · `Za6r4` states; invited: `Fyhbv` invitation · `c27ucrt` accepted · `c37x0cg` declined · `c4aviyi` expired | `JLqMT` contradicts protected access (D3). `OkNwP` nested: creator action menu `c5xzgnc`, organizer-only `c7o7c5e`, Cancelled `c8dcjv8`, minor edit conflict `c9n78kb`, reconfirmation summary `cb5peff`, started unavailable `ccicygl`, results protected `cdqb0a4`. Top-level management frames: `lJHUZ` minor edit · `t0SZec` major change · `oVtuS` reconfirmation · `uiRqp` cutoff excluded · `q2TCnQ` remove · `Ht2Oq` cancel · `m7hh3` withdraw/transfer · `dmvWu` unavailable. Add-player (`cnU76`) states: dialog empty/filled/errors/submitting/light, rate limited, invitation failed, offline, cutoff passed, owner entries (menu, roster header), success playing/reserve. Result states on this page: `sLXK7` approve · `alZmm` pending · `iXRPp` started unavailable + record entry · `JXjNs` pending/auto-confirm board · `CWJkF` dispute · `H6VcqC` reject dialog · `GMcbD` partial resolution · `adujr` amendment request · `s5TRC` corrected review | mapped* (D3: `JLqMT` visuals for authorized states only) | U12/U14/U16 |
+| `_protected.matches.$eventId.requests` (new) | `/matches/$eventId/requests` | MatchRequestQueue, today a panel in MatchDetailPage | page | `CLn9x` queue · `e5UXQ` one approved · `wB4gm` decline sheet · `qbPkf` full, reserve next · `Z6Kzho` all answered · `lscRN` request changed · `bpomw` registration closed · `L7OZtx` load failed | Organizer only. Entry points: request notification, `c5xzgnc` "Join requests" row | mapped, route to be built | U14 |
+| `_protected.matches.$eventId.record` | `/matches/$eventId/record` | RecordMatchResultPage | page | Score step: `lKv9B` win · `XySt5` draw, third set off · `wsXWA` invalid set. Review step: `GPo9z` win · `c0wbmu` incomplete · `NZk5H` friendly | All six are full screens since 2026-12-25; the former previews `Hzcid`, `BnwEB`, `u78yF`, `LD9Jv` were merged into them and removed | mapped | U15 |
 | `_protected.matches.$eventId.groups.$groupId` | `/matches/$eventId/groups/$groupId` | ConfirmedGroupDetail | page | `BcpYH` (D7: confirmed group detail) | Name match only ("Match history detail"); confirm | mapped* | U20 |
 
 ### Community (U8 · U9 · U10 · U17 · U20 · U22)
@@ -97,15 +98,15 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | `…leagues.index` | `/community/$communityId/leagues` | LeagueListPage | page | none dedicated; `x2GG9U` "No active league" is an empty-state candidate only | List with active/closed leagues | mapped — D1 group C: `Fj5bc` (light), `ssomJ` (dark); creation entry point and Leagues navigation kept; frame-only participation row not drawn (no data, D6) | U17 |
 | `…leagues.create` | `…/leagues/create` | CreateLeaguePage | page | `ik5JC` · validation variants `MYsDp` | Route-specific | mapped | U17 |
 | `…leagues.$leagueId` | `…/leagues/$leagueId` | LeagueDetailPage, Standings, StandingsHistory | page | `ywfn7` active · `d6ANDN` end confirmation · `xbIxj` history/audited correction · `r9r34` former participant access | Route-specific states | mapped | U17 |
-| `…community.$communityId.statistics` | `…/statistics` | CommunityStatistics | page | `o9iaC1` · filters `m8Loju` | Design shows "Avg. level", "Most active venue", "Competitive share" with no source (D6) | mapped* | U20 |
+| `…community.$communityId.statistics` | `…/statistics` | CommunityStatistics | page | `o9iaC1` · filters `m8Loju` | Redrawn in the Statistics Section. "Average level" and "Most active venue" stay in the design as planned backend work (owner decision): hide them until the contract supplies them (D6). Competitive share derived from `matches.competitive` / `matches.played` | mapped* | U20 |
 | `…community.$communityId.repairs` | `…/repairs` | ResultRepairDiagnostics (community scope) | page | `bomAY` desktop light · `SluH3` desktop dark · `cuVwp` mobile light · `Jjrtb` mobile dark | Frames are "Platform Admin"; one family serves both scopes: confirm (D7) | mapped* | U22 |
 
 ### Me, level reviews, statistics, platform admin (U18 · U19 · U20 · U22)
 
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| (none) | no Me route | PlayerProfile hosted in `/dashboard` | missing route | `vARtQ` player profile · `x2GG9U` empties | No dedicated self/profile route (D5). Profile edit, AvatarUpload, AvailabilityFields, RatingJourney/chart have no frames | new route `/me` (D5, shell from U4, completed in U18); profile edit + chart details: mapped — D1 group C: edit `VpcMM` / `xlgw8`; rating journey expanded `lNj83` / `PYxIz`, empty `DtbIE` / `tgXcg`, error `JYWDi` / `d9rkmE` | U18 |
-| `…players.$playerId.index` | `/players/$playerId` | PlayerStatistics, PartnerRecords, OpponentRecords, MatchHistory | page (statistics, NOT self-edit) | `RN0yw` · `RRuhH` form/breakdown · `z6vIR` advanced outcomes · `QVLTH` partnership records · `m8Loju` filters | `vARtQ` "Statistics ›" row links here | mapped* | U20 |
+| (none) | no Me route | PlayerProfile hosted in `/dashboard` | missing route | `vARtQ` player profile · `ezKGj` new player · `x2GG9U` empties | No dedicated self/profile route (D5). Profile edit, AvatarUpload, AvailabilityFields, RatingJourney/chart have no frames | new route `/me` (D5, shell from U4, completed in U18); profile edit + chart details: mapped — D1 group C: redrawn in the Me Section, one frame for both themes: edit `VpcMM`, offline `inIkA`; level history `lNj83`, explanation sheet `jw91m`, empty `DtbIE`, error `JYWDi`. | U18 |
+| `…players.$playerId.index` | `/players/$playerId` | PlayerStatistics, PartnerRecords, OpponentRecords, MatchHistory | page (statistics, NOT self-edit) | `RN0yw` · `RRuhH` form/breakdown · `z6vIR` advanced outcomes · `QVLTH` partners · `YLr5G` opponents · `m8Loju` filters · states `qd2SZ` no matches, `pzNwc` filters exclude everything, `zoZFK` load error, `i1xI5` no partners | `vARtQ` "Statistics" row links here. "Tiebreaks" in `z6vIR` is planned backend work (owner decision): hide until the contract supplies it | mapped* | U20 |
 | `…players.$playerId.partners.$partnerId` | `…/partners/$partnerId` | PairStatistics | page | `GrkSH` | Route-specific | mapped | U20 |
 | `…players.$playerId.opponents.$opponentId` | `…/opponents/$opponentId` | OpponentStatistics | page | `khmeK` | Route-specific | mapped | U20 |
 | `…level-reviews.index` | `/level-reviews` | PlayerLevelReviewHistory | page | `A9f626` (+ dark `ftEUR`) | D1 frames approved. Pending / Approved / Denied request cards map to the real status and decision note; the request link, load-more and empty states are kept. Manifest: `e2e/references/paf-202-d1-notifications/manifest.json` | mapped (D1 frames approved: `A9f626` + dark `ftEUR`) | U19 |
@@ -227,6 +228,10 @@ See section 6 for source evidence per promise. **Question.** For each design pro
 
 **OWNER DECISION (2026-11-19):** Confirmed. Route-specific frames always take precedence over generic ones, and the candidate mappings are adopted: `Qstxv` = community onboarding, `dSEX3` = discovery; `FZlHy` = forgot-password sent state; `CWJkF` = record-only (no route); `gGNxk` serves both platform queue and detail; route-specific result fragments beat generic `lKv9B` where they exist; `BcpYH` = group detail; diagnostics frames serve both community and platform families; top-level management frames beat `OkNwP` composite children where both match.
 
+**OWNER DECISION (2026-12-25):** `CWJkF` is kept as a real screen, replacing its record-only status; a route still has to be defined for it. The record-result fragments are now full screens, so the fragment precedence rule no longer applies to them.
+
+**OWNER DECISION (2026-12-25):** Place requests is its own organizer screen with its own route, as drawn in `t3B9J7`, instead of a panel inside match detail.
+
 **Question.** Confirm the intended frame for each:
 1. `Qstxv` vs `dSEX3` for `/onboarding/community` (and is a post-onboarding Discover destination in the Community tab approved, which no route provides?).
 2. `FZlHy` ("Login — check your inbox"): is it the forgot-password sent state, or a sign-in magic-link state that does not exist?
@@ -267,12 +272,12 @@ Top-level nodes not assigned to a unit/state:
 | `bi8Au` | Padel Friend — visual direction | design title board |
 | `R7ZBi1` | Favicon — 64 px | logo slot (D8) |
 | `UW2iX` | PWA icon — 512 px | logo slot (D8) |
-| `W1xIkQ` · `S9CktA` · `tCmpB` · `RhtqB` · `RNhC3` · `lBL0P` · `V8pq0d` · `R3H8j` · `CxTAV` | Flow headers (sign-in & onboarding, explore & join, create & manage, results, community, leagues, player profiles, notifications & PWA, design reference library) | section labels |
+| `W1xIkQ` · `S9CktA` · `tCmpB` · `RNhC3` · `lBL0P` · `V8pq0d` · `R3H8j` · `CxTAV` | Flow headers (sign-in & onboarding, explore & join, create & manage, community, leagues, player profiles, notifications & PWA, design reference library) | section labels |
 
 Design-only or no-route state frames (implementation blocked or record-only until a decision):
 - `Ex7RD`, `y4Zeg` — no Community overview/ranking route (D4).
 - `vARtQ` composition — no Me route (D5).
-- `CWJkF` — no dispute-resolution route (D7).
+- `CWJkF` — kept as a real screen (D7, 2026-12-25); its route is still to be defined.
 - `Qstxv` — second discovery destination beyond onboarding (D7).
 - `JLqMT` — public access not available (D3).
 - `FZlHy` — ambiguous destination (D7).
@@ -286,7 +291,7 @@ Design-only or no-route state frames (implementation blocked or record-only unti
 | "of 86" ranked members (`hKncV`) | `HomeSkillRank.rankedMembers` | available |
 | Own rank movement "↑2 places" (`y4Zeg`) | `HomeRankMovement` (up/down places, same, new) from rank history | available for self only |
 | Level change "↑ 0.08" (`hKncV`) | `HomeActivity.rating.delta` per rating event; period not defined | ambiguous (D6) |
-| "↑ 0.31 this season" (`vARtQ`) | rating history `applied_delta` per entry; no season concept found | no direct source (D6) |
+| "Up 0.31 since April" and the level path (`vARtQ`) | current level minus starting level; monthly points from rating history | derivable |
 | "4 matches to 100%" (`hKncV`) | none found | no source |
 | Full community skill list with names, levels, movement (`y4Zeg`) | none; only own position and league standings (`get_league_standings`), `get_player_statistics_rank_history` | no source (D4) |
 | "18 active this week" (`Ex7RD`) | `activePlayers` in community statistics is window-based (not a fixed weekly count) | derivable only with filter window; confirm (D6) |
@@ -299,7 +304,8 @@ Design-only or no-route state frames (implementation blocked or record-only unti
 | Predefined teams (`b5RR4`) | `team_assignment_mode` PREDEFINED_TEAMS / POST_MATCH_TEAMS radios | mode available; pair pickers no source |
 | Auto-confirm deadline (`JXjNs`, `alZmm`) | match result model deadline fields | relative label derivable |
 | Level review request fields (`qWosG`) | evidence optional (`p_evidence`), min/max level, cancel RPC | range vs single level mismatch; id/ETA no source |
-| Community stats "Avg. level", "Most active venue" (`o9iaC1`) | not in `CommunityStatistics` contract (months/weeks buckets and competitive/played exist) | no source |
+| Community stats "Average level", "Most active venue" (`o9iaC1`) | not in `CommunityStatistics` contract (months/weeks buckets and competitive/played exist) | no source yet; planned, implement later |
+| "Tiebreaks" won and lost (`z6vIR`) | not in `PlayerAdvancedStatistics` contract | no source yet; planned, implement later |
 | Offline queue (`ausNa`) | none; writes rejected | contradicts behavior (D2) |
 | Public match access (`JLqMT`) | none; `_protected` guard | contradicts behavior (D3) |
 

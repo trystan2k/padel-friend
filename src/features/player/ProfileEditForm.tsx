@@ -23,7 +23,7 @@ const SIDES = [
 ] as const;
 
 /**
- * Profile edit screen (frames VpcMM / xlgw8): the same fields, validation and save as before,
+ * Profile edit screen (frame VpcMM): the same fields, validation and save as before,
  * on the Clubhouse form layout. Theme and language are staged here and applied through the root
  * handlers only after the profile saved, so Cancel leaves every preference untouched.
  */

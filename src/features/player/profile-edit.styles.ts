@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames VpcMM / xlgw8 (profile edit): 56px top bar with the 48px back target and a centered 17/700
+// Frame VpcMM (profile edit): 56px top bar with the 48px back target and a centered 17/700
 // title, 28/800 heading, 56px avatar row with a green change-photo link, 52px fields, 18/800 group
 // titles, 44px availability chips, segmented theme control and a sticky Cancel / Save bar.
 // Tokens only; every target is at least 44px, except availability chips (40px min width, 44px tall).
