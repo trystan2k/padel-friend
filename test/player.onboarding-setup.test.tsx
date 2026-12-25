@@ -22,7 +22,7 @@ function mount(locale: 'en' | 'es' | 'pt-BR' = 'en') {
   );
 }
 
-const value = () => document.querySelector('output')!.textContent;
+const value = () => document.querySelector('output[for]')!.textContent;
 const slider = () => screen.getByRole<HTMLInputElement>('slider');
 const decrease = () => screen.getByRole('button', { name: copy.levelDecrease });
 const increase = () => screen.getByRole('button', { name: copy.levelIncrease });

@@ -58,7 +58,13 @@ describe('sign-up confirmation email language, through real Auth', () => {
     { label: 'number', metadata: { padel_lang: 5 }, lang: 'en' },
     { label: 'list', metadata: { padel_lang: ['es'] }, lang: 'en' },
     { label: 'object', metadata: { padel_lang: { es: true } }, lang: 'en' },
-    { label: 'null', metadata: { padel_lang: null }, lang: 'en' }
+    { label: 'null', metadata: { padel_lang: null }, lang: 'en' },
+    // An invited player's account carries only the invitation metadata.
+    { label: 'invited es', metadata: { padel_invite_lang: 'es' }, lang: 'es' },
+    { label: 'invited pt-BR', metadata: { padel_invite_lang: 'pt-BR' }, lang: 'pt-BR' },
+    { label: 'own wins', metadata: { padel_lang: 'en', padel_invite_lang: 'es' }, lang: 'en' },
+    { label: 'own unknown', metadata: { padel_lang: 'fr', padel_invite_lang: 'es' }, lang: 'es' },
+    { label: 'invite number', metadata: { padel_invite_lang: 5 }, lang: 'en' }
   ] as const)('writes subject and body in one language: $label', async ({ metadata, lang }) => {
     const { env, reason } = localSupabaseEnv();
     if (!env) throw new Error(reason);
@@ -118,6 +124,32 @@ describe('sign-up confirmation email language, through real Auth', () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ IDs: sent.map((mail) => mail.ID) })
         });
+    }
+  });
+
+  // Why the invitation language is the fallback: signing up cannot add `padel_lang` to it.
+  it('keeps the metadata of an invited account when its owner signs up', async () => {
+    const { env, reason } = localSupabaseEnv();
+    if (!env) throw new Error(reason);
+    const admin = localAdminClient(env);
+    const anon = createClient(env.url, env.key, { auth: { persistSession: false } });
+    const email = `signup-invited-${crypto.randomUUID()}@example.test`;
+    const invited = await admin.auth.admin.inviteUserByEmail(email, {
+      data: { padel_invite_lang: 'es' }
+    });
+    expect(invited.error).toBeNull();
+    const id = invited.data.user!.id;
+    try {
+      await anon.auth.signUp({
+        email,
+        password: 'Password123!',
+        options: { data: { padel_lang: 'pt-BR' } }
+      });
+      const { data } = await admin.auth.admin.getUserById(id);
+      expect(data.user?.user_metadata.padel_invite_lang).toBe('es');
+      expect(data.user?.user_metadata).not.toHaveProperty('padel_lang');
+    } finally {
+      await admin.auth.admin.deleteUser(id);
     }
   });
 });

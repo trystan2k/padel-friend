@@ -246,7 +246,19 @@ export const onboardingStyles = stylex.create({
     cursor: 'pointer',
     ':disabled': { cursor: 'default' }
   },
-  photoAction: { alignSelf: 'flex-start' },
+  photoActions: {
+    // Takes no space (nor a gap) while empty, except on touch devices.
+    display: {
+      default: 'flex',
+      ':empty': { default: 'none', '@media (pointer: coarse)': 'flex' }
+    },
+    flexWrap: 'wrap',
+    gap: 'var(--space-12)',
+    minHeight: {
+      default: null,
+      '@media (pointer: coarse)': 'calc(var(--space-40) + var(--space-4))'
+    }
+  },
   bio: {
     minHeight: 'calc(var(--space-40) * 2 + var(--space-16))',
     paddingBlock: 'var(--space-12)',

@@ -47,7 +47,8 @@ describe('resizeAvatarFile', () => {
 
   it('re-encodes an oversized photo as an oriented JPEG with the same aspect ratio', async () => {
     const result = await resizeAvatarFile(file(AVATAR_MAX_BYTES + 1));
-    expect(decode).toHaveBeenCalledWith(expect.anything(), { imageOrientation: 'from-image' });
+    // No options: orientation is applied by default, and older browsers reject the option.
+    expect(decode.mock.calls[0]).toEqual([expect.any(File)]);
     expect([result.name, result.type]).toEqual(['me.jpg', 'image/jpeg']);
     expect(canvases).toEqual([[2048, 1536]]);
     expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2048, 1536);

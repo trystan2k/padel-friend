@@ -45,14 +45,14 @@ Follow this checklist for **each project created from this template**. Replace e
    Subject (paste as one line):
 
    ```text
-   {{ $lang := printf "%v" .Data.padel_lang }}{{ if eq $lang "es" }}Confirma tu correo{{ else if eq $lang "pt-BR" }}Confirme seu e-mail{{ else }}Confirm your email{{ end }}
+   {{ $lang := printf "%v" .Data.padel_lang }}{{ if and (ne $lang "en") (ne $lang "es") (ne $lang "pt-BR") }}{{ $lang = printf "%v" .Data.padel_invite_lang }}{{ end }}{{ if eq $lang "es" }}Confirma tu correo{{ else if eq $lang "pt-BR" }}Confirme seu e-mail{{ else }}Confirm your email{{ end }}
    ```
 
-   The email is written in the language the player used to sign up (`padel_lang` in the sign-up metadata; `en`, `es`, `pt-BR`). Accounts without it, including those created before this change, and any other value get English. Resending keeps the language.
+   The email is written in the language the player used to sign up (`padel_lang` in the sign-up metadata; `en`, `es`, `pt-BR`). Without a valid one, an invited account falls back to `padel_invite_lang`, and anything else (including accounts created before this change) gets English. Resending keeps the language. Limits: Auth discards the data of a sign-up for an existing unconfirmed account, so an invited player who signs up gets the **organizer's** invitation language, and a repeated sign-up keeps the language of the first one.
 
    **Email OTP expiration** is one global setting, not a sign-up one: it also sets the lifetime of invitation, password recovery and email change links.
 
-   The template must come **last**: an earlier build rejects `type=signup`, so pasting it early breaks every sign-up. Pasting it late is safe (the previous template keeps working), while pasting it before the release would send everyone English. To roll back, paste the previous template and subject back. Sign-up metadata comes from the public API, so this template and subject may only **compare** `.Data.padel_lang`, never print any `.Data` value. Keep the `printf` line: comparing a missing or non-string value directly makes `eq` fail. Locally, `[auth.email.template.confirmation]` in `supabase/config.toml` loads the same file (restart with `pnpm db:stop && pnpm db:start` after editing) and the same subject.
+   The template must come **last**: an earlier build rejects `type=signup`, so pasting it early breaks every sign-up. Pasting it late is safe (the previous template keeps working), while pasting it before the release would send everyone English. To roll back, paste the previous template and subject back. Sign-up metadata comes from the public API, so this template and subject may only **compare** `.Data.padel_lang` and `.Data.padel_invite_lang`, never print any `.Data` value. Keep the `printf` calls: comparing a missing or non-string value directly makes `eq` fail. Locally, `[auth.email.template.confirmation]` in `supabase/config.toml` loads the same file (restart with `pnpm db:stop && pnpm db:start` after editing) and the same subject.
 
 ## 3. Google OAuth (hosted Supabase)
 

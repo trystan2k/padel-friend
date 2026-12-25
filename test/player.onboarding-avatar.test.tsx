@@ -158,7 +158,7 @@ describe('OnboardingAvatar picker', () => {
     expect(mocks.upload).not.toHaveBeenCalled();
   });
 
-  it('rejects wrong types and oversize files with an alert and clears the choice', async () => {
+  it('rejects wrong types and undecodable files with an alert and clears the choice', async () => {
     renderIn('en', <Harness />);
     const user = uploader();
     await user.upload(picker(), png('ok.png'));
@@ -189,8 +189,14 @@ describe('OnboardingAvatar picker', () => {
     );
     renderIn('en', <Harness />);
     const user = uploader();
+    // The harness has its own <output>: take the picker's.
+    const region = () => screen.getByTestId('onboarding-avatar').querySelector('output')!;
+    const status = region();
+    expect(status.textContent).toBe('');
     await user.upload(picker(), png('slow.png'));
-    expect(screen.getByText(copy.avatarProcessing)).toBeTruthy();
+    // The same, already mounted region announces the change.
+    expect(region()).toBe(status);
+    expect(status.textContent).toBe(copy.avatarProcessing);
     await user.upload(picker(), png('fast.png'));
     await settled();
     await act(async () => releaseFirst());
@@ -207,8 +213,9 @@ describe('OnboardingAvatar picker', () => {
     mountFlow(false);
     await fillAndPick({ photo: null });
     await uploader().upload(picker(), png());
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: copy.save });
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: copy.avatarProcessing });
     expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-busy')).toBe('true');
     fireEvent.submit(save.closest('form')!);
     expect(mocks.onboard).not.toHaveBeenCalled();
     await act(async () => release());
@@ -225,6 +232,9 @@ describe('OnboardingAvatar picker', () => {
     await settled();
     expect(screen.getByTestId('chosen').textContent).toBe('shot.png');
     expect(screen.getByRole<HTMLImageElement>('img').src).toBe('blob:preview-1');
+    const row = screen.getByTestId('photo-actions');
+    expect(row.contains(screen.getByRole('button', { name: copy.avatarTakePhoto }))).toBe(true);
+    expect(row.contains(screen.getByRole('button', { name: copy.avatarSkip }))).toBe(true);
     await user.click(screen.getByRole('button', { name: copy.avatarSkip }));
     expect(screen.getByTestId('chosen').textContent).toBe('');
   });

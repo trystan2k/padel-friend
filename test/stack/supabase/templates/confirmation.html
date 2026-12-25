@@ -1,9 +1,11 @@
 <!doctype html>
 <html>
   <body style="font-family: sans-serif; line-height: 1.5; color: #1a1a1a">
-    {{/* padel_lang is user-controlled sign-up metadata: compare it, never print it. printf keeps eq
-    from failing on a missing or non-string value. */}} {{ $lang := printf "%v" .Data.padel_lang }}
-    {{ if eq $lang "es" }}
+    {{/* padel_lang (sign-up) and padel_invite_lang (invitation) are user-controlled metadata:
+    compare them, never print them. printf keeps eq from failing on a missing or non-string value.
+    */}} {{ $lang := printf "%v" .Data.padel_lang }} {{ if and (ne $lang "en") (ne $lang "es") (ne
+    $lang "pt-BR") }} {{ $lang = printf "%v" .Data.padel_invite_lang }} {{ end }} {{ if eq $lang
+    "es" }}
     <div lang="es">
       <h1>Confirma tu correo</h1>
       <p>Confirma tu dirección de correo para activar tu cuenta de Padel Friend.</p>

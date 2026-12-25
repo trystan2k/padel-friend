@@ -33,12 +33,19 @@ type Props = {
   label: string;
   onPhoto: (photo: File) => void;
   disabled?: boolean;
-  /** Layout only. */
+  variant?: 'secondary' | 'ghost';
+  /** Layout only, or matching a neighbouring text action. */
   xstyle?: StyleXStyles;
 };
 
 /** Opens the phone's own camera through a capture file input. Renders nothing without a camera. */
-export function TakePhotoButton({ label, onPhoto, disabled = false, xstyle }: Props) {
+export function TakePhotoButton({
+  label,
+  onPhoto,
+  disabled = false,
+  variant = 'secondary',
+  xstyle
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const available = useCanTakePhoto();
   if (!available) return null;
@@ -58,7 +65,7 @@ export function TakePhotoButton({ label, onPhoto, disabled = false, xstyle }: Pr
         }}
       />
       <Button
-        variant="secondary"
+        variant={variant}
         size="sm"
         leadingIcon={<Icon name="camera" />}
         onClick={() => inputRef.current?.click()}

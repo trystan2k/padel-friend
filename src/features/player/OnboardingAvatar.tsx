@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { takeChosenFile, useAvatarResize } from './avatar-resize';
+import { PhotoHelp } from './PhotoHelp';
 import { playerInitials } from './player-initials';
 import { TakePhotoButton } from './TakePhotoButton';
 import { ui } from './player-ui.styles';
@@ -117,35 +118,29 @@ export function OnboardingAvatar({
         </div>
         <div {...stylex.props(styles.identityField)}>{children}</div>
       </div>
-      <p id={`${id}-help`} {...stylex.props(styles.helper)}>
-        {t('onboarding.avatarHelp')}
-      </p>
-      {processing && (
-        <output {...stylex.props(styles.helper)}>{t('onboarding.avatarProcessing')}</output>
-      )}
+      <PhotoHelp
+        helpId={`${id}-help`}
+        help={t('onboarding.avatarHelp')}
+        status={processing ? t('onboarding.avatarProcessing') : ''}
+      />
       {invalid && (
         <p id={`${id}-error`} role="alert" {...stylex.props(ui.error)}>
           {t('onboarding.avatarInvalid')}
         </p>
       )}
-      <TakePhotoButton
-        label={t('onboarding.avatarTakePhoto')}
-        onPhoto={(photo) => void chooseFile(photo)}
-        disabled={disabled}
-        xstyle={styles.photoAction}
-      />
-      {chosen && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={remove}
+      {/* One row, its height reserved on touch devices: the camera is detected after mounting. */}
+      <div data-testid="photo-actions" {...stylex.props(styles.photoActions)}>
+        <TakePhotoButton
+          label={t('onboarding.avatarTakePhoto')}
+          onPhoto={(photo) => void chooseFile(photo)}
           disabled={disabled}
-          xstyle={styles.photoAction}
-        >
-          {t('onboarding.avatarSkip')}
-        </Button>
-      )}
+        />
+        {chosen && (
+          <Button type="button" variant="ghost" size="sm" onClick={remove} disabled={disabled}>
+            {t('onboarding.avatarSkip')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

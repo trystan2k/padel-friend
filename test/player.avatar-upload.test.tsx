@@ -49,8 +49,10 @@ describe('AvatarUpload', () => {
     let release!: () => void;
     decode.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(bitmap))));
     const file = png();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
     await userEvent.upload(picker(), file);
-    expect(screen.getByText(copy.avatarProcessing)).toBeTruthy();
+    expect(status.textContent).toBe(copy.avatarProcessing);
     expect(action()).toBeNull();
     await act(async () => release());
     await userEvent.click(action()!);
@@ -59,7 +61,9 @@ describe('AvatarUpload', () => {
   });
 
   it('uploads a photo taken with the camera', async () => {
-    await screen.findByRole('button', { name: copy.takePhoto });
+    const takePhoto = await screen.findByRole('button', { name: copy.takePhoto });
+    // Beside "Change photo", in one row.
+    expect(takePhoto.parentElement).toBe(picker().closest('label')!.parentElement);
     const shot = png('shot.png');
     await userEvent.upload(screen.getByTestId('camera-input'), shot);
     await userEvent.click(action()!);

@@ -136,16 +136,16 @@ describe('claim onboarding', () => {
     }
   );
 
-  it('locks both level controls and explains why once rated history exists', () => {
+  it('shows only the read-only level card once rated history exists', () => {
     mount({ canEditLevel: false });
-    const slider = screen.getByRole<HTMLInputElement>('slider');
-    expect(slider.disabled).toBe(true);
-    expect(screen.getByTestId('onboarding-level').contains(slider)).toBe(false);
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    const card = screen.getByTestId('onboarding-level');
+    expect(card.textContent).toContain('3.5');
+    expect(card.querySelector('output')!.getAttribute('for')).toBeFalsy();
     expect(screen.getByRole('heading', { level: 1, name: t.lockedLevelTitle })).toBeTruthy();
     expect(screen.getByText(t.locked)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(en.onboarding.name).disabled).toBe(false);
-    expect(screen.queryByRole('spinbutton')).toBeNull();
-    expect(screen.getByTestId('onboarding-level').textContent).toContain('3.5');
     expect(screen.getByText(t.levelLocked)).toBeTruthy();
     expect(screen.queryByText(t.levelNote)).toBeNull();
   });

@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { takeChosenFile, useAvatarResize } from './avatar-resize';
 import { uploadOwnerAvatar } from './avatar-upload';
+import { PhotoHelp } from './PhotoHelp';
 import { completeAvatarUpload } from './player.functions';
 import { playerInitials } from './player-initials';
 import { TakePhotoButton } from './TakePhotoButton';
@@ -85,41 +86,45 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
         </span>
       )}
       <div {...stylex.props(a.body)}>
-        <label htmlFor={uploadId} {...stylex.props(a.change)}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            {...stylex.props(a.icon)}
-          >
-            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-            <circle cx="12" cy="13" r="3" />
-          </svg>
-          {t('profile.changePhoto')}
-          <input
-            id={uploadId}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
+        <div {...stylex.props(a.actions)}>
+          <label htmlFor={uploadId} {...stylex.props(a.change)}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              {...stylex.props(a.icon)}
+            >
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            {t('profile.changePhoto')}
+            <input
+              id={uploadId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploading}
+              aria-describedby={error ? 'avatar-error' : 'avatar-help'}
+              onChange={(event) => void chooseFile(takeChosenFile(event.target))}
+              {...stylex.props(a.file)}
+            />
+          </label>
+          <TakePhotoButton
+            label={t('profile.takePhoto')}
+            onPhoto={(photo) => void chooseFile(photo)}
             disabled={uploading}
-            aria-describedby={error ? 'avatar-error' : 'avatar-help'}
-            onChange={(event) => void chooseFile(takeChosenFile(event.target))}
-            {...stylex.props(a.file)}
+            variant="ghost"
+            xstyle={a.takePhoto}
           />
-        </label>
-        <TakePhotoButton
-          label={t('profile.takePhoto')}
-          onPhoto={(photo) => void chooseFile(photo)}
-          disabled={uploading}
-          xstyle={a.takePhoto}
+        </div>
+        <PhotoHelp
+          helpId="avatar-help"
+          help={t('profile.avatarHelp')}
+          status={processing ? t('profile.avatarProcessing') : ''}
         />
-        <p id="avatar-help" {...stylex.props(a.help)}>
-          {t('profile.avatarHelp')}
-        </p>
-        {processing && <output {...stylex.props(a.help)}>{t('profile.avatarProcessing')}</output>}
         {file && (
           <Button variant="secondary" onClick={() => void upload()} disabled={uploading}>
             {uploading ? t('profile.avatarUploading') : t('profile.avatarUploadAction')}

@@ -250,7 +250,7 @@ export function PlayerOnboarding({
 
   const levelValue = (
     <output
-      htmlFor="player-level-slider"
+      htmlFor={levelLocked ? undefined : 'player-level-slider'}
       {...stylex.props(claim && !levelLocked ? styles.label : styles.levelValue)}
     >
       {formatLevel(sliderLevel)}
@@ -273,10 +273,10 @@ export function PlayerOnboarding({
           step={LEVEL_STEP}
           value={sliderLevel}
           onChange={(event) => setLevel(Number(event.target.value).toFixed(1))}
-          disabled={levelLocked || locked}
+          disabled={locked}
           aria-label={t('onboarding.levelScale')}
           aria-valuetext={formatLevel(sliderLevel)}
-          aria-describedby={levelLocked ? 'claim-level-locked' : 'level-range-description'}
+          aria-describedby="level-range-description"
           {...stylex.props(styles.slider, !claim && styles.setupSlider)}
         />
       </div>
@@ -520,9 +520,7 @@ export function PlayerOnboarding({
               {t('auth.claim.locked')}
             </span>
           </div>
-          <p id="claim-level-locked" {...stylex.props(chrome.meta)}>
-            {t('auth.claim.levelLocked')}
-          </p>
+          <p {...stylex.props(chrome.meta)}>{t('auth.claim.levelLocked')}</p>
         </Card>
       ) : (
         <div data-testid="onboarding-level" {...stylex.props(styles.estimated)}>
@@ -548,7 +546,6 @@ export function PlayerOnboarding({
       {levelLocked && claimNotice}
       <p {...stylex.props(chrome.meta)}>{t('auth.claim.subtitle')}</p>
       {identityFields}
-      {levelLocked && <Card>{slider}</Card>}
       <Card>{bioField}</Card>
       {/* No card: its padding would push the seventh day chip onto a second row. */}
       <section {...stylex.props(styles.section)}>
@@ -602,8 +599,16 @@ export function PlayerOnboarding({
               </Button>
             </div>
           ) : (
-            <Button type="submit" busy={saving} disabled={photoProcessing}>
-              {t(saving ? 'onboarding.saving' : claim ? 'auth.claim.submit' : 'onboarding.save')}
+            <Button type="submit" busy={saving || photoProcessing}>
+              {t(
+                saving
+                  ? 'onboarding.saving'
+                  : photoProcessing
+                    ? 'onboarding.avatarProcessing'
+                    : claim
+                      ? 'auth.claim.submit'
+                      : 'onboarding.save'
+              )}
             </Button>
           )}
         </StickyActions>

@@ -1,0 +1,1 @@
+- Test stack: Auth loads email templates before Kong is up, so for ~10 s after `pnpm test:stack:up` emails can use GoTrue's default template (`templatemailer_template_body_http_error` in Auth logs).

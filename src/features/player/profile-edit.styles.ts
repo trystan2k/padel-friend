@@ -122,7 +122,6 @@ export const avatarRow = stylex.create({
     position: 'relative',
     display: 'inline-flex',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 'var(--space-6)',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     color: 'var(--color-green)',
@@ -132,7 +131,14 @@ export const avatarRow = stylex.create({
     ':focus-within': focusRing
   },
   icon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
-  takePhoto: { alignSelf: 'flex-start' },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 'var(--space-16)'
+  },
+  // Reads like the "Change photo" link beside it.
+  takePhoto: { gap: 'var(--space-6)', paddingInline: 0, fontSize: 'var(--font-size-15)' },
   file: {
     position: 'absolute',
     inset: 0,

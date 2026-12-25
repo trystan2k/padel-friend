@@ -24,7 +24,8 @@ export function takeChosenFile(input: HTMLInputElement): File | undefined {
 export async function resizeAvatarFile(file: File): Promise<File> {
   if (!(AVATAR_MIME_TYPES as readonly string[]).includes(file.type))
     throw new Error('INVALID_AVATAR');
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  // No options: EXIF orientation is applied by default, and older browsers throw on 'from-image'.
+  const bitmap = await createImageBitmap(file);
   try {
     if (file.size <= AVATAR_MAX_BYTES) {
       validateAvatarFile({ type: file.type, size: file.size });

@@ -22,7 +22,8 @@ describe('sign-up confirmation email', () => {
       for (const text of [template, String(config['auth.email.template.confirmation.subject'])]) {
         const uses = text.match(/\{\{[^{}]*\.Data[^{}]*\}\}/g) ?? [];
         expect(uses.filter((use) => !use.startsWith('{{/*'))).toEqual([
-          '{{ $lang := printf "%v" .Data.padel_lang }}'
+          '{{ $lang := printf "%v" .Data.padel_lang }}',
+          '{{ $lang = printf "%v" .Data.padel_invite_lang }}'
         ]);
         expect(text).not.toMatch(/\{\{-? *\$lang *-?\}\}/);
       }
