@@ -167,6 +167,8 @@ export async function stageInvite(
   const headers = privateInviteHeaders();
   const returnPath = normalizeReturnPath(next);
   if (type === 'signup') {
+    // The marker is an unsigned client cookie and only a navigation hint: replay still requires
+    // `getClaims()` to confirm the current account and can never authorize a session.
     const marker = signupMarker(request);
     if (marker && marker.tokenDigest === (await digestToken(tokenHash))) {
       const session = inviteSession(request);
@@ -382,13 +384,15 @@ export async function confirmInvite(request: Request) {
       if (!verifyError) {
         clearPending();
         destination = new URL(normalizeReturnPath(pending.next), url);
-        if (pending.type === 'signup' && confirmedAccount)
-          appendSignupMarker(
-            headers,
-            request,
-            await digestToken(pending.tokenHash),
-            confirmedAccount
-          );
+        if (pending.type === 'signup' && confirmedAccount) {
+          let tokenDigest: string | null = null;
+          try {
+            tokenDigest = await digestToken(pending.tokenHash);
+          } catch {
+            // The replay marker is a convenience; a confirmed session must still redirect.
+          }
+          if (tokenDigest) appendSignupMarker(headers, request, tokenDigest, confirmedAccount);
+        }
       } else if (pending.type === 'signup' && isRetryableFailure(verifyError)) {
         destination = new URL(confirmationPage('signup', pending.next, true), url);
       } else if (pending.type === 'signup') {
