@@ -58,14 +58,14 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | `auth.confirm-invite` | `/auth/confirm-invite` | InviteConfirmation | page | `b7ymtm` default · `syxBk` invalid · `wdEqM` expired · `KZhFq` busy (each with a `— dark` twin: `y1fm4F` · `T0bxQ` · `kN4R3` · `tPCZE`) | D1 frames now approved. Default = pending confirmation form (frame copy "Invitation accepted" is not used: nothing is accepted before the one-use POST); invalid = `verification_failed`; expired = no pending invitation; busy = submit pending. Manifest: `e2e/references/paf-202-d1-auth/manifest.json` | mapped (D1 frames approved: `b7ymtm` · `syxBk` · `wdEqM` · `KZhFq` + dark; invalid is frame-only in the browser suite, unit-tested) | U6 |
 | `auth.callback.ts` | `/auth/callback` | none (GET handler) | endpoint | none | Behavior only; PKCE/session cookies, return path | n/a | U6 |
 | `onboarding` | `/onboarding` | PlayerOnboarding · ClaimPasswordStep · ProvisionalClaimVerify | page (multi-state) | `PdRtP` setup · nested `cnU76`→`cs78ezj` claim prefilled · `ct4tab0` claim level locked | Claim onboarding IS covered by `cs78ezj`/`ct4tab0`. ClaimPasswordStep and ProvisionalClaimVerify now have their own D1 frames (see status); manifest `e2e/references/paf-202-d1-auth/manifest.json` | mapped (D1 frames approved): ClaimPasswordStep `LzVgj` empty · `j6753` strong password · `uo9wF` error (+ dark `YAthZ` · `iBhT9` · `XVW28`); ProvisionalClaimVerify `ewmqC` + dark `xmK3X`, structure only — code-entry frames `qGOYb` invalid code · `e8xIw1` expired code (+ dark `GEURU` · `UfaOW`) are frame-only: the app verifies by emailed link and has no code entry or resend-code | U7 |
-| `onboarding_.community` | `/onboarding/community` | CommunityOnboarding · CommunityInbox · InvitationDiscoverability · InviteeSearch | page (multi-state) | `dSEX3` discovery · `JO4DC` create · `iyZrO` invite accept · `MrHkt` pending approval · `ah9u1` denied/expired | `Qstxv` ("Discover communities", Community-tab flow) also targets this surface: route-specific `dSEX3` wins for `/onboarding/community`; `Qstxv` has no other route (D7) | mapped (D7: `Qstxv` = community onboarding, `dSEX3` = discovery) | U8 |
+| `onboarding_.community` | `/onboarding/community` | CommunityOnboarding · CommunityInbox · InvitationDiscoverability · InviteeSearch | page (multi-state) | `dSEX3` discovery · `JO4DC` create · `Qstxv` find a community · `kmr4Y` joined and requested · `HZxAl` no matches · `iyZrO` invite accept · `MrHkt` pending approval · `yhbXD` you're in · `ah9u1` not approved · `OHUaT` expired | Search and invitation frames redrawn in the Community Switcher Section. Join-policy filters are planned: the list reader has no such filter (D6). The invite-code field is gone: invitations belong to one account and arrive as a link. `Qstxv` ("Find a community", opened from the switcher) also targets this surface: route-specific `dSEX3` wins for `/onboarding/community`; `Qstxv` has no other route (D7) | mapped (D7: `Qstxv` = community onboarding, `dSEX3` = discovery) | U8 |
 
 ### Protected shell and Home (U4 · U5)
 
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_protected` | guard | ProtectedLayout (auth + onboarding guard, identity guard) | layout/guard | none | Behavior preserved; also the reason `JLqMT` cannot be public (D3) | n/a | U4 |
-| `_protected.dashboard` | `/dashboard` | Dashboard → HomeDashboard, PlayerProfile, CommunityAdminEntries, LeagueEntries, PlatformAdminEntry, CommunityInbox, InvitationDiscoverability, CommunitySwitcher | page | `hKncV` (light; dark = same frame with theme mode:dark) · `OdU52` community switcher | Route-specific. Frames omit profile/admin/league entry points: they must be relocated (D5). `HomeNavigation` today is 5 anchors/links (home, matches, community, ranking, profile) vs design 4 tabs + central Create | mapped* | U5 |
+| `_protected.dashboard` | `/dashboard` | Dashboard → HomeDashboard, PlayerProfile, CommunityAdminEntries, LeagueEntries, PlatformAdminEntry, CommunityInbox, InvitationDiscoverability, CommunitySwitcher | page | `hKncV` (light; dark = same frame with theme mode:dark) · `OdU52` community switcher · `A8FSXv` invitation and request waiting · `tcgh1` Home after switching · `KjqMC` couldn't switch | Route-specific. Frames omit profile/admin/league entry points: they must be relocated (D5). `HomeNavigation` today is 5 anchors/links (home, matches, community, ranking, profile) vs design 4 tabs + central Create | mapped* | U5 |
 
 ### Matches (U11 · U12 · U13 · U14 · U15 · U16)
 
@@ -85,7 +85,7 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| (none) | no `/community/$communityId` index | n/a | missing route | `Ex7RD` community home · `y4Zeg` skill ranking | No route for overview or ranking exists today (D4) | new routes from existing data only (D4); no-source data → unavailable state (D6) | U9 |
+| (none) | no `/community/$communityId` index | n/a | missing route | `Ex7RD` community home (member) · `ZkM7i` community home (admin) · `aEFil` no community yet · `y4Zeg` skill ranking · `WF3uW` league ranking · `SHsUD` how it works · `Q65VP` not ranked yet · `kMkqi` could not load | Ranking frames redrawn in the Ranking Section. Member list, neighbours on the gap line and their movement are planned backend work: show only the own row until the data exists (D4) | new routes from existing data only (D4); no-source data → unavailable state (D6) | U9 |
 | `…community.$communityId.admin` | `/community/$communityId/admin` | AdminLayout / CommunityAdminShell | layout (nav) | none | Admin nav not drawn as a separate frame | n/a | U10 |
 | `…admin.index` | `/community/$communityId/admin` | none | redirect → `…/admin/requests` | none | Behavior only | n/a | U10 |
 | `…admin.members` | `…/admin/members` | Outlet | layout | none | | n/a | U10 |
@@ -95,9 +95,9 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | `…admin.settings` | `…/admin/settings` | settings form | page | `N18Mu4` | Route-specific | mapped | U10 |
 | `…admin.venues` | `…/admin/venues` | saved venues + VenuePhotoUpload | page | `A5Vio` | Photo upload state not drawn | mapped | U10 |
 | `…admin.audit` | `…/admin/audit` | audit log | page | `E5CS5K` | Route-specific | mapped | U10 |
-| `…leagues.index` | `/community/$communityId/leagues` | LeagueListPage | page | none dedicated; `x2GG9U` "No active league" is an empty-state candidate only | List with active/closed leagues | mapped — D1 group C: `Fj5bc` (light), `ssomJ` (dark); creation entry point and Leagues navigation kept; frame-only participation row not drawn (no data, D6) | U17 |
-| `…leagues.create` | `…/leagues/create` | CreateLeaguePage | page | `ik5JC` · validation variants `MYsDp` | Route-specific | mapped | U17 |
-| `…leagues.$leagueId` | `…/leagues/$leagueId` | LeagueDetailPage, Standings, StandingsHistory | page | `ywfn7` active · `d6ANDN` end confirmation · `xbIxj` history/audited correction · `r9r34` former participant access | Route-specific states | mapped | U17 |
+| `…leagues.index` | `/community/$communityId/leagues` | LeagueListPage | page | `Fj5bc` leagues · `ACbEE` none yet | Redrawn as the Leagues tab of Community: App header, views and tab bar instead of a Top bar. Finishing place on finished leagues is planned: hide it until the list contract supplies it (D6) | mapped — D1 group C; dark = same frame with theme mode:dark | U17 |
+| `…leagues.create` | `…/leagues/create` | CreateLeaguePage | page | `ik5JC` · dates to fix `MYsDp` | Route-specific | mapped | U17 |
+| `…leagues.$leagueId` | `…/leagues/$leagueId` | LeagueDetailPage, Standings, StandingsHistory | page | `ywfn7` active · `DGxOS` no results yet · `d6ANDN` end confirmation (manual-end leagues only) · `xbIxj` final standings after a correction · `zy3BE` standings versions · `r9r34` former member | Route-specific states | mapped | U17 |
 | `…community.$communityId.statistics` | `…/statistics` | CommunityStatistics | page | `o9iaC1` · filters `m8Loju` | Redrawn in the Statistics Section. "Average level" and "Most active venue" stay in the design as planned backend work (owner decision): hide them until the contract supplies them (D6). Competitive share derived from `matches.competitive` / `matches.played` | mapped* | U20 |
 | `…community.$communityId.repairs` | `…/repairs` | ResultRepairDiagnostics (community scope) | page | `bomAY` desktop light · `SluH3` desktop dark · `cuVwp` mobile light · `Jjrtb` mobile dark | Frames are "Platform Admin"; one family serves both scopes: confirm (D7) | mapped* | U22 |
 
@@ -105,7 +105,7 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| (none) | no Me route | PlayerProfile hosted in `/dashboard` | missing route | `vARtQ` player profile · `ezKGj` new player · `x2GG9U` empties | No dedicated self/profile route (D5). Profile edit, AvatarUpload, AvailabilityFields, RatingJourney/chart have no frames | new route `/me` (D5, shell from U4, completed in U18); profile edit + chart details: mapped — D1 group C: redrawn in the Me Section, one frame for both themes: edit `VpcMM`, offline `inIkA`; level history `lNj83`, explanation sheet `jw91m`, empty `DtbIE`, error `JYWDi`. | U18 |
+| (none) | no Me route | PlayerProfile hosted in `/dashboard` | missing route | `vARtQ` player profile · `ezKGj` new player · `x2GG9U` player history empties | No dedicated self/profile route (D5). Profile edit, AvatarUpload, AvailabilityFields, RatingJourney/chart have no frames | new route `/me` (D5, shell from U4, completed in U18); profile edit + chart details: mapped — D1 group C: redrawn in the Me Section, one frame for both themes: edit `VpcMM`, offline `inIkA`; level history `lNj83`, explanation sheet `jw91m`, empty `DtbIE`, error `JYWDi`. | U18 |
 | `…players.$playerId.index` | `/players/$playerId` | PlayerStatistics, PartnerRecords, OpponentRecords, MatchHistory | page (statistics, NOT self-edit) | `RN0yw` · `RRuhH` form/breakdown · `z6vIR` advanced outcomes · `QVLTH` partners · `YLr5G` opponents · `m8Loju` filters · states `qd2SZ` no matches, `pzNwc` filters exclude everything, `zoZFK` load error, `i1xI5` no partners | `vARtQ` "Statistics" row links here. "Tiebreaks" in `z6vIR` is planned backend work (owner decision): hide until the contract supplies it | mapped* | U20 |
 | `…players.$playerId.partners.$partnerId` | `…/partners/$partnerId` | PairStatistics | page | `GrkSH` | Route-specific | mapped | U20 |
 | `…players.$playerId.opponents.$opponentId` | `…/opponents/$opponentId` | OpponentStatistics | page | `khmeK` | Route-specific | mapped | U20 |
@@ -132,7 +132,7 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | --- | --- | --- | --- |
 | `c1TsP` Design tokens (full inventory) | tokens, both themes | all | mapped (U2) |
 | `Ilxwe` text input · `B3Uqv` button · `QFH5u` text link · `RMese` card | reusable primitives | all | mapped (U3) |
-| `n6zFq` loading/empty/error/offline/access · `ausNa` conflicts and offline writes · `x2GG9U` empties · `JXjNs` pending/auto-confirm · `MYsDp` league validation · `tzBrY` PWA states · `r9r34` former participant | shared state boards | U3 primitives + page units | mapped* (offline wording conflicts, D2) |
+| `n6zFq` loading/empty/error/offline/access · `ausNa` conflicts and offline writes · `x2GG9U` player history empties · `JXjNs` pending/auto-confirm · `MYsDp` league validation · `tzBrY` PWA states · `r9r34` former participant | shared state boards | U3 primitives + page units | mapped* (offline wording conflicts, D2) |
 
 ## 4. Decision packet (all answered by owner, 2026-11-19)
 
@@ -183,6 +183,8 @@ Each decision lists the original question, options, and implementation impact, f
 ### D4 — Community overview / ranking composition (`Ex7RD`, `y4Zeg`)
 
 **OWNER DECISION (2026-11-19):** Community overview + ranking (`Ex7RD`/`y4Zeg`): create NEW routes composed from EXISTING data only (league standings, own rank). No backend additions. Data without a source renders a truthful unavailable state per D6.
+
+**OWNER DECISION (2026-12-25), amends the above:** the full member ranking in `y4Zeg` becomes planned backend work. It needs a paged, member-only list ordered by level with place, name, level, competitive matches, provisional flag and places moved; the neighbours on the gap line come from the same list. Until it ships, show only the own row.
 
 **Evidence.** Frames show Overview / Ranking / Leagues segments under a community header, "18 active this week", "3 people want to join", a six-row skill list with names, levels and "↑1 place" movement, plus Skill/League toggle. Code today: no overview or ranking route; Home already contains `HomeRanking` (own skill position, `rankedMembers`, movement, and top league rows); league standings via `get_league_standings`; community statistics via `get_community_statistics`; `activePlayers` there is "distinct confirmed participants in the window, not the member count"; no RPC lists all members' skill levels; pending-request counts are an admin-only read. `HomeNavigation` currently exposes a `ranking` anchor.
 
@@ -272,7 +274,7 @@ Top-level nodes not assigned to a unit/state:
 | `bi8Au` | Padel Friend — visual direction | design title board |
 | `R7ZBi1` | Favicon — 64 px | logo slot (D8) |
 | `UW2iX` | PWA icon — 512 px | logo slot (D8) |
-| `W1xIkQ` · `S9CktA` · `tCmpB` · `RNhC3` · `lBL0P` · `V8pq0d` · `R3H8j` · `CxTAV` | Flow headers (sign-in & onboarding, explore & join, create & manage, community, leagues, player profiles, notifications & PWA, design reference library) | section labels |
+| `W1xIkQ` · `S9CktA` · `tCmpB` · `RNhC3` · `V8pq0d` · `R3H8j` · `CxTAV` | Flow headers (sign-in & onboarding, explore & join, create & manage, community, player profiles, notifications & PWA, design reference library) | section labels |
 
 Design-only or no-route state frames (implementation blocked or record-only until a decision):
 - `Ex7RD`, `y4Zeg` — no Community overview/ranking route (D4).
@@ -293,7 +295,7 @@ Design-only or no-route state frames (implementation blocked or record-only unti
 | Level change "↑ 0.08" (`hKncV`) | `HomeActivity.rating.delta` per rating event; period not defined | ambiguous (D6) |
 | "Up 0.31 since April" and the level path (`vARtQ`) | current level minus starting level; monthly points from rating history | derivable |
 | "4 matches to 100%" (`hKncV`) | none found | no source |
-| Full community skill list with names, levels, movement (`y4Zeg`) | none; only own position and league standings (`get_league_standings`), `get_player_statistics_rank_history` | no source (D4) |
+| Full community skill list with names, levels, movement (`y4Zeg`) | none; only own position and league standings (`get_league_standings`), `get_player_statistics_rank_history` | no source yet; planned backend work (D4, 2026-12-25) |
 | "18 active this week" (`Ex7RD`) | `activePlayers` in community statistics is window-based (not a fixed weekly count) | derivable only with filter window; confirm (D6) |
 | Member count, city, public (`Ex7RD`) | `member_count` (onboarding list), `city_label`, `visibility` | available |
 | "3 people want to join" (`Ex7RD`) | community access-request list is admin-only; `HomeAction` count covers match registrations | no member-visible source |

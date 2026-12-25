@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frames Fj5bc / ssomJ (league index): 56px top bar with the 48px back target and a centered 17/700
+// Frame Fj5bc before its Ranking Section redraw (league index): 56px top bar with the 48px back target and a centered 17/700
 // title, 28/800 heading, 52px Create league action, 18/800 section titles and 20px hairline cards
 // (18/800 name, status chip, chevron, 14px dates). Tokens only; every target is at least 44px.
 const touchTarget = 'calc(var(--space-40) + var(--space-4))';
