@@ -51,4 +51,3 @@ permalink: docs/development-logs/task-paf-271-fix-login-and-onboarding-issues
 
 - Hosted Supabase: paste new subject and template after deploy (`INITIAL_SETUP.md` 2.5).
 - Not tried on a physical phone: camera button, front camera, very large photos.
-- Pencil helper text still says "up to 2 MB".

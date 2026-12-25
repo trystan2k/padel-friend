@@ -12,6 +12,6 @@
 | U5  | minor | required | src/features/player/TakePhotoButton.tsx:44 | Late button shifts form | fixed | implementer | 1 | |
 | U6  | minor | required | src/features/player/AvatarUpload.tsx:113 | Take photo outweighs Change photo | fixed | implementer | 1 | |
 | U7  | minor | required | docs/design/onboarding-fields.md:55 | Design doc stale (exact field, 2 MB) | fixed | implementer | 1 | |
-| U8  | minor | optional | docs/design/padel-friend-clubhouse.pen pVKqY | Design helper text still says "up to 2 MB" | observed | user | 1 | Design file is user-owned; reported in final report |
+| U8  | minor | optional | docs/design/padel-friend-clubhouse.pen pVKqY | Design helper text still says "up to 2 MB" | fixed | orchestrator | 3 | User asked; removed from pVKqY. csseqvl (venue photo) keeps it, limit still real |
 | N1  | nit | optional | src/features/player/profile-edit.styles.ts:134 | Take photo wraps at 320px in English | observed | - | 2 | UX re-review |
 | N2  | nit | optional | src/features/player/AvatarUpload.tsx:115 | 14px and 16px camera icons side by side | observed | - | 2 | UX re-review |

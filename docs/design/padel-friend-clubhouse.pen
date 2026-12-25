@@ -99445,7 +99445,7 @@
                               "fontSize": "$font-size-13",
                               "fontWeight": "$font-weight-regular",
                               "lineHeight": "$line-height-comfortable",
-                              "content": "Tap the photo to add one (optional). JPEG, PNG or WebP, up to 2 MB.",
+                              "content": "Tap the photo to add one (optional). JPEG, PNG or WebP.",
                               "textGrowth": "fixed-width"
                             }
                           ]
