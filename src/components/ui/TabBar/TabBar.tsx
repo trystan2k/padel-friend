@@ -29,9 +29,17 @@ function Tab({ label, icon, active, primary = false, render }: Omit<TabBarItem, 
       'aria-current': !primary && active ? 'page' : undefined,
       children: (
         <>
-          <span aria-hidden="true" {...stylex.props(s.icon, primary && s.createIcon)}>
-            <Icon name={icon} />
-          </span>
+          {primary ? (
+            <span aria-hidden="true" {...stylex.props(s.createIcon)}>
+              <Icon name={icon} />
+            </span>
+          ) : (
+            <span aria-hidden="true" {...stylex.props(s.indicator, active && s.indicatorActive)}>
+              <span {...stylex.props(s.icon)}>
+                <Icon name={icon} />
+              </span>
+            </span>
+          )}
           {!primary && label}
         </>
       )

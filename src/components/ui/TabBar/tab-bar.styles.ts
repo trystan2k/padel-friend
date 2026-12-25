@@ -73,7 +73,16 @@ export const tabBarStyles = stylex.create({
     overflowWrap: 'normal',
     borderRadius: 'var(--radius-12)'
   },
-  tabActive: { color: 'var(--color-green)' },
+  tabActive: { color: 'var(--color-green)', fontWeight: 'var(--font-weight-bold)' },
+  indicator: {
+    boxSizing: 'border-box',
+    display: 'grid',
+    placeItems: 'center',
+    width: 'calc(var(--space-40) + var(--space-16))',
+    height: 'var(--space-32)',
+    borderRadius: 'var(--radius-full)'
+  },
+  indicatorActive: { backgroundColor: 'var(--color-green-soft)' },
   create: {
     boxSizing: 'border-box',
     display: 'grid',
