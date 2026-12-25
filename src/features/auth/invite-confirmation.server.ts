@@ -170,7 +170,13 @@ export async function stageInvite(
     // The marker is an unsigned client cookie and only a navigation hint: replay still requires
     // `getClaims()` to confirm the current account and can never authorize a session.
     const marker = signupMarker(request);
-    if (marker && marker.tokenDigest === (await digestToken(tokenHash))) {
+    let tokenDigest: string | null = null;
+    try {
+      tokenDigest = await digestToken(tokenHash);
+    } catch {
+      // The replay marker is a convenience; a digest failure falls through to normal staging.
+    }
+    if (marker && tokenDigest && marker.tokenDigest === tokenDigest) {
       const session = inviteSession(request);
       let identity: Awaited<ReturnType<typeof currentAccount>>;
       try {

@@ -43,12 +43,12 @@ permalink: docs/development-logs/task-paf-299-handle-expired-and-already-used-si
 - The marker is not a session: replay still requires current `getClaims()` to match the marker account, so a link for another signed-in account keeps the account-switch warning and never bypasses it.
 - Expired and already-used tokens are indistinguishable from Supabase, so one recovery page handles both and asks for the email address instead of trusting or exposing it in the link.
 - Resend outcomes are neutral except captcha and retryable transport failures; account-specific errors are shown as the same accepted state.
-- OpenCode review round: isolated the replay-marker hash so a hash failure cannot turn a confirmed sign-up into an expired-page redirect, documented that the unsigned marker is only a redirect hint, and added forged-marker and rotated-cookie tests. The TabBar finding belongs to pre-existing unrelated commit `8d438866` and was left untouched.
+- OpenCode review rounds: isolated the replay-marker hash on both the staging and confirmation paths so a hash failure cannot turn a confirmed sign-up into an expired-page redirect or fail staging, documented that the unsigned marker is only a redirect hint, and added forged-marker, rotated-cookie, and digest-failure tests. The TabBar finding belongs to pre-existing unrelated commit `8d438866` and was left untouched.
 
 ## Validation Performed
 
-- `pnpm complete-check`: static, unit and DB stages passed; the final state run had two unrelated flakes (`community.admin.integration` lock-wait timeout and `privacy-requests` E2E refresh race) that passed on isolated rerun.
-- Unit tests cover marker hit, token-digest mismatch, account mismatch, expired marker, missing claims fallback, forged marker, rotated-cookie flush, digest failure, HTTPS `__Host-` marker, retryable and non-retryable verification failures, and the expired-page resend form.
+- `pnpm complete-check`: all stages passed in one run on the final review-fix state (build, knip, typecheck, lint, format, server errors, unit 5944 tests, DB reset/types, integration 1342 passed / 1 skipped, E2E 76 passed).
+- Unit tests cover marker hit, token-digest mismatch, account mismatch, expired marker, missing claims fallback, forged marker, rotated-cookie flush, digest failure on staging and confirmation, HTTPS `__Host-` marker, retryable and non-retryable verification failures, and the expired-page resend form.
 - Integration tests against local Auth cover fresh confirmation, same-browser repeat click without `verifyOtp`, cross-device replay into the recovery page, invitation claim flow, and hostile `next` normalization.
 
 ## Risks and Follow-ups

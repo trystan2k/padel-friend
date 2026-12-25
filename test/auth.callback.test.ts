@@ -903,6 +903,33 @@ describe('/auth/callback handler', () => {
       }
     });
 
+    it('stages a fresh sign-up link when the replay marker cannot be hashed', async () => {
+      const digest = vi
+        .spyOn(crypto.subtle, 'digest')
+        .mockRejectedValueOnce(new TypeError('digest unavailable'));
+      try {
+        const response = await GET({
+          request: new Request(
+            `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+            { headers: { cookie: signupMarkerCookie('abc123', 'new-account') } }
+          )
+        });
+
+        expect(response.status).toBe(303);
+        expect(response.headers.get('location')).toBe(
+          `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+        );
+        expect(
+          response.headers
+            .getSetCookie()
+            .some((entry) => entry.startsWith('pf-invite-confirmation='))
+        ).toBe(true);
+        expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+      } finally {
+        digest.mockRestore();
+      }
+    });
+
     it('treats a forged marker as a redirect hint without touching another pending link', async () => {
       const landing = await callbackRequest(
         '?next=%2Fmatches%2Fother&token_hash=other-flow&type=signup'
