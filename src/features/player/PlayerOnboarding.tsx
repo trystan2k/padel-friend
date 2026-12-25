@@ -57,7 +57,6 @@ export function PlayerOnboarding({
   const { t, i18n } = useTranslation();
   const nameRef = useRef<HTMLInputElement>(null);
   const sideRef = useRef<HTMLElement>(null);
-  const levelRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(claim?.displayName ?? '');
   const [side, setSide] = useState<PreferredSide | null>(null);
   const [level, setLevel] = useState(claim ? claim.initialLevel.toFixed(1) : '3.0');
@@ -66,7 +65,7 @@ export function PlayerOnboarding({
   const [bio, setBio] = useState('');
   const [days, setDays] = useState<PlayingDay[] | null>(null);
   const [times, setTimes] = useState<PlayingTime[] | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'side' | 'level', string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'side', string>>>({});
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -87,10 +86,8 @@ export function PlayerOnboarding({
   useEffect(() => {
     if (photoIssue === 'conflict') conflictContinueRef.current?.focus();
   }, [photoIssue]);
-  const selectedLevel = Number(level);
-  const sliderLevel = Number.isFinite(selectedLevel)
-    ? Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, selectedLevel))
-    : MIN_LEVEL;
+  // Only the stepper and the slider change the level, so it is always a tenth within the scale.
+  const sliderLevel = Number(level);
   const formatLevel = (value: number) =>
     new Intl.NumberFormat(i18n.language, {
       minimumFractionDigits: 1,
@@ -117,21 +114,14 @@ export function PlayerOnboarding({
     if (!normalizedName || Array.from(normalizedName).length > NAME_MAX_CODE_POINTS)
       nextErrors.name = 'onboarding.validationName';
     if (!side) nextErrors.side = 'onboarding.validationSide';
-    let initialLevel: number | undefined;
-    try {
-      initialLevel = validateInitialLevel(level);
-    } catch {
-      nextErrors.level = 'onboarding.validationLevel';
-    }
     setErrors(nextErrors);
     if (nextErrors.name) nameRef.current?.focus();
     else if (nextErrors.side) sideRef.current?.focus();
-    else if (nextErrors.level) levelRef.current?.focus();
-    if (Object.keys(nextErrors).length || !side || initialLevel === undefined) return;
+    if (Object.keys(nextErrors).length || !side) return;
     const profile = {
       display_name: normalizedName,
       preferred_side: side,
-      initial_level: initialLevel,
+      initial_level: validateInitialLevel(level),
       dominant_hand: hand,
       bio: bio.trim() || null,
       preferred_playing_days: days,
@@ -258,13 +248,12 @@ export function PlayerOnboarding({
 
   if (passwordStep) return <ClaimPasswordStep canSkip={passwordStep.canSkip} next={returnPath} />;
 
-  const levelText = level && Number.isFinite(selectedLevel) ? formatLevel(selectedLevel) : '—';
   const levelValue = (
     <output
-      htmlFor={levelLocked ? 'player-level' : 'player-level-slider player-level'}
+      htmlFor="player-level-slider"
       {...stylex.props(claim && !levelLocked ? styles.label : styles.levelValue)}
     >
-      {levelText}
+      {formatLevel(sliderLevel)}
     </output>
   );
   const slider = (
@@ -417,23 +406,6 @@ export function PlayerOnboarding({
       {nameField}
     </OnboardingAvatar>
   );
-  const preciseLevelField = (
-    <TextField
-      id="player-level"
-      label={t('onboarding.preciseLevel')}
-      ref={levelRef}
-      type="number"
-      inputMode="decimal"
-      min={MIN_LEVEL}
-      max={MAX_LEVEL}
-      step={LEVEL_STEP}
-      value={level}
-      onChange={(event) => setLevel(event.target.value)}
-      required
-      disabled={levelLocked || locked}
-      error={errors.level ? t(errors.level) : undefined}
-    />
-  );
   const bioField = (
     <div {...stylex.props(styles.section)}>
       <TextField
@@ -505,7 +477,6 @@ export function PlayerOnboarding({
           </div>
         </Card>
         <p {...stylex.props(styles.helper)}>{t('onboarding.scaleDescription')}</p>
-        {preciseLevelField}
       </section>
       <section {...stylex.props(styles.section)}>
         {sectionHeader(t('onboarding.sectionStyle'))}
@@ -577,10 +548,7 @@ export function PlayerOnboarding({
       {levelLocked && claimNotice}
       <p {...stylex.props(chrome.meta)}>{t('auth.claim.subtitle')}</p>
       {identityFields}
-      <Card>
-        {levelLocked && slider}
-        {preciseLevelField}
-      </Card>
+      {levelLocked && <Card>{slider}</Card>}
       <Card>{bioField}</Card>
       {/* No card: its padding would push the seventh day chip onto a second row. */}
       <section {...stylex.props(styles.section)}>

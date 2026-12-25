@@ -26,7 +26,6 @@ type LocaleCopy = {
   onboarding: {
     name: string;
     side: string;
-    preciseLevel: string;
     sideEitherShort: string;
     sideRightShort: string;
     save: string;
@@ -99,7 +98,6 @@ async function signIn(page: Page, email: string): Promise<void> {
 async function createOnboardedUser(page: Page, email: string, name: string): Promise<void> {
   await register(page, email);
   await page.getByLabel(en.onboarding.name).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   await page.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await expect(page).toHaveURL(/\/onboarding\/community(\?.*)?$/);
@@ -467,7 +465,6 @@ test.describe.serial('shared match link returns to the exact event', () => {
       );
       await waitForHydratedPage(fresh);
       await fresh.getByLabel(en.onboarding.name).fill('Fresh Returner');
-      await fresh.getByLabel(en.onboarding.preciseLevel).fill('3.0');
       await fresh.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
       await fresh.getByRole('button', { name: en.onboarding.save }).click();
       await expect(fresh).toHaveURL(/\/onboarding\/community(\?.*)?$/);
@@ -491,7 +488,6 @@ test.describe.serial('shared match link returns to the exact event', () => {
       );
       await waitForHydratedPage(plain);
       await plain.getByLabel(en.onboarding.name).fill('Plain Returner');
-      await plain.getByLabel(en.onboarding.preciseLevel).fill('3.0');
       await plain.getByRole('radio', { name: en.onboarding.sideEitherShort }).check();
       await plain.getByRole('button', { name: en.onboarding.save }).click();
       await expect(plain).toHaveURL(/\/onboarding\/community(\?.*)?$/);

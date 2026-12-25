@@ -41,7 +41,6 @@ type LocaleCopy = {
     avatarRetry: string;
     side: string;
     level: string;
-    preciseLevel: string;
     levelChoice: string;
     levelScale: string;
     beginner: string;
@@ -58,7 +57,6 @@ type LocaleCopy = {
     failed: string;
     validationName: string;
     validationSide: string;
-    validationLevel: string;
   };
   communityOnboarding: { skip: string };
   profile: {
@@ -203,7 +201,7 @@ async function skipCommunity(page: Page): Promise<void> {
 
 async function completeOnboarding(page: Page, name: string, level: string): Promise<void> {
   await page.getByLabel(en.onboarding.name, { exact: true }).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill(level);
+  await page.getByRole('slider', { name: en.onboarding.levelScale }).fill(String(Number(level)));
   const radio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
@@ -231,13 +229,6 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await expect(page.getByText(en.onboarding.validationName)).toBeVisible();
   await expect(page.getByText(en.onboarding.validationSide)).toBeVisible();
 
-  // Invalid level (not a tenth) shows the level error.
-  await page.getByLabel(en.onboarding.name, { exact: true }).fill('   ');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.05');
-  await page.getByRole('button', { name: en.onboarding.save }).click();
-  await expect(page.getByText(en.onboarding.validationName)).toBeVisible();
-  await expect(page.getByText(en.onboarding.validationLevel)).toBeVisible();
-
   // The hero paragraph and the reliability helper are two DISTINCT localized strings: both
   // must render on the same screen, never one shared sentence (round-2 copy split).
   expect(en.onboarding.scaleDescription).not.toBe(en.onboarding.reliabilityHelp);
@@ -245,17 +236,12 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   await expect(page.getByText(en.onboarding.scaleDescription)).toBeVisible();
   await expect(page.getByText(en.onboarding.reliabilityHelp)).toBeVisible();
 
-  // Level control fidelity (design vARtQ): numeric input bounded to 0–7 with exact 0.1 steps
-  // alongside a native 0.1-step slider with BEGINNER/ADVANCED captions.
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
-  const levelInput = page.getByLabel(en.onboarding.preciseLevel);
-  await expect(levelInput).toHaveAttribute('min', '0');
-  await expect(levelInput).toHaveAttribute('max', '7');
-  await expect(levelInput).toHaveAttribute('step', '0.1');
+  // The level is set by the 0.1-step slider and its stepper; there is no numeric field.
+  await expect(page.getByRole('spinbutton')).toHaveCount(0);
   await expect(page.getByText(en.onboarding.beginner, { exact: true })).toBeVisible();
   await expect(page.getByText(en.onboarding.advanced, { exact: true })).toBeVisible();
 
-  // The native slider offers every tenth while the numeric field preserves exact entry.
+  // The native slider offers every tenth.
   await page.setViewportSize({ width: 390, height: 844 });
   const scale = page.getByRole('slider', { name: en.onboarding.levelScale });
   await expect(scale).toHaveAttribute('min', '0');
@@ -274,28 +260,23 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
 
   await scale.focus();
   await page.keyboard.press('Home');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('0.0');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('0.0');
   await page.keyboard.press('End');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('7.0');
-  await levelInput.fill('1.0');
-  await expect(scale).toHaveValue('1');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('1.0');
-
-  // The numeric input remains the exact 0.1-step control.
-  await levelInput.fill('6.4');
-  await expect(page.locator('output[for~=player-level]')).toHaveText('6.4');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('7.0');
+  await scale.fill('6.4');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('6.4');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // Valid save: onboarding shows design's one-decimal level; profile shows two decimals.
   await page.getByLabel(en.onboarding.name, { exact: true }).fill('Taka Onboard');
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
+  await scale.fill('3');
   const sideRadio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
   await sideRadio.check();
   // The form is hydrated once a controlled re-render keeps the radio checked.
   await expect(sideRadio).toBeChecked();
-  await expect(page.locator('output[for~=player-level]')).toHaveText('3.0');
+  await expect(page.locator('output[for~=player-level-slider]')).toHaveText('3.0');
   await page.getByRole('button', { name: en.onboarding.save }).click();
   await skipCommunity(page);
 
@@ -350,7 +331,7 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   await completeOnboarding(page, 'Mila Edit', '3.0');
 
   // No level control anywhere on the dashboard: the rating is immutable from the UI.
-  await expect(page.getByLabel(en.onboarding.preciseLevel)).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: en.onboarding.levelScale })).toHaveCount(0);
 
   await page.getByRole('button', { name: en.profile.edit }).click();
   // Exact label excludes the invitee-discovery consent checkbox inside dashboard main.
@@ -422,7 +403,6 @@ function oversizedPng(): Buffer {
 
 async function fillOnboardingRequired(page: Page, name: string): Promise<void> {
   await page.getByLabel(en.onboarding.name, { exact: true }).fill(name);
-  await page.getByLabel(en.onboarding.preciseLevel).fill('3.0');
   const radio = page
     .getByRole('group', { name: en.onboarding.side })
     .getByRole('radio', { name: en.onboarding.sideLeftShort });
