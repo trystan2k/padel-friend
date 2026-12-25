@@ -4486,7 +4486,7 @@
                       "fontFamily": "$font-family-body",
                       "fontSize": 14,
                       "fontWeight": "normal",
-                      "content": "Bottom navigation with four tabs and the central create action. Active tab uses $green."
+                      "content": "Bottom navigation with four tabs and the central create action. Active tab: $greenSoft pill behind the icon, $green icon and bold label."
                     }
                   ]
                 },
@@ -4539,14 +4539,27 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
+                                  "type": "frame",
                                   "id": "gkeng",
-                                  "name": "Icon house",
-                                  "width": 24,
-                                  "height": 24,
-                                  "library": "lucide",
-                                  "icon": "house",
-                                  "fill": "$green"
+                                  "name": "Indicator · active",
+                                  "width": 56,
+                                  "height": 32,
+                                  "fill": "$greenSoft",
+                                  "cornerRadius": "$radius-full",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "JVZXa",
+                                      "name": "Icon house",
+                                      "width": 24,
+                                      "height": 24,
+                                      "library": "lucide",
+                                      "icon": "house",
+                                      "fill": "$green"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "text",
@@ -4555,7 +4568,7 @@
                                   "fill": "$green",
                                   "fontFamily": "$font-family-body",
                                   "fontSize": "$font-size-12",
-                                  "fontWeight": "$font-weight-semibold",
+                                  "fontWeight": "$font-weight-bold",
                                   "content": "Home"
                                 }
                               ]
@@ -4572,14 +4585,26 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
+                                  "type": "frame",
                                   "id": "n0ElrJ",
-                                  "name": "Icon calendar",
-                                  "width": 24,
-                                  "height": 24,
-                                  "library": "lucide",
-                                  "icon": "calendar",
-                                  "fill": "$muted"
+                                  "name": "Indicator",
+                                  "width": 56,
+                                  "height": 32,
+                                  "cornerRadius": "$radius-full",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "z1hJOB",
+                                      "name": "Icon calendar",
+                                      "width": 24,
+                                      "height": 24,
+                                      "library": "lucide",
+                                      "icon": "calendar",
+                                      "fill": "$muted"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "text",
@@ -4640,14 +4665,26 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
+                                  "type": "frame",
                                   "id": "pzR4M",
-                                  "name": "Icon users",
-                                  "width": 24,
-                                  "height": 24,
-                                  "library": "lucide",
-                                  "icon": "users",
-                                  "fill": "$muted"
+                                  "name": "Indicator",
+                                  "width": 56,
+                                  "height": 32,
+                                  "cornerRadius": "$radius-full",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "Z1iJh",
+                                      "name": "Icon users",
+                                      "width": 24,
+                                      "height": 24,
+                                      "library": "lucide",
+                                      "icon": "users",
+                                      "fill": "$muted"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "text",
@@ -4673,14 +4710,26 @@
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "icon",
+                                  "type": "frame",
                                   "id": "W7jBWC",
-                                  "name": "Icon user",
-                                  "width": 24,
-                                  "height": 24,
-                                  "library": "lucide",
-                                  "icon": "user",
-                                  "fill": "$muted"
+                                  "name": "Indicator",
+                                  "width": 56,
+                                  "height": 32,
+                                  "cornerRadius": "$radius-full",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "isN0I",
+                                      "name": "Icon user",
+                                      "width": 24,
+                                      "height": 24,
+                                      "library": "lucide",
+                                      "icon": "user",
+                                      "fill": "$muted"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "text",
@@ -89457,16 +89506,24 @@
                       "width": "fill_container",
                       "descendants": {
                         "gkeng": {
+                          "fill": "#00000000"
+                        },
+                        "JVZXa": {
                           "fill": "$muted"
                         },
                         "ON8L7": {
-                          "fill": "$muted"
+                          "fill": "$muted",
+                          "fontWeight": "$font-weight-semibold"
                         },
                         "n0ElrJ": {
+                          "fill": "$greenSoft"
+                        },
+                        "z1hJOB": {
                           "fill": "$green"
                         },
                         "F2QdA5": {
-                          "fill": "$green"
+                          "fill": "$green",
+                          "fontWeight": "$font-weight-bold"
                         }
                       }
                     }
@@ -89791,16 +89848,24 @@
                       "width": "fill_container",
                       "descendants": {
                         "gkeng": {
+                          "fill": "#00000000"
+                        },
+                        "JVZXa": {
                           "fill": "$muted"
                         },
                         "ON8L7": {
-                          "fill": "$muted"
+                          "fill": "$muted",
+                          "fontWeight": "$font-weight-semibold"
                         },
                         "n0ElrJ": {
+                          "fill": "$greenSoft"
+                        },
+                        "z1hJOB": {
                           "fill": "$green"
                         },
                         "F2QdA5": {
-                          "fill": "$green"
+                          "fill": "$green",
+                          "fontWeight": "$font-weight-bold"
                         }
                       }
                     }
@@ -90183,16 +90248,24 @@
                       "width": "fill_container",
                       "descendants": {
                         "gkeng": {
+                          "fill": "#00000000"
+                        },
+                        "JVZXa": {
                           "fill": "$muted"
                         },
                         "ON8L7": {
-                          "fill": "$muted"
+                          "fill": "$muted",
+                          "fontWeight": "$font-weight-semibold"
                         },
                         "n0ElrJ": {
+                          "fill": "$greenSoft"
+                        },
+                        "z1hJOB": {
                           "fill": "$green"
                         },
                         "F2QdA5": {
-                          "fill": "$green"
+                          "fill": "$green",
+                          "fontWeight": "$font-weight-bold"
                         }
                       }
                     }
@@ -90577,16 +90650,24 @@
                       "width": "fill_container",
                       "descendants": {
                         "gkeng": {
+                          "fill": "#00000000"
+                        },
+                        "JVZXa": {
                           "fill": "$muted"
                         },
                         "ON8L7": {
-                          "fill": "$muted"
+                          "fill": "$muted",
+                          "fontWeight": "$font-weight-semibold"
                         },
                         "n0ElrJ": {
+                          "fill": "$greenSoft"
+                        },
+                        "z1hJOB": {
                           "fill": "$green"
                         },
                         "F2QdA5": {
-                          "fill": "$green"
+                          "fill": "$green",
+                          "fontWeight": "$font-weight-bold"
                         }
                       }
                     }
