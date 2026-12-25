@@ -56,6 +56,13 @@ const paths = {
       <path d="M12 16v-4M12 8h.01" />
     </>
   ),
+  'triangle-alert': (
+    <>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </>
+  ),
   'arrow-up-right': <path d="M7 7h10v10M7 17 17 7" />,
   'refresh-cw': (
     <>

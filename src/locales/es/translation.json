@@ -276,10 +276,10 @@
     "confirmAccountWarningUnknown": "Has iniciado sesión. Si continúas, tu sesión actual se sustituirá por la cuenta de este enlace. Cancela para mantener tu cuenta actual.",
     "confirmLinkFailedTitle": "No pudimos verificar el enlace",
     "confirmLinkFailed": "No pudimos verificar tu cuenta actual. Intenta abrir de nuevo el enlace de tu correo.",
-    "confirmLinkExpiredTitle": "Enlace caducado",
-    "confirmLinkExpired": "Esta confirmación ha caducado o no está disponible. Inicia sesión si ya confirmaste o crea tu cuenta de nuevo para recibir otro enlace.",
-    "signupFailed": "No se pudo crear tu cuenta. Revisa tus datos, espera un minuto e inténtalo de nuevo.",
-    "linkFailed": "Este enlace caducó o ya se usó. Intenta iniciar sesión o crea tu cuenta de nuevo para recibir otro."
+    "confirmLinkExpiredTitle": "Enlace caducado o ya usado",
+    "confirmLinkExpired": "Este enlace de confirmación ha caducado o ya se usó. Introduce tu correo para recibir otro o inicia sesión si ya confirmaste tu cuenta.",
+    "confirmRetryFailed": "No pudimos verificar tu enlace ahora mismo. Inténtalo de nuevo.",
+    "signupFailed": "No se pudo crear tu cuenta. Revisa tus datos, espera un minuto e inténtalo de nuevo."
   },
   "onboarding": {
     "barTitle": "Perfil del jugador",

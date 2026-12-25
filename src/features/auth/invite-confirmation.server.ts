@@ -1,14 +1,24 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { authCookieOptions } from '../../lib/supabase/cookie-options';
 import type { Database } from '../../lib/supabase/database.types';
+import { isRetryableFailure } from './auth-errors';
 import { normalizeReturnPath, optionalReturnPath } from './return-path';
+import { EMAIL_LINK_LIFETIME_HOURS } from './signup-email';
 
 function cookieName(request: Request) {
   return new URL(request.url).protocol === 'https:'
     ? '__Host-pf-invite-confirmation'
     : 'pf-invite-confirmation';
 }
+function signupMarkerName(request: Request) {
+  return new URL(request.url).protocol === 'https:'
+    ? '__Host-pf-signup-confirmed'
+    : 'pf-signup-confirmed';
+}
 const MAX_AGE = 10 * 60;
+const SIGNUP_MARKER_MAX_AGE = EMAIL_LINK_LIFETIME_HOURS * 60 * 60;
+
+type SignupMarker = { tokenDigest: string; account: string; expires: number };
 
 /** Which emailed link is waiting for confirmation: an invitation or a sign-up. */
 export type ConfirmationType = 'invite' | 'signup';
@@ -79,13 +89,75 @@ function pendingInvite(request: Request): PendingInvite | null {
 
 // A sign-up page also gets the return path, for its links once the cookie can no longer be used.
 // It is a navigation hint only: verification takes `next` from the signed cookie.
-function confirmationPage(type: ConfirmationType, next: unknown) {
+function confirmationPage(type: ConfirmationType, next: unknown, retry = false) {
   if (type !== 'signup') return '/auth/confirm-invite';
-  const search = new URLSearchParams({ kind: 'signup', ...optionalReturnPath(next) });
+  const search = new URLSearchParams({
+    kind: 'signup',
+    ...optionalReturnPath(next),
+    ...(retry ? { retry: '1' } : {})
+  });
   return `/auth/confirm-invite?${search.toString()}`;
 }
 
-export function stageInvite(
+async function digestToken(tokenHash: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenHash));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function signupMarker(request: Request): SignupMarker | null {
+  const value = parseCookieHeader(request.headers.get('cookie') ?? '').find(
+    (cookie) => cookie.name === signupMarkerName(request)
+  )?.value;
+  if (!value) return null;
+  try {
+    const marker: unknown = JSON.parse(value);
+    if (
+      typeof marker !== 'object' ||
+      marker === null ||
+      !('tokenDigest' in marker) ||
+      typeof marker.tokenDigest !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(marker.tokenDigest) ||
+      !('account' in marker) ||
+      typeof marker.account !== 'string' ||
+      !marker.account ||
+      marker.account.length > 128 ||
+      !('expires' in marker) ||
+      typeof marker.expires !== 'number' ||
+      marker.expires <= Date.now() ||
+      marker.expires > Date.now() + SIGNUP_MARKER_MAX_AGE * 1000
+    )
+      return null;
+    return { tokenDigest: marker.tokenDigest, account: marker.account, expires: marker.expires };
+  } catch {
+    return null;
+  }
+}
+
+function appendSignupMarker(
+  headers: Headers,
+  request: Request,
+  tokenDigest: string,
+  account: string
+) {
+  const url = new URL(request.url);
+  const marker: SignupMarker = {
+    tokenDigest,
+    account,
+    expires: Date.now() + SIGNUP_MARKER_MAX_AGE * 1000
+  };
+  headers.append(
+    'Set-Cookie',
+    serializeCookieHeader(signupMarkerName(request), JSON.stringify(marker), {
+      ...authCookieOptions(url.protocol),
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SIGNUP_MARKER_MAX_AGE
+    })
+  );
+}
+
+export async function stageInvite(
   request: Request,
   tokenHash: string,
   next: string,
@@ -93,10 +165,35 @@ export function stageInvite(
 ) {
   const url = new URL(request.url);
   const headers = privateInviteHeaders();
+  const returnPath = normalizeReturnPath(next);
+  if (type === 'signup') {
+    // The marker is an unsigned client cookie and only a navigation hint: replay still requires
+    // `getClaims()` to confirm the current account and can never authorize a session.
+    const marker = signupMarker(request);
+    let tokenDigest: string | null = null;
+    try {
+      tokenDigest = await digestToken(tokenHash);
+    } catch {
+      // The replay marker is a convenience; a digest failure falls through to normal staging.
+    }
+    if (marker && tokenDigest && marker.tokenDigest === tokenDigest) {
+      const session = inviteSession(request);
+      let identity: Awaited<ReturnType<typeof currentAccount>>;
+      try {
+        identity = await currentAccount(session);
+      } finally {
+        session.flush(headers);
+      }
+      if (identity?.account === marker.account) {
+        headers.set('Location', new URL(returnPath, url).toString());
+        return new Response(null, { status: 303, headers });
+      }
+    }
+  }
   const pending: PendingInvite = {
     type,
     tokenHash,
-    next: normalizeReturnPath(next),
+    next: returnPath,
     expires: Date.now() + MAX_AGE * 1000,
     secret: Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
       byte.toString(16).padStart(2, '0')
@@ -253,12 +350,18 @@ export async function confirmInvite(request: Request) {
   // is built, and a thrown Auth call fails closed like a failed one.
   const session = inviteSession(request);
   const login = (next?: string) => {
-    // authError talks about Google on the login screen; a sign-up link gets its own message.
-    const flag = pending.type === 'signup' ? 'linkError' : 'authError';
-    const destination = new URL(`/login?${flag}=1`, url);
+    const destination = new URL('/login?authError=1', url);
     if (next && next !== '/dashboard') destination.searchParams.set('next', next);
     return destination;
   };
+  const clearPending = () =>
+    headers.append(
+      'Set-Cookie',
+      serializeCookieHeader(cookieName(request), '', {
+        ...cookieOptions(url),
+        maxAge: 0
+      })
+    );
   let status = 303;
   let destination: URL | undefined;
   try {
@@ -272,21 +375,48 @@ export async function confirmInvite(request: Request) {
           : login();
     else if (current.account !== account) status = 403;
     else {
-      headers.append(
-        'Set-Cookie',
-        serializeCookieHeader(cookieName(request), '', {
-          ...cookieOptions(url),
-          maxAge: 0
-        })
-      );
-      const { error } = await session.client.auth.verifyOtp({
-        token_hash: pending.tokenHash,
-        type: pending.type
-      });
-      destination = error ? login(pending.next) : new URL(normalizeReturnPath(pending.next), url);
+      let verifyError: unknown;
+      let confirmedAccount: string | undefined;
+      try {
+        const { data, error } = await session.client.auth.verifyOtp({
+          token_hash: pending.tokenHash,
+          type: pending.type
+        });
+        verifyError = error;
+        confirmedAccount = data?.user?.id ?? data?.session?.user?.id ?? undefined;
+      } catch (error) {
+        verifyError = error;
+      }
+      if (!verifyError) {
+        clearPending();
+        destination = new URL(normalizeReturnPath(pending.next), url);
+        if (pending.type === 'signup' && confirmedAccount) {
+          let tokenDigest: string | null = null;
+          try {
+            tokenDigest = await digestToken(pending.tokenHash);
+          } catch {
+            // The replay marker is a convenience; a confirmed session must still redirect.
+          }
+          if (tokenDigest) appendSignupMarker(headers, request, tokenDigest, confirmedAccount);
+        }
+      } else if (pending.type === 'signup' && isRetryableFailure(verifyError)) {
+        destination = new URL(confirmationPage('signup', pending.next, true), url);
+      } else if (pending.type === 'signup') {
+        clearPending();
+        destination = new URL(confirmationPage('signup', pending.next), url);
+      } else {
+        clearPending();
+        destination = login(pending.next);
+      }
     }
   } catch {
-    destination = login(pending.next);
+    if (pending.type === 'signup') {
+      clearPending();
+      destination = new URL(confirmationPage('signup', pending.next), url);
+    } else {
+      clearPending();
+      destination = login(pending.next);
+    }
   } finally {
     session.flush(headers);
   }

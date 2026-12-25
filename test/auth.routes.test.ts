@@ -388,7 +388,7 @@ describe('search validation on the auth routes', () => {
       authError: true
     });
     expect(validateSearch({ authError: '0', reset: 'unknown' })).toEqual({});
-    expect(validateSearch({ linkError: '1' })).toEqual({ linkError: true });
+    expect(validateSearch({ linkError: '1' })).toEqual({});
     expect(validateSearch({ reset: 'sent' })).toEqual({ reset: 'sent' });
     expect(validateSearch({ next: '/dashboard', reset: 'sent' })).toEqual({
       next: '/dashboard',
@@ -402,6 +402,12 @@ describe('search validation on the auth routes', () => {
       '/auth/confirm-invite'
     );
     expect(validateSearch({ kind: 'signup' })).toEqual({ kind: 'signup' });
+    expect(validateSearch({ kind: 'signup', retry: '1', next: '/matches/e1' })).toEqual({
+      kind: 'signup',
+      retry: true,
+      next: '/matches/e1'
+    });
+    expect(validateSearch({ retry: '1' })).toEqual({});
     expect(validateSearch({ kind: 'invite' })).toEqual({});
     expect(validateSearch({})).toEqual({});
   });

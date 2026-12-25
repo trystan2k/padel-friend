@@ -9,15 +9,10 @@ import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { TurnstileWidget } from '../../components/ui/TurnstileWidget/TurnstileWidget';
 import { useCaptcha } from '../../lib/captcha';
-import { getBrowserClient } from '../../lib/supabase/client';
 import { chromeStyles } from './auth-chrome.styles';
-import { isCaptchaRejection, isRetryableFailure } from './auth-errors';
 import { styles } from './confirm-email.styles';
-import {
-  EMAIL_LINK_LIFETIME_HOURS,
-  RESEND_COOLDOWN_SECONDS,
-  signupRedirectTo
-} from './signup-email';
+import { EMAIL_LINK_LIFETIME_HOURS, RESEND_COOLDOWN_SECONDS } from './signup-email';
+import { resendSignupEmail } from './signup-resend';
 
 type ConfirmEmailProps = {
   email: string;
@@ -68,30 +63,11 @@ export function ConfirmEmail({ email, next, onChangeEmail }: ConfirmEmailProps) 
     if (busy || seconds > 0) return;
     setBusy(true);
     setResult(null);
-    const captchaOptions = await captcha.getAuthOptions();
-    // The widget already shows why there is no token.
-    if (!captchaOptions) {
-      setBusy(false);
-      return;
-    }
-    let failure: unknown;
-    try {
-      const { error } = await getBrowserClient().auth.resend({
-        type: 'signup',
-        email,
-        options: {
-          emailRedirectTo: signupRedirectTo(window.location.origin, next),
-          ...captchaOptions
-        }
-      });
-      failure = error;
-    } catch (error) {
-      failure = error;
-    }
-    captcha.reset();
+    const outcome = await resendSignupEmail({ email, next, captcha });
     setBusy(false);
-    if (isCaptchaRejection(failure)) setResult('auth.captchaRetry');
-    else if (isRetryableFailure(failure)) setResult('auth.confirmResendFailed');
+    if (outcome === 'unavailable') return;
+    if (outcome === 'captcha') setResult('auth.captchaRetry');
+    else if (outcome === 'failed') setResult('auth.confirmResendFailed');
     else {
       // Same message for any other outcome: it says nothing about the account.
       setResult('auth.confirmResent');

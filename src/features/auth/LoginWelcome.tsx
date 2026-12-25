@@ -24,8 +24,6 @@ import { useGoogleSignIn } from './use-google-sign-in';
 type LoginWelcomeProps = {
   next?: string;
   authError?: boolean;
-  /** An emailed sign-up link failed to verify. */
-  linkError?: boolean;
   expired?: boolean;
   resetSent?: boolean;
 };
@@ -33,7 +31,6 @@ type LoginWelcomeProps = {
 export function LoginWelcome({
   next: returnPath,
   authError,
-  linkError,
   expired,
   resetSent
 }: LoginWelcomeProps) {
@@ -162,16 +159,9 @@ export function LoginWelcome({
         </Button>
         <TurnstileWidget {...captcha.widgetProps} purpose="login" />
       </form>
-      {(message || authError || linkError || expired) && (
+      {(message || authError || expired) && (
         <p role="alert" {...stylex.props(chromeStyles.error)}>
-          {t(
-            message ||
-              (expired
-                ? 'auth.sessionExpired'
-                : linkError
-                  ? 'auth.linkFailed'
-                  : 'googleSignInError')
-          )}
+          {t(message || (expired ? 'auth.sessionExpired' : 'googleSignInError'))}
         </p>
       )}
       <Divider label={t('auth.or')} />

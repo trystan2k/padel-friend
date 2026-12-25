@@ -420,7 +420,8 @@ async function publishFriendlyFixture(
     eventId,
     publishInput(communityId, {
       date: ymd(3),
-      startTime: '19:30',
+      // Early start: other specs publish public events on this day that must not sort ahead of it.
+      startTime: '08:00',
       eventType: 'friendly',
       visibility: 'community_open',
       teamMode: 'PREDEFINED_TEAMS',

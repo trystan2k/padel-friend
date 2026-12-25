@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon as SharedIcon } from '../../components/ui/Icon/Icon';
+import { Icon, type IconName } from '../../components/ui/Icon/Icon';
 import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
@@ -11,6 +11,7 @@ import { PRIVACY_CONTACT_EMAIL } from '../privacy/privacy-content';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { chromeStyles } from './auth-chrome.styles';
+import { SignupLinkExpired } from './SignupLinkExpired';
 import { styles } from './invite-confirmation.styles';
 
 type InviteConfirmationProps = {
@@ -22,6 +23,8 @@ type InviteConfirmationProps = {
   kind?: 'signup';
   /** Sanitized return path of a sign-up link; ignored for invitations. */
   next?: string;
+  /** The last verification failed transiently; the pending link is still usable. */
+  retry?: boolean;
 };
 
 const COPY = {
@@ -59,50 +62,16 @@ const COPY = {
   }
 };
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="26"
-      height="26"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
-    </svg>
-  );
-}
-
-const mailCheck = (
-  <Icon>
-    <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    <path d="m16 19 2 2 4-4" />
-  </Icon>
-);
-const triangleAlert = (
-  <Icon>
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-    <path d="M12 9v4" />
-    <path d="M12 17h.01" />
-  </Icon>
-);
-const loaderCircle = (
-  <Icon>
-    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-  </Icon>
-);
-
-function StatusTile({ tone, children }: { tone: 'green' | 'red' | 'amber'; children: ReactNode }) {
+function StatusTile({ tone, icon }: { tone: 'green' | 'red' | 'amber'; icon: IconName }) {
   const toneStyle =
     tone === 'green' ? styles.tileGreen : tone === 'red' ? styles.tileRed : styles.tileAmber;
   return (
     <div {...stylex.props(styles.tileRow)}>
-      <div {...stylex.props(styles.tile, toneStyle)}>{children}</div>
+      <div {...stylex.props(styles.tile, toneStyle)}>
+        <span {...stylex.props(styles.stateIcon)}>
+          <Icon name={icon} />
+        </span>
+      </div>
     </div>
   );
 }
@@ -116,7 +85,7 @@ function BackToSignIn() {
   );
 }
 
-export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmationProps) {
+export function InviteConfirmation({ confirmation, kind, next, retry }: InviteConfirmationProps) {
   const { t } = useTranslation();
   const returnPath = kind === 'signup' ? next : undefined;
   const query = returnPath ? `?next=${encodeURIComponent(returnPath)}` : '';
@@ -132,13 +101,17 @@ export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmat
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
+  // A sign-up link that expired or was already used gets the email recovery flow instead of
+  // a dead end; the page cannot know its address, so the visitor confirms it by resending.
+  if (!confirmation && kind === 'signup') return <SignupLinkExpired next={next} />;
+
   if (!confirmation || !('csrf' in confirmation)) {
     const failed = confirmation !== null;
     return (
       <main {...stylex.props(chromeStyles.page)}>
         <TopBar titleAs="p" title={t(copy.bar)} />
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
-          <StatusTile tone={failed ? 'red' : 'amber'}>{triangleAlert}</StatusTile>
+          <StatusTile tone={failed ? 'red' : 'amber'} icon="triangle-alert" />
           <div {...stylex.props(chromeStyles.heading)}>
             <h1 {...stylex.props(chromeStyles.title)}>
               {t(failed ? copy.failedTitle : copy.expiredTitle)}
@@ -190,7 +163,7 @@ export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmat
         {kind && <input type="hidden" name="kind" value={kind} />}
         {returnPath && <input type="hidden" name="next" value={returnPath} />}
         <div {...stylex.props(chromeStyles.content, chromeStyles.contentTight)}>
-          <StatusTile tone="green">{busy ? loaderCircle : mailCheck}</StatusTile>
+          <StatusTile tone="green" icon={busy ? 'loader-circle' : 'mail-check'} />
           <div {...stylex.props(chromeStyles.heading)}>
             <h1 id="invite-title" {...stylex.props(chromeStyles.title)}>
               {t(busy ? copy.busyTitle : copy.title)}
@@ -199,6 +172,11 @@ export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmat
               {t(busy ? copy.busyDescription : copy.description)}
             </p>
           </div>
+          {kind === 'signup' && retry && !busy && (
+            <Notice tone="warning" role="alert">
+              {t('auth.confirmRetryFailed')}
+            </Notice>
+          )}
           {confirmation.account && !busy && (
             <Notice tone="warning" role="alert">
               {confirmation.email
@@ -211,7 +189,7 @@ export function InviteConfirmation({ confirmation, kind, next }: InviteConfirmat
           <Button
             type="submit"
             busy={busy}
-            leadingIcon={busy ? <SharedIcon name="loader-circle" /> : undefined}
+            leadingIcon={busy ? <Icon name="loader-circle" /> : undefined}
           >
             {t(busy ? copy.busyAction : confirmation.account ? copy.switchAction : copy.action)}
           </Button>

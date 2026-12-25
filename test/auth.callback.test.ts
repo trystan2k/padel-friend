@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route } from '../src/routes/auth.callback';
 import { readInviteConfirmation } from '../src/features/auth/invite-confirmation.server';
@@ -13,8 +14,15 @@ const supabaseSsr = vi.hoisted(() => {
   };
   let capturedCookies: CapturedCookies | null = null;
   const exchangeCodeForSession = vi.fn<(code: string) => Promise<{ error: unknown }>>();
-  const verifyOtp =
-    vi.fn<(params: { token_hash: string; type: string }) => Promise<{ error: unknown }>>();
+  const verifyOtp = vi.fn<
+    (params: { token_hash: string; type: string }) => Promise<{
+      data?: {
+        user?: { id?: string };
+        session?: { user?: { id?: string } };
+      } | null;
+      error: unknown;
+    }>
+  >();
   const getClaims = vi
     .fn<
       () => Promise<{
@@ -552,6 +560,17 @@ describe('/auth/callback handler', () => {
       return `${name}=${encodeURIComponent(JSON.stringify(pending))}`;
     };
 
+    const signupMarkerCookie = (
+      tokenHash: string,
+      account: string,
+      expires = Date.now() + 60_000
+    ) => {
+      const tokenDigest = createHash('sha256').update(tokenHash).digest('hex');
+      return `pf-signup-confirmed=${encodeURIComponent(
+        JSON.stringify({ tokenDigest, account, expires })
+      )}`;
+    };
+
     it('stages on GET without contacting Auth', async () => {
       const response = await callbackRequest('?next=%2Fmatches&token_hash=abc123&type=signup');
       expect(response.status).toBe(303);
@@ -593,12 +612,378 @@ describe('/auth/callback handler', () => {
       expect((await submit(cookie, body)).headers.get('location')).toBe(`${BASE}/dashboard`);
     });
 
-    it('sends a failed verification to the login screen with linkError', async () => {
+    it('sends a failed sign-up verification to the recovery page and clears the pending link', async () => {
       const { cookie, body } = await stagedSignup();
-      supabaseSsr.verifyOtp.mockResolvedValue({ error: new Error('spent') });
-      expect((await submit(cookie, body)).headers.get('location')).toBe(
-        `${BASE}/login?linkError=1&next=%2Fmatches%2Fe1`
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        error: Object.assign(new Error('spent'), { status: 400, code: 'otp_expired' })
+      });
+      const response = await submit(cookie, body);
+      expect(response.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
       );
+      expect(response.headers.getSetCookie()[0]).toContain('Max-Age=0');
+      expect(response.headers.getSetCookie().join('\n')).not.toContain('linkError');
+    });
+
+    it.each([
+      ['server error', Object.assign(new Error('unavailable'), { status: 503 })],
+      ['rate limit', Object.assign(new Error('slow down'), { status: 429 })],
+      ['network failure', new TypeError('offline')]
+    ])('keeps the pending link after a retryable %s', async (_name, error) => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockRejectedValue(error);
+
+      const response = await submit(cookie, body);
+
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1&retry=1`
+      );
+      expect(response.headers.getSetCookie()).toEqual([]);
+      const retryable = await readInviteConfirmation(
+        new Request(`${BASE}/auth/confirm-invite`, { headers: { cookie } })
+      );
+      expect(retryable).not.toBeNull();
+      expect(retryable && 'csrf' in retryable).toBe(true);
+    });
+
+    it('marks a confirmed sign-up and sends repeat link clicks straight to next', async () => {
+      const next = '/matches/e1?tab=players';
+      const { cookie, body } = await stagedSignup(next);
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+
+      const success = await submit(cookie, body);
+      expect(success.headers.get('location')).toBe(`${BASE}${next}`);
+      const marker = success.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('pf-signup-confirmed='))!;
+      expect(marker).toContain('HttpOnly');
+      expect(marker).toContain('SameSite=Lax');
+      expect(marker).toContain('Max-Age=3600');
+      const markerCookie = marker.split(';')[0]!;
+
+      supabaseSsr.verifyOtp.mockClear();
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'new-account', email: 'new@example.test' } },
+        error: null
+      });
+      const replay = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?${new URLSearchParams({ token_hash: 'abc123', type: 'signup', next })}`,
+          { headers: { cookie: markerCookie } }
+        )
+      });
+
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(`${BASE}${next}`);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+      expect(
+        replay.headers.getSetCookie().some((entry) => entry.startsWith('pf-invite-confirmation='))
+      ).toBe(false);
+    });
+
+    it('ignores a marker for a different token hash', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+      const success = await submit(cookie, body);
+      const markerCookie = success.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('pf-signup-confirmed='))!
+        .split(';')[0]!;
+      supabaseSsr.verifyOtp.mockClear();
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'new-account', email: 'new@example.test' } },
+        error: null
+      });
+
+      const replay = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?token_hash=other123&type=signup&next=%2Fmatches%2Fe1`,
+          { headers: { cookie: markerCookie } }
+        )
+      });
+
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+      );
+      expect(
+        replay.headers.getSetCookie().some((entry) => entry.startsWith('pf-invite-confirmation='))
+      ).toBe(true);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('uses a Secure host-only marker on HTTPS and replays it', async () => {
+      const HTTPS = 'https://app.example';
+      const next = '/matches/e1?tab=players';
+      const landing = await GET({
+        request: new Request(
+          `${HTTPS}/auth/callback?${new URLSearchParams({ token_hash: 'abc123', type: 'signup', next })}`
+        )
+      });
+      const pending = landing.headers.getSetCookie()[0]!.split(';')[0]!;
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'current', email: 'current@example.test' } },
+        error: null
+      });
+      const confirmation = await readInviteConfirmation(
+        new Request(`${HTTPS}/auth/confirm-invite`, { headers: { cookie: pending } })
+      );
+      if (!confirmation || 'error' in confirmation) throw new Error('missing confirmation');
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'current' } },
+        error: null
+      });
+
+      const response = await POST({
+        request: new Request(`${HTTPS}/auth/callback`, {
+          method: 'POST',
+          headers: {
+            cookie: pending,
+            origin: HTTPS,
+            'sec-fetch-site': 'same-origin',
+            'content-type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({
+            csrf: confirmation.csrf,
+            account: confirmation.account
+          })
+        })
+      });
+
+      const marker = response.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('__Host-pf-signup-confirmed='))!;
+      expect(marker).toBeTruthy();
+      expect(marker).toContain('Secure');
+      expect(marker).toContain('HttpOnly');
+      expect(marker).toContain('SameSite=Lax');
+      expect(marker).toContain('Path=/');
+      expect(marker).not.toContain('Domain=');
+
+      supabaseSsr.verifyOtp.mockClear();
+      const replay = await GET({
+        request: new Request(
+          `${HTTPS}/auth/callback?${new URLSearchParams({ token_hash: 'abc123', type: 'signup', next })}`,
+          { headers: { cookie: marker.split(';')[0]! } }
+        )
+      });
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(`${HTTPS}${next}`);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('does not skip the warning when the marker belongs to another signed-in account', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+      const success = await submit(cookie, body);
+      const markerCookie = success.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('pf-signup-confirmed='))!
+        .split(';')[0]!;
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'other-account', email: 'other@example.test' } },
+        error: null
+      });
+
+      const replay = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+          {
+            headers: { cookie: markerCookie }
+          }
+        )
+      });
+
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+      );
+      expect(
+        replay.headers.getSetCookie().some((entry) => entry.startsWith('pf-invite-confirmation='))
+      ).toBe(true);
+      expect(supabaseSsr.verifyOtp).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores an expired sign-up marker', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+      const success = await submit(cookie, body);
+      const marker = success.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('pf-signup-confirmed='))!;
+      const markerCookie = marker.split(';')[0]!;
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'new-account', email: 'new@example.test' } },
+        error: null
+      });
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3_601_000);
+      try {
+        const expired = await GET({
+          request: new Request(
+            `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+            { headers: { cookie: markerCookie } }
+          )
+        });
+        expect(expired.headers.get('location')).toBe(
+          `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+        );
+        expect(
+          expired.headers
+            .getSetCookie()
+            .some((entry) => entry.startsWith('pf-invite-confirmation='))
+        ).toBe(true);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it('does not skip replay when current claims cannot be checked', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+      const success = await submit(cookie, body);
+      const markerCookie = success.headers
+        .getSetCookie()
+        .find((entry) => entry.startsWith('pf-signup-confirmed='))!
+        .split(';')[0]!;
+      supabaseSsr.verifyOtp.mockClear();
+      supabaseSsr.getClaims.mockResolvedValueOnce({ data: null, error: new Error('offline') });
+
+      const replay = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+          { headers: { cookie: markerCookie } }
+        )
+      });
+
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+      );
+      expect(
+        replay.headers.getSetCookie().some((entry) => entry.startsWith('pf-invite-confirmation='))
+      ).toBe(true);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('still redirects a confirmed sign-up when the replay marker cannot be hashed', async () => {
+      const { cookie, body } = await stagedSignup();
+      supabaseSsr.verifyOtp.mockResolvedValue({
+        data: { user: { id: 'new-account' } },
+        error: null
+      });
+      const digest = vi
+        .spyOn(crypto.subtle, 'digest')
+        .mockRejectedValueOnce(new TypeError('digest unavailable'));
+      try {
+        const response = await submit(cookie, body);
+
+        expect(response.status).toBe(303);
+        expect(response.headers.get('location')).toBe(`${BASE}/matches/e1`);
+        expect(
+          response.headers.getSetCookie().some((entry) => entry.startsWith('pf-signup-confirmed='))
+        ).toBe(false);
+      } finally {
+        digest.mockRestore();
+      }
+    });
+
+    it('stages a fresh sign-up link when the replay marker cannot be hashed', async () => {
+      const digest = vi
+        .spyOn(crypto.subtle, 'digest')
+        .mockRejectedValueOnce(new TypeError('digest unavailable'));
+      try {
+        const response = await GET({
+          request: new Request(
+            `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+            { headers: { cookie: signupMarkerCookie('abc123', 'new-account') } }
+          )
+        });
+
+        expect(response.status).toBe(303);
+        expect(response.headers.get('location')).toBe(
+          `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+        );
+        expect(
+          response.headers
+            .getSetCookie()
+            .some((entry) => entry.startsWith('pf-invite-confirmation='))
+        ).toBe(true);
+        expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+      } finally {
+        digest.mockRestore();
+      }
+    });
+
+    it('treats a forged marker as a redirect hint without touching another pending link', async () => {
+      const landing = await callbackRequest(
+        '?next=%2Fmatches%2Fother&token_hash=other-flow&type=signup'
+      );
+      const pending = landing.headers.getSetCookie()[0]!.split(';')[0]!;
+      supabaseSsr.getClaims.mockResolvedValue({
+        data: { claims: { sub: 'victim', email: 'victim@example.test' } },
+        error: null
+      });
+
+      const replay = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?${new URLSearchParams({
+            token_hash: 'forged-link',
+            type: 'signup',
+            next: '/matches/e1?tab=players'
+          })}`,
+          { headers: { cookie: `${pending}; ${signupMarkerCookie('forged-link', 'victim')}` } }
+        )
+      });
+
+      expect(replay.status).toBe(303);
+      expect(replay.headers.get('location')).toBe(`${BASE}/matches/e1?tab=players`);
+      expect(
+        replay.headers.getSetCookie().some((entry) => entry.startsWith('pf-invite-confirmation='))
+      ).toBe(false);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('flushes rotated cookies and stages a fresh link when replay claims fail', async () => {
+      supabaseSsr.getClaims.mockImplementationOnce(async () => {
+        supabaseSsr.setSessionCookies([
+          { name: 'sb-project-auth-token.0', value: 'rotated', options: { path: '/' } }
+        ]);
+        throw new Error('claims offline');
+      });
+
+      const response = await GET({
+        request: new Request(
+          `${BASE}/auth/callback?token_hash=abc123&type=signup&next=%2Fmatches%2Fe1`,
+          { headers: { cookie: signupMarkerCookie('abc123', 'new-account') } }
+        )
+      });
+
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe(
+        `${BASE}/auth/confirm-invite?kind=signup&next=%2Fmatches%2Fe1`
+      );
+      const cookies = response.headers.getSetCookie();
+      expect(cookies.some((entry) => entry.startsWith('sb-project-auth-token.0=rotated'))).toBe(
+        true
+      );
+      expect(cookies.some((entry) => entry.startsWith('pf-invite-confirmation='))).toBe(true);
+      expect(supabaseSsr.verifyOtp).not.toHaveBeenCalled();
     });
 
     it('keeps the link and next when the current session cannot be checked', async () => {

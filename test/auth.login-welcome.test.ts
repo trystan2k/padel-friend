@@ -64,7 +64,6 @@ function providers(node: ReactElement) {
 type WelcomeProps = {
   next?: string;
   authError?: boolean;
-  linkError?: boolean;
   resetSent?: boolean;
 };
 
@@ -429,11 +428,5 @@ describe('LoginWelcome', () => {
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toBe(en.googleSignInError);
-  });
-
-  it('explains a failed sign-up link without talking about Google', async () => {
-    await renderWelcome({ linkError: true });
-
-    expect(screen.getByRole('alert').textContent).toBe(en.auth.linkFailed);
   });
 });
