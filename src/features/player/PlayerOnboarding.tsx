@@ -70,6 +70,7 @@ export function PlayerOnboarding({
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
   // `conflict`: a different avatar is already stored (another session); never overwritten.
   const [photoIssue, setPhotoIssue] = useState<'failed' | 'conflict' | null>(null);
   const [committed, setCommitted] = useState(false);
@@ -110,7 +111,7 @@ export function PlayerOnboarding({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || committedRef.current) return;
+    if (saving || photoProcessing || committedRef.current) return;
     const nextErrors: typeof errors = {};
     const normalizedName = stripEdgeWhitespace(name);
     if (!normalizedName || Array.from(normalizedName).length > NAME_MAX_CODE_POINTS)
@@ -406,7 +407,13 @@ export function PlayerOnboarding({
     />
   );
   const identityFields = (
-    <OnboardingAvatar name={name} file={photo} onFileChange={setPhoto} disabled={locked}>
+    <OnboardingAvatar
+      name={name}
+      file={photo}
+      onFileChange={setPhoto}
+      onProcessingChange={setPhotoProcessing}
+      disabled={locked}
+    >
       {nameField}
     </OnboardingAvatar>
   );
@@ -627,7 +634,7 @@ export function PlayerOnboarding({
               </Button>
             </div>
           ) : (
-            <Button type="submit" busy={saving}>
+            <Button type="submit" busy={saving} disabled={photoProcessing}>
               {t(saving ? 'onboarding.saving' : claim ? 'auth.claim.submit' : 'onboarding.save')}
             </Button>
           )}

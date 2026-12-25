@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { submitAndWaitForAuthDestination, waitForHydratedPage } from './auth-helpers';
 
 type LocaleCopy = {
@@ -340,7 +342,7 @@ test('a new signup is blocked by onboarding, rejects invalid input, then lands o
   expect(await page.locator('main').textContent()).not.toContain(email);
 });
 
-test('the dashboard allows profile edits but exposes no level control, and avatar uploads enforce MIME and size', async ({
+test('the dashboard allows profile edits but exposes no level control, and avatar uploads reject files that are not images', async ({
   page
 }) => {
   const email = uniqueEmail();
@@ -369,7 +371,7 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   });
   await expect(page.getByText(en.profile.avatarInvalid)).toBeVisible();
 
-  // Oversized PNG (>2 MiB) is rejected with the same localized error.
+  // An undecodable file is rejected with the same localized error, whatever its size.
   await fileInput.setInputFiles({
     name: 'big.png',
     mimeType: 'image/png',
@@ -393,10 +395,30 @@ test('the dashboard allows profile edits but exposes no level control, and avata
   await expect(avatar).toHaveAttribute('src', /\/object\/sign\//);
 });
 
-const TINY_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
+/** A real, decodable PNG over 2 MiB: random pixels do not compress. */
+function oversizedPng(): Buffer {
+  const size = 900;
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const frame = Buffer.alloc(body.length + 8);
+    frame.writeUInt32BE(data.length, 0);
+    body.copy(frame, 4);
+    frame.writeUInt32BE(crc32(body), body.length + 4);
+    return frame;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2], 8); // 8-bit RGB
+  const rows = randomBytes(size * (size * 3 + 1));
+  for (let row = 0; row < size; row += 1) rows[row * (size * 3 + 1)] = 0; // no filter
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
 
 async function fillOnboardingRequired(page: Page, name: string): Promise<void> {
   await page.getByLabel(en.onboarding.name, { exact: true }).fill(name);
@@ -420,7 +442,8 @@ test('an optional onboarding photo is previewed locally and survives the profile
 
   // Initials fallback until a photo is chosen; the choice is previewed locally, not uploaded.
   await expect(page.getByText('PP', { exact: true })).toBeVisible();
-  await picker.setInputFiles({ name: 'pia.png', mimeType: 'image/png', buffer: TINY_PNG });
+  // Larger than the 2 MB upload limit: resized in the browser before upload.
+  await picker.setInputFiles({ name: 'pia.png', mimeType: 'image/png', buffer: oversizedPng() });
   await expect(page.getByAltText(avatarAlt('Pia Photo'))).toHaveAttribute('src', /^blob:/);
 
   await save.click();

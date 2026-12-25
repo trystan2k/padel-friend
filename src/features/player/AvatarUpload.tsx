@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAvatarResize } from './avatar-resize';
 import { uploadOwnerAvatar } from './avatar-upload';
 import { completeAvatarUpload } from './player.functions';
 import { playerInitials } from './player-initials';
 import { Button } from '../../components/ui/Button/Button';
-import { validateAvatarFile } from './player.validators';
 import { avatarRow as a, chips } from './profile-edit.styles';
 
 type Props = {
@@ -21,24 +21,32 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   const initials = playerInitials(name);
+  const { processing, prepare, cancel } = useAvatarResize();
 
   useEffect(() => {
     if (!preview) return undefined;
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function chooseFile(selected: File | undefined) {
+  async function chooseFile(input: HTMLInputElement) {
+    const selected = input.files?.[0];
     setError('');
     setFile(null);
     setPreview(null);
-    if (!selected) return;
-    try {
-      validateAvatarFile({ type: selected.type, size: selected.size });
-      setFile(selected);
-      setPreview(URL.createObjectURL(selected));
-    } catch {
-      setError('profile.avatarInvalid');
+    if (!selected) {
+      cancel();
+      return;
     }
+    const result = await prepare(selected);
+    if (!result) return;
+    if (!result.file) {
+      // Lets the same file be picked again.
+      input.value = '';
+      setError('profile.avatarInvalid');
+      return;
+    }
+    setFile(result.file);
+    setPreview(URL.createObjectURL(result.file));
   }
 
   async function upload() {
@@ -100,13 +108,14 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
             accept="image/jpeg,image/png,image/webp"
             disabled={uploading}
             aria-describedby={error ? 'avatar-error' : 'avatar-help'}
-            onChange={(event) => chooseFile(event.target.files?.[0])}
+            onChange={(event) => void chooseFile(event.target)}
             {...stylex.props(a.file)}
           />
         </label>
         <p id="avatar-help" {...stylex.props(a.help)}>
           {t('profile.avatarHelp')}
         </p>
+        {processing && <output {...stylex.props(a.help)}>{t('profile.avatarProcessing')}</output>}
         {file && (
           <Button variant="secondary" onClick={() => void upload()} disabled={uploading}>
             {uploading ? t('profile.avatarUploading') : t('profile.avatarUploadAction')}
