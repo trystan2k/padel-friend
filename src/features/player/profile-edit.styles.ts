@@ -132,6 +132,7 @@ export const avatarRow = stylex.create({
     ':focus-within': focusRing
   },
   icon: { width: 'var(--space-16)', height: 'var(--space-16)', flexShrink: 0 },
+  takePhoto: { alignSelf: 'flex-start' },
   file: {
     position: 'absolute',
     inset: 0,

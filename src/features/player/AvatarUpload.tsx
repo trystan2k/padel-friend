@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAvatarResize } from './avatar-resize';
+import { takeChosenFile, useAvatarResize } from './avatar-resize';
 import { uploadOwnerAvatar } from './avatar-upload';
 import { completeAvatarUpload } from './player.functions';
 import { playerInitials } from './player-initials';
+import { TakePhotoButton } from './TakePhotoButton';
 import { Button } from '../../components/ui/Button/Button';
 import { avatarRow as a, chips } from './profile-edit.styles';
 
@@ -28,8 +29,7 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  async function chooseFile(input: HTMLInputElement) {
-    const selected = input.files?.[0];
+  async function chooseFile(selected: File | undefined) {
     setError('');
     setFile(null);
     setPreview(null);
@@ -40,8 +40,6 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
     const result = await prepare(selected);
     if (!result) return;
     if (!result.file) {
-      // Lets the same file be picked again.
-      input.value = '';
       setError('profile.avatarInvalid');
       return;
     }
@@ -108,10 +106,16 @@ export function AvatarUpload({ name, avatarUrl, onUploaded }: Props) {
             accept="image/jpeg,image/png,image/webp"
             disabled={uploading}
             aria-describedby={error ? 'avatar-error' : 'avatar-help'}
-            onChange={(event) => void chooseFile(event.target)}
+            onChange={(event) => void chooseFile(takeChosenFile(event.target))}
             {...stylex.props(a.file)}
           />
         </label>
+        <TakePhotoButton
+          label={t('profile.takePhoto')}
+          onPhoto={(photo) => void chooseFile(photo)}
+          disabled={uploading}
+          xstyle={a.takePhoto}
+        />
         <p id="avatar-help" {...stylex.props(a.help)}>
           {t('profile.avatarHelp')}
         </p>

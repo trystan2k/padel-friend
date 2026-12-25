@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createI18n } from '../src/i18n/config';
 import { AvatarUpload } from '../src/features/player/AvatarUpload';
 import en from '../src/locales/en/translation.json';
+import { stubCameraDevice } from './helpers/camera-device';
 
 const mocks = vi.hoisted(() => ({
   upload: vi.fn<(file: File) => Promise<string>>(),
@@ -25,6 +26,7 @@ const action = () => screen.queryByRole('button', { name: copy.avatarUploadActio
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubCameraDevice();
   decode.mockResolvedValue(bitmap);
   vi.stubGlobal('createImageBitmap', decode);
   Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
@@ -39,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'mediaDevices');
 });
 
 describe('AvatarUpload', () => {
@@ -53,6 +56,14 @@ describe('AvatarUpload', () => {
     await userEvent.click(action()!);
     await waitFor(() => expect(mocks.finalize).toHaveBeenCalledOnce());
     expect(mocks.upload).toHaveBeenCalledWith(file);
+  });
+
+  it('uploads a photo taken with the camera', async () => {
+    await screen.findByRole('button', { name: copy.takePhoto });
+    const shot = png('shot.png');
+    await userEvent.upload(screen.getByTestId('camera-input'), shot);
+    await userEvent.click(action()!);
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledWith(shot));
   });
 
   it('shows the translated error for an undecodable file', async () => {

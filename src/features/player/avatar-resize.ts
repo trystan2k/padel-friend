@@ -6,6 +6,16 @@ const MAX_EDGE = 2048;
 const JPEG_QUALITY = 0.85;
 
 /**
+ * Reads a file input's choice and empties the input, so that choosing the same file again (from
+ * either picker) still reports a change.
+ */
+export function takeChosenFile(input: HTMLInputElement): File | undefined {
+  const file = input.files?.[0];
+  input.value = '';
+  return file;
+}
+
+/**
  * Makes a chosen photo fit the upload limit. A file already within it is returned untouched; a
  * larger one is redrawn (EXIF orientation applied, aspect ratio kept) and re-encoded as JPEG,
  * shrinking until it fits. Throws `INVALID_AVATAR` for an unsupported type and rejects when the

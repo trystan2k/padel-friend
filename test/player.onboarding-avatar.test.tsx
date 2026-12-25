@@ -10,6 +10,7 @@ import { PlayerOnboarding } from '../src/features/player/PlayerOnboarding';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import ptBR from '../src/locales/pt-BR/translation.json';
+import { stubCameraDevice } from './helpers/camera-device';
 
 const mocks = vi.hoisted(() => ({
   claim: vi.fn<(input: { data: Record<string, unknown> }) => Promise<void>>(),
@@ -102,6 +103,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'mediaDevices');
 });
 
 describe('OnboardingAvatar picker', () => {
@@ -212,6 +214,19 @@ describe('OnboardingAvatar picker', () => {
     await act(async () => release());
     await userEvent.click(save);
     await waitFor(() => expect(mocks.finalize).toHaveBeenCalledTimes(1));
+  });
+
+  it('previews a photo taken with the camera and removes it like a chosen one', async () => {
+    stubCameraDevice();
+    renderIn('en', <Harness />);
+    await screen.findByRole('button', { name: copy.avatarTakePhoto });
+    const user = uploader();
+    await user.upload(screen.getByTestId('camera-input'), png('shot.png'));
+    await settled();
+    expect(screen.getByTestId('chosen').textContent).toBe('shot.png');
+    expect(screen.getByRole<HTMLImageElement>('img').src).toBe('blob:preview-1');
+    await user.click(screen.getByRole('button', { name: copy.avatarSkip }));
+    expect(screen.getByTestId('chosen').textContent).toBe('');
   });
 
   it('remove clears the file, the native input, the preview and revokes the object URL', async () => {

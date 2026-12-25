@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
-import { useAvatarResize } from './avatar-resize';
+import { takeChosenFile, useAvatarResize } from './avatar-resize';
 import { playerInitials } from './player-initials';
+import { TakePhotoButton } from './TakePhotoButton';
 import { ui } from './player-ui.styles';
 import { onboardingStyles as styles } from './player-onboarding.styles';
 
@@ -50,12 +51,7 @@ export function OnboardingAvatar({
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function clearInput() {
-    if (inputRef.current) inputRef.current.value = '';
-  }
-
-  async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0];
+  async function chooseFile(selected: File | undefined) {
     // A cancelled picker reports no file: keep the previous valid choice and show no error.
     if (!selected) return;
     setInvalid(false);
@@ -64,7 +60,6 @@ export function OnboardingAvatar({
     if (!result) return;
     onProcessingChange?.(false);
     if (!result.file) {
-      clearInput();
       setInvalid(true);
       setPreview(null);
       onFileChange(null);
@@ -77,7 +72,6 @@ export function OnboardingAvatar({
   function remove() {
     cancel();
     onProcessingChange?.(false);
-    clearInput();
     setInvalid(false);
     setPreview(null);
     onFileChange(null);
@@ -117,7 +111,7 @@ export function OnboardingAvatar({
             disabled={disabled}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-error` : `${id}-help`}
-            onChange={(event) => void chooseFile(event)}
+            onChange={(event) => void chooseFile(takeChosenFile(event.target))}
             {...stylex.props(styles.avatarFile)}
           />
         </div>
@@ -134,6 +128,12 @@ export function OnboardingAvatar({
           {t('onboarding.avatarInvalid')}
         </p>
       )}
+      <TakePhotoButton
+        label={t('onboarding.avatarTakePhoto')}
+        onPhoto={(photo) => void chooseFile(photo)}
+        disabled={disabled}
+        xstyle={styles.photoAction}
+      />
       {chosen && (
         <Button
           type="button"
@@ -141,7 +141,7 @@ export function OnboardingAvatar({
           size="sm"
           onClick={remove}
           disabled={disabled}
-          xstyle={styles.remove}
+          xstyle={styles.photoAction}
         >
           {t('onboarding.avatarSkip')}
         </Button>

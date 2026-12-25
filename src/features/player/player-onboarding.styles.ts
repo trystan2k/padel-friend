@@ -246,7 +246,7 @@ export const onboardingStyles = stylex.create({
     cursor: 'pointer',
     ':disabled': { cursor: 'default' }
   },
-  remove: { alignSelf: 'flex-start' },
+  photoAction: { alignSelf: 'flex-start' },
   bio: {
     minHeight: 'calc(var(--space-40) * 2 + var(--space-16))',
     paddingBlock: 'var(--space-12)',
