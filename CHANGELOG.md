@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.1](https://github.com/trystan2k/padel-friend/compare/v0.18.0...v0.18.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **auth:** handle expired and used signup confirmation links ([#120](https://github.com/trystan2k/padel-friend/issues/120)) ([2f80c81](https://github.com/trystan2k/padel-friend/commit/2f80c81ad9fc9db025d0cbbe255d2f96306ea640))
+
+
+### Miscellaneous Chores
+
+* update design with UX review ([0f984e4](https://github.com/trystan2k/padel-friend/commit/0f984e44d63532a017f0e8b6051c93c3b45c3713))
+
 ## [0.18.0](https://github.com/trystan2k/padel-friend/compare/v0.17.0...v0.18.0) (2026-12-25)
 
 
