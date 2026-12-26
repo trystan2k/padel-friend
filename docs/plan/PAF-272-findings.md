@@ -26,3 +26,4 @@
 | O2 | nit | optional | src/components/ui/CourtLineup/court-lineup.styles.ts:60 | Court players 2px lower than oJdvY | observed | - | 2 | Keeps narrow courts clear of lines |
 | OC1 | minor | related | src/features/home/home.server.ts:204 | Reserve-only matches can hide joinable ones | fixed | orchestrator | 3 | Ranked after matches with a place; kept per PAF-274 "show only the date"; server test |
 | OC2 | minor | optional | src/features/home/home.server.ts:208 | Timezone read uses match creation options | dismissed | - | 3 | PAF-274 step 5 names this reader; settings has no browser grant; +1 call measured |
+| OC3 | minor | related | src/features/home/home.server.ts:196 | Failed later page can hide joinable matches | fixed | orchestrator | 4 | Check counts only matches with a free place; server test |

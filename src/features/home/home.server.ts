@@ -183,6 +183,7 @@ async function readPlaces(
   asOf: string,
   firstPage: Promise<MatchEventRpcListRow[]>
 ): Promise<{ places: HomePlace[]; open: HomeOpenMatches }> {
+  const hasPlace = ({ places_left }: HomePlace) => (places_left ?? 0) > 0;
   let batch = await firstPage;
   const found = openPlacesOf(batch);
   let exact = batch.length < LIST_LIMIT;
@@ -193,14 +194,13 @@ async function readPlaces(
     } catch (error) {
       // A full list survives a failed later page; only the count loses its precision.
       // guard-allow: raw-throw the section guard maps it with toClientError
-      if (found.length < HOME_PLACES_LIMIT || isSessionLoss(error)) throw error;
+      if (found.filter(hasPlace).length < HOME_PLACES_LIMIT || isSessionLoss(error)) throw error;
       break;
     }
     found.push(...openPlacesOf(batch));
     exact = batch.length < LIST_LIMIT;
   }
   // Reserve-only matches are still listed, with their date, but never hide one with a free place.
-  const hasPlace = ({ places_left }: HomePlace) => (places_left ?? 0) > 0;
   const withPlace = found.filter(hasPlace);
   const places = [...withPlace, ...found.filter((place) => !hasPlace(place))];
   return {

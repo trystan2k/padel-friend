@@ -608,6 +608,22 @@ describe('readHome', () => {
       expect(home.open_matches).toEqual({ count: 20, exact: false });
     });
 
+    it('reports an error when a later page fails before two places are free', async () => {
+      const rows = Array.from({ length: 20 }, (_, i) =>
+        open(i + 1, { playing_count: 4, reserve_count: 0, maximum_registrations: 6 })
+      );
+      const { client } = fakeClient({
+        rpc: {
+          list_match_events: (args) => {
+            if (args.p_entry !== 'available') return { data: [], error: null };
+            return args.p_cursor ? { data: null, error: { message: 'boom' } } : paged(rows)(args);
+          }
+        }
+      });
+      const home = await readHome(client, USER, { community_id: A });
+      expect(home.places.status).toBe('error');
+    });
+
     it('keeps the next match when the open matches cannot be read', async () => {
       const next = upcomingRow(1, { status: 'open', caller_badge: 'playing' });
       for (const mine of [[next], []]) {
