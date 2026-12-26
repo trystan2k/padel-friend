@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Token inventory contract for the Clubhouse language (frame c1TsP): sources and the generated
-// stylesheet must agree, every role is themed light/dark where the frame says so, and the
+// Token inventory contract for the Clubhouse language: sources and the generated
+// stylesheet must agree, every role is themed light/dark where the semantic tokens say so, and the
 // focus ring and Figtree typography are tokenized instead of hardcoded in consumers.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const css = read('../design-tokens/dist/tokens.css');
@@ -24,7 +24,7 @@ function resolve(tokens: Record<string, string>, name: string): string {
   return variable ? resolve(tokens, variable[1]!) : value;
 }
 
-// Light and dark values for every colour role defined by frame c1TsP.
+// Light and dark values for every colour role of the Clubhouse language.
 const CLUBHOUSE_ROLES: Record<string, [string, string]> = {
   bg: ['#F5F6F2', '#0B1410'],
   surface: ['#FFFFFF', '#142019'],
@@ -81,7 +81,7 @@ describe('Foundations scales', () => {
 
 describe('Clubhouse colour roles', () => {
   it.each(Object.entries(CLUBHOUSE_ROLES))(
-    '%s matches frame c1TsP in both themes',
+    '%s matches the Clubhouse language in both themes',
     (role, [l, d]) => {
       expect(resolve(light, `--color-${role}`).toUpperCase()).toBe(l);
       expect(resolve(dark, `--color-${role}`).toUpperCase()).toBe(d);

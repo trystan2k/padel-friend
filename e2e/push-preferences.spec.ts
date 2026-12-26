@@ -230,7 +230,7 @@ test.describe('real service worker registration', () => {
   });
 });
 
-// tzBrY uses a sentence-case heading and status glyph inside each surface card.
+// The Clubhouse design uses a sentence-case heading and status glyph inside each surface card.
 
 async function createActor(): Promise<Actor> {
   const client = createClient(config.url, config.key, {
