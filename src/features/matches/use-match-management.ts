@@ -4,7 +4,8 @@ import {
   withdrawMatchRegistration,
   removeMatchRegistration,
   transferMatchEventOwnership,
-  cancelMatchEvent
+  cancelMatchEvent,
+  setMatchEventPlannedPairs
 } from './match-management.functions';
 import { MANAGEMENT_ERROR_COPY } from './match-management-error-copy';
 import type { ManagementErrorCode } from './match-management-model';
@@ -112,5 +113,46 @@ export function useMatchManagement(eventId: string) {
       setPending(false);
     }
   }
-  return { pending, feedback, unavailable, depart, manage };
+  /**
+   * Null teams clear the group. A stale or invalid group is not terminal: the refreshed players can
+   * be paired again, so the controls stay usable.
+   */
+  async function setPairs(
+    groupNumber: number,
+    teams: { teamA: [string, string]; teamB: [string, string] } | null
+  ): Promise<'ok' | ManagementErrorCode | 'offline'> {
+    if (busy.current) return 'unavailable';
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return 'offline';
+    busy.current = true;
+    setPending(true);
+    const intent = JSON.stringify([eventId, 'pairs', groupNumber, teams]);
+    const requestId =
+      retry.current?.intent === intent ? retry.current.requestId : crypto.randomUUID();
+    retry.current = { intent, requestId };
+    try {
+      const result = await setMatchEventPlannedPairs({
+        data: {
+          event_id: eventId,
+          group_number: groupNumber,
+          team_a: teams?.teamA ?? null,
+          team_b: teams?.teamB ?? null,
+          request_id: requestId
+        }
+      });
+      if (
+        result.status !== 'conflict' &&
+        !(result.status === 'error' && result.code === 'unavailable')
+      )
+        retry.current = null;
+      await router.invalidate().catch(() => undefined);
+      if (result.status === 'ok') return 'ok';
+      return result.status === 'conflict' ? 'unavailable' : result.code;
+    } catch {
+      return 'unavailable';
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  return { pending, feedback, unavailable, depart, manage, setPairs };
 }

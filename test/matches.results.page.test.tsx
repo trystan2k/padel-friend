@@ -557,6 +557,49 @@ describe('record result page', () => {
     expect(screen.getByText(/Auto-confirm deadline:/)).toBeTruthy();
   });
 });
+describe('record result page with planned pairs', () => {
+  // Ana with Carlos against Bea with Davi.
+  const planned: MatchRosterEntry[] = roster.map((entry, index) => ({
+    ...entry,
+    planned_team: index % 2 ? 'team_b' : 'team_a'
+  }));
+  const mountPlanned = () =>
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <RecordMatchResultPage
+          event={makeMatchDetail({ event_id: id, timezone: 'UTC', event_type: 'friendly' })}
+          management={makeMatchManagement({
+            correction: { available: true, target: 'record_result', event_id: id }
+          })}
+          roster={planned}
+          participants={players}
+          proposals={[]}
+          onReload={reload}
+          onSubmit={submit}
+        />
+      </I18nextProvider>
+    );
+  const team = (name: string) => screen.getByRole('heading', { name }).parentElement!.textContent;
+
+  it('preselects the planned pairs and lets the players be swapped', async () => {
+    mountPlanned();
+    expect(
+      screen.getByText('These are the planned pairs. Confirm or change who played together.')
+    ).toBeTruthy();
+    expect(team('Team A')).toBe('Team AAnaCarlos');
+    expect(team('Team B')).toBe('Team BBeaDavi');
+    await userEvent.click(screen.getByRole('button', { name: 'Change teams' }));
+    await userEvent.selectOptions(screen.getByLabelText('Team A · player 2'), players[1]!.user_id);
+    expect(screen.getByLabelText<HTMLSelectElement>('Team B · player 1').value).toBe(
+      players[2]!.user_id
+    );
+  });
+
+  it('keeps the accepted order sentence without planned pairs', () => {
+    mount();
+    expect(screen.getByText(/Suggested teams follow the accepted order/)).toBeTruthy();
+  });
+});
 describe('result form adapters', () => {
   it('uses actual roster group numbers and playing rows, not ordinal arithmetic', () => {
     expect(

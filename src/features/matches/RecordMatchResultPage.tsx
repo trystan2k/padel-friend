@@ -182,6 +182,7 @@ export function RecordMatchResultPage(props: Props) {
           {...props}
           event={event}
           group={group}
+          planned={roster.some((row) => row.group_number === group && row.planned_team)}
           players={
             correctionProposal
               ? [...correctionProposal.teams.team_a, ...correctionProposal.teams.team_b]
@@ -203,6 +204,7 @@ function ResultForm({
   event,
   group,
   players,
+  planned,
   step,
   setStep,
   heading,
@@ -215,6 +217,8 @@ function ResultForm({
   event: MatchEventDetail;
   group: number;
   players: ResultFormPlayer[];
+  /** The players are ordered by the organizer's planned pairs. */
+  planned: boolean;
   correctionProposal?: ResultProposal;
   step: number;
   setStep: (step: number) => void;
@@ -564,7 +568,13 @@ function ResultForm({
       <fieldset disabled={pending || blocked} {...stylex.props(s.setRow, s.form)}>
         {step === 0 && (
           <Card render={<section />} data-result-section="teams" xstyle={[s.card, r.selection]}>
-            <p {...stylex.props(s.copy, r.selectionWide)}>{t('matches.results.suggested')}</p>
+            <p {...stylex.props(s.copy, r.selectionWide)}>
+              {t(
+                planned && !correctionProposal
+                  ? 'matches.pairs.planned'
+                  : 'matches.results.suggested'
+              )}
+            </p>
             {sides.map((side, sideIndex) => (
               <section key={side} {...stylex.props(s.teamGroup)}>
                 <h3 {...stylex.props(s.label, r.plainLabel)}>

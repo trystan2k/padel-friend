@@ -62,6 +62,7 @@ const CLASSIFIED_TEXT: Record<string, { note: string; columns: Record<string, st
       leagues: ['closed_reason', 'name', 'timezone'],
       match_event_audit_log: ['action'],
       match_event_management_commands: ['action'],
+      match_event_planned_pairs: ['team'],
       match_event_registration_attempts: ['end_kind'],
       match_event_registration_state: ['cutoff_last_failure_sqlstate'],
       match_event_result_confirmations: ['source'],

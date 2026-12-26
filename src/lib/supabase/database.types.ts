@@ -1106,6 +1106,66 @@ export type Database = {
           },
         ]
       }
+      match_event_planned_pairs: {
+        Row: {
+          attempt_id: string
+          match_event_id: string
+          pair_set_id: string
+          registration_id: string
+          set_at: string
+          set_by: string
+          team: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          match_event_id: string
+          pair_set_id: string
+          registration_id: string
+          set_at?: string
+          set_by: string
+          team: string
+        }
+        Update: {
+          attempt_id?: string
+          match_event_id?: string
+          pair_set_id?: string
+          registration_id?: string
+          set_at?: string
+          set_by?: string
+          team?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_event_planned_pairs_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "match_event_registration_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_event_planned_pairs_match_event_id_fkey"
+            columns: ["match_event_id"]
+            isOneToOne: false
+            referencedRelation: "match_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_event_planned_pairs_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "match_event_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_event_planned_pairs_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "participant_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_event_registration_attempts: {
         Row: {
           accepted_at: string | null
@@ -6067,6 +6127,13 @@ export type Database = {
         }
       }
       match_event_result_summary: { Args: { p_match_event_id: string }; Returns: Json }
+      match_event_valid_planned_pairs: {
+        Args: { p_match_event_id: string }
+        Returns: {
+          registration_id: string
+          team: string
+        }[]
+      }
       match_league_effective_end: {
         Args: { p_closed_at: string; p_end_at: string }
         Returns: string
@@ -7075,6 +7142,16 @@ export type Database = {
           created_at: string
           message_id: string
         }[]
+      }
+      set_match_event_planned_pairs: {
+        Args: {
+          p_group_number: number
+          p_match_event_id: string
+          p_request_id: string
+          p_team_a?: string[]
+          p_team_b?: string[]
+        }
+        Returns: Json
       }
       set_my_notification_preferences: {
         Args: {

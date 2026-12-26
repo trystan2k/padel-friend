@@ -121,7 +121,7 @@ export function lineUpOf(
       level: entry.display_level,
       is_provisional: entry.is_provisional,
       is_self: entry.accepted_order === own.accepted_order,
-      pair: null
+      pair: entry.planned_team ?? null
     }))
   };
 }

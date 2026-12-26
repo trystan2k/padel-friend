@@ -702,6 +702,7 @@
       "otherSide": "Other side",
       "spokenLevel": "level {{level}}",
       "evenMatch": "Even match: both pairs average {{level}}",
+      "evenAverages": "Even match: pairs average {{yours}} and {{theirs}}",
       "pairAverages": "Pairs average {{yours}} and {{theirs}}",
       "open": "Open match",
       "directions": "Directions to {{venue}} (opens in a new tab)"
@@ -1612,6 +1613,30 @@
       "creatorSummary_other": "{{count}} players must reconfirm.",
       "excluded": "The reconfirmation deadline passed. Players who did not reconfirm are excluded from participation.",
       "staleGeneration": "Match terms changed again. Reload and review the latest terms before confirming."
+    },
+    "pairs": {
+      "title": "Pairs",
+      "titleGroup": "Pairs · Group {{number}}",
+      "none": "No pairs yet for Group {{number}}.",
+      "changeNote": "You can change the pairs until the match starts.",
+      "outdated": "The players changed. Set new pairs.",
+      "outdatedBody": "Group {{number}} has no pairs for its current players.",
+      "set": "Set pairs",
+      "change": "Change pairs",
+      "sheetTitle": "Set pairs",
+      "sheetContext": "Group {{number}} · who plays together",
+      "option": "{{teamA}} / {{teamB}}",
+      "team": "{{first}} & {{second}}",
+      "averages": "Averages {{first}} and {{second}}",
+      "save": "Save pairs",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "clear": "Clear pairs",
+      "playersChanged": "The players changed. Check the group and try again.",
+      "saved": "Pairs saved.",
+      "cleared": "Pairs cleared.",
+      "planned": "These are the planned pairs. Confirm or change who played together.",
+      "full": "Full"
     },
     "management": {
       "unavailable": {

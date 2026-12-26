@@ -27,7 +27,8 @@ import {
   validateListMatchEventAudit,
   validateGetMatchEventManagement,
   validateTransferMatchEventOwnership,
-  validateCancelMatchEvent
+  validateCancelMatchEvent,
+  validateSetMatchEventPlannedPairs
 } from './match-management.validators';
 import { validateEditMatchEvent } from './match-management.validators';
 
@@ -139,6 +140,21 @@ export const removeMatchRegistration = createServerFn({ method: 'POST' })
       p_attempt_id: data.attempt_id,
       p_reason: data.reason,
       p_request_id: data.request_id
+    });
+    return error
+      ? managementActionError(error)
+      : (parseManagementSuccess(result) ?? { status: 'error', code: 'unavailable' });
+  });
+export const setMatchEventPlannedPairs = createServerFn({ method: 'POST' })
+  .validator(validateSetMatchEventPlannedPairs)
+  .handler(async ({ data }): Promise<ManagementResult<ManagementSuccess>> => {
+    const client = await managementClient();
+    const { data: result, error } = await client.rpc('set_match_event_planned_pairs', {
+      p_match_event_id: data.event_id,
+      p_group_number: data.group_number,
+      p_request_id: data.request_id,
+      // Omitting both teams clears the group.
+      ...(data.team_a && data.team_b && { p_team_a: data.team_a, p_team_b: data.team_b })
     });
     return error
       ? managementActionError(error)

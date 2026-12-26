@@ -30,6 +30,9 @@ Folders are in `src/components/ui/` unless a path is given.
 | Next match card | `Ki9BG` | `src/features/home/NextMatchCard.tsx` (`planned`, `none`) |
 | Level card | `zIw09` | `src/features/home/LevelCard.tsx` |
 | Card | `RMese` | `Card` |
+| Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
+| Bottom sheet | `DTXlk` | `BottomSheet` |
+| Match hero, pairs panel only | `o6etVb` | `src/features/matches/PairedCourt.tsx` (`CourtLineup` + balance line; `MatchPairsSection` on match detail) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
 | Divider | `f7cOJy` | `Divider` |

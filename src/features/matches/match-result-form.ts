@@ -8,15 +8,23 @@ export function resultGroupPlayers(
   participants: ManagementParticipant[],
   group: number
 ) {
-  return roster
-    .filter((row) => row.participation === 'playing' && row.group_number === group)
-    .sort((a, b) => a.accepted_order - b.accepted_order)
-    .flatMap((row) => {
-      const player = participants.find(
-        (entry) => entry.accepted_order === row.accepted_order && entry.participation === 'playing'
-      );
-      return player ? [player] : [];
-    });
+  return (
+    roster
+      .filter((row) => row.participation === 'playing' && row.group_number === group)
+      // The form takes the first two as team A, so planned pairs come preselected.
+      .sort(
+        (a, b) =>
+          (a.planned_team ?? '').localeCompare(b.planned_team ?? '') ||
+          a.accepted_order - b.accepted_order
+      )
+      .flatMap((row) => {
+        const player = participants.find(
+          (entry) =>
+            entry.accepted_order === row.accepted_order && entry.participation === 'playing'
+        );
+        return player ? [player] : [];
+      })
+  );
 }
 
 /** Enumerate real offsets only; nonexistent times have none, DST folds have two. */
