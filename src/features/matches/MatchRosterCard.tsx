@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { playerInitials } from '../../lib/player-initials';
 import type { ManagementParticipant } from './match-management-model';
 import type { MatchRosterEntry } from './match-registration-model';
 import { requiresMatchReconfirmation } from './match-reconfirmation-model';
@@ -21,8 +22,7 @@ export function MatchRosterCard({
   disabled?: boolean;
   started?: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const graphemes = new Intl.Segmenter(i18n.language, { granularity: 'grapheme' });
+  const { t } = useTranslation();
   // Safe roster owns published positions; management supplies only missing
   // accepted rows and action targets, never changes public read permissions.
   const entries = [...roster];
@@ -63,12 +63,6 @@ export function MatchRosterCard({
     const name = own
       ? t('matchRegistration.roster.you')
       : (entry.display_name ?? t('matchRegistration.roster.playerFallback'));
-    const words = name.trim().split(/\s+/u);
-    const initialsWords =
-      words.length > 1 && /^\d+$/u.test(words.at(-1) ?? '') ? words.slice(-2) : words.slice(0, 2);
-    const initials = initialsWords
-      .map((word) => graphemes.segment(word)[Symbol.iterator]().next().value?.segment ?? '')
-      .join('');
     const participant = participants?.find(
       (player) => player.accepted_order === entry.accepted_order
     );
@@ -89,7 +83,7 @@ export function MatchRosterCard({
         )}
       >
         <span aria-hidden="true" {...stylex.props(s.initials, own && s.ownInitials)}>
-          {initials}
+          {playerInitials(name)}
         </span>
         <div {...stylex.props(s.playerIdentity)}>
           <span {...stylex.props(s.playerName)}>{name}</span>

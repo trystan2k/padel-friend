@@ -5,7 +5,7 @@ import { takeChosenFile, useAvatarResize } from './avatar-resize';
 import { uploadOwnerAvatar } from './avatar-upload';
 import { PhotoHelp } from './PhotoHelp';
 import { completeAvatarUpload } from './player.functions';
-import { playerInitials } from './player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { TakePhotoButton } from './TakePhotoButton';
 import { Button } from '../../components/ui/Button/Button';
 import { avatarRow as a, chips } from './profile-edit.styles';

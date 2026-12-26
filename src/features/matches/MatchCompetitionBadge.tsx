@@ -15,7 +15,7 @@ export function MatchCompetitionBadge({
   const ranked = event.competition_status === 'ranked';
   return (
     <p {...stylex.props(s.chips)}>
-      <StatusBadge tone={ranked ? 'neutral' : 'muted'} xstyle={ranked ? s.accentChip : undefined}>
+      <StatusBadge tone={ranked ? 'highlight' : 'muted'}>
         {t(`matches.competition.${event.competition_status}`)}
       </StatusBadge>
       {ranked && event.league_name ? (

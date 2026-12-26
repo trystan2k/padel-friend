@@ -16,6 +16,15 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
+  it('ends the signed-in row with the actions, and then needs no room for floating controls', () => {
+    const { rerender } = render(<AppHeader brand="Padel Friend" />);
+    const guest = screen.getByText('Padel Friend').parentElement?.className;
+    rerender(<AppHeader brand="Padel Friend" actions={<a href="/notifications">Alerts</a>} />);
+    const link = screen.getByRole('link', { name: 'Alerts' });
+    expect(screen.getByRole('banner').lastElementChild?.contains(link)).toBe(true);
+    expect(screen.getByText('Padel Friend').parentElement?.className).not.toBe(guest);
+  });
+
   it('can render without a landmark for pages that provide their own', () => {
     render(<AppHeader as="div" brand="Padel Friend" />);
     expect(screen.queryByRole('banner')).toBeNull();

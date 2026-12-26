@@ -9,12 +9,14 @@ export type IconButtonAppearance = {
   label: string;
   icon: ReactNode;
   badge?: ReactNode;
+  /** `md` 48px (default); `sm` 44px, for the app header. */
+  size?: 'md' | 'sm';
   /** Layout only: margins, grid placement. */
   xstyle?: StyleXStyles;
 };
 
-export function iconButtonProps(xstyle?: StyleXStyles) {
-  return stylex.props(styles.button, controlStyles.focusRing, xstyle);
+export function iconButtonProps({ size = 'md', xstyle }: IconButtonAppearance) {
+  return stylex.props(styles.button, styles[size], controlStyles.focusRing, xstyle);
 }
 
 export function iconButtonContent({ icon, badge }: Pick<IconButtonAppearance, 'icon' | 'badge'>) {

@@ -105,9 +105,6 @@ export const matchListStyles = stylex.create({
     alignItems: 'center',
     margin: 0
   },
-  // Lime is a fixed-light fill in both themes (frames ENn8Q, uePpj), so its label keeps the fixed
-  // dark primitive ink rather than the theme-swapped text role.
-  accentChip: { backgroundColor: 'var(--color-lime)', color: 'var(--palette-text)' },
   chipNote: {
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-13)',

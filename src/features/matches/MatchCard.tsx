@@ -6,7 +6,10 @@ import type { MatchEventCard } from './match-contracts';
 import { matchListStyles as s } from './match-list.styles';
 import { MatchCompetitionBadge } from './MatchCompetitionBadge';
 
-const CALLER_BADGE_TONE: Record<string, StatusBadgeTone> = { playing: 'positive' };
+const CALLER_BADGE_TONE: Record<string, StatusBadgeTone> = {
+  playing: 'positive',
+  invited: 'highlight'
+};
 
 /**
  * One match in a list. Content order is fixed by the Clubhouse frames: time and price, venue, chips,
@@ -119,11 +122,7 @@ export function MatchCard({
           <StatusBadge>{t('matches.detail.registrationClosed')}</StatusBadge>
         )}
         {!cancelled && badge && badge !== 'creator' && (
-          <StatusBadge
-            appearance="emphasis"
-            tone={CALLER_BADGE_TONE[badge] ?? 'neutral'}
-            xstyle={badge === 'invited' ? s.accentChip : undefined}
-          >
+          <StatusBadge appearance="emphasis" tone={CALLER_BADGE_TONE[badge] ?? 'neutral'}>
             {t(
               badge === 'reconfirmation_required'
                 ? 'matches.reconfirmation.requiredBadge'
