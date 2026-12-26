@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { playerInitials } from '../src/features/player/player-initials';
+import { playerInitials } from '../src/lib/player-initials';
 
 const INITIALS_SOURCE = readFileSync(
-  new URL('../src/features/player/player-initials.ts', import.meta.url),
+  new URL('../src/lib/player-initials.ts', import.meta.url),
   'utf8'
 );
 
@@ -39,6 +39,18 @@ describe('playerInitials', () => {
     expect(playerInitials('')).toBe('');
     expect(playerInitials('   ')).toBe('');
     expect(playerInitials('\t \n')).toBe('');
+  });
+
+  it('keeps a trailing number so numbered names stay apart', () => {
+    expect(playerInitials('Management Player 5')).toBe('P5');
+    expect(playerInitials('guest 2')).toBe('G2');
+    expect(playerInitials('42')).toBe('4');
+  });
+
+  it('keeps emoji and combined characters whole', () => {
+    expect(playerInitials('🎾 Silva')).toBe('🎾S');
+    expect(playerInitials('👩‍👩‍👧 ana')).toBe('👩‍👩‍👧A');
+    expect(playerInitials('e\u0301ric costa')).toBe('E\u0301C');
   });
 
   it('handles multi-space and tab separators between parts', () => {

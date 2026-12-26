@@ -136,8 +136,11 @@ test('assign two groups and submit only one pending result', async ({ browserNam
         recipient_id
       }))
   ).toEqual(notificationsBefore);
+  // The minute job can send the organizer "result entry ready" for this finished match at any point
+  // of the test. It is not caused by the submission.
   const newNotifications = notificationsAfter.filter(
-    (notification) => !priorNotificationIds.has(notification['id'])
+    (notification) =>
+      !priorNotificationIds.has(notification['id']) && notification['kind'] !== 'result_entry_ready'
   );
   const expectedResultRecipients = [
     ...new Set([...teams.team_a, ...teams.team_b, f.creator.id])

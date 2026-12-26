@@ -606,7 +606,11 @@ export type MatchRosterEntry = {
   reserve_position: number | null;
   registration_source: MatchRegistrationSource;
   accepted_order: number;
+  /** The organizer's planned side; present only while the whole group has a valid split. */
+  planned_team?: PlannedTeam;
 };
+
+export type PlannedTeam = 'team_a' | 'team_b';
 
 export type MatchRosterResult =
   | { status: 'ok'; entries: MatchRosterEntry[] }
@@ -652,6 +656,10 @@ function parseMatchRosterEntry(value: unknown): MatchRosterEntry | null {
   if (participation === 'playing' && group_number === null) return null;
   if (participation !== 'playing' && reserve_position === null) return null;
 
+  // Additive: absent from older databases, null when the group has no valid split.
+  const planned_team = value.planned_team ?? null;
+  if (planned_team !== null && planned_team !== 'team_a' && planned_team !== 'team_b') return null;
+
   return {
     display_name,
     display_level,
@@ -660,7 +668,8 @@ function parseMatchRosterEntry(value: unknown): MatchRosterEntry | null {
     group_number,
     reserve_position,
     registration_source,
-    accepted_order
+    accepted_order,
+    ...(planned_team && { planned_team })
   };
 }
 

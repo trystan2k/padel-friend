@@ -1,20 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
-import { Notice } from '../../components/ui/Notice/Notice';
 import { Link } from '@tanstack/react-router';
-import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { ReactNode } from 'react';
-import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Card } from '../../components/ui/Card/Card';
+import type { IconName } from '../../components/ui/Icon/Icon';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
-import type {
-  HomeAction,
-  HomeActivity,
-  HomeMatchCard,
-  HomeMatches,
-  HomeSection
-} from './home-contracts';
+import type { HomeAction, HomeActivity, HomeData, HomePlace, HomeSection } from './home-contracts';
+import { dateTimeLabel, dueLabel } from './home-format';
 import { homeStyles as s } from './home.styles';
+import { NextMatchCard } from './NextMatchCard';
+import { nextMatchStyles } from './next-match-card.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -23,20 +22,7 @@ function useFormat() {
   const locale = i18n.resolvedLanguage ?? i18n.language;
   return {
     t: t as Translate,
-    when: (instant: string, timeZone: string) =>
-      new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(
-        new Date(instant)
-      ),
-    zoned: (instant: string, timeZone: string) =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZoneName: 'short',
-        timeZone
-      }).format(new Date(instant)),
+    locale,
     day: (instant: string) =>
       new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
         new Date(instant)
@@ -74,115 +60,227 @@ function Outcome<T>({
   );
 }
 
-function SectionShell({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** A labelled Home region under a `SectionHeader`. */
+export function HomeRegion({
+  id,
+  title,
+  link,
+  children
+}: {
+  id: string;
+  title: string;
+  link?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} {...stylex.props(s.section)}>
-      <div {...stylex.props(s.sectionHeading)}>
-        <h2 id={`${id}-heading`} {...stylex.props(s.sectionTitle)}>
-          {title}
-        </h2>
-      </div>
+      <SectionHeader level={2} id={`${id}-heading`} title={title} link={link} />
       {children}
     </section>
   );
 }
 
-function NextMatchCard({ event }: { event: HomeMatchCard }) {
-  const { t, zoned } = useFormat();
-  const headingId = `home-next-${event.event_id}`;
+function AllMatches() {
+  const { t } = useTranslation();
+  return <TextLink to="/matches">{t('home.available.all')}</TextLink>;
+}
+
+/** The next match, or the card that says there is none. */
+export function NextMatchSection({
+  home,
+  playerName
+}: {
+  home: HomeData;
+  playerName: string | null;
+}) {
+  const { t, number } = useFormat();
+  const { matches } = home;
+  const title = t('home.nextMatch.title');
+  // A failed read says so; it never becomes "no match".
+  if (matches.status === 'error' || matches.status === 'unavailable')
+    return (
+      <HomeRegion id="home-next-match" title={title}>
+        <Outcome section={matches} empty="home.sectionUnavailable">
+          {() => null}
+        </Outcome>
+      </HomeRegion>
+    );
+  const next = matches.status === 'ok' ? matches.value.next : null;
+  if (next)
+    return (
+      <HomeRegion id="home-next-match" title={title} link={<AllMatches />}>
+        <NextMatchCard variant="planned" event={next} asOf={home.asOf} timezone={home.timezone} />
+      </HomeRegion>
+    );
+
+  // Matches with room only in reserve are listed below but not promised here.
+  const open = home.open_matches;
+  const communityId = home.selection.selectedId;
   return (
-    <article aria-labelledby={headingId} {...stylex.props(s.nextCard)}>
-      <div {...stylex.props(s.nextTop)}>
-        <p {...stylex.props(s.nextTime)}>
-          <time dateTime={event.starts_at}>{zoned(event.starts_at, event.timezone)}</time>
-        </p>
-        {event.competition_status === 'ranked' && (
-          <span {...stylex.props(s.chip)}>
-            <span aria-hidden="true">★</span>
-            {t('matches.competition.ranked')}
-          </span>
-        )}
-      </div>
-      <h3 id={headingId} {...stylex.props(s.nextVenue)}>
-        {event.venue_name}
-      </h3>
-      <p {...stylex.props(s.nextMeta)}>
-        {event.community_name}
-        {' · '}
-        {t('home.nextMatch.playing', { count: event.playing_count })}
-        {event.more_needed > 0 &&
-          ` · ${t('home.nextMatch.moreNeeded', { count: event.more_needed })}`}
-      </p>
-      <ButtonLink
-        to="/matches/$eventId"
-        params={{ eventId: event.event_id }}
-        aria-describedby={headingId}
-        variant="secondary"
-        size="md"
-        xstyle={s.openButton}
-      >
-        {t('home.nextMatch.open')}
-      </ButtonLink>
-    </article>
+    <HomeRegion id="home-next-match" title={title}>
+      {open && open.count > 0 ? (
+        <NextMatchCard
+          variant="none"
+          playerName={playerName}
+          title={t('home.noMatch.waitingTitle')}
+          sentence={
+            open.exact
+              ? t('home.noMatch.waiting', { count: open.count })
+              : t('home.noMatch.waitingSome')
+          }
+          action={
+            <ButtonLink to="/matches" variant="secondary" size="md" xstyle={nextMatchStyles.action}>
+              {t('home.noMatch.find')}
+            </ButtonLink>
+          }
+        />
+      ) : (
+        <NextMatchCard
+          variant="none"
+          playerName={playerName}
+          title={t('home.noMatch.emptyTitle')}
+          sentence={[
+            t('home.noMatch.emptyBody'),
+            home.member_count !== null &&
+              t('home.noMatch.members', {
+                count: home.member_count,
+                formatted: number(home.member_count)
+              })
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          action={
+            <ButtonLink
+              to="/matches/create"
+              search={communityId ? { communityId } : {}}
+              variant="secondary"
+              size="md"
+              xstyle={nextMatchStyles.action}
+            >
+              {t('home.noMatch.create')}
+            </ButtonLink>
+          }
+        />
+      )}
+    </HomeRegion>
   );
 }
 
-/**
- * Open matches are the Matches list's own "available" entry, so Home keeps one pointer to it
- * instead of repeating the list.
- */
-export function NextMatchSection({ section }: { section: HomeSection<HomeMatches> }) {
-  const { t } = useFormat();
+/** Up to two joinable matches. Hidden when there is none or when there is a next match. */
+export function PlacesSection({
+  section,
+  timezone
+}: {
+  section: HomeSection<HomePlace[]>;
+  timezone: string | null;
+}) {
+  const { t, locale } = useFormat();
+  if (section.status === 'empty' || section.status === 'unavailable') return null;
   return (
-    <SectionShell id="home-next-match" title={t('home.nextMatch.title')}>
-      <Outcome section={section} empty="home.nextMatch.empty">
-        {({ next }) => (
-          <>
-            {next ? (
-              <NextMatchCard event={next} />
-            ) : (
-              <Notice tone="neutral">{t('home.nextMatch.empty')}</Notice>
-            )}
-            <TextLink to="/matches" xstyle={s.statsLink}>
-              {t('home.available.all')}
-            </TextLink>
-          </>
+    <HomeRegion id="home-places" title={t('home.places.title')} link={<AllMatches />}>
+      <Outcome section={section} empty="home.sectionUnavailable">
+        {(places) => (
+          <Card render={<ul />} xstyle={s.rows}>
+            {places.map((place) => (
+              <li key={place.event_id} {...stylex.props(s.rowItem)}>
+                <ListRow
+                  title={place.venue_name}
+                  meta={[
+                    dateTimeLabel(
+                      place.starts_at,
+                      locale,
+                      place.timezone,
+                      place.timezone !== timezone
+                    ),
+                    place.places_left !== null &&
+                      t('home.places.left', { count: place.places_left })
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  icon="calendar-plus"
+                  tone="green"
+                  render={<Link to="/matches/$eventId" params={{ eventId: place.event_id }} />}
+                />
+              </li>
+            ))}
+          </Card>
         )}
       </Outcome>
-    </SectionShell>
+    </HomeRegion>
   );
 }
 
-function actionText(t: Translate, action: HomeAction) {
-  const venue = action.venue_name;
-  switch (action.kind) {
-    case 'result_review':
-      return t('home.actions.resultReview', { count: action.count ?? 1, venue });
+const ACTION_ICON: Record<HomeAction['kind'], { icon: IconName; tone: 'amber' | 'green' }> = {
+  result_review: { icon: 'clipboard-check', tone: 'amber' },
+  reconfirmation: { icon: 'hourglass', tone: 'amber' },
+  organizer_requests: { icon: 'user-plus', tone: 'green' },
+  reserve_standby: { icon: 'calendar', tone: 'green' }
+};
+
+function actionCopy(
+  t: Translate,
+  locale: string,
+  item: HomeAction,
+  timezone: string | null
+): { title: string; meta: string } {
+  const date = dateTimeLabel(item.starts_at, locale, item.timezone, item.timezone !== timezone);
+  const venueDate = `${item.venue_name} · ${date}`;
+  switch (item.kind) {
+    case 'result_review': {
+      const due =
+        item.deadline_at === null
+          ? null
+          : dueLabel(item.deadline_at, locale, item.timezone, item.timezone !== timezone);
+      if (!item.review)
+        return {
+          title: t('home.actions.resultReview', {
+            count: item.count ?? 1,
+            venue: item.venue_name
+          }),
+          meta: due === null ? date : t('home.actions.due', { due })
+        };
+      // Word joiners keep a set score on one line.
+      const score = item.review.sets
+        .map((set) => `${set.team_a_games}\u2060–\u2060${set.team_b_games}`)
+        .join(', ');
+      const name = item.review.submitter_name;
+      return {
+        title: t('home.actions.reviewResult', { score }),
+        meta:
+          due === null
+            ? venueDate
+            : name === null
+              ? t('home.actions.due', { due })
+              : t('home.actions.fromDue', { name, due })
+      };
+    }
     case 'reconfirmation':
-      return t('home.actions.reconfirmation', { venue });
+      return { title: t('home.actions.reconfirmation'), meta: venueDate };
     case 'organizer_requests':
-      return t('home.actions.organizerRequests', { count: action.count ?? 1, venue });
+      return { title: t('home.actions.organizerRequests', { count: item.count ?? 1 }), meta: date };
     default:
-      return t('home.actions.reserveStandby', { venue });
+      return { title: t('home.actions.reserveStandby'), meta: venueDate };
   }
 }
 
-const ACTION_GLYPH: Record<HomeAction['kind'], { glyph: string; tone: 'amber' | 'green' }> = {
-  result_review: { glyph: '✓', tone: 'amber' },
-  reconfirmation: { glyph: '◷', tone: 'amber' },
-  organizer_requests: { glyph: '+', tone: 'green' },
-  reserve_standby: { glyph: '…', tone: 'green' }
-};
-
+/** Hidden with nothing to do, unless a failed read may be hiding something. */
 export function ActionsSection({
-  section
+  section,
+  timezone
 }: {
   section: HomeSection<{ items: HomeAction[]; partial: boolean }>;
+  timezone: string | null;
 }) {
-  const { t, when } = useFormat();
+  const { t, locale } = useFormat();
+  if (
+    section.status === 'empty' ||
+    section.status === 'unavailable' ||
+    (section.status === 'ok' && section.value.items.length === 0 && !section.value.partial)
+  )
+    return null;
   return (
-    <SectionShell id="home-actions" title={t('home.actions.title')}>
-      <Outcome section={section} empty="home.actions.empty">
+    <HomeRegion id="home-actions" title={t('home.actions.title')}>
+      <Outcome section={section} empty="home.sectionUnavailable">
         {({ items, partial }) => (
           <>
             {partial && (
@@ -190,26 +288,23 @@ export function ActionsSection({
                 {t('home.actions.partial')}
               </Notice>
             )}
-            <ul {...stylex.props(s.attention)}>
-              {items.map((item) => {
-                const { glyph, tone } = ACTION_GLYPH[item.kind];
-                return (
-                  <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.attentionItem)}>
+            {items.length > 0 && (
+              <Card render={<ul />} xstyle={s.rows}>
+                {items.map((item) => (
+                  <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.rowItem)}>
                     <ListRow
-                      title={actionText(t, item)}
-                      meta={when(item.starts_at, item.timezone)}
-                      glyph={glyph}
-                      tone={tone}
+                      {...actionCopy(t, locale, item, timezone)}
+                      {...ACTION_ICON[item.kind]}
                       render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
                     />
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </Card>
+            )}
           </>
         )}
       </Outcome>
-    </SectionShell>
+    </HomeRegion>
   );
 }
 
@@ -230,10 +325,20 @@ function activityText(
     : t('home.activity.rank', { position: number(item.position), previous: number(item.previous) });
 }
 
+/** Shown by the community surface, not by Home. */
 export function ActivitySection({ section }: { section: HomeSection<HomeActivity[]> }) {
   const { t, day, number } = useFormat();
   return (
-    <SectionShell id="home-activity" title={t('home.activity.title')}>
+    <section
+      id="home-activity"
+      aria-labelledby="home-activity-heading"
+      {...stylex.props(s.section)}
+    >
+      <div {...stylex.props(s.sectionHeading)}>
+        <h2 id="home-activity-heading" {...stylex.props(s.sectionTitle)}>
+          {t('home.activity.title')}
+        </h2>
+      </div>
       <Outcome section={section} empty="home.activity.empty">
         {(items) => (
           <ul {...stylex.props(s.list)}>
@@ -254,6 +359,6 @@ export function ActivitySection({ section }: { section: HomeSection<HomeActivity
           </ul>
         )}
       </Outcome>
-    </SectionShell>
+    </section>
   );
 }

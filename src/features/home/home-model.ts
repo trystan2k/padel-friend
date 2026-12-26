@@ -1,11 +1,19 @@
 import type { MatchEventRpcListRow } from '../matches/match-contracts';
+import { fillingGroup } from '../matches/match-model';
+import type { MatchRosterEntry, MyMatchRegistration } from '../matches/match-registration-model';
+import type { ResultProposal } from '../matches/match-result-model';
 import type { RatingHistoryItem } from '../player/rating-contracts';
+import type { RatingLoad } from '../player/rating-view';
 import type { PlayerRankTransition } from '../statistics/statistics-player-contracts';
 import type {
   HomeAction,
   HomeActivity,
   HomeCommunity,
+  HomeLevelTrend,
+  HomeLineUp,
   HomeMatchCard,
+  HomeNextMatch,
+  HomePlace,
   HomeRankMovement,
   HomeSelection,
   HomeSkillRank
@@ -14,6 +22,8 @@ import type {
 export const HOME_ACTIVITY_LIMIT = 5;
 export const HOME_AVAILABLE_LIMIT = 3;
 export const HOME_LEAGUE_TOP = 3;
+export const HOME_PLACES_LIMIT = 2;
+const HOME_TREND_POINTS = 10;
 
 type CardSource = Pick<
   MatchEventRpcListRow,
@@ -63,6 +73,95 @@ export function toMatchCard(row: CardSource): HomeMatchCard {
     playing_count: row.playing_count,
     more_needed: row.more_needed,
     competition_status: row.competition_status
+  };
+}
+
+export function toNextMatch(row: MatchEventRpcListRow, lineUp: HomeLineUp): HomeNextMatch {
+  return {
+    ...toMatchCard(row),
+    duration_minutes: row.duration_minutes,
+    court_notes: row.court_notes,
+    maps_url: row.maps_url,
+    group_count: row.group_count,
+    maximum_registrations: row.maximum_registrations,
+    accepted_count: row.accepted_count,
+    reserve_count: row.reserve_count,
+    event_type: row.event_type,
+    line_up: lineUp
+  };
+}
+
+/**
+ * The caller's place, from the two reads of the next match. The roster has no user ids, so the
+ * caller's row is found by accepted order. A failed or inconsistent read is `unavailable`, so a
+ * partial group is never presented as theirs. A caller who must reconfirm holds no place yet.
+ */
+export function lineUpOf(
+  roster: MatchRosterEntry[] | null,
+  registration: MyMatchRegistration | null
+): HomeLineUp {
+  const unavailable = { status: 'unavailable' } as const;
+  if (!roster || !registration) return unavailable;
+  if (registration.state !== 'accepted') return { status: 'not_registered' };
+  const own = roster.find((entry) => entry.accepted_order === registration.accepted_order);
+  if (!own) return unavailable;
+  if (own.participation === 'reserve_not_playing') return { status: 'not_playing' };
+  if (own.participation !== 'playing')
+    return own.reserve_position === null
+      ? unavailable
+      : { status: 'reserve', position: own.reserve_position };
+  const group = roster.filter(
+    (entry) => entry.participation === 'playing' && entry.group_number === own.group_number
+  );
+  if (own.group_number === null || group.length !== 4) return unavailable;
+  return {
+    status: 'playing',
+    group: own.group_number,
+    players: group.map((entry) => ({
+      display_name: entry.display_name,
+      level: entry.display_level,
+      is_provisional: entry.is_provisional,
+      is_self: entry.accepted_order === own.accepted_order,
+      pair: entry.planned_team ?? null
+    }))
+  };
+}
+
+/** Open matches the caller can join straight away and has no part in yet. */
+export function openPlacesOf(rows: MatchEventRpcListRow[]): HomePlace[] {
+  return rows
+    .filter(
+      (row) =>
+        row.status === 'open' &&
+        row.registration_open &&
+        row.caller_eligibility === 'member' &&
+        !row.caller_requires_approval &&
+        !row.caller_badge
+    )
+    .map((row) => ({
+      event_id: row.event_id,
+      venue_name: row.venue_name,
+      starts_at: row.starts_at,
+      timezone: row.timezone,
+      places_left:
+        fillingGroup({
+          playing: row.playing_count,
+          reserve: row.reserve_count,
+          maximum: row.maximum_registrations,
+          registrationOpen: row.registration_open
+        })?.placesLeft ?? null
+    }));
+}
+
+/** Null when the rating read failed, so no trend is ever invented. */
+export function levelTrendOf(rating: RatingLoad): HomeLevelTrend | null {
+  if (rating.status !== 'ok') return null;
+  // History arrives newest first; level review adjustments are not a "last match".
+  const match = rating.history.items.find((item) => item.kind === 'match');
+  return {
+    points: rating.progress.points.slice(-HOME_TREND_POINTS),
+    sampled: rating.progress.resolution === 'sampled',
+    last_delta: match?.applied_delta ?? null
   };
 }
 
@@ -125,6 +224,22 @@ type ActionRow = Pick<
   | 'status'
 >;
 
+type ReviewableProposal = Pick<ResultProposal, 'sets' | 'submitted_by_name' | 'review_deadline_at'>;
+
+function reviewAction(row: ActionRow, proposals: ReviewableProposal[]): HomeAction {
+  const [first, ...rest] = [...proposals].sort(
+    (a, b) => Date.parse(a.review_deadline_at) - Date.parse(b.review_deadline_at)
+  );
+  return {
+    ...action(row, 'result_review', proposals.length),
+    review:
+      first && rest.length === 0
+        ? { sets: first.sets, submitter_name: first.submitted_by_name }
+        : null,
+    deadline_at: first?.review_deadline_at ?? null
+  };
+}
+
 function action(row: ActionRow, kind: HomeAction['kind'], count: number | null): HomeAction {
   return {
     kind,
@@ -132,7 +247,9 @@ function action(row: ActionRow, kind: HomeAction['kind'], count: number | null):
     venue_name: row.venue_name,
     starts_at: row.starts_at,
     timezone: row.timezone,
-    count
+    count,
+    review: null,
+    deadline_at: null
   };
 }
 
@@ -145,27 +262,27 @@ export function isResultReviewCandidate(row: ActionRow) {
 /**
  * Actionable items from authoritative statuses only. Upcoming rows yield reconfirmation, Reserve
  * standby and organizer requests; past rows yield result review only for groups the caller may
- * approve or reject (`reviewCounts`). Ordered by urgency kind, then
+ * approve or reject (`reviewable`). Ordered by urgency kind, then
  * instant and id so the list is stable.
  */
 export function deriveActions(
   upcoming: ActionRow[],
   past: ActionRow[],
   requestCounts: ReadonlyMap<string, number>,
-  reviewCounts: ReadonlyMap<string, number>
+  reviewable: ReadonlyMap<string, ReviewableProposal[]>
 ): HomeAction[] {
   const items: HomeAction[] = [];
   for (const row of past) {
-    const reviewable = reviewCounts.get(row.event_id) ?? 0;
-    if (isResultReviewCandidate(row) && reviewable > 0)
-      items.push(action(row, 'result_review', reviewable));
+    const proposals = reviewable.get(row.event_id) ?? [];
+    if (isResultReviewCandidate(row) && proposals.length > 0)
+      items.push(reviewAction(row, proposals));
   }
   for (const row of upcoming) {
     if (row.status !== 'open') continue;
     if (row.caller_badge === 'reconfirmation_required')
       items.push(action(row, 'reconfirmation', null));
-    else if (row.caller_badge === 'reserve' || row.caller_badge === 'reserve_not_playing')
-      items.push(action(row, 'reserve_standby', null));
+    // `reserve_not_playing` is after the cutoff: nothing is queued any more.
+    else if (row.caller_badge === 'reserve') items.push(action(row, 'reserve_standby', null));
     const requests = requestCounts.get(row.event_id) ?? 0;
     if (requests > 0) items.push(action(row, 'organizer_requests', requests));
   }

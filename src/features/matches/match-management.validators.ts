@@ -218,6 +218,28 @@ export function validateRemoveMatchRegistration(value: unknown) {
   };
 }
 
+export function validateSetMatchEventPlannedPairs(value: unknown) {
+  const data = exact(value, ['event_id', 'group_number', 'team_a', 'team_b', 'request_id']);
+  const team = (ids: unknown): [string, string] => {
+    if (!Array.isArray(ids) || ids.length !== 2) throw new Error('INVALID_MATCH_INPUT');
+    return [validateMatchUuid(ids[0]), validateMatchUuid(ids[1])];
+  };
+  // Both null clears the group.
+  const clear = data.team_a === null && data.team_b === null;
+  const team_a = clear ? null : team(data.team_a);
+  const team_b = clear ? null : team(data.team_b);
+  if (team_a && team_b && new Set([...team_a, ...team_b]).size !== 4)
+    throw new Error('INVALID_MATCH_INPUT');
+  return {
+    event_id: validateMatchUuid(data.event_id),
+    // Group numbers count from one, like versions.
+    group_number: version(data.group_number),
+    team_a,
+    team_b,
+    request_id: validateMatchUuid(data.request_id)
+  };
+}
+
 export function validateListMatchEventAudit(value: unknown) {
   const data = exact(value, ['event_id', 'before_at', 'before_id', 'limit']);
   const before_at = data.before_at ?? null;

@@ -5,6 +5,7 @@ import { LoadingProfile, ProfileError } from '../features/player/ProfileStates';
 import { useRouteRefresh } from '../lib/use-route-refresh';
 import { getHome } from '../features/home/home.functions';
 import { HomeDashboard } from '../features/home/HomeDashboard';
+import { levelTrendOf } from '../features/home/home-model';
 import { parseHomeSearch } from '../features/home/home.validators';
 
 export async function loadDashboardData(deps: { community?: string } = {}) {
@@ -34,12 +35,13 @@ function Dashboard() {
   const { profile, rating, home } = Route.useLoaderData();
   useRouteRefresh({ scope: `home:${profile.user_id}:${home?.selection.selectedId ?? 'none'}` });
   return (
-    <main>
+    <main data-route-chrome="navigation">
       <HomeDashboard
         home={home}
         playerId={profile.user_id}
         displayName={profile.display_name}
         level={(rating.status === 'ok' ? rating.summary.summary : null) ?? profile}
+        levelTrend={levelTrendOf(rating)}
         onSelect={(community) => void navigate({ to: '/dashboard', search: { community } })}
         onRetry={() => void router.invalidate()}
       />

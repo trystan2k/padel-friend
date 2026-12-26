@@ -30,6 +30,17 @@ describe('ListRow', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('draws a named icon in a decorative glyph tile of the tone', () => {
+    const { rerender } = render(<ListRow title="Review" icon="clipboard-check" chevron={false} />);
+    const tile = () =>
+      screen.getByRole('button').querySelector('svg')?.parentElement?.parentElement;
+    expect(tile()?.getAttribute('aria-hidden')).toBe('true');
+    const neutral = tile()?.className;
+    rerender(<ListRow title="Review" icon="clipboard-check" tone="amber" chevron={false} />);
+    expect(tile()?.className).not.toBe(neutral);
+    expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
+  });
+
   it('can drop the chevron', () => {
     render(<ListRow title="Retry" chevron={false} />);
     expect(screen.getByRole('button').querySelector('svg')).toBeNull();

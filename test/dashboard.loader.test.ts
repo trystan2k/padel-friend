@@ -40,6 +40,8 @@ vi.mock('../src/features/player/rating-view', () => ({
 vi.mock('../src/features/player/PlayerProfile', () => ({ PlayerProfile: () => null }));
 vi.mock('../src/features/home/home.functions', () => ({ getHome: mocks.getHome }));
 
+import { levelTrendOf } from '../src/features/home/home-model';
+import type { RatingLoad } from '../src/features/player/rating-view';
 import { loadDashboardData } from '../src/routes/_protected.dashboard';
 
 const HOME = Object.freeze({ asOf: '2030-06-01T12:00:00.000Z', unread: 5 });
@@ -98,6 +100,16 @@ describe('dashboard loader', () => {
     expect(result.home).toBeNull();
     expect(result.profile).toBe(profile);
     expect(result.notificationCount).toBeUndefined();
+  });
+
+  it('keeps Home when the rating revision moved during the read', async () => {
+    const rating = Object.freeze({ status: 'error', code: 'stale_revision' });
+    mocks.getMyPlayerProfile.mockResolvedValue(Object.freeze({}));
+    mocks.loadRatingView.mockResolvedValue(rating);
+
+    await expect(loadDashboardData()).resolves.toMatchObject({ rating, home: HOME });
+    // The route derives the level trend from this view: a failed one yields none.
+    expect(levelTrendOf(rating as RatingLoad)).toBeNull();
   });
 
   it('keeps an unknown unread count unknown', async () => {

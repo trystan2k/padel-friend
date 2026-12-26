@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { GlyphTile } from '../GlyphTile/GlyphTile';
-import { Icon } from '../Icon/Icon';
+import { Icon, type IconName } from '../Icon/Icon';
 import { styles } from './list-row.styles';
 
 type ListRowProps = {
@@ -11,6 +11,8 @@ type ListRowProps = {
   meta?: ReactNode;
   /** Decorative: a short text glyph or an icon. */
   glyph?: ReactNode;
+  /** A named icon in the tile, in the tone's colour; replaces `glyph`. */
+  icon?: IconName;
   tone?: 'green' | 'amber' | 'neutral';
   chevron?: boolean;
   /** The router `Link` or `button`, without children or styles. Defaults to a `button`. */
@@ -24,6 +26,7 @@ export function ListRow({
   title,
   meta,
   glyph,
+  icon,
   tone = 'neutral',
   chevron = true,
   render,
@@ -41,7 +44,11 @@ export function ListRow({
       'aria-describedby': hasMeta ? metaId : undefined,
       children: (
         <>
-          {glyph !== undefined && <GlyphTile tone={tone}>{glyph}</GlyphTile>}
+          {(icon !== undefined || glyph !== undefined) && (
+            <GlyphTile tone={tone} icon={icon}>
+              {glyph}
+            </GlyphTile>
+          )}
           <span {...stylex.props(styles.text)}>
             <span id={titleId} {...stylex.props(styles.title)}>
               {title}

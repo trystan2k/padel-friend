@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fillingGroup,
   getMatchBadge,
   getMatchParticipation,
   matchCallerBadge,
@@ -16,6 +17,47 @@ describe('match participation model', () => {
   it('gives accepted status precedence over invitations', () => {
     expect(getMatchBadge({ creator: false, accepted: true, invited: true })).toBe('accepted');
     expect(getMatchBadge({ creator: false, accepted: false, invited: true })).toBe('invited');
+  });
+});
+
+describe('filling group', () => {
+  const counts = (registrations: number) => ({
+    playing: Math.floor(registrations / 4) * 4,
+    reserve: registrations % 4
+  });
+  const maximums = [null, 4, 7, 8, 10, 11, 15] as const;
+  const full = null;
+
+  // Places left per maximum, in the order above; null when no group is filling.
+  it.each([
+    [0, [4, 4, 4, 4, 4, 4, 4]],
+    [1, [3, 3, 3, 3, 3, 3, 3]],
+    [3, [1, 1, 1, 1, 1, 1, 1]],
+    [4, [full, full, full, full, full, full, full]],
+    [5, [3, full, full, 3, 3, 3, 3]],
+    [8, [full, full, full, full, full, full, full]],
+    [11, [1, full, full, full, full, full, 1]]
+  ])('counts the places left with %i registrations', (registrations, expected) => {
+    expect(
+      maximums.map(
+        (maximum) =>
+          fillingGroup({ ...counts(registrations), maximum, registrationOpen: true })?.placesLeft ??
+          null
+      )
+    ).toEqual(expected);
+  });
+
+  it('names the group and its taken places', () => {
+    expect(fillingGroup({ playing: 8, reserve: 3, maximum: null, registrationOpen: true })).toEqual(
+      { group: 3, taken: 3, placesLeft: 1 }
+    );
+  });
+
+  it('has no filling group once registration is closed', () => {
+    for (const registrations of [0, 1, 5])
+      expect(
+        fillingGroup({ ...counts(registrations), maximum: null, registrationOpen: false })
+      ).toBeNull();
   });
 });
 
