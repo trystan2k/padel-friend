@@ -199,8 +199,14 @@ async function readPlaces(
     found.push(...openPlacesOf(batch));
     exact = batch.length < LIST_LIMIT;
   }
-  const count = found.filter(({ places_left }) => (places_left ?? 0) > 0).length;
-  return { places: found.slice(0, HOME_PLACES_LIMIT), open: { count, exact } };
+  // Reserve-only matches are still listed, with their date, but never hide one with a free place.
+  const hasPlace = ({ places_left }: HomePlace) => (places_left ?? 0) > 0;
+  const withPlace = found.filter(hasPlace);
+  const places = [...withPlace, ...found.filter((place) => !hasPlace(place))];
+  return {
+    places: places.slice(0, HOME_PLACES_LIMIT),
+    open: { count: withPlace.length, exact }
+  };
 }
 
 /** `communities.settings` has no browser grant; the match creation options carry the zone. */

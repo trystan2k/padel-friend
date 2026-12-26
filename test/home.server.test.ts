@@ -575,6 +575,18 @@ describe('readHome', () => {
       expect(pages).toBe(2);
     });
 
+    it('lists matches with a free place before reserve-only ones', async () => {
+      // Six registrations cannot complete a second group, so only reserve seats remain.
+      const reserveOnly = (index: number) =>
+        open(index, { playing_count: 4, reserve_count: 0, maximum_registrations: 6 });
+      const rows = [reserveOnly(1), reserveOnly(2), reserveOnly(3), open(4)];
+      const { home } = await readWith(rows);
+      expect(home.places).toMatchObject({
+        status: 'ok',
+        value: [{ event_id: rows[3]!.event_id }, { event_id: rows[0]!.event_id, places_left: null }]
+      });
+    });
+
     it('marks the count inexact when the bounded search stops early', async () => {
       const { home, pages } = await readWith(Array.from({ length: 61 }, (_, i) => open(i + 1)));
       expect(pages).toBe(3);
