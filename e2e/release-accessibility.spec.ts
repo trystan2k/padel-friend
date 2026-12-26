@@ -79,31 +79,13 @@ test.describe('authorized primary-flow accessibility', () => {
           }
           if (path === '/dashboard') {
             const copy = copies[locale];
-            const date = page.locator('#home-top > div:nth-child(2) time');
+            const date = page.locator('#home-top time').first();
             await expect(date).toBeVisible();
-            const asOf = await date.getAttribute('datetime');
-            expect(asOf).not.toBeNull();
-            // F27: the Home date is the labeled UTC calendar day, never passed off as local.
-            await expect(date).toHaveText(
-              `${new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(
-                new Date(asOf!)
-              )} · UTC`
-            );
-            const hero = page.locator('#home-top > section').first();
+            await expect(date).toHaveAttribute('datetime', /T/);
             await expect(page.locator('#home-greeting')).toBeVisible();
-            await expect(hero).toContainText(copy.home.levelTitle);
-            await expect(hero.locator('strong')).toHaveText(/\d/);
-            await expect(hero).toContainText(copy.profile.reliability);
-            expect(await date.evaluate((element) => Boolean(element.closest('main')))).toBe(true);
-            expect(
-              await hero.evaluate((element) =>
-                Boolean(
-                  element.compareDocumentPosition(
-                    document.querySelector('#home-top > div:nth-child(2) time')!
-                  ) & Node.DOCUMENT_POSITION_PRECEDING
-                )
-              )
-            ).toBe(true);
+            const level = page.getByRole('region', { name: copy.home.levelTitle });
+            await expect(level.locator('strong')).toHaveText(/\d/);
+            await expect(level).toContainText(copy.profile.reliability);
           }
         });
       }

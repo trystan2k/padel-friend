@@ -39,6 +39,22 @@ describe('CourtLineup', () => {
     expect(read('Other side')).toEqual(['Maximiliano Alexander', 'Free']);
   });
 
+  it('reads the spoken name in place of the one drawn', () => {
+    const [mine, other] = sides;
+    render(
+      <CourtLineup
+        sides={[
+          {
+            ...mine,
+            places: [mine.places[0], { label: 'Ana', spokenName: 'Ana Moreno', name: 'Ana Moreno' }]
+          },
+          other
+        ]}
+      />
+    );
+    expect(read('Your side')).toEqual(['You, level 3.82', 'Ana Moreno']);
+  });
+
   it('hides the drawing, which shows initials, visible levels and free places', () => {
     const { container } = render(<CourtLineup sides={sides} />);
     const drawing = container.querySelector('[aria-hidden="true"]');

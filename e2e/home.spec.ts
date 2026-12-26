@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { waitForHydratedPage } from './auth-helpers';
 import { watchBrowserErrors } from './browser-error-gate';
-import { copies, fixtures, sql, type Actor } from './matches-management-fixtures';
+import { copies, fill, fixtures, sql, type Actor } from './matches-management-fixtures';
+import { assertChipsStepAside } from './route-chrome';
 
 const BASE_URL = 'http://127.0.0.1:4173';
 
@@ -229,15 +230,19 @@ test.describe('community Home', () => {
       'href',
       '/matches'
     );
-    await expect(page.getByText(home.available.title, { exact: true })).toHaveCount(0);
 
     await switcher.focus();
     await page.keyboard.press('Enter');
     await page.getByRole('option', { name: 'Home Beta Club' }).click();
     await expect(page).toHaveURL(new RegExp(`/dashboard\\?community=${second}$`));
     await expect(switcher).toContainText('Home Beta Club');
-    await expect(next.getByText(home.nextMatch.empty)).toBeVisible();
-    await expect(next.getByRole('article')).toHaveCount(0);
+    await expect(next.getByRole('article', { name: home.noMatch.emptyTitle })).toContainText(
+      fill(home.noMatch.members_other, { formatted: 2 })
+    );
+    await expect(next.getByRole('link', { name: home.noMatch.create })).toHaveAttribute(
+      'href',
+      `/matches/create?communityId=${second}`
+    );
 
     // Deep link and reload keep the selected community.
     await page.reload();
@@ -249,6 +254,8 @@ test.describe('community Home', () => {
     await expect(
       page.getByRole('combobox', { name: new RegExp(home.switcherLabel) })
     ).toContainText('Home Alpha Club');
+    // Language and theme stay in Me; Home draws no floating controls.
+    await assertChipsStepAside(page, 'Home');
 
     await page
       .getByRole('navigation', { name: copies.en.appShell.navigation })
@@ -271,11 +278,10 @@ test.describe('community Home', () => {
   });
 });
 
-// Visual smoke: Home, en light 390x844. The header date follows the wall clock, so it is normalised
-// before the screenshot; fixture match times are fixed. Tagged @visual: excluded from the fast lane
-// (VISUAL_GREP), part of the full pnpm test:e2e gate.
+// Visual smoke: Home, en light 390x844. The date, greeting and time left follow the server clock,
+// so they are normalised before the screenshot; fixture match times are fixed. Tagged @visual:
+// excluded from the fast lane (VISUAL_GREP), part of the full pnpm test:e2e gate.
 const HOME_VISUAL_BUDGET = 0.01;
-const NORMALIZED_DATE = 'Fixed day · UTC';
 
 test.describe('Home visual smoke', { tag: '@visual' }, () => {
   test.use({ serviceWorkers: 'block' });
@@ -300,13 +306,18 @@ test.describe('Home visual smoke', { tag: '@visual' }, () => {
     const page = await f.page(player, 'en', 390, 'light', 844);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('#home-actions li').first()).toBeVisible();
-    await expect(page.locator('#home-next-match article').first()).toBeVisible();
+    const card = page.locator('#home-next-match article');
+    await expect(card).toBeVisible();
+    // The next match and its main action need no scrolling.
+    await expect(card.getByRole('link', { name: copies.en.home.nextMatch.open })).toBeInViewport({
+      ratio: 1
+    });
     await expect(page.getByRole('heading', { level: 1 })).toContainText(player.name);
-    await expect(page.locator('#home-top > div:nth-child(2) time')).toContainText('UTC');
-    await page.evaluate((text) => {
-      for (const time of document.querySelectorAll('#home-top > div:nth-child(2) time'))
-        time.textContent = text;
-    }, NORMALIZED_DATE);
+    await page.evaluate((name) => {
+      document.querySelector('#home-top time')!.textContent = 'Fixed day';
+      document.querySelector('#home-greeting')!.textContent = `Hello, ${name}`;
+      document.querySelector('#home-next-match article p')!.textContent = 'Fixed time left';
+    }, player.name);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page).toHaveScreenshot('home-mobile-light.png', {
       maxDiffPixelRatio: HOME_VISUAL_BUDGET

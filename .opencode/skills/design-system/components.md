@@ -26,6 +26,9 @@ Folders are in `src/components/ui/` unless a path is given.
 | Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` and `xl` not built) |
 | Progress meter | `DsnQe` | `ProgressMeter` |
 | Court lineup | `uYBtd` | `CourtLineup` |
+| Home greeting | `EzerL` | `src/features/home/HomeGreeting.tsx` |
+| Next match card | `Ki9BG` | `src/features/home/NextMatchCard.tsx` (`planned`, `none`) |
+| Level card | `zIw09` | `src/features/home/LevelCard.tsx` |
 | Card | `RMese` | `Card` |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
@@ -42,13 +45,10 @@ Designed, with the code name already agreed in Linear. Check `src/` first: the r
 
 | Pencil | ID | Code name |
 | --- | --- | --- |
-| Next match card | `Ki9BG` | `NextMatchCard` (today private to `src/features/home/HomeSections.tsx`, not shared yet) |
-| Level card | `zIw09` | `LevelCard` |
 | Notification heading | `BjCo2` | `NotificationHeading` |
 | Numbered step | `iEeN1` | `StepList` |
 | Avatar picker | `wI4mQ` | `OnboardingAvatar` |
 | Field label | `HbnBU` | `FieldLabel` |
-| Home greeting | `EzerL` | `HomeGreeting` |
 
 ## Not listed
 
