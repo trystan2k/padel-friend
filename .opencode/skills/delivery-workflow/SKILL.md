@@ -1,6 +1,6 @@
 ---
 name: delivery-workflow
-description: Delivery conventions — Linear issue lookup and status moves, feature branches, per-unit commits, push, PR creation, OpenCode review (`/oc-review`) requests, replying to and resolving PR comments, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
+description: Delivery conventions — Linear issue lookup and status moves, feature branches, the Pencil design contract for UI changes, per-unit commits, push, PR creation, OpenCode review (`/oc-review`) requests, replying to and resolving PR comments, findings ledger and development logs. Use when delivering a Linear issue or doing any of those steps on their own.
 ---
 
 # Delivery workflow
@@ -35,6 +35,20 @@ git switch -c feature/PAF-123-short-title origin/main   # carries uncommitted ch
 
 Reopened work continues on its existing branch instead of creating a duplicate.
 
+## Design contract
+
+Applies to every change that touches UI (`src/**/*.tsx`, StyleX styles, `*.css`, `design-tokens/`, visible copy). The Pencil file is the design; code follows it. What counts as a match is the Pencil rule in `AGENTS.md`; tokens, components and the visual check are in the `design-system` skill, which is loaded for all UI work.
+
+1. **Frame first.** Before writing UI code, open the exact Pencil frames for the screen and each state the change covers. The issue, `docs/design/clubhouse-approval-matrix.md` and Pencil give the frame IDs. No frame for a screen or state: ask the user; don't design it in code.
+2. **Component first.** Map every part of the frame to its Pencil component and its code counterpart (`design-system` → `components.md`). Reuse it. When Pencil has a component that code lacks, build it as a shared component first, then use it. Don't restyle a copy inside a feature.
+3. **Tokens only.** Every value comes from a token, by the frame's variable. An accidental off-scale value snaps to the nearest token. A genuinely new token needs the user's approval.
+4. **See it.** Run the visual check (`design-system` → `visual-check.md`): the running screen next to its frame, in light and dark, for every state in scope.
+5. **No silent differences.** Fix each one. Only the differences `AGENTS.md` allows (accessibility, responsive, i18n, font rendering) stay without asking, and they are listed in the report. Any other needs the user's approval, recorded in the findings ledger with the frame ID and the reason.
+
+If Pencil can't be reached, UI work and UI review are **blocked**: ask the user to open `docs/design/padel-friend-clubhouse.pen` in the Pen app. Never guess design values and never report the check as passed or skipped.
+
+`pnpm lint` enforces what a machine can see: `design-system/no-raw-style-value` and `design-system/no-raw-control`. Never raise a baseline in `.oxlintrc.json`. Removing old violations means lowering it. A disable comment needs a reason and is reported like any other difference.
+
 ## Commits
 
 - One commit per unit of work (per task of an epic, per sub-issue), made when that unit's fast gate is green. Review fixes go in one `fix: address review findings` commit per fix round.
@@ -59,6 +73,9 @@ BODY=$(cat <<'EOF'
 - **Area** — `path/to/file.ts`
 ## Tests
 - `pnpm complete-check` green on <sha>
+## Design
+| Screen / state | Pencil frame | Components | Light / dark checked |
+Differences from Pencil: none | <difference, reason, approved by>
 ## Linear
 Resolves <link to PAF-123>
 EOF
@@ -66,7 +83,7 @@ EOF
 gh pr create --base main --head "$(git branch --show-current)" --title "feat: short description" --body "$BODY"
 ```
 
-Title has no issue ID; the body links the Linear issue. No model/agent names. Load `gh-cli` for other `gh` operations.
+The full body structure is `docs/templates/pull-request.md`; drop the Design section when no UI changed. Title has no issue ID; the body links the Linear issue. No model/agent names. Load `gh-cli` for other `gh` operations.
 
 ## OpenCode review (`/oc-review`)
 

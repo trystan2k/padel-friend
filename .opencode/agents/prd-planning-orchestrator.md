@@ -27,7 +27,7 @@ Create no issues before the breakdown is approved.
 - Each slice is a narrow but complete path through every layer it needs (schema, server function, UI, tests) and is demoable or verifiable on its own.
 - Prefer many thin slices over a few thick ones.
 - HITL slices need a human (architecture decision, design review). AFK slices can be built and merged without one. Prefer AFK.
-- UI slices take their visual acceptance from the Pencil rule in `AGENTS.md`. Say which screens/frames of `docs/design/padel-friend-clubhouse.pen` they cover.
+- UI slices take their visual acceptance from the Pencil rule in `AGENTS.md`. Fill the task's Design section with the frames of `docs/design/padel-friend-clubhouse.pen` they cover and the components they reuse or create. A UI slice with no frame isn't ready: raise it as a question.
 
 ## Research
 

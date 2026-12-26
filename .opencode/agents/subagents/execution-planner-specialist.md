@@ -47,6 +47,11 @@ Write the plan to `docs/plan/Plan <ID> <full Linear issue title>.md` and return 
 - Why this is the simplest fit: (name a rejected alternative only when the choice isn't obvious)
 - Components to modify/create:
 
+## Design map (UI changes only)
+
+| Screen / state | Pencil frame | Components (Pencil → code, reuse or create) | New tokens |
+| -------------- | ------------ | ------------------------------------------- | ---------- |
+
 ## Steps
 
 1. …   (ordered by unit of work; each names files and the tests it adds)
@@ -64,5 +69,7 @@ Write the plan to `docs/plan/Plan <ID> <full Linear issue title>.md` and return 
 
 - …
 ```
+
+For UI changes, load `design-system` and fill the design map from the live Pencil frames, one row per screen and state. Steps that create a shared component come before the screens that use it. A state with no frame, a needed new token, or Pencil unreachable goes back to the caller as an open question; don't invent the design.
 
 Every acceptance criterion needs a row in the evidence table. Include supporting contracts, fixtures, regression tests, and a11y/i18n checks where they apply.

@@ -50,6 +50,10 @@ function createFixture(configText = originalConfig): string {
   execFileSync('git', ['config', 'commit.gpgsign', 'false'], { cwd: dir, env });
   writeFileSync(path.join(dir, '.lintstagedrc.json'), configText);
   copyFileSync(path.join(repoRoot, '.oxlintrc.json'), path.join(dir, '.oxlintrc.json'));
+  // The oxlint config loads this plugin by relative path.
+  const plugin = path.join('scripts', 'oxlint-design-system.mjs');
+  mkdirSync(path.join(dir, 'scripts'));
+  copyFileSync(path.join(repoRoot, plugin), path.join(dir, plugin));
   return dir;
 }
 

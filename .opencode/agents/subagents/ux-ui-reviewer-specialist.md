@@ -38,7 +38,11 @@ The design is `docs/design/padel-friend-clubhouse.pen`. It is encrypted, so neve
 
 Stay read-only. `execute` can also insert, update or delete nodes, so don't call those operations. Saving is blocked for this agent.
 
-If Pencil isn't reachable, write one line, `Design source unavailable: Pencil MCP not reachable; design-fidelity checks skipped`. Then review everything else from the code and tokens. Never guess design values.
+If Pencil isn't reachable, start the report with `BLOCKED: Pencil MCP not reachable; design fidelity not reviewed`, review everything else from the code and tokens, and end with the recommended action `blocked`. The delivery can't pass on that review. Never guess design values.
+
+## Running app
+
+Compare the built screen with the frame, not only the code. Follow the `design-system` skill's `visual-check.md`: use the screenshots listed in the bundle, and capture any screen, state or theme they don't cover or that no longer matches the final diff. A UI change you couldn't see running is a `blocked` review; say what prevented it.
 
 Tokens are in `design-tokens/dist/*.css` (`pnpm tokens:build` generates them). Check that a token exists before you cite it. Load the `design-system` skill: its token, component and theme rules are the review bar for token use and component reuse.
 
@@ -48,8 +52,12 @@ Tokens are in `design-tokens/dist/*.css` (`pnpm tokens:build` generates them). C
 - **Tokens.**
   - Every changed style value that has a matching token must use it.
   - Prefer a semantic `--color-*` over a primitive `--palette-*`.
-  - A literal value is acceptable only when no token matches. Flag it as "no token available" and suggest the token to request.
-  - StyleX objects reference variables, not literals.
+  - No token matches: an accidental value snaps to the nearest token; an intentional one needs a new token the user approved. A literal is a finding either way, except the skill's **Allowed literals**.
+  - A raised `.oxlintrc.json` baseline or a `design-system/*` disable comment without an approved reason is a `major` finding.
+- **Component reuse.** Check the design map against the diff, using the skill's `components.md`.
+  - Each part that is an instance in Pencil uses its shared code component.
+  - A component drawn again inside a feature, or restyled through overrides, is a `major` finding.
+  - A Pencil component that code lacked was added as a shared component, with the same variants.
 - **i18n.** No hardcoded user-visible text: JSX text, `aria-label`, `placeholder`, `title`, `alt`, status and error messages. The copy exists in en, pt-BR and es. Layouts tolerate longer translations.
 - **Accessibility.**
   - WCAG 2.2 AA contrast.
@@ -76,7 +84,7 @@ Start with the design file, frames and token files you used. For each finding, g
 
 Classify each finding's scope per `docs/agents/completion-first.md`, with evidence, and say whether this change introduced it or it was already there.
 
-End with the recommended action (`no-action`, `fix-in-current-delivery` or `rework-required`) and one line per finding:
+End with the recommended action (`no-action`, `fix-in-current-delivery`, `rework-required` or `blocked`) and one line per finding:
 
 ```text
 [severity] file:line | short title | suggested fix owner | scope: required|related|unrelated|optional

@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: PadelFriend design-system rules — token-only values, component reuse, single-theme frames, Foundations sync, Pencil↔code token mapping. Use when editing `docs/design/padel-friend-clubhouse.pen`, or when writing or reviewing UI styles (StyleX, `design-tokens/`) and shared components.
+description: PadelFriend design-system rules — token-only values, component reuse, single-theme frames, Foundations sync, Pencil↔code token mapping. Use when editing `docs/design/padel-friend-clubhouse.pen`, or when planning, writing or reviewing any UI: screens, StyleX styles, `design-tokens/`, components.
 ---
 
 # Design system
@@ -12,6 +12,8 @@ Sources of truth, in order:
 1. `Foundations` frame: every Pencil variable, its value, its CSS name, and `NEW` when code lacks it. Read live values with `GetVariables()`.
 2. `design-tokens/*.tokens.json` → `design-tokens/dist/tokens.css` (`pnpm tokens:build`).
 3. `Reusable Components` frame: every component and its variants (`Get(n => n.reusable && Print(n.id, n.name))`).
+
+For code: which component to use is in [components.md](components.md); comparing the running screen with its frame is in [visual-check.md](visual-check.md).
 
 Pencil mechanics, audit snippet and `execute` gotchas: [pencil-reference.md](pencil-reference.md). Read it before changing the `.pen` file.
 
@@ -46,7 +48,7 @@ Component-only sizes: 24 (app header wordmark), 17 (top bar title), 10 (Turnstil
 
 ### Off-scale values
 
-Snap to the nearest token, keeping the role and the better UX:
+An accidental value snaps to the nearest token, without asking, keeping the role and the better UX:
 
 - Font size → the semantic style for that role (a screen title is Page title 28; a sheet title is Section title 22; a hero number is Display 52).
 - Line height → `1.15` for headings, `1.45` for 12–15px copy, `1.5` for 16px body.
@@ -54,7 +56,7 @@ Snap to the nearest token, keeping the role and the better UX:
 - Radius equal to half the element's short side (circles, pills, round buttons, track bars) → `$radius-full`.
 - Shadows → `shadow-card` (raised controls) or `shadow-popover` (floating layers). Shadow ink stays `#0F1B15` in both themes.
 
-Add a token only for an intentional value that recurs. Then: create the Pencil variable, add its row to `Foundations` with a `NEW` tag, and list it for `design-tokens/`.
+Add a token only for an intentional value that recurs, and only with the user's approval. Then: create the Pencil variable, add its row to `Foundations` with a `NEW` tag, and list it for `design-tokens/`.
 
 ### Colour
 
@@ -65,7 +67,7 @@ Add a token only for an intentional value that recurs. Then: create the Pencil v
 
 ### Allowed literals
 
-`0`; element sizes (control heights 44/48/52, icon sizes, fixed screen widths 390/320); canvas scaffolding (board background `#c9ced6`, board gap 56 / padding 128); device chrome (status bar); third-party mimics (Turnstile: Inter, its check green); the documentation labels inside `Foundations` and `Reusable Components`. Anything else literal is a finding.
+`0`; element sizes (control heights 44/48/52, icon sizes, fixed screen widths 390/320); canvas scaffolding (board background `#c9ced6`, board gap 56 / padding 128); device chrome (status bar); third-party mimics (Turnstile: Inter, its check green); the documentation labels inside `Foundations` and `Reusable Components`; in code also `lineHeight: 1` on a single-glyph box, percentages for layout, and `env()` insets. Anything else literal is a finding.
 
 ## Components
 
@@ -90,7 +92,13 @@ Frame IDs appear in `docs/design/clubhouse-approval-matrix.md`, code comments an
 
 A design change that alters a value the code implements (size, spacing, component swap) is drift. List each one in your report (screen, property, old → new) so the code follows; the Pencil file is the visual truth.
 
-## Done
+## Done in code
+
+- Every part of the screen maps to a component in [components.md](components.md); new shared components have their row.
+- `pnpm lint` is green with no raised `design-system/*` baseline and no unexplained disable comment.
+- The [visual check](visual-check.md) table is complete in light and dark, with no `blocked` cell and no unapproved difference.
+
+## Done in Pencil
 
 - The audit in [pencil-reference.md](pencil-reference.md) finds no literal outside **Allowed literals** in the frames you touched.
 - No hand-drawn copy of an existing component remains in them.

@@ -16,5 +16,60 @@
     "react/react-in-jsx-scope": "off",
     "import/no-named-as-default-member": "off",
     "import/no-unassigned-import": "off"
-  }
+  },
+  "jsPlugins": ["./scripts/oxlint-design-system.mjs"],
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "rules": {
+        "design-system/no-raw-style-value": [
+          "error",
+          {
+            "baseline": {
+              "src/features/community/community-surface.styles.ts": 1,
+              "src/features/matches/match-list.styles.ts": 1,
+              "src/features/player/me.styles.ts": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/**/*.tsx", "src/routes/**/*.tsx"],
+      "rules": {
+        "design-system/no-raw-control": [
+          "error",
+          {
+            "baseline": {
+              "src/features/auth/ConfirmEmail.tsx": 1,
+              "src/features/community/CommunityAdminViews.tsx": 5,
+              "src/features/community/InvitationDiscoverability.tsx": 1,
+              "src/features/leagues/LeagueStandingsHistory.tsx": 1,
+              "src/features/level-reviews/PlatformLevelReviewQueue.tsx": 1,
+              "src/features/matches/AddMatchPlayerDialog.tsx": 1,
+              "src/features/matches/MatchCancelDialog.tsx": 1,
+              "src/features/matches/MatchCompetitionField.tsx": 1,
+              "src/features/matches/MatchDetailPage.tsx": 1,
+              "src/features/matches/MatchDetailsForm.tsx": 4,
+              "src/features/matches/MatchEditCompetitionField.tsx": 1,
+              "src/features/matches/MatchEditPage.tsx": 1,
+              "src/features/matches/MatchInviteePicker.tsx": 2,
+              "src/features/matches/MatchRemovalDialog.tsx": 1,
+              "src/features/matches/MatchResultRejectDialog.tsx": 2,
+              "src/features/matches/MatchTransferDialog.tsx": 1,
+              "src/features/matches/RecordMatchResultPage.tsx": 6,
+              "src/features/matches/ResultCorrectionDialog.tsx": 2,
+              "src/features/player/LevelStepper.tsx": 1,
+              "src/features/player/PlayerOnboarding.tsx": 1,
+              "src/features/player/ProfileEditForm.tsx": 3,
+              "src/features/result-repairs/ResultRepairDiagnostics.tsx": 1,
+              "src/features/statistics/StatisticsFilterSection.tsx": 1,
+              "src/features/statistics/StatisticsFilters.tsx": 1,
+              "src/routes/__root.tsx": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

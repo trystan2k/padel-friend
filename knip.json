@@ -23,6 +23,7 @@
     "scripts/production-release-preflight.d.mts",
     "scripts/production-release-result.d.mts",
     "scripts/check-server-function-errors.d.mts",
+    "scripts/oxlint-design-system.d.mts",
     "scripts/ci-changes.d.mts",
     "scripts/e2e-shards.d.mts",
     "scripts/pwa-build.d.mts",

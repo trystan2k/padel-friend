@@ -1,94 +1,49 @@
 <!--
-Suggested PR title (Conventional Commits, matching the branch issue id):
-    feat(deploy): add staging environment and promotion flow
-Base branch: the branch this feature was created from (main by default).
+Title: Conventional Commits, no issue ID (e.g. "feat: add match reminders"). Base branch: main.
+Drop any section that doesn't apply.
 -->
 
 ## Summary
 
+<!-- One or two sentences: what changes for the user, and why. -->
+
+## What changed
+
+- **Area** — what changed — `path/to/file.ts`
+
+## Design
+
 <!--
-One or two sentences describing the overall change and its business value.
-Focus on the "what" and "why", not the "how".
+UI changes only. One row per screen and state, from the visual check
+(.opencode/skills/design-system/visual-check.md).
 -->
 
-## What was added
+| Screen / state | Pencil frame | Components (reused / created) | Light / dark checked |
+| -------------- | ------------ | ----------------------------- | -------------------- |
 
-<!--
-List the main areas of change, grouped by feature/module/domain.
-For each area, describe what changed and list the key files affected.
-Use bold for area names and backticks for file paths.
--->
+**Differences from Pencil**: none
 
-### Area name
-
-- **Description of change** — `path/to/file.ts`
-- **Description of change** — `path/to/other-file.tsx`
-
-### Another area
-
-- **Description of change** — `path/to/file.ts`
+<!-- Or list each one: the difference, its reason, and who approved it. -->
 
 ## Migration note
 
-<!--
-If this PR includes schema changes, data migrations, or breaking changes,
-describe the migration path and impact on existing data.
-Write "N/A" if not applicable.
--->
+<!-- Schema or data migrations, breaking changes, impact on existing data. -->
 
-N/A
+## Tests
 
-## Test coverage
+<!-- Only results you have seen. Name anything that couldn't be validated, and why. -->
 
-<!--
-Report the test results. Include:
-- Total test count and pass/fail status (run: `bun test tests/`)
-- New test files added
-- Existing tests that were updated
-- For infra/deploy PRs: what was validated without a live run
-  (YAML parsing, tripwire hashes, dry runs) and what remains pending
-
-The suite is pure behavioral gates (zero LLM/network/DB). There is no
-coverage tooling configured — report percentages only if that changes.
--->
-
-- **Tests passing**: X/Y (`bun test tests/`)
-
-### New tests
-
-- `path/to/new-test.test.ts` — description of what is covered
-
-### Updated tests
-
-- `path/to/updated-test.test.ts` — what changed
-
-## QA
-
-<!--
-List the quality gates that were validated.
-Check off each item ONLY with real evidence (never self-reported success).
-Leave unchecked whatever could not be validated, with the reason.
--->
-
-- [ ] `bun run build` passed
-- [ ] Behavioral gates (`bun test tests/`) passed
-- [ ] Lint — excluded from pipeline (pre-existing ~6.7k prettier debt; project forbids global autofix)
-- [ ] Live validation performed (deploy/infra PRs: first green workflow run on the target branch)
+- `pnpm complete-check` green on `<sha>`
+- New or updated tests: `path/to/file.test.ts` — what it covers
 
 ## Risk
 
-<!--
-Assess the risk level of this change.
-Level: Low | Medium | High
-Include mitigation strategy for Medium/High risk.
--->
+**Level**: Low | Medium | High
 
-**Level**: Low
+<!-- Medium and High: the mitigation or rollback. -->
 
-**Details**: N/A
+## Linear
 
-## Issue link
+<!-- Link the top-level parent and list its sub-issues. -->
 
-<!-- Required: link the issue this PR closes (feature/ORI-N branches). -->
-
-Closes #0
+Resolves <!-- issue link -->

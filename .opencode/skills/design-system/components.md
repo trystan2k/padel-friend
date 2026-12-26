@@ -1,0 +1,55 @@
+# Pencil ↔ code components
+
+Where to look before writing any UI. The live list is the `Reusable Components` frame (`FHg7L`): `Get(n => n.reusable && Print(n.id, n.name))`. If this file disagrees with Pencil or `src/`, they win; fix the row in the same change.
+
+## In code
+
+Folders are in `src/components/ui/` unless a path is given.
+
+| Pencil | ID | Code |
+| --- | --- | --- |
+| App header | `v2Zqhp` | `AppHeader` |
+| Top bar | `G7mZoE` | `TopBar` |
+| Tab bar | `hLFcm` | `TabBar` |
+| Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
+| Icon button | `dPSXe` | `IconButton` |
+| Text link | `QFH5u` | `TextLink` |
+| Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
+| Segmented | `I2ZDyV` | `SegmentedControl` |
+| Chip | `wtM71` | `Chip`, `CheckboxChip`, `RadioChip` |
+| Option card | `EEFcX` | `OptionCard` |
+| Stepper, Step | `dfLnF`, `FIMXX` | `Stepper` |
+| Sticky actions | `tsb3z` | `StickyActions` |
+| Notice | `pScvz` | `Notice` |
+| Status pill | `a1dSRh` | `StatusBadge` |
+| Card | `RMese` | `Card` |
+| List row | `r31op3` | `ListRow` |
+| Glyph tile | `F2EBnx` | `GlyphTile` |
+| Divider | `f7cOJy` | `Divider` |
+| Community card | `Ryxgx` | `CommunityCard` |
+| Community switcher | `Q5yEwz` | `CommunitySwitcher` |
+| Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
+| Match card | `vkFDr` | `src/features/matches/MatchCard.tsx` |
+| Password strength | `L729l` | `src/features/auth/PasswordStrength.tsx` |
+
+## Planned
+
+Designed, with the code name already agreed in Linear. Check `src/` first: the row moves up when the component lands.
+
+| Pencil | ID | Code name |
+| --- | --- | --- |
+| Next match card | `Ki9BG` | `NextMatchCard` (today private to `src/features/home/HomeSections.tsx`, not shared yet) |
+| Level card | `zIw09` | `LevelCard` |
+| Notification heading | `BjCo2` | `NotificationHeading` |
+| Numbered step | `iEeN1` | `StepList` |
+| Avatar picker | `wI4mQ` | `OnboardingAvatar` |
+| Field label | `HbnBU` | `FieldLabel` |
+| Home greeting | `EzerL` | `HomeGreeting` |
+
+## Not listed
+
+Pencil has many more components than these tables. A missing row means the pair isn't recorded, not that code lacks it:
+
+1. Search `src/components/` and the feature folders by role (`Player row`, `Bottom sheet`, `Switch row`, `Text area`, …).
+2. Found: use it and add the row.
+3. Not found: build it as a shared component with the Pencil name and variants, on Base UI where a primitive exists, and add the row. Several features use it → `src/components/ui/`; one feature → that feature's folder.

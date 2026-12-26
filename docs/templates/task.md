@@ -46,6 +46,16 @@ Define specific, testable requirements that must be met.
 
 - [ ]
 
+### Design
+
+<!--
+UI tasks only; otherwise write "None". One row per screen and state, with frame IDs from
+docs/design/padel-friend-clubhouse.pen. Name each component to reuse or create, and any new token.
+-->
+
+| Screen / state | Pencil frame | Components (reuse / create) | New tokens |
+| -------------- | ------------ | --------------------------- | ---------- |
+
 ## Quality assurance
 
 ### Test plan
@@ -69,5 +79,6 @@ Describe the testing approach, including manual steps, automated tests, and edge
 <!-- Standard checklist to ensure all quality gates are approved. -->
 
 - [ ] All subtasks delivered
+- [ ] UI matches its Pencil frames in light and dark, using shared components and tokens (UI tasks)
 - [ ] QA control gate approved
 - [ ] User review approved

@@ -15,6 +15,11 @@ Your input is usually the context bundle (`docs/plan/<ID>-bundle.md`), the plan 
 ## How
 
 - Follow `AGENTS.md`. Load skills that match what you're touching: `design-system` for any UI styling or shared component, StyleX, Base UI, TanStack Start, Supabase, React, Vitest, Playwright. Match the surrounding code's patterns, naming and comment density, so the change reads as if one person wrote the codebase.
+- UI work follows the design contract (`delivery-workflow` → Design contract), in this order:
+  1. Load `design-system`. Open the frames in Pencil and read their components and variables. No design map in the plan, a missing frame, or Pencil unreachable: stop and return it as a blocker.
+  2. Map each part to a shared component. Build the missing ones in `src/components/` before the screen.
+  3. Style with tokens only. Don't raise a lint baseline or add a disable comment to get green; return the case instead.
+  4. Run the visual check before you return, and fix what differs.
 - Keep it as simple as the criteria allow. No speculative abstractions. Remove anything you created that ended up unused.
 - Tests:
   - New or changed behavior gets tests in the same pass.
@@ -32,5 +37,6 @@ Vitest note: when it detects an AI agent, Vitest hides files with 100% coverage 
 
 - **Changes**: files and what changed in each, plus any deviation from the plan and why.
 - **Validation**: the commands you ran, their results, and test counts.
+- **Design** (UI only): frame IDs, the component used or created for each part, screenshot paths in light and dark, and every remaining difference from Pencil with its reason. Without this the result is `partial`.
 - **Needs**: anything the caller must do. For example: a DB-touching run you weren't cleared for, open questions, or harness problems you hit.
 - **Result**: `success`, `partial` (say what's missing) or `failed`.
