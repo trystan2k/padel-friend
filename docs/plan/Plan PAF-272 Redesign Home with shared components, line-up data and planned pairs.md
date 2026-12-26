@@ -134,6 +134,13 @@ All frames were read live. No new token is needed. Preview dark on the wrapper (
 | Match detail pairs states and sheet | **to draft: F3–F7** | `CourtLineup`, `SectionHeader`, `Button`, `Notice`, `OptionCard` | none expected |
 | Record result, players step | none exists (see Q3) | no layout change | none |
 
+### Approved frames (drawn and approved by the user during delivery; supersede "Frames to draft" below)
+
+- Home without pairs / on reserve: `Ki9BG` variants `DwIVy` / `N7mMw`; full screens `hULFU` / `qM5uU` (Home Section).
+- Match detail, Row 3 "Planned pairs" (`dOPTw`): pairs set `ZCoJN`; organizer set `iMmhW`, set already `w0NGot`, outdated `kLaMz`; sheet `aK81P`, sheet error `xz4Pe`.
+- These are based on the redesigned Match detail (PAF-291). Unit 4 adds only the pairs parts (court panel, "Pairs" card, sheet) to today's page.
+- Record result players step: `mychJ` (Review Result Section, Row 1). Q3 is resolved by this frame.
+
 ### Frames to draft
 
 F3–F7 fit the **current** page: a 390px column, a white card per section, placed right after the roster for players and right before the organizer's roster. The green panel is `Match hero` (`o6etVb`) with its summary hidden, as the Create match frame `b5RR4` already does: group head, court, insight line.
