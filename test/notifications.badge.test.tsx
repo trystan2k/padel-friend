@@ -78,6 +78,15 @@ describe('notification badge', () => {
     expect(screen.queryByText('0')).toBeNull();
   });
 
+  it('draws no badge with nothing unread, and still names the zero', () => {
+    render(<NotificationBadge count={0} />);
+
+    expect(
+      screen.getByRole('link', { name: 'Notifications · 0 unread notifications' })
+    ).toBeTruthy();
+    expect(screen.queryByText('0')).toBeNull();
+  });
+
   it('keeps the count unknown when a refresh fails', async () => {
     mocks.count.mockRejectedValueOnce(new Error('count unavailable'));
     render(<NotificationBadge count={null} />);

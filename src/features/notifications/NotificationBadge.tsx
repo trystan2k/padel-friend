@@ -8,7 +8,14 @@ import { notificationBadge } from './notification-model';
 import { getMyUnreadNotificationCount } from './notifications.functions';
 import { styles } from './notifications.styles';
 
-export function NotificationBadge({ count }: { count: number | null }) {
+export function NotificationBadge({
+  count,
+  size
+}: {
+  count: number | null;
+  /** `sm` is the 44px header control. */
+  size?: 'sm';
+}) {
   const { t } = useTranslation();
   const previous = useRef(count);
   const [announcement, setAnnouncement] = useState('');
@@ -50,7 +57,9 @@ export function NotificationBadge({ count }: { count: number | null }) {
         to="/notifications"
         label={badge.label}
         icon={<Icon name="bell" />}
-        badge={badge.visual}
+        // The frames draw no badge with nothing unread; the label still says so.
+        badge={liveCount === 0 ? null : badge.visual}
+        size={size}
       />
       <span {...stylex.props(styles.visuallyHidden)} aria-live="polite">
         {announcement}

@@ -35,7 +35,7 @@ function Dashboard() {
   const { profile, rating, home } = Route.useLoaderData();
   useRouteRefresh({ scope: `home:${profile.user_id}:${home?.selection.selectedId ?? 'none'}` });
   return (
-    <main>
+    <main data-route-chrome="navigation">
       <HomeDashboard
         home={home}
         playerId={profile.user_id}

@@ -672,7 +672,6 @@
     "greeting": "Hola, {{name}}",
     "levelTitle": "Tu nivel",
     "levelSummary": {
-      "rankUnavailable": "Tu posición no está disponible en este momento.",
       "rankOf": "de {{total}}"
     },
     "switcherLabel": "Cambiar de comunidad",
@@ -690,27 +689,38 @@
     },
     "nextMatch": {
       "title": "Próximo partido",
-      "empty": "No hay partidos próximos en esta comunidad.",
+      "when": "{{day}}, {{relative}}",
+      "group": "Grupo {{number}}",
+      "fullGroup": "4/4 juegan",
       "playing_one": "{{count}} jugador confirmado",
       "playing_other": "{{count}} jugadores confirmados",
-      "moreNeeded_one": "falta {{count}}",
-      "moreNeeded_other": "faltan {{count}}",
-      "open": "Abrir partido"
+      "reserve": "Estás en la lista de reservas, puesto {{position}}",
+      "players": "Jugadores de tu grupo",
+      "you": "Tú",
+      "free": "Libre",
+      "yourSide": "Tu lado",
+      "otherSide": "Otro lado",
+      "spokenLevel": "nivel {{level}}",
+      "evenMatch": "Partido igualado: ambas parejas promedian {{level}}",
+      "pairAverages": "Las parejas promedian {{yours}} y {{theirs}}",
+      "open": "Abrir partido",
+      "directions": "Cómo llegar a {{venue}} (se abre en una pestaña nueva)"
     },
     "available": {
-      "title": "Partidos abiertos",
       "all": "Todos los partidos"
     },
     "actions": {
       "title": "Necesita tu atención",
-      "empty": "Nada necesita tu atención.",
       "partial": "Algunos elementos no se pudieron comprobar, así que esta lista puede estar incompleta.",
+      "reviewResult": "Revisa el resultado {{score}}",
+      "fromDue": "De {{name}} · vence {{due}}",
+      "due": "Vence {{due}}",
       "resultReview_one": "{{count}} resultado pendiente de revisión en {{venue}}",
       "resultReview_other": "{{count}} resultados pendientes de revisión en {{venue}}",
-      "reconfirmation": "Reconfirma tu plaza en {{venue}}",
-      "organizerRequests_one": "{{count}} solicitud para unirse en espera en {{venue}}",
-      "organizerRequests_other": "{{count}} solicitudes para unirse en espera en {{venue}}",
-      "reserveStandby": "Estás en la lista de reservas en {{venue}}"
+      "reconfirmation": "Reconfirma tu plaza",
+      "organizerRequests_one": "{{count}} jugador quiere una plaza",
+      "organizerRequests_other": "{{count}} jugadores quieren una plaza",
+      "reserveStandby": "Estás en la lista de reservas"
     },
     "ranking": {
       "title": "Clasificación",
@@ -749,6 +759,33 @@
       "adjustment": "Nivel revisado, ahora nivel {{level}}",
       "rank": "Puesto ahora {{position}}, antes {{previous}}",
       "rankNew": "Puesto ahora {{position}}"
+    },
+    "greetingMorning": "Buenos días, {{name}}",
+    "greetingAfternoon": "Buenas tardes, {{name}}",
+    "greetingEvening": "Buenas noches, {{name}}",
+    "noMatch": {
+      "waitingTitle": "Tu pista te espera",
+      "waiting_one": "{{count}} partido tiene sitio para tu nivel.",
+      "waiting_other": "{{count}} partidos tienen sitio para tu nivel.",
+      "find": "Buscar un partido",
+      "emptyTitle": "Aún no hay partido previsto",
+      "emptyBody": "Elige un día e invita al grupo.",
+      "members_one": "Aquí juega {{formatted}} persona.",
+      "members_other": "Aquí juegan {{formatted}} personas.",
+      "create": "Crear un partido"
+    },
+    "places": {
+      "title": "Plazas para tu nivel",
+      "left_one": "queda {{count}} plaza",
+      "left_other": "quedan {{count}} plazas"
+    },
+    "level": {
+      "change": "{{delta}} último partido",
+      "noChange": "Sin cambios en el último partido",
+      "chart_one": "Evolución del nivel en {{count}} actualización: de {{from}} a {{to}}.",
+      "chart_other": "Evolución del nivel en las últimas {{count}} actualizaciones: de {{from}} a {{to}}.",
+      "ranking": "Clasificación de {{community}}",
+      "notRanked": "Sin puesto"
     }
   },
   "pwa": {

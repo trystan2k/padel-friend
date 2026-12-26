@@ -61,8 +61,10 @@ export const styles = stylex.create({
     color: 'var(--color-hero-copy)'
   },
   selfPlayer: { color: 'var(--color-on-hero)' },
+  // With no room for both, the level moves under the name.
   label: {
     display: 'flex',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     maxWidth: '100%',
     fontFamily: 'var(--font-family-body)',
@@ -72,6 +74,7 @@ export const styles = stylex.create({
   },
   name: {
     minWidth: 0,
+    maxWidth: '100%',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap'

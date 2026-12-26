@@ -12,7 +12,15 @@ type IconButtonAnchorProps = Omit<
 > &
   IconButtonAppearance;
 
-function IconButtonAnchor({ label, icon, badge, size, xstyle, ...props }: IconButtonAnchorProps) {
+/** A plain anchor, for another site or a new tab. */
+export function IconButtonAnchor({
+  label,
+  icon,
+  badge,
+  size,
+  xstyle,
+  ...props
+}: IconButtonAnchorProps) {
   return (
     <a {...props} aria-label={label} {...iconButtonProps({ label, icon, size, xstyle })}>
       {iconButtonContent({ icon, badge })}

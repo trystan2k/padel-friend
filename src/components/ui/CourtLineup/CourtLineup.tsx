@@ -10,6 +10,8 @@ export type CourtPlace =
       free?: false;
       /** Shown on the court, such as "You" or "Ana". */
       label: string;
+      /** Read instead of `label`, such as the full name. */
+      spokenName?: string;
       /** The player's name, for the initials. */
       name: string | null;
       /** `text` is drawn ("3.82"); `spoken` is read ("level 3.82"). */
@@ -85,7 +87,9 @@ export function CourtLineup({ sides, xstyle }: CourtLineupProps) {
         >
           {side.places.map((place, index) => (
             <li key={placeKeys[index]}>
-              {!place.free && place.level ? `${place.label}, ${place.level.spoken}` : place.label}
+              {place.free
+                ? place.label
+                : [place.spokenName ?? place.label, place.level?.spoken].filter(Boolean).join(', ')}
             </li>
           ))}
         </ul>
