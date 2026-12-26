@@ -142,6 +142,7 @@ function home(overrides: Partial<HomeData> = {}): HomeData {
     },
     timezone: 'Europe/Madrid',
     places: { status: 'unavailable' },
+    open_matches: null,
     member_count: null,
     unread: 3,
     ...overrides
@@ -414,11 +415,12 @@ describe('Home dashboard', () => {
         places: {
           status: 'ok',
           value: [place(EVENT, 'North Club', 2), place(B, 'Arena', 1)]
-        }
+        },
+        open_matches: { count: 5, exact: true }
       })
     );
     expect(within(nextCard()).getByRole('heading', { name: 'Your court is waiting' })).toBeTruthy();
-    expect(within(nextCard()).getByText('2 matches have a place at your level.')).toBeTruthy();
+    expect(within(nextCard()).getByText('5 matches have a place at your level.')).toBeTruthy();
     expect(
       within(nextCard()).getByRole('link', { name: 'Find a match' }).getAttribute('href')
     ).toBe('/matches');
@@ -428,8 +430,35 @@ describe('Home dashboard', () => {
     expect(rows[1]!.textContent).toContain('1 place left');
   });
 
+  it.each([
+    ['en', 'There are matches with a place at your level.'],
+    ['es', 'Hay partidos con sitio para tu nivel.'],
+    ['pt-BR', 'Há partidas com vaga no seu nível.']
+  ] as const)('gives no number in %s when the count is incomplete', (locale, sentence) => {
+    view(
+      noMatch({
+        places: { status: 'ok', value: [place(EVENT, 'North Club', 2)] },
+        open_matches: { count: 60, exact: false }
+      }),
+      {},
+      locale
+    );
+    expect(within(nextCard()).getByText(sentence)).toBeTruthy();
+  });
+
+  it('tells a reserve left out at the cutoff that they are not playing', () => {
+    view(withNext({ line_up: { status: 'not_playing' } }));
+    expect(within(nextCard()).getByText('Not playing')).toBeTruthy();
+    expect(within(nextCard()).queryByText(/reserve list/)).toBeNull();
+  });
+
   it('does not promise a place in a match with room only in reserve', () => {
-    view(noMatch({ places: { status: 'ok', value: [place(EVENT, 'North Club', null)] } }));
+    view(
+      noMatch({
+        places: { status: 'ok', value: [place(EVENT, 'North Club', null)] },
+        open_matches: { count: 0, exact: true }
+      })
+    );
     expect(within(nextCard()).getByRole('heading', { name: 'No match planned yet' })).toBeTruthy();
     expect(region('Places at your level').textContent).not.toContain('left');
   });
@@ -517,13 +546,32 @@ describe('Home dashboard', () => {
     );
     const links = within(region('Needs your attention')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
-      'Review result 6–4, 4–6From Pedro · due Sun 10:30 AM',
+      // Each set score is joined so that it cannot break.
+      'Review result 6\u2060–\u20604, 4\u2060–\u20606From Pedro · due Sun 10:30 AM',
       'Reconfirm your placeCentre Court · Sat, Jun 8, 9:00 AM',
       '3 players want a placeSat, Jun 8, 9:00 AM',
       "You're on the reserve listCentre Court · Sat, Jun 8, 9:00 AM"
     ]);
     expect(links[1]!.getAttribute('href')).toBe(`/matches/${B}`);
     expect(links[0]!.querySelector('svg')).toBeTruthy();
+  });
+
+  it('names the zone of a deadline that differs from the community', () => {
+    const deadline = {
+      timezone: 'UTC',
+      count: 1,
+      deadline_at: '2030-06-02T08:30:00.000Z',
+      review: { submitter_name: null, sets: [] }
+    };
+    view(
+      home({
+        actions: {
+          status: 'ok',
+          value: { partial: false, items: [action('result_review', deadline)] }
+        }
+      })
+    );
+    expect(region('Needs your attention').textContent).toContain('Due Sun, 8:30 AM UTC');
   });
 
   it('keeps the count text for several results and flags an incomplete list', () => {
@@ -547,9 +595,7 @@ describe('Home dashboard', () => {
     const meter = within(box).getByRole('meter', { name: 'Reliability' });
     expect(meter.getAttribute('aria-valuetext')).toBe('76%');
     expect(
-      within(box)
-        .getByRole('link', { name: 'Alpha Club ranking: #2 of 10 ranked players' })
-        .getAttribute('href')
+      within(box).getByRole('link', { name: 'Alpha Club ranking: #2 of 10' }).getAttribute('href')
     ).toBe(`/community/${A}/ranking`);
     expect(within(box).getByRole('link', { name: 'My statistics' }).getAttribute('href')).toBe(
       '/players/me'
@@ -590,7 +636,7 @@ describe('Home dashboard', () => {
   it('omits the rank denominator when the read does not provide it and never derives it', () => {
     view(home(ranking(skillOk({ status: 'ranked', position: 4, rankedMembers: null }))), { level });
     const card = screen.getByRole('region', { name: 'Your level' });
-    expect(within(card).getByRole('link', { name: /#4 in this community/ })).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Alpha Club ranking: #4' })).toBeTruthy();
     expect(card.textContent).toContain('#4');
     expect(card.textContent).not.toMatch(/\bof\b/);
     // Two communities exist in the switcher; that count must never appear as a rank total.
@@ -599,7 +645,7 @@ describe('Home dashboard', () => {
 
   it('omits an inconsistent denominator smaller than the position', () => {
     view(home(ranking(skillOk({ status: 'ranked', position: 4, rankedMembers: 3 }))), { level });
-    expect(screen.getByRole('link', { name: /#4 in this community/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Alpha Club ranking: #4' })).toBeTruthy();
   });
 
   it.each([
@@ -638,11 +684,11 @@ describe('Home dashboard', () => {
   it('hides the community rank while a community switch is pending', async () => {
     const user = userEvent.setup();
     view(home(), { level });
-    expect(screen.getByRole('link', { name: /#2 of 10 ranked players/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /#2 of 10/ })).toBeTruthy();
     screen.getByRole('combobox', { name: /Switch community/ }).focus();
     await user.keyboard('{Enter}');
     await user.click(await screen.findByRole('option', { name: 'Beta Club' }));
-    expect(screen.queryByRole('link', { name: /ranked players/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /#2 of 10/ })).toBeNull();
     expect(screen.getByRole('region', { name: 'Your level' }).textContent).toContain('3.82');
   });
 

@@ -173,6 +173,31 @@ describe('match pairs section', () => {
     expect(screen.getByRole('button', { name: 'Save pairs' }).hasAttribute('disabled')).toBe(false);
   });
 
+  it('drops the choice and warns when the players change before saving', async () => {
+    const { rerender } = render(section(roster(), { canManage: true }));
+    await userEvent.click(screen.getByRole('button', { name: 'Set pairs' }));
+    await userEvent.click(screen.getAllByRole('radio')[2]!);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // Somebody left and a reserve moved up while the sheet was open.
+    const swapped = roster().map((entry, index) =>
+      index === 1 ? { ...entry, display_name: 'Marta Ruiz', accepted_order: 5 } : entry
+    );
+    rerender(section(swapped, { canManage: true }));
+    expect(screen.getByRole('alert').textContent).toContain(
+      'The players changed. Check the group and try again.'
+    );
+    const checked = screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'));
+    expect(checked).toEqual(['true', 'false', 'false']);
+    expect(mocks.save).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save pairs' }));
+    expect(mocks.save.mock.calls[0]?.[0].data).toMatchObject({
+      team_a: [attempt(1), attempt(3)],
+      team_b: [attempt(4), attempt(5)]
+    });
+  });
+
   it('retries with the same request id after a lost response', async () => {
     mocks.save.mockRejectedValueOnce(new Error('network'));
     render(section(roster(), { canManage: true }));

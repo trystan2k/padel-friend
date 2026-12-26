@@ -48,6 +48,12 @@ export const matchPairsStyles = stylex.create({
   },
   cardAction: { width: '100%' },
   // Keeps the live region mounted without taking a gap while it is empty.
-  feedback: { display: 'block', color: 'var(--color-muted)', ':empty': { position: 'absolute' } },
+  feedback: {
+    display: 'block',
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-15)',
+    lineHeight: 'var(--font-line-height-body)',
+    ':empty': { position: 'absolute' }
+  },
   options: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }
 });

@@ -41,7 +41,16 @@ export function MatchPairsSection({
   const [saved, setSaved] = useState<'saved' | 'cleared' | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const groups = pairGroups(roster, participants);
-  const current = editing && (groups.find((group) => group.group === editing.group) ?? editing);
+  const live = editing && groups.find((group) => group.group === editing.group);
+  const current = editing && (live ?? editing);
+  // A refresh can put other players under the open sheet. Say so before anything is saved; the
+  // sheet then drops the choice made for the players it was opened with.
+  if (editing && live?.attemptIds && live.attemptIds.join() !== editing.attemptIds?.join()) {
+    setEditing(live);
+    setError('matches.pairs.playersChanged');
+  } else if (editing && !live && error !== 'matches.pairs.playersChanged') {
+    setError('matches.pairs.playersChanged');
+  }
 
   async function run(teams: PairSplit<string> | null) {
     if (!current) return;

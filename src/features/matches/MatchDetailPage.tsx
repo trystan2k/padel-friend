@@ -178,14 +178,14 @@ export function MatchDetailPage({
     event.restriction_enabled && event.min_level !== null && event.max_level !== null
       ? `${event.min_level}–${event.max_level}`
       : null;
-  // Roster-adjacent and lower-priority content. It renders after the hero and the registration
-  // status/roster, and before the sticky registration action, wherever the panel is mounted.
   // Pairs follow the player list: only its readers see them.
   const canManagePairs = management?.is_organizer === true && !event.is_past;
   const pairsVisible =
     !cancelled &&
     event.team_assignment_mode === 'PREDEFINED_TEAMS' &&
     (registration?.state === 'accepted' || management?.is_organizer === true);
+  // Roster-adjacent and lower-priority content. It renders after the hero and the registration
+  // status/roster, and before the sticky registration action, wherever the panel is mounted.
   const lowerPanels = (
     <>
       {pairsVisible && (

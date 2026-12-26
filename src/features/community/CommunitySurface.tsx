@@ -39,7 +39,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
   const formatter = new Intl.NumberFormat(i18n.language);
   const events =
     data.matches.status === 'ok'
-      ? [data.matches.value.next, ...data.matches.value.available]
+      ? [data.matches.value.next, ...(data.matches.value.available ?? [])]
           .filter((event) => event !== null)
           .filter(
             (event, index, all) =>
@@ -47,6 +47,10 @@ function CommunityOverview({ data }: { data: OverviewData }) {
           )
           .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
       : [];
+  // A failed open-matches read leaves the list incomplete, never empty.
+  const matchesFailed =
+    data.matches.status === 'error' ||
+    (data.matches.status === 'ok' && data.matches.value.available === null);
   return (
     <>
       {communityId ? (
@@ -125,11 +129,12 @@ function CommunityOverview({ data }: { data: OverviewData }) {
             <h2 id="community-upcoming" {...stylex.props(s.heading)}>
               {t('communitySurface.upcoming')}
             </h2>
-            {data.matches.status === 'error' ? (
+            {matchesFailed && (
               <p role="alert" {...stylex.props(s.body)}>
                 {t('home.sectionError')}
               </p>
-            ) : events.length ? (
+            )}
+            {events.length ? (
               <ul {...stylex.props(s.matchList)}>
                 {events.map((event) => (
                   <li key={event.event_id} {...stylex.props(s.matchItem)}>
@@ -166,7 +171,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : data.matches.status === 'error' ? null : (
               <p {...stylex.props(s.body)}>
                 {t(
                   data.matches.status === 'unavailable'
@@ -221,6 +226,7 @@ export function CommunitySurface({
           </h1>
           {communities.length > 0 && (
             <CommunitySwitcher
+              compact
               label={t('home.switcherLabel')}
               communities={communities}
               value={communityId}

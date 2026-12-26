@@ -82,36 +82,24 @@ function RankRow({ rank }: { rank: LevelCardRank }) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language);
   const label = t('home.level.ranking', { community: rank.communityName });
-  const spoken =
-    rank.position === null
-      ? t('home.level.notRanked')
-      : rank.total === null
-        ? t('home.ranking.skillRankedNoTotal', { position: number.format(rank.position) })
-        : t('home.ranking.skillRanked', {
-            position: number.format(rank.position),
-            total: number.format(rank.total)
-          });
+  const position =
+    rank.position === null ? t('home.level.notRanked') : `#${number.format(rank.position)}`;
+  const total =
+    rank.position === null || rank.total === null
+      ? null
+      : t('home.levelSummary.rankOf', { total: number.format(rank.total) });
   return (
     <Link
       to="/community/$communityId/ranking"
       params={{ communityId: rank.communityId }}
-      aria-label={`${label}: ${spoken}`}
+      // The name repeats the visible words, so voice control finds the link.
+      aria-label={[`${label}:`, position, total].filter(Boolean).join(' ')}
       {...stylex.props(s.rank, controlStyles.focusRing)}
     >
       <span {...stylex.props(s.rankLabel)}>{label}</span>
       <span {...stylex.props(s.rankValue)}>
-        {rank.position === null ? (
-          <span {...stylex.props(s.rankPosition)}>{t('home.level.notRanked')}</span>
-        ) : (
-          <>
-            <span {...stylex.props(s.rankPosition)}>#{number.format(rank.position)}</span>
-            {rank.total !== null && (
-              <span {...stylex.props(s.rankTotal)}>
-                {t('home.levelSummary.rankOf', { total: number.format(rank.total) })}
-              </span>
-            )}
-          </>
-        )}
+        <span {...stylex.props(s.rankPosition)}>{position}</span>
+        {total !== null && <span {...stylex.props(s.rankTotal)}>{total}</span>}
         <span aria-hidden="true" {...stylex.props(s.chevron)}>
           <Icon name="chevron-right" />
         </span>

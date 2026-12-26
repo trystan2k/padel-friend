@@ -15,25 +15,13 @@ export const styles = stylex.create({
   trigger: {
     display: 'flex',
     alignItems: 'center',
-    gap: {
-      default: 'var(--space-8)',
-      '@media (max-width: 399px)': 'var(--space-6)'
-    },
+    gap: 'var(--space-8)',
     boxSizing: 'border-box',
     maxWidth: '100%',
     minHeight: target,
     paddingBlock: 'var(--space-4)',
-    // Narrow header rows (chip reserve + bell) leave the name little room: below 400px the pill
-    // tightens, and under 360px it also drops its initial tile.
-    paddingInlineStart: {
-      default: 'var(--space-8)',
-      '@media (min-width: 360px) and (max-width: 399px)': 'var(--space-6)',
-      '@media (max-width: 359px)': 'var(--space-10)'
-    },
-    paddingInlineEnd: {
-      default: 'var(--space-14)',
-      '@media (max-width: 399px)': 'var(--space-10)'
-    },
+    paddingInlineStart: 'var(--space-8)',
+    paddingInlineEnd: 'var(--space-14)',
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
     borderColor: 'var(--color-hairline)',
@@ -45,8 +33,26 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     cursor: 'pointer'
   },
+  // Narrow header rows (chip reserve + bell) leave the name little room: below 400px the pill
+  // tightens, and under 360px it also drops its initial tile.
+  compactTrigger: {
+    gap: {
+      default: 'var(--space-8)',
+      '@media (max-width: 399px)': 'var(--space-6)'
+    },
+    paddingInlineStart: {
+      default: 'var(--space-8)',
+      '@media (min-width: 360px) and (max-width: 399px)': 'var(--space-6)',
+      '@media (max-width: 359px)': 'var(--space-10)'
+    },
+    paddingInlineEnd: {
+      default: 'var(--space-14)',
+      '@media (max-width: 399px)': 'var(--space-10)'
+    }
+  },
+  compactInitial: { display: { default: 'grid', '@media (max-width: 359px)': 'none' } },
   initial: {
-    display: { default: 'grid', '@media (max-width: 359px)': 'none' },
+    display: 'grid',
     placeItems: 'center',
     flexShrink: 0,
     width: 'calc(var(--space-20) + var(--space-8))',

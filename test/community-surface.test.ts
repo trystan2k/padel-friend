@@ -57,6 +57,7 @@ const home: HomeData = {
   activity: { status: 'empty' },
   timezone: null,
   places: { status: 'unavailable' },
+  open_matches: null,
   member_count: null,
   unread: null
 };

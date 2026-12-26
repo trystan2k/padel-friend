@@ -87,7 +87,8 @@ describe('frame-driven roster card', () => {
     expect(screen.getByLabelText('Level 3.2').textContent).toBe('3.2');
     expect(screen.getByText('You')).toBeTruthy();
     expect(screen.queryByText('Management Host')).toBeNull();
-    expect(screen.getByText('Y').getAttribute('aria-hidden')).toBe('true');
+    // The caller's initials come from their name, as on the court.
+    expect(screen.getByText('MH').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('separates outstanding consent without losing queue order or exposing a self-remove action', () => {

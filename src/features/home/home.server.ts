@@ -18,6 +18,7 @@ import type {
   HomeLeagueRow,
   HomeLineUp,
   HomeMatches,
+  HomeOpenMatches,
   HomePlace,
   HomeRanking,
   HomeSection,
@@ -60,12 +61,16 @@ function assertSession(error: ErrorLike): void {
     throw new Error('UNAUTHENTICATED');
 }
 
+function isSessionLoss(error: unknown): error is Error {
+  return error instanceof Error && error.message === 'UNAUTHENTICATED';
+}
+
 /** Section boundary: ordinary failures become `error`; authentication failures propagate. */
 async function guard<T>(read: () => Promise<HomeSection<T>>): Promise<HomeSection<T>> {
   try {
     return await read();
   } catch (error) {
-    if (error instanceof Error && error.message === 'UNAUTHENTICATED') throw toClientError(error);
+    if (isSessionLoss(error)) throw toClientError(error);
     return { status: 'error' };
   }
 }
@@ -170,23 +175,32 @@ async function readLineUp(client: PlayerClient, eventId: string): Promise<HomeLi
 
 /**
  * Joinable matches in start order. Pages past ineligible events up to a bound, so eligible ones
- * are not hidden behind them.
+ * are not hidden behind them and the matches with a free place can be counted.
  */
 async function readPlaces(
   client: PlayerClient,
   communityId: string,
   asOf: string,
   firstPage: Promise<MatchEventRpcListRow[]>
-): Promise<HomePlace[]> {
+): Promise<{ places: HomePlace[]; open: HomeOpenMatches }> {
   let batch = await firstPage;
   const found = openPlacesOf(batch);
-  for (let page = 1; page < PLACES_MAX_PAGES && found.length < HOME_PLACES_LIMIT; page += 1) {
-    const last = batch.at(-1);
-    if (batch.length < LIST_LIMIT || !last) break;
-    batch = await readEvents(client, 'available', communityId, LIST_LIMIT, asOf, last.cursor);
+  let exact = batch.length < LIST_LIMIT;
+  for (let page = 1; page < PLACES_MAX_PAGES && !exact; page += 1) {
+    try {
+      const cursor = batch.at(-1)?.cursor;
+      batch = await readEvents(client, 'available', communityId, LIST_LIMIT, asOf, cursor);
+    } catch (error) {
+      // A full list survives a failed later page; only the count loses its precision.
+      // guard-allow: raw-throw the section guard maps it with toClientError
+      if (found.length < HOME_PLACES_LIMIT || isSessionLoss(error)) throw error;
+      break;
+    }
     found.push(...openPlacesOf(batch));
+    exact = batch.length < LIST_LIMIT;
   }
-  return found.slice(0, HOME_PLACES_LIMIT);
+  const count = found.filter(({ places_left }) => (places_left ?? 0) > 0).length;
+  return { places: found.slice(0, HOME_PLACES_LIMIT), open: { count, exact } };
 }
 
 /** `communities.settings` has no browser grant; the match creation options carry the zone. */
@@ -340,6 +354,7 @@ export async function readHome(
       ranking: unavailable,
       timezone: null,
       places: unavailable,
+      open_matches: null,
       member_count: null,
       activity: rating.status === 'ok' ? mergedActivity(rating.value, []) : { status: 'error' },
       unread: unreadCount
@@ -355,22 +370,32 @@ export async function readHome(
   for (const pending of [upcoming, past, rank, available, timezone]) pending.catch(() => undefined);
 
   const matches = guard<HomeMatches>(async () => {
-    const [mine, open] = await Promise.all([upcoming, available]);
+    // The open list is secondary: its failure never hides the caller's own next match.
+    const openList = available.catch((error: unknown) => {
+      // guard-allow: raw-throw the section guard maps it with toClientError
+      if (isSessionLoss(error)) throw error;
+      return null;
+    });
+    const [mine, open] = await Promise.all([upcoming, openList]);
     const next = pickNearestUpcoming(mine.rows, asOf);
     // Start order means a found match is the nearest; none found over a bounded read is unknown.
-    if (next === null && !mine.exhaustive) throw new Error('HOME_MATCHES_UNAVAILABLE');
-    const cards = open.slice(0, HOME_AVAILABLE_LIMIT).map(toMatchCard);
-    if (next === null && cards.length === 0) return { status: 'empty' };
+    // Without a next match there is also nothing to show when the open list is unknown.
+    if (next === null && (!mine.exhaustive || !open)) throw new Error('HOME_MATCHES_UNAVAILABLE');
+    const cards = open && open.slice(0, HOME_AVAILABLE_LIMIT).map(toMatchCard);
+    if (next === null && cards?.length === 0) return { status: 'empty' };
     const card = next ? toNextMatch(next, await readLineUp(client, next.event_id)) : null;
     return { status: 'ok', value: { next: card, available: cards } };
   });
 
+  let openMatches: HomeOpenMatches | null = null;
   const places = guard<HomePlace[]>(async () => {
     const mine = await upcoming;
     if (pickNearestUpcoming(mine.rows, asOf)) return { status: 'unavailable' };
     if (!mine.exhaustive) throw new Error('HOME_MATCHES_UNAVAILABLE');
     const found = await readPlaces(client, communityId, asOf, available);
-    return found.length === 0 ? { status: 'empty' } : { status: 'ok', value: found };
+    if (found.places.length === 0) return { status: 'empty' };
+    openMatches = found.open;
+    return { status: 'ok', value: found.places };
   });
   const memberCount = places.then(({ status }) =>
     status === 'empty' ? readMemberCount(client, communityId) : null
@@ -479,6 +504,7 @@ export async function readHome(
     activity: activitySection,
     timezone: zone,
     places: placesSection,
+    open_matches: openMatches,
     member_count: members,
     unread: unreadCount
   };

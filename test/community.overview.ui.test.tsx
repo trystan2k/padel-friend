@@ -42,7 +42,7 @@ import type { CommunitySurfaceData } from '../src/features/community/community-s
 
 afterEach(cleanup);
 
-function mount(total = 3) {
+function mount(total = 3, matches?: unknown) {
   // Only the fields the overview reads.
   const data: unknown = {
     view: 'overview',
@@ -54,7 +54,7 @@ function mount(total = 3) {
     metadata: { visibility: 'private', city_label: 'Madrid', member_count: 4 },
     adminContext: { visibility: 'private', city_label: 'Madrid' },
     joinRequests: { status: 'ok', total, exact: true },
-    matches: {
+    matches: matches ?? {
       status: 'ok',
       value: {
         next: {
@@ -117,6 +117,20 @@ describe('community overview against frame Ex7RD', () => {
       expect(row.querySelector('a svg')).not.toBeNull();
       expect(row.textContent).not.toContain('›');
     }
+  });
+
+  it('keeps the next match and flags the list when the open matches failed to load', () => {
+    const next = {
+      event_id: 'e1',
+      venue_name: 'Padel Indoor',
+      starts_at: '2026-10-20T10:30:00Z',
+      timezone: 'UTC',
+      playing_count: 2
+    };
+    mount(0, { status: 'ok', value: { next, available: null } });
+    const upcoming = within(screen.getByRole('region', { name: /upcoming/i }));
+    expect(upcoming.getByRole('alert')).toBeTruthy();
+    expect(upcoming.getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('keeps community administration flush with the rest of the page', () => {

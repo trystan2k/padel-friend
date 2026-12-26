@@ -83,7 +83,8 @@ export function MatchRosterCard({
         )}
       >
         <span aria-hidden="true" {...stylex.props(s.initials, own && s.ownInitials)}>
-          {playerInitials(name)}
+          {/* The label says "You"; the initials stay the player's own, as on the court. */}
+          {playerInitials(entry.display_name ?? t('matchRegistration.roster.playerFallback'))}
         </span>
         <div {...stylex.props(s.playerIdentity)}>
           <span {...stylex.props(s.playerName)}>{name}</span>
