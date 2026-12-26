@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.2](https://github.com/trystan2k/padel-friend/compare/v0.18.1...v0.18.2) (2026-12-26)
+
+
+### Miscellaneous Chores
+
+* **design-system:** add oxlint plugin for design system rules ([75efdb4](https://github.com/trystan2k/padel-friend/commit/75efdb48a660e26183aa008a53d87c346dd85d1e))
+
 ## [0.18.1](https://github.com/trystan2k/padel-friend/compare/v0.18.0...v0.18.1) (2026-12-25)
 
 
