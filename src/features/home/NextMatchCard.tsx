@@ -7,7 +7,8 @@ import { CourtLineup, type CourtPlace } from '../../components/ui/CourtLineup/Co
 import { Icon } from '../../components/ui/Icon/Icon';
 import { IconButtonAnchor } from '../../components/ui/IconButton/IconButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { pairBalance } from '../matches/match-pairs';
+import { shortNames } from '../matches/match-pairs';
+import { courtPairs, PairedCourt } from '../matches/PairedCourt';
 import { formatDisplayLevel } from '../player/rating-config';
 import type { HomeLineUpPlayer, HomeNextMatch } from './home-contracts';
 import { relativeStart, startTime, zoneName } from './home-format';
@@ -65,33 +66,6 @@ function None({
   );
 }
 
-/** First names on the card; the full name when two players share one. */
-function shortNames(players: HomeLineUpPlayer[], unnamed: string): string[] {
-  const full = players.map((player) => player.display_name?.trim() || unnamed);
-  const first = full.map((name) => name.split(/\s+/u)[0] ?? name);
-  return first.map((name, index) =>
-    first.filter((other) => other === name).length > 1 ? full[index]! : name
-  );
-}
-
-type Pairs = [[HomeLineUpPlayer, HomeLineUpPlayer], [HomeLineUpPlayer, HomeLineUpPlayer]];
-
-/** The two set pairs, the caller's first with the caller leading; null unless all four have one. */
-function pairsOf(players: HomeLineUpPlayer[]): Pairs | null {
-  const ordered = [...players].sort((a, b) => Number(b.is_self) - Number(a.is_self));
-  const self = ordered[0];
-  if (!self?.pair) return null;
-  const [me, partner, ...extra] = ordered.filter((player) => player.pair === self.pair);
-  const [third, fourth, ...more] = ordered.filter(
-    (player) => player.pair !== null && player.pair !== self.pair
-  );
-  if (!me || !partner || !third || !fourth || extra.length > 0 || more.length > 0) return null;
-  return [
-    [me, partner],
-    [third, fourth]
-  ];
-}
-
 function LineUp({ event }: { event: HomeNextMatch }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -109,7 +83,7 @@ function LineUp({ event }: { event: HomeNextMatch }) {
     player.is_self ? t('home.nextMatch.you') : names[players.indexOf(player)]!;
   const levelOf = (player: HomeLineUpPlayer) =>
     player.level === null ? null : formatDisplayLevel(player.level, locale);
-  const pairs = pairsOf(players);
+  const pairs = courtPairs(players);
 
   if (!pairs)
     return (
@@ -127,51 +101,7 @@ function LineUp({ event }: { event: HomeNextMatch }) {
       </ul>
     );
 
-  const place = (player: HomeLineUpPlayer): CourtPlace => {
-    const level = levelOf(player);
-    return {
-      label: nameOf(player),
-      spokenName: player.is_self ? undefined : (player.display_name ?? undefined),
-      name: player.display_name,
-      isSelf: player.is_self,
-      ...(level !== null && {
-        level: { text: level, spoken: t('home.nextMatch.spokenLevel', { level }) }
-      })
-    };
-  };
-  const [mine, theirs] = pairs;
-  const balance = pairBalance([mine[0].level, mine[1].level], [theirs[0].level, theirs[1].level]);
-  return (
-    <>
-      <CourtLineup
-        sides={[
-          {
-            label: t('home.nextMatch.yourSide'),
-            places: [place(mine[0]), place(mine[1])]
-          },
-          {
-            label: t('home.nextMatch.otherSide'),
-            places: [place(theirs[0]), place(theirs[1])]
-          }
-        ]}
-      />
-      {balance && (
-        <p {...stylex.props(s.balance)}>
-          <span aria-hidden="true" {...stylex.props(s.balanceIcon)}>
-            <Icon name="scale" />
-          </span>
-          {balance.even
-            ? t('home.nextMatch.evenMatch', {
-                level: formatDisplayLevel(balance.overall, locale)
-              })
-            : t('home.nextMatch.pairAverages', {
-                yours: formatDisplayLevel(balance.teamA, locale),
-                theirs: formatDisplayLevel(balance.teamB, locale)
-              })}
-        </p>
-      )}
-    </>
-  );
+  return <PairedCourt pairs={pairs} />;
 }
 
 function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { variant: 'planned' }>) {

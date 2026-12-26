@@ -26,6 +26,7 @@ type EventOptions = {
   court_notes?: string;
   maps_url?: string;
   maximum_registrations?: number;
+  team_assignment_mode?: 'PREDEFINED_TEAMS' | 'POST_MATCH_TEAMS';
 };
 const sqlText = (value: string) => `'${value.replaceAll("'", "''")}'`;
 type Row = Record<string, unknown>;
@@ -257,7 +258,7 @@ export async function fixtures(
     photos.push(photoPath);
     await sql(`do $$ begin
       insert into public.match_events(id,community_id,created_by,starts_at,timezone,event_type,visibility,team_assignment_mode,venue_name,maps_url,photo_path,restriction_enabled,maximum_registrations,registration_cutoff_at,price_minor,currency,payment_note,court_notes)
-      values ('${id}','${community}','${creator.id}','2030-11-01T22:00:00Z','UTC','friendly','community_open','POST_MATCH_TEAMS','Management court',${sqlText(options.maps_url ?? 'https://maps.google.com/maps/place/management')},'${photoPath}',false,${options.maximum_registrations ?? capacity ?? 'null'},'2030-10-31T22:00:00Z',${options.price_minor ?? 'null'},${options.currency ? sqlText(options.currency) : 'null'},${options.payment_note ? sqlText(options.payment_note) : 'null'},${options.court_notes ? sqlText(options.court_notes) : 'null'});
+      values ('${id}','${community}','${creator.id}','2030-11-01T22:00:00Z','UTC','friendly','community_open','${options.team_assignment_mode ?? 'POST_MATCH_TEAMS'}','Management court',${sqlText(options.maps_url ?? 'https://maps.google.com/maps/place/management')},'${photoPath}',false,${options.maximum_registrations ?? capacity ?? 'null'},'2030-10-31T22:00:00Z',${options.price_minor ?? 'null'},${options.currency ? sqlText(options.currency) : 'null'},${options.payment_note ? sqlText(options.payment_note) : 'null'},${options.court_notes ? sqlText(options.court_notes) : 'null'});
       ${members
         .slice(0, count - 1)
         .map(

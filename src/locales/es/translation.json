@@ -702,6 +702,7 @@
       "otherSide": "Otro lado",
       "spokenLevel": "nivel {{level}}",
       "evenMatch": "Partido igualado: ambas parejas promedian {{level}}",
+      "evenAverages": "Partido igualado: las parejas promedian {{yours}} y {{theirs}}",
       "pairAverages": "Las parejas promedian {{yours}} y {{theirs}}",
       "open": "Abrir partido",
       "directions": "Cómo llegar a {{venue}} (se abre en una pestaña nueva)"
@@ -1612,6 +1613,30 @@
       "creatorSummary_other": "{{count}} jugadores deben reconfirmar.",
       "excluded": "El plazo de reconfirmación terminó. Los jugadores que no reconfirmaron quedaron excluidos de la participación.",
       "staleGeneration": "Las condiciones cambiaron de nuevo. Recarga y revisa las condiciones actuales antes de confirmar."
+    },
+    "pairs": {
+      "title": "Parejas",
+      "titleGroup": "Parejas · Grupo {{number}}",
+      "none": "El Grupo {{number}} aún no tiene parejas.",
+      "changeNote": "Puedes cambiar las parejas hasta que empiece el partido.",
+      "outdated": "Los jugadores cambiaron. Define nuevas parejas.",
+      "outdatedBody": "El Grupo {{number}} no tiene parejas para sus jugadores actuales.",
+      "set": "Definir parejas",
+      "change": "Cambiar parejas",
+      "sheetTitle": "Definir parejas",
+      "sheetContext": "Grupo {{number}} · quién juega con quién",
+      "option": "{{teamA}} / {{teamB}}",
+      "team": "{{first}} y {{second}}",
+      "averages": "Promedios {{first}} y {{second}}",
+      "save": "Guardar parejas",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "clear": "Quitar parejas",
+      "playersChanged": "Los jugadores cambiaron. Revisa el grupo e inténtalo de nuevo.",
+      "saved": "Parejas guardadas.",
+      "cleared": "Parejas quitadas.",
+      "planned": "Estas son las parejas previstas. Confirma o cambia quién jugó junto.",
+      "full": "Completo"
     },
     "management": {
       "unavailable": {

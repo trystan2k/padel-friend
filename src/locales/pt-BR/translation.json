@@ -702,6 +702,7 @@
       "otherSide": "Outro lado",
       "spokenLevel": "nível {{level}}",
       "evenMatch": "Jogo equilibrado: as duas duplas têm média {{level}}",
+      "evenAverages": "Jogo equilibrado: médias das duplas {{yours}} e {{theirs}}",
       "pairAverages": "Médias das duplas: {{yours}} e {{theirs}}",
       "open": "Abrir partida",
       "directions": "Como chegar a {{venue}} (abre em uma nova aba)"
@@ -1612,6 +1613,30 @@
       "creatorSummary_other": "{{count}} jogadores precisam reconfirmar.",
       "excluded": "O prazo de reconfirmação terminou. Jogadores que não reconfirmaram foram excluídos da participação.",
       "staleGeneration": "As condições mudaram novamente. Recarregue e revise as condições atuais antes de confirmar."
+    },
+    "pairs": {
+      "title": "Duplas",
+      "titleGroup": "Duplas · Grupo {{number}}",
+      "none": "O Grupo {{number}} ainda não tem duplas.",
+      "changeNote": "Você pode mudar as duplas até a partida começar.",
+      "outdated": "Os jogadores mudaram. Defina novas duplas.",
+      "outdatedBody": "O Grupo {{number}} não tem duplas para os jogadores atuais.",
+      "set": "Definir duplas",
+      "change": "Mudar duplas",
+      "sheetTitle": "Definir duplas",
+      "sheetContext": "Grupo {{number}} · quem joga com quem",
+      "option": "{{teamA}} / {{teamB}}",
+      "team": "{{first}} e {{second}}",
+      "averages": "Médias {{first}} e {{second}}",
+      "save": "Salvar duplas",
+      "saving": "Salvando…",
+      "cancel": "Cancelar",
+      "clear": "Remover duplas",
+      "playersChanged": "Os jogadores mudaram. Confira o grupo e tente novamente.",
+      "saved": "Duplas salvas.",
+      "cleared": "Duplas removidas.",
+      "planned": "Estas são as duplas planejadas. Confirme ou altere quem jogou junto.",
+      "full": "Completo"
     },
     "management": {
       "unavailable": {

@@ -116,6 +116,8 @@ export type ManagementParticipant = {
   required_generation?: number;
   confirmed_generation?: number;
   accepted_order: number;
+  /** Organizer only: a split was saved for the player's current attempt. */
+  has_planned_pair?: boolean;
 };
 // Mirrors the match_event_audit_log action CHECK; list_match_event_audit returns every row.
 const MATCH_AUDIT_ACTIONS: readonly string[] = [
@@ -148,7 +150,9 @@ const MATCH_AUDIT_ACTIONS: readonly string[] = [
   'result_repair_claimed',
   'result_repair_retried',
   'result_repair_failed',
-  'result_repair_applied'
+  'result_repair_applied',
+  'pairs_set',
+  'pairs_cleared'
 ];
 export type MatchAuditEntry = {
   id: string;
@@ -430,7 +434,8 @@ export function parseManagementParticipants(value: unknown): ManagementParticipa
             confirmed_generation: row.confirmed_generation
           }
         : {}),
-      accepted_order: row.accepted_order
+      accepted_order: row.accepted_order,
+      ...(row.has_planned_pair === true && { has_planned_pair: true })
     });
   }
   return entries;

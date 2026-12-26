@@ -369,6 +369,11 @@ describe('Home dashboard', () => {
     expect(within(nextCard()).queryByText(/average/)).toBeNull();
   });
 
+  it('states both averages of an even match when they differ', () => {
+    view(withNext({ line_up: group(true, [3.8, 3.8, 3.7, 3.7]) }));
+    expect(within(nextCard()).getByText('Even match: pairs average 3.80 and 3.70')).toBeTruthy();
+  });
+
   it('shows four players in a row, not a court, without pairs', () => {
     view(withNext({ line_up: group(false) }));
     const players = within(nextCard()).getByRole('list', { name: 'Players in your group' });

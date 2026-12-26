@@ -316,6 +316,20 @@ describe('next match line-up', () => {
     expect(lineUp.players.map(({ pair }) => pair)).toEqual([null, null, null, null]);
   });
 
+  it('copies the planned team into the pair', () => {
+    const paired = roster(4).map((entry, index) => ({
+      ...entry,
+      planned_team: index % 2 ? ('team_b' as const) : ('team_a' as const)
+    }));
+    const lineUp = lineUpOf(paired, accepted(30));
+    expect(lineUp.status === 'playing' && lineUp.players.map(({ pair }) => pair)).toEqual([
+      'team_a',
+      'team_b',
+      'team_a',
+      'team_b'
+    ]);
+  });
+
   it('projects level and provisional flag, and no identifier', () => {
     const lineUp = lineUpOf(roster(4), accepted(30));
     expect(lineUp.status === 'playing' && lineUp.players[2]).toEqual({

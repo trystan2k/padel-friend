@@ -12,6 +12,7 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { MatchRegistrationPanel } from './MatchRegistrationPanel';
 import { MatchInvitationPanel } from './MatchInvitationPanel';
 import { MatchRosterCard } from './MatchRosterCard';
+import { MatchPairsSection } from './MatchPairsSection';
 import { MatchOrganizerActions } from './MatchOrganizerActions';
 import {
   MatchManagementUnavailable,
@@ -179,8 +180,23 @@ export function MatchDetailPage({
       : null;
   // Roster-adjacent and lower-priority content. It renders after the hero and the registration
   // status/roster, and before the sticky registration action, wherever the panel is mounted.
+  // Pairs follow the player list: only its readers see them.
+  const canManagePairs = management?.is_organizer === true && !event.is_past;
+  const pairsVisible =
+    !cancelled &&
+    event.team_assignment_mode === 'PREDEFINED_TEAMS' &&
+    (registration?.state === 'accepted' || management?.is_organizer === true);
   const lowerPanels = (
     <>
+      {pairsVisible && (
+        <MatchPairsSection
+          eventId={eventId}
+          roster={roster ?? []}
+          participants={managementParticipants}
+          callerOrder={registration?.state === 'accepted' ? registration.accepted_order : null}
+          canManage={canManagePairs}
+        />
+      )}
       {!cancelled && (
         <div {...stylex.props(shell.reserveRow)}>
           <span {...stylex.props(shell.reserveText)}>
