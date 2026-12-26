@@ -24,3 +24,5 @@
 | O1 | nit | optional | src/components/ui/Avatar | Initials overflow when only font tokens doubled | observed | - | 1 | Browser zoom scales circles; initials decorative |
 | C8 | nit | required | src/features/matches/MatchPairsSection.tsx:53 | Failed roster refresh reported as players changed | fixed | orchestrator | 2 | Null roster skips the comparison; section test added |
 | O2 | nit | optional | src/components/ui/CourtLineup/court-lineup.styles.ts:60 | Court players 2px lower than oJdvY | observed | - | 2 | Keeps narrow courts clear of lines |
+| OC1 | minor | related | src/features/home/home.server.ts:204 | Reserve-only matches can hide joinable ones | fixed | orchestrator | 3 | Ranked after matches with a place; kept per PAF-274 "show only the date"; server test |
+| OC2 | minor | optional | src/features/home/home.server.ts:208 | Timezone read uses match creation options | dismissed | - | 3 | PAF-274 step 5 names this reader; settings has no browser grant; +1 call measured |
