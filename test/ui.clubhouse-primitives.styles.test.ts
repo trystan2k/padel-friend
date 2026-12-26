@@ -12,6 +12,12 @@ const link = read('TextLink/text-link.styles.ts');
 const card = read('Card/card.styles.ts');
 const badge = read('StatusBadge/status-badge.styles.ts');
 
+// The one lime pair the shared primitives may hold: Status pill a1dSRh, highlight tone. Both tokens
+// are the same in both themes.
+const HIGHLIGHT_TONE =
+  "highlight: { backgroundColor: 'var(--color-lime)', color: 'var(--color-green-deep)' },";
+const readWithoutHighlight = (name: string) => read(name).replace(HIGHLIGHT_TONE, '');
+
 const CONSUMES_CONTROL = [
   'Button/button-appearance.tsx',
   'TextField/TextField.tsx',
@@ -68,7 +74,11 @@ describe('control sizing and focus', () => {
     ],
     [
       'IconButton/icon-button.styles.ts',
-      /const size = 'calc\(var\(--space-40\) \+ var\(--space-8\)\)';[\s\S]*width: size,\s*height: size/
+      /const md = 'calc\(var\(--space-40\) \+ var\(--space-8\)\)';[\s\S]*md: \{ width: md, height: md \}/
+    ],
+    [
+      'IconButton/icon-button.styles.ts',
+      /const sm = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*sm: \{ width: sm, height: sm \}/
     ],
     [
       'ListRow/list-row.styles.ts',
@@ -114,14 +124,15 @@ describe('semantic colour', () => {
   });
 
   it('never places the theme text token on lime', () => {
+    expect(badge).toContain(HIGHLIGHT_TONE);
     for (const name of stylesFor) {
-      expect(read(name)).not.toContain('--color-lime');
+      expect(readWithoutHighlight(name)).not.toContain('--color-lime');
     }
   });
 
   it('keeps the legacy hero tokens out of the shared primitives', () => {
     for (const name of stylesFor) {
-      expect(read(name)).not.toMatch(/--color-(green-deep|on-hero|hero-)/);
+      expect(readWithoutHighlight(name)).not.toMatch(/--color-(green-deep|on-hero|hero-)/);
     }
   });
 
