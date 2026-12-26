@@ -337,6 +337,21 @@ describe('match planned pairs integration', { timeout: 300_000 }, () => {
     );
     // Players who must reconfirm hold no seat, so no group is full.
     expect((await teams(e.id)).filter(Boolean)).toEqual([]);
+
+    // The same four reconfirm: their attempts did not change, so the split is theirs again.
+    for (const player of players.slice(0, 4)) {
+      const attempt = await f.latestAttemptId(e.id, player.id);
+      expect(attempt).toBe(ids[players.indexOf(player)]);
+      ok(
+        await f.rpc(player, 'reconfirm_match_registration', {
+          p_match_event_id: e.id,
+          p_attempt_id: attempt,
+          p_generation: 1,
+          p_request_id: crypto.randomUUID()
+        })
+      );
+    }
+    expect(await teams(e.id)).toEqual(paired);
   });
 
   it('starts the result from the plan and leaves ratings and standings alone', async () => {

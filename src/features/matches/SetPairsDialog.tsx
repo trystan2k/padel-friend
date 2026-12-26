@@ -31,9 +31,13 @@ export function SetPairsDialog({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  const [selected, setSelected] = useState(() =>
-    String(plannedSplitIndex(group.players.map((player) => player.planned_team)))
-  );
+  // A choice belongs to the players it was made for.
+  const lineUp = group.attemptIds?.join() ?? '';
+  const [choice, setChoice] = useState<{ lineUp: string; value: string } | null>(null);
+  const selected =
+    choice?.lineUp === lineUp
+      ? choice.value
+      : String(plannedSplitIndex(group.players.map((player) => player.planned_team)));
   const names = shortNames(group.players, t('home.ranking.unnamed'));
   const [a, b, c, d] = group.players;
   const options = a && b && c && d ? pairSplits([0, 1, 2, 3] as const) : [];
@@ -92,7 +96,7 @@ export function SetPairsDialog({
       <RadioGroup
         aria-label={t('matches.pairs.sheetTitle')}
         value={selected}
-        onValueChange={(value) => setSelected(value)}
+        onValueChange={(value) => setChoice({ lineUp, value })}
         disabled={pending}
         {...stylex.props(s.options)}
       >

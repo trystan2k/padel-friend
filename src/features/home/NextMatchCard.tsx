@@ -76,6 +76,8 @@ function LineUp({ event }: { event: HomeNextMatch }) {
         {t('home.nextMatch.reserve', { position: lineUp.position })}
       </p>
     );
+  if (lineUp.status === 'not_playing')
+    return <p {...stylex.props(s.reserve)}>{t('home.nextMatch.notPlaying')}</p>;
   if (lineUp.status !== 'playing') return null;
   const players = [...lineUp.players].sort((a, b) => Number(b.is_self) - Number(a.is_self));
   const names = shortNames(players, t('home.ranking.unnamed'));

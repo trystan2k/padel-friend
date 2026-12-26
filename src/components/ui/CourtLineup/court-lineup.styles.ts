@@ -48,7 +48,8 @@ export const styles = stylex.create({
   },
   leftHalf: { gridColumn: 2 },
   rightHalf: { gridColumn: 3 },
-  // The extra end padding centres the player where the frame draws it, 6px into the service box.
+  // The extra end padding centres the player where the frame draws it, about 6px into the service
+  // box; the start padding keeps the avatar off the lines when a narrow court has no room to spare.
   player: {
     display: 'flex',
     flexDirection: 'column',
@@ -56,6 +57,7 @@ export const styles = stylex.create({
     justifyContent: 'center',
     gap: 'var(--space-2)',
     minWidth: 0,
+    paddingBlockStart: 'var(--space-4)',
     paddingBlockEnd: 'var(--space-6)',
     paddingInline: 'var(--space-2)',
     color: 'var(--color-hero-copy)'

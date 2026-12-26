@@ -9,12 +9,15 @@ export function CommunitySwitcher({
   label,
   communities,
   value,
-  onSelect
+  onSelect,
+  compact = false
 }: {
   label: string;
   communities: readonly { id: string; name: string }[];
   value: string | null;
   onSelect: (communityId: string) => void;
+  /** Tightens on narrow screens, for a switcher that shares its row with header controls. */
+  compact?: boolean;
 }) {
   const items = communities.map((community) => ({ value: community.id, label: community.name }));
   const selected = items.find((item) => item.value === value);
@@ -29,8 +32,17 @@ export function CommunitySwitcher({
     >
       <div {...stylex.props(styles.root)}>
         <Select.Label {...stylex.props(styles.label)}>{label}</Select.Label>
-        <Select.Trigger {...stylex.props(styles.trigger, controlStyles.focusRing)}>
-          <span aria-hidden="true" {...stylex.props(styles.initial)}>
+        <Select.Trigger
+          {...stylex.props(
+            styles.trigger,
+            compact && styles.compactTrigger,
+            controlStyles.focusRing
+          )}
+        >
+          <span
+            aria-hidden="true"
+            {...stylex.props(styles.initial, compact && styles.compactInitial)}
+          >
             {initial}
           </span>
           <span {...stylex.props(styles.name)}>

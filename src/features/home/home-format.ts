@@ -72,11 +72,17 @@ export function dateTimeLabel(
   });
 }
 
-export function dueLabel(instant: string, locale: string, timeZone: string): string {
+export function dueLabel(
+  instant: string,
+  locale: string,
+  timeZone: string,
+  showZone: boolean
+): string {
   return format(instant, locale, {
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
+    ...(showZone && { timeZoneName: 'short' }),
     timeZone
   });
 }

@@ -559,11 +559,62 @@ describe('readHome', () => {
         value: [{ event_id: rows[1]!.event_id }, { event_id: rows[2]!.event_id }]
       });
       expect(
-        home.matches.status === 'ok' && home.matches.value.available.map((card) => card.event_id)
+        home.matches.status === 'ok' && home.matches.value.available?.map((card) => card.event_id)
       ).toEqual(rows.slice(0, 3).map((row) => row.event_id));
       expect(pages).toBe(1);
       expect(counted).toBe(false);
       expect(home.member_count).toBeNull();
+    });
+
+    it('counts every open match with a free place, not only the listed two', async () => {
+      const full = open(1, { playing_count: 4, reserve_count: 0 });
+      const rows = [full, ...Array.from({ length: 24 }, (_, i) => open(i + 2))];
+      const { home, pages } = await readWith(rows);
+      expect(home.places.status === 'ok' && home.places.value).toHaveLength(2);
+      expect(home.open_matches).toEqual({ count: 24, exact: true });
+      expect(pages).toBe(2);
+    });
+
+    it('marks the count inexact when the bounded search stops early', async () => {
+      const { home, pages } = await readWith(Array.from({ length: 61 }, (_, i) => open(i + 1)));
+      expect(pages).toBe(3);
+      expect(home.open_matches).toEqual({ count: 60, exact: false });
+    });
+
+    it('keeps a full list when only the counting pages fail', async () => {
+      const rows = Array.from({ length: 20 }, (_, i) => open(i + 1));
+      const { client } = fakeClient({
+        rpc: {
+          list_match_events: (args) => {
+            if (args.p_entry !== 'available') return { data: [], error: null };
+            return args.p_cursor ? { data: null, error: { message: 'boom' } } : paged(rows)(args);
+          }
+        }
+      });
+      const home = await readHome(client, USER, { community_id: A });
+      expect(home.places.status).toBe('ok');
+      expect(home.open_matches).toEqual({ count: 20, exact: false });
+    });
+
+    it('keeps the next match when the open matches cannot be read', async () => {
+      const next = upcomingRow(1, { status: 'open', caller_badge: 'playing' });
+      for (const mine of [[next], []]) {
+        const { client } = fakeClient({
+          rpc: {
+            list_match_events: (args) =>
+              args.p_entry === 'available'
+                ? { data: null, error: { message: 'boom' } }
+                : { data: args.p_entry === 'my' ? mine : [], error: null }
+          }
+        });
+        const home = await readHome(client, USER, { community_id: A });
+        expect(home.matches).toMatchObject(
+          mine.length
+            ? { status: 'ok', value: { next: { event_id: next.event_id }, available: null } }
+            : { status: 'error' }
+        );
+        expect(home.places.status).toBe(mine.length ? 'unavailable' : 'error');
+      }
     });
 
     it('looks past a full page of ineligible matches', async () => {

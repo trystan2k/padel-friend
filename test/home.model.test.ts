@@ -374,6 +374,19 @@ describe('next match line-up', () => {
   });
 });
 
+describe('a reserve after the registration cutoff', () => {
+  it('is not playing, never queued', () => {
+    const rows = roster(5).map((entry) =>
+      entry.participation === 'reserve'
+        ? { ...entry, participation: 'reserve_not_playing' as const }
+        : entry
+    );
+    expect(lineUpOf(rows, accepted(50))).toEqual({ status: 'not_playing' });
+    const row = makeMatchRpcListRow({ caller_badge: 'reserve_not_playing' });
+    expect(deriveActions([row], [], new Map(), new Map())).toEqual([]);
+  });
+});
+
 describe('open places', () => {
   const row = (overrides: Parameters<typeof makeMatchRpcListRow>[0] = {}) =>
     makeMatchRpcListRow({

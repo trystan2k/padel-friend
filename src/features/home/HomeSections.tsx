@@ -94,7 +94,7 @@ export function NextMatchSection({
   playerName: string | null;
 }) {
   const { t, number } = useFormat();
-  const { matches, places } = home;
+  const { matches } = home;
   const title = t('home.nextMatch.title');
   // A failed read says so; it never becomes "no match".
   if (matches.status === 'error' || matches.status === 'unavailable')
@@ -114,19 +114,20 @@ export function NextMatchSection({
     );
 
   // Matches with room only in reserve are listed below but not promised here.
-  const open =
-    places.status === 'ok'
-      ? places.value.filter((place) => (place.places_left ?? 0) > 0).length
-      : 0;
+  const open = home.open_matches;
   const communityId = home.selection.selectedId;
   return (
     <HomeRegion id="home-next-match" title={title}>
-      {open > 0 ? (
+      {open && open.count > 0 ? (
         <NextMatchCard
           variant="none"
           playerName={playerName}
           title={t('home.noMatch.waitingTitle')}
-          sentence={t('home.noMatch.waiting', { count: open })}
+          sentence={
+            open.exact
+              ? t('home.noMatch.waiting', { count: open.count })
+              : t('home.noMatch.waitingSome')
+          }
           action={
             <ButtonLink to="/matches" variant="secondary" size="md" xstyle={nextMatchStyles.action}>
               {t('home.noMatch.find')}
@@ -227,7 +228,9 @@ function actionCopy(
   switch (item.kind) {
     case 'result_review': {
       const due =
-        item.deadline_at === null ? null : dueLabel(item.deadline_at, locale, item.timezone);
+        item.deadline_at === null
+          ? null
+          : dueLabel(item.deadline_at, locale, item.timezone, item.timezone !== timezone);
       if (!item.review)
         return {
           title: t('home.actions.resultReview', {
@@ -236,8 +239,9 @@ function actionCopy(
           }),
           meta: due === null ? date : t('home.actions.due', { due })
         };
+      // Word joiners keep a set score on one line.
       const score = item.review.sets
-        .map((set) => `${set.team_a_games}–${set.team_b_games}`)
+        .map((set) => `${set.team_a_games}\u2060–\u2060${set.team_b_games}`)
         .join(', ');
       const name = item.review.submitter_name;
       return {

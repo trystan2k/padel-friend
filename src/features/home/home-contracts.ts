@@ -42,6 +42,8 @@ export type HomeLineUp =
   /** Always exactly four players. */
   | { status: 'playing'; group: number; players: HomeLineUpPlayer[] }
   | { status: 'reserve'; position: number }
+  /** Still in the reserve when registration closed: no longer queued. */
+  | { status: 'not_playing' }
   | { status: 'not_registered' }
   | { status: 'unavailable' };
 
@@ -58,7 +60,14 @@ export type HomeNextMatch = HomeMatchCard &
     | 'event_type'
   > & { line_up: HomeLineUp };
 
-export type HomeMatches = { next: HomeNextMatch | null; available: HomeMatchCard[] };
+/** `available` is null when the open matches could not be read: unknown, not empty. */
+export type HomeMatches = { next: HomeNextMatch | null; available: HomeMatchCard[] | null };
+
+/**
+ * Open matches at the caller's level that have a free place, beyond the listed two. `exact` is
+ * false when the bounded search stopped before the last open match.
+ */
+export type HomeOpenMatches = { count: number; exact: boolean };
 
 /** An open match at the caller's level. `places_left` is null when no group is filling. */
 export type HomePlace = Pick<
@@ -175,6 +184,8 @@ export type HomeData = {
   timezone: string | null;
   /** `unavailable` when there is a next match. */
   places: HomeSection<HomePlace[]>;
+  /** Null unless `places` was read and lists something. */
+  open_matches: HomeOpenMatches | null;
   /** Read only when there is no next match and no open place; null when unknown or private. */
   member_count: number | null;
   /** Account-wide unread count, null when unknown. */

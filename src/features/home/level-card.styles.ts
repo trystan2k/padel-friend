@@ -7,7 +7,7 @@ export const levelCardStyles = stylex.create({
   top: {
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: 'var(--space-12)'
   },
@@ -58,6 +58,7 @@ export const levelCardStyles = stylex.create({
     whiteSpace: 'nowrap'
   },
   // The 44px target reaches into the gap above and the card padding, so the row sits as drawn.
+  // The block padding gives that reach back to a row that wraps.
   rank: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -66,12 +67,18 @@ export const levelCardStyles = stylex.create({
     gap: 'var(--space-8)',
     minHeight: 'calc(var(--space-40) + var(--space-4))',
     marginBlock: 'calc(-1 * var(--space-10))',
+    paddingBlock: 'var(--space-10)',
     borderRadius: 'var(--radius-8)',
     color: 'var(--color-text)',
     textDecoration: 'none',
     overflowWrap: 'anywhere'
   },
-  rankLabel: { minWidth: 0, fontSize: 'var(--font-size-15)', color: 'var(--color-muted)' },
+  rankLabel: {
+    minWidth: 0,
+    fontSize: 'var(--font-size-15)',
+    lineHeight: 'var(--font-line-height-body)',
+    color: 'var(--color-muted)'
+  },
   rankValue: {
     display: 'flex',
     alignItems: 'center',

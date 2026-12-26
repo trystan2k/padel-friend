@@ -205,6 +205,7 @@ describe('home reads integration', () => {
     'gives each role its own line-up and open places, without any other player id',
     async () => {
       const kit = await createMatchManagementFixtures(environment.env!);
+      let foreign: typeof kit | undefined;
       try {
         const { creator, communityId } = kit;
         const players: ManagementActor[] = [];
@@ -212,7 +213,7 @@ describe('home reads integration', () => {
         const reserve = await kit.member();
         const invited = await kit.member();
         const newcomer = await kit.member();
-        const foreign = await createMatchManagementFixtures(environment.env!);
+        foreign = await createMatchManagementFixtures(environment.env!);
         const everyone = [creator, ...players, reserve, invited, newcomer, foreign.creator];
         for (const [index, person] of everyone.entries())
           expect(
@@ -271,6 +272,7 @@ describe('home reads integration', () => {
         for (const hidden of [restricted.id, inviteOnly.id])
           expect(JSON.stringify(open.places)).not.toContain(hidden);
         expect(open.member_count).toBeNull();
+        expect(open.open_matches).toEqual({ count: 1, exact: true });
 
         // A member of another community gets nothing from this one.
         const outsider = await read(foreign.creator);
@@ -283,6 +285,8 @@ describe('home reads integration', () => {
         const none = await read(newcomer);
         expect(none.places).toEqual({ status: 'empty' });
         expect(none.member_count).toBe(7);
+        // Past the cutoff the reserve is not queued any more.
+        expect((await nextOf(reserve))!.line_up).toEqual({ status: 'not_playing' });
 
         // A player without a profile is listed without a name.
         await executeTrustedSql(
@@ -299,8 +303,8 @@ describe('home reads integration', () => {
         const after = await nextOf(players[0]!);
         expect(JSON.stringify(after)).not.toContain('Line Up 3');
         expect(after!.line_up).toMatchObject({ status: 'playing', group: 1 });
-        await foreign.cleanup();
       } finally {
+        await foreign?.cleanup();
         await kit.cleanup();
       }
     },

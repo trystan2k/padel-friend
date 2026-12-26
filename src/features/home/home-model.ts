@@ -105,6 +105,7 @@ export function lineUpOf(
   if (registration.state !== 'accepted') return { status: 'not_registered' };
   const own = roster.find((entry) => entry.accepted_order === registration.accepted_order);
   if (!own) return unavailable;
+  if (own.participation === 'reserve_not_playing') return { status: 'not_playing' };
   if (own.participation !== 'playing')
     return own.reserve_position === null
       ? unavailable
@@ -280,8 +281,8 @@ export function deriveActions(
     if (row.status !== 'open') continue;
     if (row.caller_badge === 'reconfirmation_required')
       items.push(action(row, 'reconfirmation', null));
-    else if (row.caller_badge === 'reserve' || row.caller_badge === 'reserve_not_playing')
-      items.push(action(row, 'reserve_standby', null));
+    // `reserve_not_playing` is after the cutoff: nothing is queued any more.
+    else if (row.caller_badge === 'reserve') items.push(action(row, 'reserve_standby', null));
     const requests = requestCounts.get(row.event_id) ?? 0;
     if (requests > 0) items.push(action(row, 'organizer_requests', requests));
   }
