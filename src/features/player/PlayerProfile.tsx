@@ -13,7 +13,7 @@ import { cleanupPushDeviceForLogout } from '../notifications/push-browser';
 import type { MeStatistics } from './me-statistics';
 import type { updateMyPlayerProfile } from './player.functions';
 import { ProfileEditForm } from './ProfileEditForm';
-import { playerInitials } from './player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { formatDisplayLevel, MAX_LEVEL, MIN_LEVEL } from './rating-config';
 import type { RatingLoad } from './rating-view';
 import { RatingJourney } from './RatingJourney';

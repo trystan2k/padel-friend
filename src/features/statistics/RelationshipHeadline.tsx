@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { useTranslation } from 'react-i18next';
-import { playerInitials } from '../player/player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { ReasonText } from './StatisticsStates';
 import { useRelationshipFormat } from './RelationshipRecordView';
 import type { StatisticsFilters } from './statistics-contracts';

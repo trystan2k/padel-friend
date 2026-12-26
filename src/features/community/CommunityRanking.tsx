@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeLeagueRank, HomeRankMovement, HomeSection } from '../home/home-contracts';
-import { playerInitials } from '../player/player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { formatDisplayLevel } from '../player/rating-config';
 import { communityStyles as s } from './community-surface.styles';
 import type { CommunitySurfaceData, RankingKind } from './community-surface';

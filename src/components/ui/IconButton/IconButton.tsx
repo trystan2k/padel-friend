@@ -15,12 +15,18 @@ export function IconButton({
   label,
   icon,
   badge,
+  size,
   xstyle,
   type = 'button',
   ...props
 }: IconButtonProps) {
   return (
-    <button {...props} type={type} aria-label={label} {...iconButtonProps(xstyle)}>
+    <button
+      {...props}
+      type={type}
+      aria-label={label}
+      {...iconButtonProps({ label, icon, size, xstyle })}
+    >
       {iconButtonContent({ icon, badge })}
     </button>
   );

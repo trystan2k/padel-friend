@@ -8,11 +8,11 @@ Folders are in `src/components/ui/` unless a path is given.
 
 | Pencil | ID | Code |
 | --- | --- | --- |
-| App header | `v2Zqhp` | `AppHeader` |
+| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version) |
 | Top bar | `G7mZoE` | `TopBar` |
 | Tab bar | `hLFcm` | `TabBar` |
 | Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
-| Icon button | `dPSXe` | `IconButton` |
+| Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
 | Text link | `QFH5u` | `TextLink` |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
@@ -21,7 +21,11 @@ Folders are in `src/components/ui/` unless a path is given.
 | Stepper, Step | `dfLnF`, `FIMXX` | `Stepper` |
 | Sticky actions | `tsb3z` | `StickyActions` |
 | Notice | `pScvz` | `Notice` |
-| Status pill | `a1dSRh` | `StatusBadge` |
+| Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
+| Section header | `J0aEXm` | `SectionHeader` |
+| Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` and `xl` not built) |
+| Progress meter | `DsnQe` | `ProgressMeter` |
+| Court lineup | `uYBtd` | `CourtLineup` |
 | Card | `RMese` | `Card` |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
