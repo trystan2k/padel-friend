@@ -27,7 +27,8 @@ export function MatchPairsSection({
   canManage
 }: {
   eventId: string;
-  roster: MatchRosterEntry[];
+  /** Null when it could not be read, which says nothing about who is playing. */
+  roster: MatchRosterEntry[] | null;
   participants: ManagementParticipant[];
   callerOrder: number | null;
   /** The organizer of an open match that has not started. */
@@ -40,7 +41,7 @@ export function MatchPairsSection({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<'saved' | 'cleared' | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const groups = pairGroups(roster, participants);
+  const groups = pairGroups(roster ?? [], participants);
   const live = editing && groups.find((group) => group.group === editing.group);
   const current = editing && (live ?? editing);
   // A refresh can put other players under the open sheet. Say so before anything is saved; the
@@ -48,7 +49,7 @@ export function MatchPairsSection({
   if (editing && live?.attemptIds && live.attemptIds.join() !== editing.attemptIds?.join()) {
     setEditing(live);
     setError('matches.pairs.playersChanged');
-  } else if (editing && !live && error !== 'matches.pairs.playersChanged') {
+  } else if (roster && editing && !live && error !== 'matches.pairs.playersChanged') {
     setError('matches.pairs.playersChanged');
   }
 

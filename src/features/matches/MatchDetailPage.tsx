@@ -191,7 +191,7 @@ export function MatchDetailPage({
       {pairsVisible && (
         <MatchPairsSection
           eventId={eventId}
-          roster={roster ?? []}
+          roster={roster}
           participants={managementParticipants}
           callerOrder={registration?.state === 'accepted' ? registration.accepted_order : null}
           canManage={canManagePairs}

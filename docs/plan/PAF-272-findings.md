@@ -22,3 +22,5 @@
 | C6 | nit | required | test/home.reads.integration.test.ts:302 | Fixture cleanup not in finally | fixed | implementer | 1 | Leak on failure |
 | C7 | nit | required | src/features/matches/MatchDetailPage.tsx:183 | Comments run together | fixed | implementer | 1 | Introduced |
 | O1 | nit | optional | src/components/ui/Avatar | Initials overflow when only font tokens doubled | observed | - | 1 | Browser zoom scales circles; initials decorative |
+| C8 | nit | required | src/features/matches/MatchPairsSection.tsx:53 | Failed roster refresh reported as players changed | fixed | orchestrator | 2 | Null roster skips the comparison; section test added |
+| O2 | nit | optional | src/components/ui/CourtLineup/court-lineup.styles.ts:60 | Court players 2px lower than oJdvY | observed | - | 2 | Keeps narrow courts clear of lines |
