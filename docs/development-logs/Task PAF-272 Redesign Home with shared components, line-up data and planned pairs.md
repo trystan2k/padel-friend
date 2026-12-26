@@ -12,7 +12,7 @@ permalink: development-logs/task-paf-272-redesign-home
 - Date: 2026-12-26
 - Project: PadelFriend
 - Branch: `feature/PAF-272-redesign-home`
-- Commits: `43670a87` components, `ffd011e5` data, `1c2be770` style test, `5a71ce4f` Home screen, `c23425fc` frames, `db72fe73` planned pairs, `6c973e96` review fixes
+- Commits: `43670a87` components, `ffd011e5` data, `1c2be770` style test, `5a71ce4f` Home screen, `c23425fc` frames, `db72fe73` planned pairs, `6c973e96` and a follow-up review-fix commit
 
 ## Objective
 
