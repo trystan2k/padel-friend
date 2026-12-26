@@ -56,7 +56,7 @@ export const resultCorrectionStyles = stylex.create({
     fontWeight: 'var(--font-weight-bold)',
     overflowWrap: 'anywhere'
   },
-  // Compact repair-status chip (SluH3 / cuVwp): sentence case, content width. Pair with a tone.
+  // Compact repair-status chip (cuVwp): sentence case, content width. Pair with a tone.
   chip: {
     boxSizing: 'border-box',
     display: 'block',

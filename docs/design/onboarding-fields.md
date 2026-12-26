@@ -14,7 +14,7 @@ Sources:
 - [Generated database types](../../src/lib/supabase/database.types.ts) — typed table rows and RPC arguments.
 - Current player UI/logic: [PlayerOnboarding](../../src/features/player/PlayerOnboarding.tsx), [PlayerProfile](../../src/features/player/PlayerProfile.tsx), [validators](../../src/features/player/player.validators.ts), [server mapping](../../src/features/player/player.server.ts), [server functions](../../src/features/player/player.functions.ts), [rating config](../../src/features/player/rating-config.ts).
 - [English copy](../../src/locales/en/translation.json) — current field labels and options.
-- [Clubhouse design](padel-friend-clubhouse.pen) — player setup `PdRtP`, editable claim `cnU76` → `cs78ezj`, and history-locked claim `cnU76` → `ct4tab0` (read-only references).
+- [Clubhouse design](padel-friend-clubhouse.pen) — player setup `PdRtP`, editable claim `cs78ezj`, and history-locked claim `ct4tab0`, both in the Invited Player Section (read-only references).
 
 ## 2. Field inventory
 
@@ -60,6 +60,8 @@ New player setup follows `PdRtP`: step 2 progress, title and intro, then five se
 The sticky bar notes "Next, find or start a community." above Continue. Copy does not say court side is optional, and everything except the starting level can be edited later.
 
 The claim flow shares the fields but keeps its own order. The editable claim follows `cs78ezj`: invited-match notice when applicable, estimated-level slider, then court side. The history-locked claim follows `ct4tab0`: lock badge and read-only **starting** level (the current evolving rating is not in the claim payload), then dominant hand. The locked claim shows only the read-only level card (no level control); its prefilled display name is still editable. Those two frames do not draw the name, photo, bio, availability or reliability controls; the form keeps them before the sticky Continue action.
+
+**Design ahead of code (2026-12-26):** the paragraph above describes the current code. Both claim frames were redrawn to share the `PdRtP` order: notice, name and photo, starting level (picker or locked card), then court side and dominant hand. Availability and bio sit in one optional row that opens in place. The stepper counts two steps, profile and password.
 
 The frame's sample selections are illustrative and do not become app defaults. The frame back affordance has no equivalent in this guarded flow; no navigation behavior was added. Claim password and mailbox verification have no approved frame and were left unchanged (D1).
 
