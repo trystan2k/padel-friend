@@ -10,7 +10,7 @@ import { rootStyles } from '../../root.styles';
 import { communityStyles } from '../community/community-surface.styles';
 import { formatDisplayLevel } from '../player/rating-config';
 import { NotificationBadge } from '../notifications/NotificationBadge';
-import type { HomeData } from './home-contracts';
+import type { HomeData, HomeLevelTrend } from './home-contracts';
 import { ActionsSection, NextMatchSection } from './HomeSections';
 import { homeStyles as s } from './home.styles';
 
@@ -50,6 +50,8 @@ export function HomeDashboard({
   playerId: string;
   displayName: string | null;
   level?: { display_level: number; reliability_percent: number };
+  /** Null when the rating history is unknown. Not shown until the Home rebuild. */
+  levelTrend?: HomeLevelTrend | null;
   onSelect: (communityId: string) => void;
   onRetry: () => void;
 }) {

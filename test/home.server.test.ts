@@ -18,7 +18,7 @@ vi.mock('../src/features/leagues/league-standings-decoders', () => ({
 }));
 
 import { readHome } from '../src/features/home/home.server';
-import { makeMatchRpcListRow } from './helpers/match-fixtures';
+import { makeMatchCreationOptions, makeMatchRpcListRow } from './helpers/match-fixtures';
 import { resultProposal } from './helpers/match-result-fixtures';
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
@@ -63,6 +63,13 @@ function fakeClient(options: {
     list_match_events: () => ({ data: [], error: null }),
     list_match_event_registration_requests: () => ({ data: [], error: null }),
     list_leagues: () => ({ data: { leagues: [], truncated: false }, error: null }),
+    get_match_creation_options: () => ({
+      data: makeMatchCreationOptions({
+        communities: [{ id: A, name: 'Alpha', timezone: 'Europe/Lisbon', currency: 'EUR' }]
+      }),
+      error: null
+    }),
+    public_community_discovery: () => ({ data: { id: A, member_count: 12 }, error: null }),
     ...options.rpc
   };
   const client = {
@@ -94,7 +101,9 @@ function fakeClient(options: {
     },
     rpc(name: string, args: Record<string, unknown> = {}) {
       calls.push({ name, args });
-      return Promise.resolve((rpc[name] ?? (() => ({ data: null, error: null })))(args));
+      const reply = Promise.resolve((rpc[name] ?? (() => ({ data: null, error: null })))(args));
+      // `public_community_discovery` is narrowed with PostgREST filters before it is awaited.
+      return Object.assign(reply, { eq: () => ({ maybeSingle: () => reply }) });
     }
   };
   // Structural test double of the Supabase client: only the calls Home makes are implemented.
@@ -405,6 +414,273 @@ describe('readHome', () => {
     expect(home.communities).toEqual({ status: 'error' });
     expect(home.selection.selectedId).toBeNull();
     expect(home.matches).toEqual({ status: 'error' });
+  });
+
+  describe('next match detail', () => {
+    const next = upcomingRow(1, {
+      status: 'open',
+      caller_badge: 'creator',
+      court_notes: 'Court 3',
+      maximum_registrations: 7,
+      accepted_count: 4
+    });
+    const player = (order: number) => ({
+      display_name: `Player ${order}`,
+      display_level: 3,
+      is_provisional: false,
+      participation: 'playing',
+      group_number: 1,
+      reserve_position: null,
+      registration_source: 'member',
+      accepted_order: order
+    });
+    const mine = {
+      event_id: next.event_id,
+      lifecycle: 'accepted',
+      registration_source: 'creator',
+      participation: 'playing',
+      accepted_order: 1,
+      position: 1,
+      accepted_at: '2030-01-01T00:00:00Z'
+    };
+    const detailRpc: Rpc = {
+      list_match_events: listBy({ my: [next] }),
+      list_match_event_registrations: () => ({ data: [1, 2, 3, 4].map(player), error: null }),
+      get_my_match_registration: () => ({ data: mine, error: null })
+    };
+    const lineUpWith = async (rpc: Rpc) => {
+      const home = await readHome(fakeClient({ rpc: { ...detailRpc, ...rpc } }).client, USER, {
+        community_id: A
+      });
+      return home.matches.status === 'ok' ? home.matches.value.next : null;
+    };
+
+    it('adds the match facts, the own group and the community timezone', async () => {
+      const { client, calls } = fakeClient({ rpc: detailRpc });
+      const home = await readHome(client, USER, { community_id: A });
+      expect(home.matches).toMatchObject({
+        status: 'ok',
+        value: {
+          next: {
+            court_notes: 'Court 3',
+            maps_url: next.maps_url,
+            duration_minutes: next.duration_minutes,
+            maximum_registrations: 7,
+            accepted_count: 4,
+            line_up: { status: 'playing', group: 1 }
+          }
+        }
+      });
+      expect(home.timezone).toBe('Europe/Lisbon');
+      expect(home.places).toEqual({ status: 'unavailable' });
+      expect(home.member_count).toBeNull();
+      const names = calls.map(({ name }) => name);
+      for (const once of [
+        'list_match_event_registrations',
+        'get_my_match_registration',
+        'get_match_creation_options'
+      ])
+        expect(names.filter((name) => name === once)).toHaveLength(1);
+      expect(names).not.toContain('public_community_discovery');
+      expect(JSON.stringify(home)).not.toContain(USER);
+    });
+
+    it.each(['list_match_event_registrations', 'get_my_match_registration'] as const)(
+      'keeps the card when %s fails',
+      async (name) => {
+        const card = await lineUpWith({
+          [name]: () => ({ data: null, error: { message: 'boom' } })
+        });
+        expect(card).toMatchObject({
+          event_id: next.event_id,
+          line_up: { status: 'unavailable' }
+        });
+      }
+    );
+
+    it('marks a malformed roster unavailable', async () => {
+      const card = await lineUpWith({
+        list_match_event_registrations: () => ({ data: [{}], error: null })
+      });
+      expect(card?.line_up).toEqual({ status: 'unavailable' });
+    });
+
+    it('rejects the view when the session expires on the line-up read', async () => {
+      await expect(
+        lineUpWith({
+          get_my_match_registration: () => ({ data: null, error: { code: 'PGRST301' } })
+        })
+      ).rejects.toThrow('UNAUTHENTICATED');
+    });
+
+    it.each([
+      { data: null, error: { message: 'boom' } },
+      { data: { communities: 'broken' }, error: null }
+    ])('leaves the timezone unknown on a failed read', async (reply) => {
+      const home = await readHome(
+        fakeClient({ rpc: { get_match_creation_options: () => reply } }).client,
+        USER,
+        { community_id: A }
+      );
+      expect(home.timezone).toBeNull();
+    });
+  });
+
+  describe('places at your level', () => {
+    const open = (index: number, overrides: Parameters<typeof upcomingRow>[1] = {}) =>
+      upcomingRow(index, {
+        status: 'open',
+        registration_open: true,
+        caller_eligibility: 'member',
+        caller_requires_approval: false,
+        caller_badge: null,
+        ...overrides
+      });
+    const ineligible = (index: number) => open(index, { caller_eligibility: 'out_of_range' });
+    const readWith = async (rows: ReturnType<typeof open>[], rpc: Rpc = {}) => {
+      const { client, calls } = fakeClient({
+        rpc: {
+          list_match_events: (args) =>
+            args.p_entry === 'available' ? paged(rows)(args) : { data: [], error: null },
+          ...rpc
+        }
+      });
+      const home = await readHome(client, USER, { community_id: A });
+      const pages = calls.filter(({ args }) => args.p_entry === 'available').length;
+      const counted = calls.some(({ name }) => name === 'public_community_discovery');
+      return { home, pages, counted };
+    };
+
+    it('returns the first two joinable matches and keeps the open list unfiltered', async () => {
+      const rows = [ineligible(1), open(2), open(3), open(4)];
+      const { home, pages, counted } = await readWith(rows);
+      expect(home.places).toMatchObject({
+        status: 'ok',
+        value: [{ event_id: rows[1]!.event_id }, { event_id: rows[2]!.event_id }]
+      });
+      expect(
+        home.matches.status === 'ok' && home.matches.value.available.map((card) => card.event_id)
+      ).toEqual(rows.slice(0, 3).map((row) => row.event_id));
+      expect(pages).toBe(1);
+      expect(counted).toBe(false);
+      expect(home.member_count).toBeNull();
+    });
+
+    it('looks past a full page of ineligible matches', async () => {
+      const rows = [...Array.from({ length: 25 }, (_, i) => ineligible(i + 1)), open(26)];
+      const { home, pages } = await readWith(rows);
+      expect(home.places).toMatchObject({
+        status: 'ok',
+        value: [{ event_id: rows[25]!.event_id }]
+      });
+      expect(pages).toBe(2);
+    });
+
+    it('stops after three pages, then counts the members', async () => {
+      const rows = [...Array.from({ length: 60 }, (_, i) => ineligible(i + 1)), open(61)];
+      const { home, pages, counted } = await readWith(rows);
+      expect(pages).toBe(3);
+      expect(home.places).toEqual({ status: 'empty' });
+      expect(counted).toBe(true);
+      expect(home.member_count).toBe(12);
+    });
+
+    it.each([
+      { data: null, error: null },
+      { data: null, error: { message: 'boom' } }
+    ])('keeps the member count unknown for a private community or a failure', async (reply) => {
+      const { home } = await readWith([], { public_community_discovery: () => reply });
+      expect(home.places).toEqual({ status: 'empty' });
+      expect(home.member_count).toBeNull();
+    });
+
+    it('fails alone when a later page fails', async () => {
+      const rows = Array.from({ length: 20 }, (_, i) => ineligible(i + 1));
+      const { client } = fakeClient({
+        rpc: {
+          list_match_events: (args) => {
+            if (args.p_entry !== 'available') return { data: [], error: null };
+            return args.p_cursor ? { data: null, error: { message: 'boom' } } : paged(rows)(args);
+          }
+        }
+      });
+      const home = await readHome(client, USER, { community_id: A });
+      expect(home.places).toEqual({ status: 'error' });
+      expect(home.matches.status).toBe('ok');
+      expect(home.member_count).toBeNull();
+    });
+
+    it('is not reported as empty when the caller matches could not be read', async () => {
+      const { client } = fakeClient({
+        rpc: {
+          list_match_events: (args) =>
+            args.p_entry === 'my'
+              ? { data: null, error: { message: 'boom' } }
+              : { data: [], error: null }
+        }
+      });
+      const home = await readHome(client, USER, { community_id: A });
+      expect(home.places).toEqual({ status: 'error' });
+    });
+  });
+
+  it('gives a single pending result its score, submitter and deadline', async () => {
+    const past = makeMatchRpcListRow({
+      event_id: EVENT_1,
+      caller_badge: 'playing',
+      is_past: true,
+      status: 'open',
+      result_summary: {
+        ...makeMatchRpcListRow().result_summary,
+        expected_group_count: 1,
+        pending_group_count: 1,
+        results_roster_frozen: true
+      }
+    });
+    const { client } = fakeClient({
+      rpc: {
+        list_match_events: listBy({ past: [past] }),
+        get_match_event_result_proposals: () => ({
+          data: [{ ...resultProposal, can_approve: true, can_reject: true }],
+          error: null
+        })
+      }
+    });
+    const home = await readHome(client, USER, { community_id: A });
+    expect(home.actions).toMatchObject({
+      status: 'ok',
+      value: {
+        items: [
+          {
+            review: { sets: resultProposal.sets, submitter_name: 'Player' },
+            deadline_at: resultProposal.review_deadline_at
+          }
+        ]
+      }
+    });
+    expect(JSON.stringify(home)).not.toContain(resultProposal.submitted_by);
+  });
+
+  it('sends no League player id to the browser', async () => {
+    const entry = { user_id: B, display_name: 'Ana', position: 1, wins: 1, losses: 0 };
+    const { client } = fakeClient({
+      rpc: {
+        list_leagues: () => ({
+          data: {
+            leagues: [{ id: EVENT_1, name: 'League', status: 'active', start_at: '2030-01-01' }],
+            truncated: false
+          },
+          error: null
+        }),
+        get_league_standings: () => ({ data: { entries: [entry] }, error: null })
+      }
+    });
+    const home = await readHome(client, USER, { community_id: A });
+    expect(home.ranking).toMatchObject({
+      status: 'ok',
+      value: { league: { status: 'ok', value: { top: [{ display_name: 'Ana' }] } } }
+    });
+    expect(JSON.stringify(home.ranking)).not.toContain(B);
   });
 
   it('rejects the whole view when the session is invalid', async () => {

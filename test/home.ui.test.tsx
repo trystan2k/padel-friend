@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
-import type { HomeData, HomeMatchCard } from '../src/features/home/home-contracts';
+import type { HomeData, HomeNextMatch } from '../src/features/home/home-contracts';
 
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
@@ -33,7 +33,7 @@ import { HomeDashboard } from '../src/features/home/HomeDashboard';
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
 const EVENT = '00000000-0000-4000-8000-0000000000e1';
-const NEXT_MATCH: HomeMatchCard = {
+const NEXT_MATCH: HomeNextMatch = {
   event_id: EVENT,
   venue_name: 'Centre Court',
   starts_at: '2030-06-02T01:30:00.000Z',
@@ -42,7 +42,16 @@ const NEXT_MATCH: HomeMatchCard = {
   caller_badge: 'playing',
   playing_count: 5,
   more_needed: 3,
-  competition_status: 'ranked'
+  competition_status: 'ranked',
+  duration_minutes: 90,
+  court_notes: null,
+  maps_url: 'https://maps.google.com/maps/place/home',
+  group_count: 1,
+  maximum_registrations: null,
+  accepted_count: 5,
+  reserve_count: 1,
+  event_type: 'friendly',
+  line_up: { status: 'not_registered' }
 };
 
 function home(overrides: Partial<HomeData> = {}): HomeData {
@@ -74,7 +83,9 @@ function home(overrides: Partial<HomeData> = {}): HomeData {
             venue_name: 'Centre Court',
             starts_at: '2030-05-30T18:00:00.000Z',
             timezone: 'UTC',
-            count: 2
+            count: 2,
+            review: null,
+            deadline_at: null
           }
         ]
       }
@@ -93,11 +104,8 @@ function home(overrides: Partial<HomeData> = {}): HomeData {
             name: 'Summer League',
             activeCount: 2,
             activeCountExact: true,
-            top: [
-              { user_id: 'u1', display_name: 'Ana', position: 1, wins: 3, losses: 0, isSelf: false }
-            ],
+            top: [{ display_name: 'Ana', position: 1, wins: 3, losses: 0, isSelf: false }],
             self: {
-              user_id: 'me',
               display_name: 'Me',
               position: 4,
               wins: 1,
@@ -123,6 +131,9 @@ function home(overrides: Partial<HomeData> = {}): HomeData {
         }
       ]
     },
+    timezone: 'Europe/Madrid',
+    places: { status: 'unavailable' },
+    member_count: null,
     unread: 3,
     ...overrides
   };
@@ -366,7 +377,9 @@ describe('Home dashboard', () => {
                 venue_name: 'Centre Court',
                 starts_at: '2030-05-30T18:00:00.000Z',
                 timezone: 'UTC',
-                count: 1
+                count: 1,
+                review: null,
+                deadline_at: null
               },
               {
                 kind: 'reserve_standby',
@@ -374,7 +387,9 @@ describe('Home dashboard', () => {
                 venue_name: 'Side Court',
                 starts_at: '2030-05-31T18:00:00.000Z',
                 timezone: 'UTC',
-                count: null
+                count: null,
+                review: null,
+                deadline_at: null
               }
             ]
           }

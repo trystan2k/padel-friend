@@ -55,6 +55,9 @@ const home: HomeData = {
   actions: { status: 'empty' },
   ranking: { status: 'ok', value: { skill: { status: 'error' }, league: { status: 'empty' } } },
   activity: { status: 'empty' },
+  timezone: null,
+  places: { status: 'unavailable' },
+  member_count: null,
   unread: null
 };
 
