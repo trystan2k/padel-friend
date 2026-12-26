@@ -1,4 +1,6 @@
-import type { MatchCallerBadge } from '../matches/match-contracts';
+import type { MatchCallerBadge, MatchEventRpcListRow } from '../matches/match-contracts';
+import type { ResultSetRow } from '../matches/match-result-model';
+import type { RatingProgressPoint } from '../player/rating-contracts';
 
 /** Independent section outcome: a failed read is never reported as empty or zero. */
 export type HomeSection<T> =
@@ -27,7 +29,42 @@ export type HomeMatchCard = {
   competition_status: 'ranked' | 'unranked' | null;
 };
 
-export type HomeMatches = { next: HomeMatchCard | null; available: HomeMatchCard[] };
+export type HomeLineUpPlayer = {
+  display_name: string | null;
+  level: number | null;
+  is_provisional: boolean;
+  is_self: boolean;
+  pair: 'team_a' | 'team_b' | null;
+};
+
+/** The caller's own place in the next match. `unavailable` is a failed read, not an empty group. */
+export type HomeLineUp =
+  /** Always exactly four players. */
+  | { status: 'playing'; group: number; players: HomeLineUpPlayer[] }
+  | { status: 'reserve'; position: number }
+  | { status: 'not_registered' }
+  | { status: 'unavailable' };
+
+export type HomeNextMatch = HomeMatchCard &
+  Pick<
+    MatchEventRpcListRow,
+    | 'duration_minutes'
+    | 'court_notes'
+    | 'maps_url'
+    | 'group_count'
+    | 'maximum_registrations'
+    | 'accepted_count'
+    | 'reserve_count'
+    | 'event_type'
+  > & { line_up: HomeLineUp };
+
+export type HomeMatches = { next: HomeNextMatch | null; available: HomeMatchCard[] };
+
+/** An open match at the caller's level. `places_left` is null when no group is filling. */
+export type HomePlace = Pick<
+  HomeMatchCard,
+  'event_id' | 'venue_name' | 'starts_at' | 'timezone'
+> & { places_left: number | null };
 
 export type HomeActionKind =
   | 'result_review'
@@ -41,8 +78,22 @@ export type HomeAction = {
   venue_name: string;
   starts_at: string;
   timezone: string;
-  /** Pending request count, only for organizer_requests. */
+  /** Pending requests for organizer_requests, groups awaiting the caller for result_review. */
   count: number | null;
+  /** Only for a result_review with exactly one result awaiting the caller. */
+  review: HomeReviewDetail | null;
+  /** Earliest review deadline, only for result_review. */
+  deadline_at: string | null;
+};
+
+export type HomeReviewDetail = { sets: ResultSetRow[]; submitter_name: string | null };
+
+/** The caller's own recent rating history. */
+export type HomeLevelTrend = {
+  points: RatingProgressPoint[];
+  sampled: boolean;
+  /** Level change of the newest rated match, null when the first history page has none. */
+  last_delta: number | null;
 };
 
 /** `partial` means a source read failed, so the list may be incomplete. */
@@ -61,7 +112,6 @@ export type HomeSkillRank = {
 };
 
 export type HomeLeagueRow = {
-  user_id: string;
   display_name: string | null;
   position: number;
   wins: number;
@@ -121,6 +171,12 @@ export type HomeData = {
   actions: HomeSection<HomeActions>;
   ranking: HomeSection<HomeRanking>;
   activity: HomeSection<HomeActivity[]>;
+  /** The selected community's effective timezone, null when unknown. */
+  timezone: string | null;
+  /** `unavailable` when there is a next match. */
+  places: HomeSection<HomePlace[]>;
+  /** Read only when there is no next match and no open place; null when unknown or private. */
+  member_count: number | null;
   /** Account-wide unread count, null when unknown. */
   unread: number | null;
 };

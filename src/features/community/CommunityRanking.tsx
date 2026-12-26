@@ -109,9 +109,10 @@ function LeagueRanking({ league, communityId }: { league: HomeLeagueRank; commun
       </p>
       {rows.length ? (
         <ol {...stylex.props(s.list)}>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <li
-              key={row.user_id}
+              // A static list without row ids: players' user ids never reach the browser.
+              key={`${row.position}-${index}`}
               data-rank-row="league"
               data-rank-self={row.isSelf || undefined}
               {...stylex.props(s.row, row.isSelf && s.self)}

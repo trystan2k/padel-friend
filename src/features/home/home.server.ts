@@ -1,8 +1,9 @@
 import { toClientError } from '../../lib/client-error.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
 import { decodeLeagueStandings } from '../leagues/league-standings-decoders';
-import { decodeMatchRpcListRows } from '../matches/match-decoders';
-import { parseResultProposals } from '../matches/match-result-model';
+import { decodeMatchCreationOptions, decodeMatchRpcListRows } from '../matches/match-decoders';
+import { parseMatchRoster, parseMyMatchRegistration } from '../matches/match-registration-model';
+import { parseResultProposals, type ResultProposal } from '../matches/match-result-model';
 import type { MatchEventRpcListRow } from '../matches/match-contracts';
 import type { PlayerClient } from '../player/player.server';
 import { readRatingHistory } from '../player/rating.server';
@@ -15,7 +16,9 @@ import type {
   HomeData,
   HomeLeagueRank,
   HomeLeagueRow,
+  HomeLineUp,
   HomeMatches,
+  HomePlace,
   HomeRanking,
   HomeSection,
   HomeSkillRank
@@ -24,15 +27,19 @@ import {
   HOME_ACTIVITY_LIMIT,
   HOME_AVAILABLE_LIMIT,
   HOME_LEAGUE_TOP,
+  HOME_PLACES_LIMIT,
   deriveActions,
   isResultReviewCandidate,
+  lineUpOf,
   mergeActivity,
+  openPlacesOf,
   pickNearestUpcoming,
   rankMovement,
   resolveSelection,
   skillRankOf,
   sortCommunities,
-  toMatchCard
+  toMatchCard,
+  toNextMatch
 } from './home-model';
 
 const MEMBERSHIP_PAGE = 50;
@@ -41,6 +48,7 @@ const LIST_LIMIT = 20;
 const EVENT_PAGE = 50;
 const EVENT_MAX_PAGES = 4;
 const REQUEST_BATCH = 10;
+const PLACES_MAX_PAGES = 3;
 const RANK_HISTORY_LIMIT = 20;
 
 type ErrorLike = { message?: string; code?: string; status?: number } | null;
@@ -145,6 +153,67 @@ async function readUpcoming(
   return { rows, exhaustive: false };
 }
 
+/** A failure marks only the line-up unavailable; the match itself stays. */
+async function readLineUp(client: PlayerClient, eventId: string): Promise<HomeLineUp> {
+  const input = { p_match_event_id: eventId };
+  const [roster, own] = await Promise.all([
+    client.rpc('list_match_event_registrations', input),
+    client.rpc('get_my_match_registration', input)
+  ]);
+  assertSession(roster.error);
+  assertSession(own.error);
+  return lineUpOf(
+    roster.error ? null : parseMatchRoster(roster.data),
+    own.error ? null : parseMyMatchRegistration(own.data)
+  );
+}
+
+/**
+ * Joinable matches in start order. Pages past ineligible events up to a bound, so eligible ones
+ * are not hidden behind them.
+ */
+async function readPlaces(
+  client: PlayerClient,
+  communityId: string,
+  asOf: string,
+  firstPage: Promise<MatchEventRpcListRow[]>
+): Promise<HomePlace[]> {
+  let batch = await firstPage;
+  const found = openPlacesOf(batch);
+  for (let page = 1; page < PLACES_MAX_PAGES && found.length < HOME_PLACES_LIMIT; page += 1) {
+    const last = batch.at(-1);
+    if (batch.length < LIST_LIMIT || !last) break;
+    batch = await readEvents(client, 'available', communityId, LIST_LIMIT, asOf, last.cursor);
+    found.push(...openPlacesOf(batch));
+  }
+  return found.slice(0, HOME_PLACES_LIMIT);
+}
+
+/** `communities.settings` has no browser grant; the match creation options carry the zone. */
+async function readTimezone(client: PlayerClient, communityId: string): Promise<string | null> {
+  const { data, error } = await client.rpc('get_match_creation_options', {
+    p_community_id: communityId
+  });
+  assertSession(error);
+  if (error) return null;
+  try {
+    const { communities } = decodeMatchCreationOptions(data);
+    return communities.find(({ id }) => id === communityId)?.timezone ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Public communities only: a private one has no row, so its member count stays unknown. */
+async function readMemberCount(client: PlayerClient, communityId: string): Promise<number | null> {
+  const { data, error } = await client
+    .rpc('public_community_discovery')
+    .eq('id', communityId)
+    .maybeSingle();
+  assertSession(error);
+  return error || typeof data?.member_count !== 'number' ? null : data.member_count;
+}
+
 async function readUnread(client: PlayerClient): Promise<number | null> {
   const { data, error } = await client.rpc('count_my_unread_notifications');
   assertSession(error);
@@ -199,7 +268,6 @@ async function readLeagueRank(
   if (standingsError) throw new Error('HOME_LEAGUE_UNAVAILABLE');
   const standings = decodeLeagueStandings(standingsData);
   const row = (entry: (typeof standings.entries)[number]): HomeLeagueRow => ({
-    user_id: entry.user_id,
     display_name: entry.display_name,
     position: entry.position,
     wins: entry.wins,
@@ -270,6 +338,9 @@ export async function readHome(
       matches: unavailable,
       actions: unavailable,
       ranking: unavailable,
+      timezone: null,
+      places: unavailable,
+      member_count: null,
       activity: rating.status === 'ok' ? mergedActivity(rating.value, []) : { status: 'error' },
       unread: unreadCount
     };
@@ -278,22 +349,32 @@ export async function readHome(
   const upcoming = readUpcoming(client, communityId, asOf);
   const past = readEvents(client, 'past', communityId, LIST_LIMIT, asOf);
   const rank = readRankPage(client, userId, communityId);
+  const available = readEvents(client, 'available', communityId, LIST_LIMIT, asOf);
+  const timezone = readTimezone(client, communityId);
   // Observed here so a rejection is never unhandled before a section awaits it.
-  for (const pending of [upcoming, past, rank]) pending.catch(() => undefined);
+  for (const pending of [upcoming, past, rank, available, timezone]) pending.catch(() => undefined);
 
   const matches = guard<HomeMatches>(async () => {
-    const [mine, available] = await Promise.all([
-      upcoming,
-      readEvents(client, 'available', communityId, HOME_AVAILABLE_LIMIT, asOf)
-    ]);
+    const [mine, open] = await Promise.all([upcoming, available]);
     const next = pickNearestUpcoming(mine.rows, asOf);
     // Start order means a found match is the nearest; none found over a bounded read is unknown.
     if (next === null && !mine.exhaustive) throw new Error('HOME_MATCHES_UNAVAILABLE');
-    const cards = available.slice(0, HOME_AVAILABLE_LIMIT).map(toMatchCard);
-    return next === null && cards.length === 0
-      ? { status: 'empty' }
-      : { status: 'ok', value: { next: next ? toMatchCard(next) : null, available: cards } };
+    const cards = open.slice(0, HOME_AVAILABLE_LIMIT).map(toMatchCard);
+    if (next === null && cards.length === 0) return { status: 'empty' };
+    const card = next ? toNextMatch(next, await readLineUp(client, next.event_id)) : null;
+    return { status: 'ok', value: { next: card, available: cards } };
   });
+
+  const places = guard<HomePlace[]>(async () => {
+    const mine = await upcoming;
+    if (pickNearestUpcoming(mine.rows, asOf)) return { status: 'unavailable' };
+    if (!mine.exhaustive) throw new Error('HOME_MATCHES_UNAVAILABLE');
+    const found = await readPlaces(client, communityId, asOf, available);
+    return found.length === 0 ? { status: 'empty' } : { status: 'ok', value: found };
+  });
+  const memberCount = places.then(({ status }) =>
+    status === 'empty' ? readMemberCount(client, communityId) : null
+  );
 
   const actions = guard<HomeActions>(async () => {
     const [mine, history] = await Promise.all([upcoming, past]);
@@ -320,7 +401,7 @@ export async function readHome(
     }
     // The summary only counts pending groups; whether this caller may decide one is the
     // authoritative proposal reader's can_approve / can_reject, so non-reviewers see no action.
-    const reviewCounts = new Map<string, number>();
+    const reviewable = new Map<string, ResultProposal[]>();
     const reviewing = history.filter(isResultReviewCandidate);
     for (let at = 0; at < reviewing.length; at += REQUEST_BATCH) {
       await Promise.all(
@@ -334,17 +415,17 @@ export async function readHome(
             partial = true;
             return;
           }
-          reviewCounts.set(
+          reviewable.set(
             row.event_id,
             proposals.filter(
               (proposal) =>
                 proposal.status === 'pending' && (proposal.can_approve || proposal.can_reject)
-            ).length
+            )
           );
         })
       );
     }
-    const items = deriveActions(mine.rows, history, counts, reviewCounts);
+    const items = deriveActions(mine.rows, history, counts, reviewable);
     return items.length === 0 && !partial
       ? { status: 'empty' }
       : { status: 'ok', value: { items, partial } };
@@ -369,8 +450,25 @@ export async function readHome(
     return mergedActivity(rating.value, page.transitions, page.truncated);
   });
 
-  const [matchesSection, actionsSection, rankingSection, activitySection, unreadCount] =
-    await Promise.all([matches, actions, ranking, activity, unread]);
+  const [
+    matchesSection,
+    actionsSection,
+    rankingSection,
+    activitySection,
+    placesSection,
+    unreadCount,
+    zone,
+    members
+  ] = await Promise.all([
+    matches,
+    actions,
+    ranking,
+    activity,
+    places,
+    unread,
+    timezone,
+    memberCount
+  ]);
   return {
     asOf,
     communities,
@@ -379,6 +477,9 @@ export async function readHome(
     actions: actionsSection,
     ranking: rankingSection,
     activity: activitySection,
+    timezone: zone,
+    places: placesSection,
+    member_count: members,
     unread: unreadCount
   };
 }

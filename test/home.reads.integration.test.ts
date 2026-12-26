@@ -7,6 +7,11 @@ import {
   registerMatchEventFixtureRows
 } from './helpers/match-registration-sql';
 import { readHome } from '../src/features/home/home.server';
+import { eraseAccount } from './helpers/account-erasure-fixtures';
+import {
+  createMatchManagementFixtures,
+  type ManagementActor
+} from './helpers/match-management-fixtures';
 import type { Database } from '../src/lib/supabase/database.types';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { executeTrustedSql } from './helpers/sql-transport';
@@ -194,5 +199,111 @@ describe('home reads integration', () => {
       expect(unknown.matches.status).toBe('ok');
     },
     120_000
+  );
+
+  it.skipIf(!environment.env)(
+    'gives each role its own line-up and open places, without any other player id',
+    async () => {
+      const kit = await createMatchManagementFixtures(environment.env!);
+      try {
+        const { creator, communityId } = kit;
+        const players: ManagementActor[] = [];
+        for (let index = 0; index < 3; index += 1) players.push(await kit.member());
+        const reserve = await kit.member();
+        const invited = await kit.member();
+        const newcomer = await kit.member();
+        const foreign = await createMatchManagementFixtures(environment.env!);
+        const everyone = [creator, ...players, reserve, invited, newcomer, foreign.creator];
+        for (const [index, person] of everyone.entries())
+          expect(
+            (
+              await person.client.rpc('onboard_player', {
+                p_display_name: `Line Up ${index}`,
+                p_preferred_side: 'EITHER',
+                p_initial_level: 3.2
+              })
+            ).error
+          ).toBeNull();
+        // The creator registers on publication, so the three players complete the first group.
+        const match = await kit.event({ accepted: [...players, reserve], invites: [invited] });
+        const restricted = await kit.event({ restricted: true });
+        const inviteOnly = await kit.event({ inviteOnly: true });
+        const read = async (who: ManagementActor) => {
+          const data = await readHome(who.client, who.id, { community_id: communityId });
+          const payload = JSON.stringify(data);
+          const leaked = everyone.filter(({ id }) => id !== who.id && payload.includes(id));
+          expect(leaked).toEqual([]);
+          return data;
+        };
+        const nextOf = async (who: ManagementActor) => {
+          const data = await read(who);
+          expect(data.places).toEqual({ status: 'unavailable' });
+          expect(data.timezone).toBe('Europe/Madrid');
+          return data.matches.status === 'ok' ? data.matches.value.next : null;
+        };
+
+        // An organizer who plays has the badge `creator` and still gets the group.
+        for (const player of [creator, players[0]!]) {
+          const next = await nextOf(player);
+          expect(next).toMatchObject({
+            event_id: match.id,
+            accepted_count: 5,
+            reserve_count: 1,
+            group_count: 1,
+            line_up: { status: 'playing', group: 1 }
+          });
+          const lineUp = next!.line_up;
+          expect(lineUp.status === 'playing' && lineUp.players).toHaveLength(4);
+          expect(
+            lineUp.status === 'playing' &&
+              lineUp.players.filter(({ is_self }) => is_self).map((p) => p.display_name)
+          ).toEqual([`Line Up ${everyone.indexOf(player)}`]);
+        }
+        expect((await nextOf(reserve))!.line_up).toEqual({ status: 'reserve', position: 1 });
+        expect((await nextOf(invited))!.line_up).toEqual({ status: 'not_registered' });
+
+        // No part in any match: one is joinable; restricted and invite-only ones are not listed.
+        const open = await read(newcomer);
+        expect(open.places).toMatchObject({
+          status: 'ok',
+          value: [{ event_id: match.id, places_left: 3 }]
+        });
+        for (const hidden of [restricted.id, inviteOnly.id])
+          expect(JSON.stringify(open.places)).not.toContain(hidden);
+        expect(open.member_count).toBeNull();
+
+        // A member of another community gets nothing from this one.
+        const outsider = await read(foreign.creator);
+        expect(outsider.selection.requestedUnavailable).toBe(true);
+        for (const secret of [match.id, 'Line Up 0'])
+          expect(JSON.stringify(outsider)).not.toContain(secret);
+
+        // With no open match left, the public community's member count is read.
+        await kit.setCutoff(match.id, "now()-interval '1 minute'");
+        const none = await read(newcomer);
+        expect(none.places).toEqual({ status: 'empty' });
+        expect(none.member_count).toBe(7);
+
+        // A player without a profile is listed without a name.
+        await executeTrustedSql(
+          `delete from public.player_profiles where user_id=${q(players[1]!.id)};`
+        );
+        const named = await nextOf(players[0]!);
+        expect(
+          named!.line_up.status === 'playing' &&
+            named!.line_up.players.map(({ display_name }) => display_name)
+        ).toEqual(['Line Up 0', 'Line Up 1', null, 'Line Up 3']);
+
+        // Erasure ends future participation: the erased player leaves the group entirely.
+        await eraseAccount(players[2]!.id);
+        const after = await nextOf(players[0]!);
+        expect(JSON.stringify(after)).not.toContain('Line Up 3');
+        expect(after!.line_up).toMatchObject({ status: 'playing', group: 1 });
+        await foreign.cleanup();
+      } finally {
+        await kit.cleanup();
+      }
+    },
+    240_000
   );
 });
