@@ -64,7 +64,7 @@ const participants = (entries: MatchRosterEntry[], saved = false): ManagementPar
 const paired: PlannedTeam[] = ['team_a', 'team_b', 'team_a', 'team_b'];
 
 function section(
-  entries: MatchRosterEntry[],
+  entries: MatchRosterEntry[] | null,
   { canManage = false, callerOrder = null as number | null, saved = false } = {}
 ) {
   return (
@@ -72,7 +72,7 @@ function section(
       <MatchPairsSection
         eventId={EVENT}
         roster={entries}
-        participants={canManage ? participants(entries, saved) : []}
+        participants={canManage ? participants(entries ?? roster(), saved) : []}
         callerOrder={callerOrder}
         canManage={canManage}
       />
@@ -196,6 +196,16 @@ describe('match pairs section', () => {
       team_a: [attempt(1), attempt(3)],
       team_b: [attempt(4), attempt(5)]
     });
+  });
+
+  it('does not report a change of players when the roster could not be refreshed', async () => {
+    const { rerender } = render(section(roster(), { canManage: true }));
+    await userEvent.click(screen.getByRole('button', { name: 'Set pairs' }));
+    rerender(section(null, { canManage: true }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(section(roster(), { canManage: true }));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('retries with the same request id after a lost response', async () => {
