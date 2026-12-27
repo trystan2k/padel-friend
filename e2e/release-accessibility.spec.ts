@@ -26,7 +26,16 @@ async function auditControls(page: Page) {
           : element.getAttribute('role') === 'switch'
             ? element.closest('label')
             : null;
-      const box = (label ?? element).getBoundingClientRect();
+      // A link stretched by an absolute `::after` (NotificationRow) is tapped on its containing row.
+      const after = getComputedStyle(element, '::after');
+      const stretched =
+        element instanceof HTMLElement &&
+        after.position === 'absolute' &&
+        after.top === '0px' &&
+        after.bottom === '0px'
+          ? element.offsetParent
+          : null;
+      const box = (label ?? stretched ?? element).getBoundingClientRect();
       return { width: box.width, height: box.height, html: element.outerHTML.slice(0, 180) };
     });
     expect(geometry.width, geometry.html).toBeGreaterThanOrEqual(target);
