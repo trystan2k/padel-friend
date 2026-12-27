@@ -36,3 +36,5 @@ docs/plan/*.diff
 .opencode/state/
 # /verify-feature scenarios, recordings, traces and reports (traces can hold sessions)
 .verify/
+# `playwright trace open` extracts traces here
+.playwright-cli/
