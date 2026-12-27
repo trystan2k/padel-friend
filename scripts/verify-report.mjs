@@ -39,7 +39,7 @@ const LOOPBACK = ['127.0.0.1', 'localhost'];
 
 export class ReportError extends Error {}
 
-function viewerDir() {
+export function viewerDir() {
   // playwright-core is a dependency of `playwright`, not of this repository.
   const require = createRequire(import.meta.url);
   const core = createRequire(require.resolve('playwright/package.json')).resolve(
@@ -86,7 +86,7 @@ function send(response, status, body = '', headers = {}) {
   response.end(response.req.method === 'HEAD' ? undefined : body);
 }
 
-function sendFile(request, response, { file, type, size }) {
+export function sendFile(request, response, { file, type, size }) {
   if (response.destroyed) return;
   const range = request.method === 'GET' ? byteRange(request.headers.range, size) : undefined;
   if (range === null) {
@@ -216,15 +216,19 @@ export async function startReport({ dir, id, local, port }, { out, interfaces })
     handle(request, response).catch(() => response.destroy());
   });
   await new Promise((resolve, reject) => {
-    server.once('error', (error) =>
+    const failed = (error) =>
       reject(
         new ReportError(
           error.code === 'EADDRINUSE' ? `port ${port} is in use` : 'could not start the server'
         )
-      )
-    );
-    server.listen(port, local ? '127.0.0.1' : '0.0.0.0', resolve);
+      );
+    server.once('error', failed);
+    server.listen(port, local ? '127.0.0.1' : '0.0.0.0', () => {
+      server.off('error', failed);
+      resolve();
+    });
   });
+  server.on('error', (error) => out.write(`[verify-report] server error: ${error.code}\n`));
   const address = (host) => `http://${host}:${server.address().port}/${token}/`;
   const network = local
     ? []

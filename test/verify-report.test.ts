@@ -1,12 +1,26 @@
 // @vitest-environment node
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { request, type IncomingHttpHeaders, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
+import {
+  IncomingMessage,
+  request,
+  ServerResponse,
+  type IncomingHttpHeaders,
+  type Server
+} from 'node:http';
+import { Socket, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { main, parseReportArgs, type VerifyIO } from '../scripts/verify-feature.mjs';
-import { startReport } from '../scripts/verify-report.mjs';
+import { sendFile, startReport, viewerDir } from '../scripts/verify-report.mjs';
 
 const TRACE = 'runs/local-1/artifacts/01-a (x)/trace.zip';
 const VIDEO = 'runs/local-1/artifacts/01-a (x)/video-verify.a.webm';
@@ -241,24 +255,23 @@ describe('verify-feature report server', () => {
     }
   );
 
-  it('survives a client that leaves before a file that cannot be opened', async () => {
+  // F11: `pipeline` throws on a destroyed response without listening to the file stream.
+  it('opens no file for a client that has already left', () => {
+    const incoming = new IncomingMessage(new Socket());
+    incoming.method = 'GET';
+    const response = new ServerResponse(incoming);
+    response.destroy();
+    const missing = { file: path.join(dir, 'gone.png'), type: 'image/png', size: 1 };
+    expect(sendFile(incoming, response, missing)).toBeUndefined();
+    expect(response.headersSent).toBe(false);
+  });
+
+  it('keeps reporting server errors after it has started', async () => {
     const server = await start();
-    const { port } = boundTo(server);
-    const token = /\/([0-9a-f]{32})\//.exec(printed.join(''))![1]!;
-    put('PAF-1/locked.png');
-    chmodSync(path.join(dir, 'locked.png'), 0o000);
-    // Runs before the handler: the response is already gone when the file is about to be sent.
-    server.prependOnceListener('request', (_, response) => response.destroy());
-    const left = new Promise((resolve) => {
-      request({ host: '127.0.0.1', port, path: `/${token}/locked.png` })
-        .on('error', resolve)
-        .end();
-    });
-    await left;
-    // The open fails a moment later; an unhandled stream error would fail this run.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const next = await fetch(`http://127.0.0.1:${port}/${token}/report.html`);
-    expect(next.status).toBe(200);
+    for (const code of ['EMFILE', 'ENFILE'])
+      server.emit('error', Object.assign(new Error('failed'), { code }));
+    expect(printed.join('')).toContain('server error: EMFILE');
+    expect(printed.join('')).toContain('server error: ENFILE');
   });
 
   it('indexes the report, videos, screenshots and traces', async () => {
@@ -279,6 +292,20 @@ describe('verify-feature report server', () => {
     expect(body).not.toContain('viewer/index.html');
     expect(body).toContain('trace.zip" download');
     expect(body).toContain('HTTPS or localhost');
+  });
+
+  it('serves every file of the installed trace viewer', async () => {
+    const root = viewerDir();
+    const names = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) =>
+      statSync(path.join(root, name)).isFile()
+    );
+    expect(names).toContain('index.html');
+    const refused: string[] = [];
+    for (const name of names) {
+      const url = 'viewer/' + name.split(path.sep).map(encodeURIComponent).join('/');
+      if ((await file(url, { method: 'HEAD' })).status !== 200) refused.push(name);
+    }
+    expect(refused).toEqual([]);
   });
 
   it('serves the installed trace viewer', async () => {
