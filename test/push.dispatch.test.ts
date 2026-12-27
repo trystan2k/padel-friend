@@ -55,6 +55,34 @@ describe('durable Push dispatcher', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
+  it('titles the push by its kind and subject, or generically before the migration', async () => {
+    const { rpc, client } = fixture();
+    const send = vi
+      .fn<(...args: unknown[]) => Promise<{ status: number; retryAfter: string | null }>>()
+      .mockResolvedValue({ status: 201, retryAfter: null });
+    const prepared = rpc.getMockImplementation()!;
+    let calls = 0;
+    rpc.mockImplementation(async (name, args) => {
+      const result = await prepared(name, args);
+      if (name !== 'prepare_notification_push' || calls++ > 0) return result;
+      return {
+        data: {
+          ...Object(result.data),
+          kind: 'result_deadline_reminder',
+          subject: id
+        },
+        error: null
+      };
+    });
+    await dispatchNotificationPush(client, keyring, send);
+    const payloads = send.mock.calls.map(([, payload]) => JSON.parse(String(payload)));
+    expect(payloads).toContainEqual(
+      expect.objectContaining({ title: 'Tienes un resultado por revisar', subject: id })
+    );
+    expect(payloads).toContainEqual(
+      expect.objectContaining({ title: 'Actualización de Padel Friend' })
+    );
+  });
   it.each([404, 410])(
     'retires only HTTP %s device while second device succeeds',
     async (status) => {

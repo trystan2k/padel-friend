@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: mocks.invalidate }),
+  useNavigate: () => vi.fn<() => Promise<void>>(),
+  useRouterState: () => undefined,
   Link: ({ children, to, ...props }: import('react').ComponentProps<'a'> & { to: string }) => (
     <a href={to} {...props}>
       {children}

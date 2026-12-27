@@ -30,11 +30,19 @@ const mocks = vi.hoisted(() => {
       getSnapshot: () => store.snapshot,
       enable: vi.fn<() => Promise<void>>(),
       disableDevice: vi.fn<() => Promise<void>>(),
-      reconcile: vi.fn<() => Promise<void>>()
+      reconcile: vi.fn<() => Promise<void>>(),
+      currentEndpoint: vi.fn<() => Promise<string | null>>(),
+      expireDevice: vi.fn<() => Promise<void>>()
     },
-    save: vi.fn<(input: { data: Record<string, boolean> }) => Promise<unknown>>()
+    save: vi.fn<(input: { data: Record<string, boolean> }) => Promise<unknown>>(),
+    navigate: vi.fn<(options: unknown) => Promise<void>>(),
+    sendTest: vi.fn<(input: { data: { endpoint: string } }) => Promise<{ result: string }>>(),
+    arrival: { pushTurnedOn: undefined as boolean | undefined }
   };
 });
+vi.mock('../src/features/notifications/push.functions', () => ({
+  sendMyTestPush: mocks.sendTest
+}));
 vi.mock('../src/features/notifications/use-push-device', () => ({
   usePushDevice: () => ({
     controller: mocks.controller,
@@ -45,7 +53,12 @@ vi.mock('../src/features/notifications/notifications.functions', () => ({
   saveMyNotificationPreferences: mocks.save
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children?: import('react').ReactNode }) => <a href="/back">{children}</a>
+  Link: ({ children, to }: { children?: import('react').ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+  useNavigate: () => mocks.navigate,
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select({ location: { state: mocks.arrival } })
 }));
 import { NotificationPreferencesPage } from '../src/features/notifications/NotificationPreferencesPage';
 
@@ -84,6 +97,13 @@ beforeEach(() => {
   mocks.controller.disableDevice.mockReset().mockResolvedValue(undefined);
   mocks.controller.reconcile.mockReset().mockResolvedValue(undefined);
   mocks.save.mockReset().mockResolvedValue(row);
+  mocks.navigate.mockReset().mockResolvedValue(undefined);
+  mocks.sendTest.mockReset().mockResolvedValue({ result: 'sent' });
+  mocks.controller.currentEndpoint.mockReset().mockResolvedValue('https://push.example/device');
+  mocks.controller.expireDevice
+    .mockReset()
+    .mockImplementation(async () => mocks.store.publish({ status: 'expired' }));
+  mocks.arrival.pushTurnedOn = undefined;
 });
 afterEach(cleanup);
 
@@ -95,7 +115,7 @@ const EXPECTED: Record<PushStatus, [disabled: boolean, reason: string]> = {
   installRequired: [false, state.installRequired],
   offline: [true, state.offline],
   permissionDefault: [false, state.ready],
-  denied: [true, state.denied],
+  denied: [false, state.denied],
   grantedNotSubscribed: [false, state.ready],
   enabled: [false, state.ready],
   expired: [false, state.expired],
@@ -127,7 +147,7 @@ describe('device row', () => {
 describe('device switch', () => {
   it('registers this device and saves push_enabled only once registration succeeds', async () => {
     enableSucceeds();
-    mount('permissionDefault', false);
+    mount('grantedNotSubscribed', false);
     await userEvent.setup().click(device());
     expect(mocks.controller.enable).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(device().getAttribute('aria-checked')).toBe('true'));
@@ -163,12 +183,25 @@ describe('device switch', () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
 
-  it('shows the install steps instead of registering when the app must be installed', async () => {
-    mount('installRequired');
-    expect(screen.queryByRole('heading', { name: en.pwa.install.title })).toBeNull();
-    await userEvent.setup().click(device());
-    expect(await screen.findByRole('heading', { name: en.pwa.install.title })).toBeTruthy();
-    expect(mocks.controller.enable).not.toHaveBeenCalled();
+  it.each(['permissionDefault', 'installRequired', 'denied'] as const)(
+    'opens the setup screen without asking when the status is %s',
+    async (status) => {
+      mount(status, false);
+      await userEvent.setup().click(device());
+      expect(mocks.navigate).toHaveBeenCalledWith({ to: '/notifications/push' });
+      expect(mocks.controller.enable).not.toHaveBeenCalled();
+      expect(mocks.save).not.toHaveBeenCalled();
+    }
+  );
+
+  it('announces that push is on when the player arrives from setup', async () => {
+    mocks.arrival.pushTurnedOn = true;
+    mount('enabled');
+    await waitFor(() =>
+      expect(screen.getAllByRole('status').map((node) => node.textContent)).toContain(
+        en.push.setup.done
+      )
+    );
   });
 
   it('is busy and ignores input while the device change runs', async () => {
@@ -196,6 +229,104 @@ describe('device switch', () => {
     expect(device().getAttribute('aria-checked')).toBe('false');
     expect(meta()).toBe(state.denied);
     expect(screen.getByText(copy.appliesWhenOn)).toBeTruthy();
+  });
+});
+
+const testRow = () => screen.queryByRole('button', { name: en.push.test.title });
+
+describe('send a test', () => {
+  it('is offered only while the device switch is on', () => {
+    for (const status of STATUSES) {
+      mount(status);
+      expect(testRow() !== null).toBe(status === 'enabled');
+      cleanup();
+    }
+    mount('enabled', false);
+    expect(testRow()).toBeNull();
+  });
+
+  it.each(['sent', 'tooMany', 'unavailable', 'failed'] as const)(
+    'sends to this device and says the result is %s',
+    async (result) => {
+      mocks.sendTest.mockResolvedValue({ result });
+      mount('enabled');
+      await userEvent.setup().click(testRow()!);
+      expect(mocks.sendTest).toHaveBeenCalledWith({
+        data: { endpoint: 'https://push.example/device' }
+      });
+      expect((await screen.findAllByText(en.push.test[result])).length).toBeGreaterThan(0);
+      expect(mocks.controller.expireDevice).not.toHaveBeenCalled();
+    }
+  );
+
+  it('drops an expired device, keeps focus on the switch and offers setup', async () => {
+    mocks.sendTest.mockResolvedValue({ result: 'expired' });
+    mount('enabled');
+    await userEvent.setup().click(testRow()!);
+    expect(mocks.controller.expireDevice).toHaveBeenCalledTimes(1);
+    expect(
+      (await screen.findByRole('link', { name: en.push.test.setUpAgain })).getAttribute('href')
+    ).toBe('/notifications/push');
+    expect(document.activeElement).toBe(device());
+    expect(testRow()).toBeNull();
+  });
+
+  it('sends once while a test is in flight, and reports a thrown failure', async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    mocks.sendTest.mockImplementation(
+      () => new Promise((_resolve, reject) => void (fail = reject))
+    );
+    mount('enabled');
+    const user = userEvent.setup();
+    await user.click(testRow()!);
+    await user.click(testRow()!);
+    expect(mocks.sendTest).toHaveBeenCalledTimes(1);
+    expect(testRow()!.getAttribute('aria-busy')).toBe('true');
+    await act(async () => fail(new Error('network')));
+    expect(screen.getAllByText(en.push.test.failed).length).toBeGreaterThan(0);
+  });
+});
+
+describe('install offer', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'userAgent');
+  });
+  const offer = () => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, {
+      prompt: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      userChoice: Promise.resolve({ outcome: 'dismissed' })
+    });
+    act(() => void window.dispatchEvent(event));
+  };
+  const install = () => screen.queryByRole('button', { name: en.pwa.install.action });
+
+  it('appears after the closing line only once the browser can offer install', () => {
+    mount('enabled');
+    expect(screen.queryByRole('heading', { name: en.pwa.install.title })).toBeNull();
+    offer();
+    const closing = screen.getByText(copy.footer);
+    expect(
+      closing.compareDocumentPosition(install()!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    act(() => void window.dispatchEvent(new Event('appinstalled')));
+    expect(screen.queryByRole('heading', { name: en.pwa.install.title })).toBeNull();
+  });
+
+  it('keeps the panel and its guidance after the single-use prompt is dismissed', async () => {
+    mount('enabled');
+    offer();
+    await userEvent.setup().click(install()!);
+    expect(screen.getByRole('heading', { name: en.pwa.install.title })).toBeTruthy();
+    await waitFor(() => expect(install()).toBeNull());
+  });
+
+  it('is left out on iPhone and iPad', () => {
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone' });
+    mount('installRequired');
+    offer();
+    expect(screen.queryByRole('heading', { name: en.pwa.install.title })).toBeNull();
   });
 });
 

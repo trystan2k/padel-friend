@@ -33,7 +33,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
 | Bottom sheet | `DTXlk` | `BottomSheet` |
 | Switch row | `Ib8eu` | `SwitchRow` |
-| Notification row | `nRDvo` | `NotificationRow` |
+| Notification row | `nRDvo` | `NotificationRow` (`image` fills the tile, e.g. the app icon) |
 | Scoreboard | `Gq9hw` | `Scoreboard` |
 | Level change | `kRqAz` | `LevelChange` |
 | List card, Row divider | `sq1zf`, `tXXtl` | `ListCard` (draws `RowDivider` itself) |

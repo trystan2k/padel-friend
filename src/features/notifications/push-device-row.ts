@@ -26,7 +26,8 @@ const ROWS: Record<PushStatus, DeviceRow> = {
   installRequired: off('installRequired', { setup: true }),
   offline: off('offline', { disabled: true }),
   permissionDefault: off('ready', { setup: true }),
-  denied: off('denied', { disabled: true }),
+  // Only the browser can unblock it: the switch opens the guide.
+  denied: off('denied', { setup: true }),
   grantedNotSubscribed: off('ready'),
   enabled: off('ready'),
   expired: off('expired'),

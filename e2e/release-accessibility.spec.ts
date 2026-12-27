@@ -79,6 +79,7 @@ test.describe('authorized primary-flow accessibility', () => {
         `/players/${f.creator.id}`,
         '/notifications',
         '/notifications/preferences',
+        '/notifications/push',
         `/community/${f.community}/repairs`
       ]) {
         await test.step(`${locale} ${path}`, async () => {

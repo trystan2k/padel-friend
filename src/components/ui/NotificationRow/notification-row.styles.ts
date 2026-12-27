@@ -28,6 +28,8 @@ export const styles = stylex.create({
     width: 'var(--space-40)',
     height: 'var(--space-40)'
   },
+  imageTile: { overflow: 'hidden' },
+  image: { width: '100%', height: '100%', objectFit: 'cover' },
   text: {
     display: 'flex',
     flexDirection: 'column',

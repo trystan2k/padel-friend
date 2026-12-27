@@ -817,23 +817,23 @@
     "message": {
       "community": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "matches": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "results": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "rankings": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "leagues": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       }
     },
     "state": {
@@ -853,7 +853,185 @@
     },
     "retry": "Try again",
     "otherDevices_one": "{{count}} other device is registered for Web Push.",
-    "otherDevices_other": "{{count}} other devices are registered for Web Push."
+    "otherDevices_other": "{{count}} other devices are registered for Web Push.",
+    "titles": {
+      "community_role_changed": "Your community role changed",
+      "result_amendment_requested": "A result correction was requested",
+      "result_amendment_accepted": "A result correction was accepted",
+      "result_amendment_rejected": "A result correction was declined",
+      "rating_changed": "Your level was updated",
+      "level_review_submitted": "Your level review was sent",
+      "level_review_requested": "A level review needs your attention",
+      "league_started": "A League started",
+      "league_closed": "A League closed",
+      "league_standings_published": "Final standings are out",
+      "league_standings_amended": "Final standings were updated",
+      "community_invitation": "New community invitation",
+      "community_membership_approved": "Your membership was approved",
+      "community_membership_denied": "Your membership was declined",
+      "community_membership_removed": "Your membership was removed",
+      "match_event_published": "A new open match",
+      "match_event_invitation": "New match invitation",
+      "match_registration_requested": "New join request",
+      "match_registration_approved": "Your request was approved",
+      "match_registration_rejected": "Your request was declined",
+      "match_registration_playing": "You’re playing",
+      "match_registration_reserve": "You’re on the reserve list",
+      "match_registration_promoted": "A place opened for you",
+      "match_registration_quartet_complete": "Your quartet is complete",
+      "match_registration_expired": "Registration closed",
+      "match_registration_not_playing": "You’re not playing",
+      "match_invitation_accepted": "Match invitation accepted",
+      "match_invitation_declined": "Match invitation declined",
+      "match_invitation_expired": "Match invitation expired",
+      "match_registration_withdrawn": "A player left a match",
+      "match_registration_removed": "A player was removed from a match",
+      "match_registration_group_changed": "Your match group changed",
+      "match_event_ownership_transferred": "Match organizer changed",
+      "match_event_cancelled": "A match was cancelled",
+      "match_event_updated": "Match details changed",
+      "match_reconfirmation_required": "A match change needs your answer",
+      "match_registration_reconfirmed": "A player reconfirmed",
+      "match_reconfirmation_expired": "Reconfirmation deadline passed",
+      "result_review_needed": "A result needs your review",
+      "result_added": "A result was submitted",
+      "result_corrected": "A corrected result was submitted",
+      "result_disputed": "A result was disputed",
+      "result_confirmed": "A result was confirmed",
+      "result_deadline_reminder": "A result needs your review",
+      "result_entry_ready": "A result is ready to enter",
+      "result_amendment_resolved": "A result correction was decided",
+      "result_repair_queued": "A result correction is being applied",
+      "result_repair_applied": "A result correction was applied",
+      "result_repair_failed": "A result correction failed",
+      "level_review_approved": "Your level review was approved",
+      "level_review_rejected": "Your level review was denied",
+      "test": "Test notification"
+    },
+    "setup": {
+      "title": "Know when a place opens",
+      "body": "Get a push the moment a place opens or a result needs you. You choose which ones in Settings.",
+      "preview": "Example push notifications",
+      "previewTime": "10:34",
+      "previewDate": "Friday, 27 September",
+      "previewNow": "Now",
+      "previewEarlier": "4 min",
+      "permissionNotice": "Your browser asks for permission after you tap Turn on.",
+      "dismissed": "Your browser did not get an answer. Tap Turn on to be asked again.",
+      "offline": "You are offline. Reconnect to turn push on.",
+      "turnOn": "Turn on",
+      "notNow": "Not now",
+      "backToSettings": "Back to settings",
+      "working": "Turning on…",
+      "done": "Push is on for this device."
+    },
+    "inApp": {
+      "untilThen": "Until then, every notice still waits for you in the app.",
+      "always": "Every notice still waits for you in the app."
+    },
+    "blocked": {
+      "title": "Your browser is blocking push",
+      "body": "Only you can change this, in your browser's settings. It takes three steps.",
+      "bodyIos": "Only you can change this, in your device settings. It takes three steps.",
+      "check": "Check again",
+      "still": "Push is still blocked. Follow the steps, then check again.",
+      "steps": {
+        "ios": {
+          "1": {
+            "title": "Open Settings",
+            "note": "Then Notifications"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "Choose Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "android": {
+          "1": {
+            "title": "Open site settings",
+            "note": "Tap the icon next to the address"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "desktop": {
+          "1": {
+            "title": "Open site settings",
+            "note": "Select the icon next to the address"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "other": {
+          "1": {
+            "title": "Open your settings",
+            "note": "In your browser or device"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        }
+      }
+    },
+    "install": {
+      "title": "Add Padel Friend to your Home Screen",
+      "body": "On iPhone and iPad, push works only from the installed app. It takes three steps.",
+      "steps": {
+        "1": {
+          "title": "Tap Share",
+          "note": "In the browser toolbar"
+        },
+        "2": {
+          "title": "Add to Home Screen",
+          "note": "Then tap Add"
+        },
+        "3": {
+          "title": "Open Padel Friend",
+          "note": "Then turn push on"
+        }
+      }
+    },
+    "failed": {
+      "title": "Push couldn't be turned on",
+      "subscription": "This device could not be set up. Check your connection and try again.",
+      "save": "Your choice could not be saved, so push is not on. Check your connection and try again."
+    },
+    "unavailable": {
+      "title": "Push isn't available here",
+      "body": "This browser or device cannot receive push notifications right now."
+    },
+    "test": {
+      "title": "Send a test",
+      "meta": "Arrives in a few seconds",
+      "sending": "Sending…",
+      "sent": "Sent. It should arrive in a few seconds.",
+      "tooMany": "Too many tests. Wait a minute and try again. The limit is 10 a day.",
+      "expired": "Push expired on this device.",
+      "setUpAgain": "Set up again",
+      "unavailable": "Push is unavailable right now. Try again later.",
+      "failed": "The test could not be sent. Try again."
+    }
   },
   "notifications": {
     "title": "Notifications",

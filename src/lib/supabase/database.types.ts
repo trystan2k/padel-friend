@@ -2373,6 +2373,7 @@ export type Database = {
           push_rankings: boolean
           push_requests: boolean
           push_results: boolean
+          push_test_sent_at: string[]
           updated_at: string
           user_id: string
         }
@@ -2386,6 +2387,7 @@ export type Database = {
           push_rankings?: boolean
           push_requests?: boolean
           push_results?: boolean
+          push_test_sent_at?: string[]
           updated_at?: string
           user_id: string
         }
@@ -2398,6 +2400,7 @@ export type Database = {
           push_rankings?: boolean
           push_requests?: boolean
           push_results?: boolean
+          push_test_sent_at?: string[]
           updated_at?: string
           user_id?: string
         }
@@ -6944,6 +6947,7 @@ export type Database = {
         }
         Returns: Json
       }
+      reserve_test_push: { Args: { p_endpoint: string; p_user_id: string }; Returns: Json }
       resolve_level_review_request: {
         Args: {
           p_command_id: string
@@ -7202,6 +7206,7 @@ export type Database = {
           push_rankings: boolean
           push_requests: boolean
           push_results: boolean
+          push_test_sent_at: string[]
           updated_at: string
           user_id: string
         }

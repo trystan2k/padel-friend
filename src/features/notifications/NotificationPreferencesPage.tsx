@@ -1,34 +1,48 @@
 import * as stylex from '@stylexjs/stylex';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { SwitchRow } from '../../components/ui/SwitchRow/SwitchRow';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { useInstallState } from '../pwa/install-state';
 import { PwaInstallPanel } from '../pwa/PwaInstallPanel';
 import { preferenceStyles as styles } from './notification-preferences.styles';
 import type { getMyNotificationPreferences } from './notifications.functions';
 import { deviceRow } from './push-device-row';
-import { type PreferenceKey, type Preferences, usePreferenceSaves } from './use-preference-saves';
+import type { TestPushResult } from './push-test.server';
+import { type PreferenceKey, toPreferences, usePreferenceSaves } from './use-preference-saves';
 import { usePushDevice } from './use-push-device';
+import { useTestPush } from './use-test-push';
 
 type Category = Exclude<PreferenceKey, 'push_enabled'>;
 const groups = [
   { id: 'needsYou', keys: ['push_results', 'push_requests'] },
   { id: 'goodToKnow', keys: ['push_matches', 'push_community', 'push_leagues', 'push_rankings'] }
 ] as const satisfies readonly { id: string; keys: readonly Category[] }[];
-const defaults: Preferences = {
-  push_enabled: false,
-  push_community: true,
-  push_matches: true,
-  push_results: true,
-  push_rankings: true,
-  push_leagues: true,
-  push_requests: true
-};
+
+const testTones = {
+  sent: 'success',
+  tooMany: 'warning',
+  expired: 'warning',
+  unavailable: 'error',
+  failed: 'error'
+} as const satisfies Record<TestPushResult, string>;
+
+// The browser's install offer. It stays once shown, so its outcome and focus are not lost when the
+// single-use prompt is consumed. iPhone and iPad go through the setup screen instead.
+function InstallOffer() {
+  const install = useInstallState();
+  const [offered, setOffered] = useState(false);
+  if (install.canPrompt && !offered) setOffered(true);
+  return offered && !install.installed && !install.ios ? <PwaInstallPanel /> : null;
+}
 
 function useOnline() {
   const [online, setOnline] = useState(true);
@@ -52,25 +66,22 @@ export function NotificationPreferencesPage({
 }) {
   const { t } = useTranslation();
   const online = useOnline();
-  const saves = usePreferenceSaves(
-    initial
-      ? {
-          push_enabled: initial.push_enabled,
-          push_community: initial.push_community,
-          push_matches: initial.push_matches,
-          push_results: initial.push_results,
-          push_rankings: initial.push_rankings,
-          push_leagues: initial.push_leagues,
-          push_requests: initial.push_requests
-        }
-      : defaults
-  );
+  const saves = usePreferenceSaves(toPreferences(initial));
   const { values } = saves;
   const { controller, snapshot } = usePushDevice();
-  const [installShown, setInstallShown] = useState(false);
+  const navigate = useNavigate();
+  const turnedOn = useRouterState({ select: (state) => state.location.state.pushTurnedOn });
+  const [arrival, setArrival] = useState(false);
+  const test = useTestPush(controller);
   const page = useRef<HTMLElement>(null);
   const device = deviceRow(snapshot.status, values.push_enabled);
   const busy = snapshot.pending !== null;
+
+  // Announced after mount: a live region only speaks what changes inside it.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setArrival(turnedOn === true));
+    return () => cancelAnimationFrame(frame);
+  }, [turnedOn]);
 
   // A retry button leaves with its message, so focus goes to the switch it was about.
   const focusSetting = (key: PreferenceKey) =>
@@ -84,11 +95,11 @@ export function NotificationPreferencesPage({
       saves.change({ push_enabled: true });
   }
 
-  // PAF-283 replaces this with the setup screen; until then the steps stay on this page.
-  function setUp() {
-    if (snapshot.status === 'installRequired') setInstallShown(true);
-    else void turnOn();
+  async function sendTest() {
+    // The row leaves with an expired device, so focus goes to the switch first.
+    if ((await test.send()) === 'expired') focusSetting('push_enabled');
   }
+  const testMessage = test.result && t(`push.test.${test.result}`);
 
   function retryDevice() {
     focusSetting('push_enabled');
@@ -150,13 +161,48 @@ export function NotificationPreferencesPage({
                   disabled={!online || device.disabled}
                   saving={busy || saves.saving.includes('push_enabled')}
                   onCheckedChange={(checked) => {
+                    test.clear();
                     if (!checked) void controller.disableDevice();
-                    else if (device.setup) setUp();
+                    else if (device.setup) void navigate({ to: '/notifications/push' });
                     else void turnOn();
                   }}
                 />
               </div>
+              {device.checked && (
+                <ListRow
+                  key="test"
+                  icon="send"
+                  title={t('push.test.title')}
+                  meta={t(test.sending ? 'push.test.sending' : 'push.test.meta')}
+                  render={
+                    <button
+                      type="button"
+                      aria-label={t('push.test.title')}
+                      aria-busy={test.sending || undefined}
+                      aria-disabled={!online || test.sending || undefined}
+                      onClick={() => {
+                        if (online) void sendTest();
+                      }}
+                    />
+                  }
+                />
+              )}
             </ListCard>
+            <output {...stylex.props(accessibilityStyles.visuallyHidden)}>{testMessage}</output>
+            {test.result && (
+              <Notice
+                tone={testTones[test.result]}
+                action={
+                  test.result === 'expired' && (
+                    <ButtonLink to="/notifications/push" variant="secondary" size="sm">
+                      {t('push.test.setUpAgain')}
+                    </ButtonLink>
+                  )
+                }
+              >
+                {testMessage}
+              </Notice>
+            )}
             {/* The meta line only describes the switch; a change of state is announced here. */}
             <output {...stylex.props(accessibilityStyles.visuallyHidden)}>
               {device.reason === 'ready' || device.reason === 'loading'
@@ -177,7 +223,6 @@ export function NotificationPreferencesPage({
             {!device.checked && snapshot.status !== 'loading' && (
               <p {...stylex.props(styles.note)}>{t('notificationPreferences.appliesWhenOn')}</p>
             )}
-            {installShown && snapshot.status === 'installRequired' && <PwaInstallPanel />}
           </div>
           {groups.map((group) => (
             <section
@@ -211,8 +256,9 @@ export function NotificationPreferencesPage({
             </section>
           ))}
           <p {...stylex.props(styles.footer)}>{t('notificationPreferences.footer')}</p>
+          <InstallOffer />
           <output {...stylex.props(accessibilityStyles.visuallyHidden)}>
-            {saves.saved ? t('notificationPreferences.saved') : ''}
+            {saves.saved ? t('notificationPreferences.saved') : arrival ? t('push.setup.done') : ''}
           </output>
         </div>
       </section>

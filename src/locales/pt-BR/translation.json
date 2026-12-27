@@ -817,23 +817,23 @@
     "message": {
       "community": {
         "title": "Atualização do Padel Friend",
-        "body": "Você tem uma nova notificação. Abra o Padel Friend para ver."
+        "body": "Você tem uma nova notificação."
       },
       "matches": {
         "title": "Atualização do Padel Friend",
-        "body": "Você tem uma nova notificação. Abra o Padel Friend para ver."
+        "body": "Você tem uma nova notificação."
       },
       "results": {
         "title": "Atualização do Padel Friend",
-        "body": "Você tem uma nova notificação. Abra o Padel Friend para ver."
+        "body": "Você tem uma nova notificação."
       },
       "rankings": {
         "title": "Atualização do Padel Friend",
-        "body": "Você tem uma nova notificação. Abra o Padel Friend para ver."
+        "body": "Você tem uma nova notificação."
       },
       "leagues": {
         "title": "Atualização do Padel Friend",
-        "body": "Você tem uma nova notificação. Abra o Padel Friend para ver."
+        "body": "Você tem uma nova notificação."
       }
     },
     "state": {
@@ -853,7 +853,185 @@
     },
     "retry": "Tentar novamente",
     "otherDevices_one": "{{count}} outro dispositivo está registrado para Web Push.",
-    "otherDevices_other": "{{count}} outros dispositivos estão registrados para Web Push."
+    "otherDevices_other": "{{count}} outros dispositivos estão registrados para Web Push.",
+    "titles": {
+      "community_role_changed": "Seu papel na comunidade mudou",
+      "result_amendment_requested": "Pediram a correção de um resultado",
+      "result_amendment_accepted": "A correção de um resultado foi aceita",
+      "result_amendment_rejected": "A correção de um resultado foi recusada",
+      "rating_changed": "Seu nível foi atualizado",
+      "level_review_submitted": "Sua revisão de nível foi enviada",
+      "level_review_requested": "Uma revisão de nível precisa de você",
+      "league_started": "Uma Liga começou",
+      "league_closed": "Uma Liga terminou",
+      "league_standings_published": "Saiu a classificação final",
+      "league_standings_amended": "A classificação final mudou",
+      "community_invitation": "Novo convite para uma comunidade",
+      "community_membership_approved": "Sua participação foi aprovada",
+      "community_membership_denied": "Sua participação foi recusada",
+      "community_membership_removed": "Sua participação foi removida",
+      "match_event_published": "Nova partida aberta",
+      "match_event_invitation": "Novo convite para uma partida",
+      "match_registration_requested": "Novo pedido de vaga",
+      "match_registration_approved": "Seu pedido foi aprovado",
+      "match_registration_rejected": "Seu pedido foi recusado",
+      "match_registration_playing": "Você vai jogar",
+      "match_registration_reserve": "Você está na lista de reserva",
+      "match_registration_promoted": "Abriu uma vaga para você",
+      "match_registration_quartet_complete": "Seu quarteto está completo",
+      "match_registration_expired": "Inscrições encerradas",
+      "match_registration_not_playing": "Você não vai jogar",
+      "match_invitation_accepted": "Convite para partida aceito",
+      "match_invitation_declined": "Convite para partida recusado",
+      "match_invitation_expired": "Um convite para partida expirou",
+      "match_registration_withdrawn": "Um jogador saiu de uma partida",
+      "match_registration_removed": "Um jogador foi removido de uma partida",
+      "match_registration_group_changed": "Seu grupo da partida mudou",
+      "match_event_ownership_transferred": "O organizador da partida mudou",
+      "match_event_cancelled": "Uma partida foi cancelada",
+      "match_event_updated": "Os detalhes de uma partida mudaram",
+      "match_reconfirmation_required": "Uma mudança de partida espera sua resposta",
+      "match_registration_reconfirmed": "Um jogador reconfirmou",
+      "match_reconfirmation_expired": "O prazo para reconfirmar acabou",
+      "result_review_needed": "Há um resultado para você revisar",
+      "result_added": "Um resultado foi enviado",
+      "result_corrected": "Um resultado corrigido foi enviado",
+      "result_disputed": "Um resultado foi contestado",
+      "result_confirmed": "Um resultado foi confirmado",
+      "result_deadline_reminder": "Há um resultado para você revisar",
+      "result_entry_ready": "Um resultado já pode ser registrado",
+      "result_amendment_resolved": "Uma correção de resultado foi decidida",
+      "result_repair_queued": "Uma correção está sendo aplicada",
+      "result_repair_applied": "Uma correção de resultado foi aplicada",
+      "result_repair_failed": "Uma correção de resultado falhou",
+      "level_review_approved": "Sua revisão de nível foi aprovada",
+      "level_review_rejected": "Sua revisão de nível foi negada",
+      "test": "Notificação de teste"
+    },
+    "setup": {
+      "title": "Saiba quando abrir uma vaga",
+      "body": "Receba um push assim que abrir uma vaga ou um resultado precisar de você. Você escolhe quais em Configurações.",
+      "preview": "Exemplos de notificações push",
+      "previewTime": "10:34",
+      "previewDate": "Sexta-feira, 27 de setembro",
+      "previewNow": "Agora",
+      "previewEarlier": "4 min",
+      "permissionNotice": "O navegador pede permissão depois que você toca em Ativar.",
+      "dismissed": "O navegador não recebeu resposta. Toque em Ativar para ele perguntar de novo.",
+      "offline": "Você está sem conexão. Reconecte-se para ativar o push.",
+      "turnOn": "Ativar",
+      "notNow": "Agora não",
+      "backToSettings": "Voltar às configurações",
+      "working": "Ativando…",
+      "done": "O push está ativo neste dispositivo."
+    },
+    "inApp": {
+      "untilThen": "Até lá, todos os avisos continuam esperando por você no app.",
+      "always": "Todos os avisos continuam esperando por você no app."
+    },
+    "blocked": {
+      "title": "Seu navegador está bloqueando o push",
+      "body": "Só você pode mudar isso, nas configurações do navegador. São três passos.",
+      "bodyIos": "Só você pode mudar isso, nos ajustes do dispositivo. São três passos.",
+      "check": "Verificar novamente",
+      "still": "O push continua bloqueado. Siga os passos e verifique de novo.",
+      "steps": {
+        "ios": {
+          "1": {
+            "title": "Abra os Ajustes",
+            "note": "Depois, Notificações"
+          },
+          "2": {
+            "title": "Permita as notificações",
+            "note": "Escolha o Padel Friend"
+          },
+          "3": {
+            "title": "Volte aqui",
+            "note": "E toque em Verificar novamente"
+          }
+        },
+        "android": {
+          "1": {
+            "title": "Abra as configurações do site",
+            "note": "Toque no ícone ao lado do endereço"
+          },
+          "2": {
+            "title": "Permita as notificações",
+            "note": "Para o Padel Friend"
+          },
+          "3": {
+            "title": "Volte aqui",
+            "note": "E toque em Verificar novamente"
+          }
+        },
+        "desktop": {
+          "1": {
+            "title": "Abra as configurações do site",
+            "note": "Selecione o ícone ao lado do endereço"
+          },
+          "2": {
+            "title": "Permita as notificações",
+            "note": "Para o Padel Friend"
+          },
+          "3": {
+            "title": "Volte aqui",
+            "note": "E toque em Verificar novamente"
+          }
+        },
+        "other": {
+          "1": {
+            "title": "Abra as configurações",
+            "note": "Do navegador ou do dispositivo"
+          },
+          "2": {
+            "title": "Permita as notificações",
+            "note": "Para o Padel Friend"
+          },
+          "3": {
+            "title": "Volte aqui",
+            "note": "E toque em Verificar novamente"
+          }
+        }
+      }
+    },
+    "install": {
+      "title": "Adicione o Padel Friend à Tela de Início",
+      "body": "No iPhone e no iPad, o push só funciona no app instalado. São três passos.",
+      "steps": {
+        "1": {
+          "title": "Toque em Compartilhar",
+          "note": "Na barra do navegador"
+        },
+        "2": {
+          "title": "Adicionar à Tela de Início",
+          "note": "E toque em Adicionar"
+        },
+        "3": {
+          "title": "Abra o Padel Friend",
+          "note": "E ative o push"
+        }
+      }
+    },
+    "failed": {
+      "title": "Não foi possível ativar o push",
+      "subscription": "Não foi possível configurar este dispositivo. Verifique a conexão e tente novamente.",
+      "save": "Não foi possível salvar sua escolha, então o push não está ativo. Verifique a conexão e tente novamente."
+    },
+    "unavailable": {
+      "title": "O push não está disponível aqui",
+      "body": "Este navegador ou dispositivo não pode receber notificações push agora."
+    },
+    "test": {
+      "title": "Enviar um teste",
+      "meta": "Chega em alguns segundos",
+      "sending": "Enviando…",
+      "sent": "Enviado. Deve chegar em alguns segundos.",
+      "tooMany": "Muitos testes. Aguarde um minuto e tente novamente. O limite é de 10 por dia.",
+      "expired": "O push expirou neste dispositivo.",
+      "setUpAgain": "Configurar novamente",
+      "unavailable": "O push está indisponível agora. Tente mais tarde.",
+      "failed": "Não foi possível enviar o teste. Tente novamente."
+    }
   },
   "notifications": {
     "title": "Notificações",

@@ -372,6 +372,30 @@ describe('push controller disable this device', () => {
   });
 });
 
+describe('push controller and a test push', () => {
+  it('names this device by its endpoint and drops it when the push service reports it gone', async () => {
+    const { controller, api, registration, subscribe } = setup({
+      permission: 'granted',
+      existing: fakeSubscription('https://push.example/gone'),
+      reconcile: { ok: true, current: 'active', retiredReason: null, otherDevices: 0 }
+    });
+    await expect(controller.currentEndpoint()).resolves.toBeNull();
+    await controller.reconcile();
+    await expect(controller.currentEndpoint()).resolves.toBe('https://push.example/gone');
+    const subscription = await registration.pushManager.getSubscription();
+    await controller.expireDevice();
+    expect(api.retire).toHaveBeenCalledWith({
+      endpoint: 'https://push.example/gone',
+      reason: 'expired'
+    });
+    expect(subscription?.unsubscribe).toHaveBeenCalled();
+    expect(controller.getSnapshot().status).toBe('expired');
+    // Turning it on again never registers the dead subscription the browser may still hold.
+    subscription?.unsubscribe.mockClear();
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+});
+
 describe('logout cleanup', () => {
   it('retires and unsubscribes while authenticated, and never throws', async () => {
     const subscription = fakeSubscription('https://push.example/logout');

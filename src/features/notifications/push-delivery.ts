@@ -4,16 +4,39 @@ import es from '../../locales/es/translation.json';
 
 export type PushCategory = 'community' | 'matches' | 'results' | 'rankings' | 'leagues';
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What varies between pushes. Nothing here may carry a name, score, venue, level or community. */
+export type PushDetail = {
+  /** Notice kind, or `test`. An unknown or missing kind gets the generic title. */
+  kind?: string | null;
+  /** A push for the same subject replaces the earlier one. */
+  subject?: string | null;
+  test?: boolean;
+};
+
 export function pushPayload(
   notificationId: string,
   category: PushCategory,
-  locale: string
+  locale: string,
+  { kind, subject, test }: PushDetail = {}
 ): string {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(notificationId))
-    throw new Error('PUSH_INVALID_ID');
-  const messages = (locale === 'pt-BR' ? ptBR : locale === 'es' ? es : en).push.message;
-  if (!Object.hasOwn(messages, category)) throw new Error('PUSH_INVALID_CATEGORY');
-  return JSON.stringify({ version: 1, notificationId, category, ...messages[category] });
+  if (!uuidPattern.test(notificationId)) throw new Error('PUSH_INVALID_ID');
+  const { message, titles } = (locale === 'pt-BR' ? ptBR : locale === 'es' ? es : en).push;
+  if (!Object.hasOwn(message, category)) throw new Error('PUSH_INVALID_CATEGORY');
+  const kindTitles: Record<string, string> = titles;
+  const title =
+    kind && Object.hasOwn(kindTitles, kind) ? kindTitles[kind] : message[category].title;
+  // Version stays 1: installed workers ignore the optional fields.
+  return JSON.stringify({
+    version: 1,
+    notificationId,
+    category,
+    title,
+    body: message[category].body,
+    ...(subject && uuidPattern.test(subject) && { subject }),
+    ...(test && { test })
+  });
 }
 
 export function classifyPushResponse(

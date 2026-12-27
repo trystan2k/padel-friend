@@ -8,6 +8,9 @@ import {
 import { createPushTransport } from '../src/features/notifications/push-transport.server';
 import { validatePushEndpoint } from '../src/features/notifications/push-endpoint';
 import { readPushKeyring } from '../src/features/notifications/push-keyring.server';
+import en from '../src/locales/en/translation.json';
+import es from '../src/locales/es/translation.json';
+import ptBR from '../src/locales/pt-BR/translation.json';
 
 const id = 'f74b5d16-a581-4b51-b006-805cddca5abe';
 describe('Push delivery contracts', () => {
@@ -47,6 +50,54 @@ describe('Push delivery contracts', () => {
       expect(pushPayload(id, category, 'es')).not.toBe(pushPayload(id, category, 'en'));
     }
     expect(() => pushPayload('bad', 'matches', 'en')).toThrow('PUSH_INVALID_ID');
+  });
+  it.each([
+    ['en', en],
+    ['es', es],
+    ['pt-BR', ptBR]
+  ] as const)('gives every notice kind its own private-data-free title in %s', (locale, copy) => {
+    // Every kind the inbox names has a push title, plus the test push.
+    expect(Object.keys(copy.push.titles).sort()).toEqual(
+      [...Object.keys(en.notifications.kinds), 'test'].sort()
+    );
+    for (const [kind, title] of Object.entries(copy.push.titles)) {
+      // Fixed text only: nothing a name, score, venue, level or community could be put into.
+      expect(title).not.toMatch(/\{|\d/);
+      expect(JSON.parse(pushPayload(id, 'matches', locale, { kind }))).toMatchObject({
+        title,
+        body: copy.push.message.matches.body
+      });
+    }
+    expect(
+      JSON.parse(pushPayload(id, 'matches', locale, { kind: 'result_review_needed' }))
+    ).toEqual({
+      version: 1,
+      notificationId: id,
+      category: 'matches',
+      title: copy.push.titles.result_review_needed,
+      body: copy.push.message.matches.body
+    });
+  });
+  it.each([undefined, null, 'brand_new_kind', 'toString'])(
+    'keeps the generic title for kind %s',
+    (kind) => {
+      expect(JSON.parse(pushPayload(id, 'results', 'en', { kind })).title).toBe(
+        en.push.message.results.title
+      );
+    }
+  );
+  it('adds only a well-formed subject and the test flag', () => {
+    const subject = '0d8a1c4e-2222-4b51-b006-805cddca5abe';
+    expect(JSON.parse(pushPayload(id, 'results', 'en', { subject }))).toMatchObject({ subject });
+    expect(JSON.parse(pushPayload(id, 'results', 'en', { subject: 'Ana' }))).not.toHaveProperty(
+      'subject'
+    );
+    expect(
+      JSON.parse(pushPayload(id, 'matches', 'en', { kind: 'test', test: true }))
+    ).toMatchObject({
+      title: en.push.titles.test,
+      test: true
+    });
   });
   it.each([
     'https://fcm.googleapis.com/fcm/send/a',

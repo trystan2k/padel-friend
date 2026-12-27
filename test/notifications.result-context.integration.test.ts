@@ -173,6 +173,35 @@ describe.skipIf(!environment.env)(
       expect(old.sets).toEqual(before.sets);
     });
 
+    it('gives the push of a review request its proposal as subject', async () => {
+      const eventId = await f.protectedEvent({ competitive: false });
+      const submitted = await f.submit(eventId, { sets: originalResultSets });
+      expect(submitted.error).toBeNull();
+      const proposalId = String(asRecord(submitted.data).proposal_id);
+      // A device, a lease and a delivery for that notice, all rolled back.
+      await fixtureSql(`begin;
+      do $test$
+      declare n public.notifications; s uuid := gen_random_uuid(); token uuid := gen_random_uuid(); data jsonb;
+      begin
+        select x.* into n from public.notifications x
+          join public.notification_result_links l on l.notification_id = x.id
+          where x.kind = 'result_review_needed' and l.proposal_id = '${proposalId}' limit 1;
+        if n.id is null then raise exception 'no review notice'; end if;
+        insert into public.notification_preferences(user_id, push_enabled) values (n.recipient_user_id, true)
+          on conflict (user_id) do update set push_enabled = true, push_results = true;
+        insert into public.push_subscriptions(id, user_id, endpoint, p256dh, auth, vapid_key_id, locale, created_at)
+          values (s, n.recipient_user_id, 'https://fcm.googleapis.com/fcm/send/' || s, 'B' || repeat('A', 86), repeat('A', 22), 'key-1', 'en', n.created_at - interval '1 minute');
+        insert into public.notification_push_jobs(notification_id) values (n.id) on conflict (notification_id) do nothing;
+        update public.notification_push_jobs set status = 'leased', claim_token = token, lease_expires_at = now() + interval '1 minute' where notification_id = n.id;
+        insert into public.notification_push_deliveries(notification_id, subscription_id, enrollment_created_at)
+          values (n.id, s, n.created_at - interval '1 minute');
+        data := public.prepare_notification_push(n.id, s, token);
+        if data->>'kind' is distinct from 'result_review_needed' or data->>'subject' is distinct from '${proposalId}' then
+          raise exception 'kind or subject: %', data - 'subscription';
+        end if;
+      end $test$; rollback;`);
+    });
+
     it('returns a null name for an erased player', async () => {
       const group = await f.confirmedGroup();
       const [, partner, opponent] = f.players;

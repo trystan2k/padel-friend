@@ -286,6 +286,20 @@ export function createPushController(deps: PushDeps) {
     }
   }
 
+  /** The browser names this device by its endpoint. */
+  async function currentEndpoint() {
+    const subscription = await registration?.pushManager.getSubscription();
+    return subscription?.endpoint ?? null;
+  }
+
+  // The push service reported the subscription gone, so enrolling again must not reuse it.
+  async function expireDevice() {
+    const subscription = await registration?.pushManager.getSubscription();
+    generation += 1;
+    if (subscription) await dropLocal(subscription, 'expired');
+    publish({ status: 'expired' });
+  }
+
   return {
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -295,6 +309,8 @@ export function createPushController(deps: PushDeps) {
     reconcile,
     enable,
     disableDevice,
+    currentEndpoint,
+    expireDevice,
     // Invalidates in-flight reconciles; subscribers manage their own listeners.
     dispose: () => {
       generation += 1;

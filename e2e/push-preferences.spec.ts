@@ -157,7 +157,7 @@ async function openPreferences(page: Page, actor: Actor, locale = 'en') {
 test.describe('mocked browser capabilities', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('keyboard activation prompts once, registers the device, and reload reconciles from the registry', async ({
+  test('the switch opens setup, Turn on prompts once, registers the device, and reload reconciles from the registry', async ({
     browser
   }) => {
     const actor = await createActor();
@@ -169,10 +169,15 @@ test.describe('mocked browser capabilities', () => {
       await expect(deviceSwitch(page)).toBeEnabled();
       await deviceSwitch(page).focus();
       await page.keyboard.press('Space');
+      await expect(page).toHaveURL(/\/notifications\/push$/);
+      await expect(page.getByRole('heading', { name: copy.setup.title })).toBeVisible();
+      // Neither opening settings nor the setup screen asks for permission.
+      expect(await counters(page)).toEqual({ requests: 0, subscribes: 0 });
+      await page.getByRole('button', { name: copy.setup.turnOn }).press('Enter');
+      await expect(page).toHaveURL(/\/notifications\/preferences$/);
       await expect(deviceSwitch(page)).toBeChecked();
-      await expect(page.getByText(en.notificationPreferences.saved, { exact: true })).toHaveCount(
-        1
-      );
+      await expect(page.getByText(copy.setup.done, { exact: true })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: copy.test.title })).toBeVisible();
       expect(await counters(page)).toEqual({ requests: 1, subscribes: 1 });
       expect(await activeDevices(actor)).toHaveLength(1);
 
@@ -217,11 +222,12 @@ test.describe('real service worker registration', () => {
       expect(registration).toEqual({ scope: '/', subscription: null });
       // The headless browser decides the real permission; the switch must mirror it without prompting.
       const permission = await page.evaluate(() => Notification.permission);
+      // Blocked stays reachable: the switch opens the guide.
       await expect(deviceSwitch(page)).toHaveAccessibleDescription(
         permission === 'denied' ? copy.state.denied : copy.state.ready
       );
       await expect(deviceSwitch(page)).not.toBeChecked();
-      await expect(deviceSwitch(page)).toBeEnabled({ enabled: permission !== 'denied' });
+      await expect(deviceSwitch(page)).toBeEnabled();
       expect(await page.evaluate(() => Notification.permission)).toBe(permission);
       expect(await activeDevices(actor)).toHaveLength(0);
     } finally {

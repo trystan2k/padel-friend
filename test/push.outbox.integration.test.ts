@@ -26,6 +26,18 @@ describe('transactional Push outbox', () => {
     expect(result).toBeUndefined();
   }
 
+  it('prepares a notice with its kind, and no subject for one that replaces nothing', async () => {
+    await expect(
+      check(`
+      select * into j from public.claim_notification_push_jobs(25) where notification_id=n; token:=j.claim_token;
+      perform public.materialize_notification_push(n,token);
+      data:=public.prepare_notification_push(n,s,token);
+      if data->>'kind' is distinct from 'community_invitation' then raise exception 'kind %', data->>'kind'; end if;
+      if data->>'subject' is not null then raise exception 'subject %', data->>'subject'; end if;
+    `)
+    ).resolves.toBeUndefined();
+  });
+
   it('enqueues atomically once, materializes once, excludes future enrollment and missing preferences', async () => {
     await expect(
       check(`

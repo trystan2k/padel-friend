@@ -31,8 +31,10 @@ type NotificationRowProps = {
   actions?: RowAction | (RowAction | false | null | undefined)[];
   xstyle?: StyleXStyles;
 } & (
-  | { avatar: { name: string | null }; icon?: never; tone?: never }
-  | { avatar?: never; icon: IconName; tone?: GlyphTileTone }
+  | { avatar: { name: string | null }; icon?: never; tone?: never; image?: never }
+  | { avatar?: never; icon: IconName; tone?: GlyphTileTone; image?: never }
+  /** A decorative picture filling the tile, e.g. the app icon of a push preview. */
+  | { avatar?: never; icon?: never; tone?: never; image: string }
 );
 
 /** Frame nRDvo. The title is the link and covers the row; the buttons sit above it. */
@@ -47,6 +49,7 @@ export function NotificationRow({
   avatar,
   icon,
   tone = 'neutral',
+  image,
   xstyle
 }: NotificationRowProps) {
   const timeId = useId();
@@ -78,7 +81,15 @@ export function NotificationRow({
   return (
     <div {...stylex.props(styles.row, xstyle)}>
       <span {...stylex.props(styles.slot)}>
-        {avatar ? <Avatar name={avatar.name} /> : <GlyphTile tone={tone} icon={icon} />}
+        {avatar ? (
+          <Avatar name={avatar.name} />
+        ) : image ? (
+          <GlyphTile xstyle={styles.imageTile}>
+            <img src={image} alt="" {...stylex.props(styles.image)} />
+          </GlyphTile>
+        ) : (
+          <GlyphTile tone={tone} icon={icon} />
+        )}
       </span>
       <div {...stylex.props(styles.text)}>
         <div {...stylex.props(styles.titleLine)}>

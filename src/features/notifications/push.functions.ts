@@ -1,10 +1,15 @@
 import { createServerFn } from '@tanstack/react-start';
+import { getAdminClient } from '../../lib/supabase/admin.server';
 import { requireAuthenticatedClient } from '../auth/auth.server';
 import { readPushConfig, toPublicPushConfig } from './push-config.server';
+import { readPushKeyring } from './push-keyring.server';
+import { deliverTestPush, type TestPushResult } from './push-test.server';
+import { createPushTransport } from './push-transport.server';
 import {
   validateReconcilePushDevices,
   validateRegisterPushSubscription,
-  validateRetirePushSubscription
+  validateRetirePushSubscription,
+  validateSendTestPush
 } from './push.validators';
 
 export type PushFailureCode = 'unavailable' | 'endpointConflict' | 'deviceLimit' | 'failed';
@@ -51,6 +56,38 @@ export const retireMyPushSubscription = createServerFn({ method: 'POST' })
       p_reason: data.reason
     });
     return { ok: !error };
+  });
+
+export const sendMyTestPush = createServerFn({ method: 'POST' })
+  .validator(validateSendTestPush)
+  .handler(async ({ data }): Promise<{ result: TestPushResult }> => {
+    const { client, userId } = await requireAuthenticatedClient();
+    let keyring: ReturnType<typeof readPushKeyring> = null;
+    try {
+      keyring = readPushKeyring();
+    } catch {
+      // A broken configuration is reported like a disabled one; the scheduler diagnoses it.
+    }
+    // Checked before reserving, so an outage does not use up the limit.
+    if (!keyring) return { result: 'unavailable' };
+    try {
+      return {
+        result: await deliverTestPush({
+          admin: getAdminClient(),
+          userId,
+          endpoint: data.endpoint,
+          keyring,
+          transport: createPushTransport(),
+          retire: async () =>
+            client.rpc('retire_my_push_subscription', {
+              p_endpoint: data.endpoint,
+              p_reason: 'expired'
+            })
+        })
+      };
+    } catch {
+      return { result: 'failed' };
+    }
   });
 
 export const reconcileMyPushDevices = createServerFn({ method: 'POST' })

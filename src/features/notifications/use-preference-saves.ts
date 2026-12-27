@@ -22,6 +22,24 @@ const KEYS = [
   'push_requests'
 ] as const satisfies readonly PreferenceKey[];
 
+const DEFAULTS: Preferences = {
+  push_enabled: false,
+  push_community: true,
+  push_matches: true,
+  push_results: true,
+  push_rankings: true,
+  push_leagues: true,
+  push_requests: true
+};
+
+/** The editable switches of the stored row, or the defaults for a user without one. */
+export function toPreferences(row: Preferences | null): Preferences {
+  if (!row) return DEFAULTS;
+  const preferences = { ...DEFAULTS };
+  for (const key of KEYS) preferences[key] = row[key];
+  return preferences;
+}
+
 type SaveState = {
   values: Preferences;
   saving: PreferenceKey[];

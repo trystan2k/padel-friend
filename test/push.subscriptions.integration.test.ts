@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { localSupabaseEnv } from './helpers/local-supabase-env';
+import { localAdminClient } from './helpers/match-add-player-fixtures';
 import { ratingEvidenceCleanupSql } from './helpers/fixture-cleanup';
 import {
   executeTrustedSql,
@@ -384,6 +385,137 @@ describe.skipIf(!environment.env)('push subscription registry (real local Supaba
     }
   }, 30000);
 
+  const wantsPush = (client: SupabaseClient, enabled = true) =>
+    client.rpc('set_my_notification_preferences', {
+      p_push_enabled: enabled,
+      p_push_community: true,
+      p_push_matches: true,
+      p_push_results: true,
+      p_push_rankings: true,
+      p_push_leagues: true
+    });
+  const reserve = async (userId: string, endpoint: string) => {
+    const result = await localAdminClient(env()).rpc('reserve_test_push', {
+      p_user_id: userId,
+      p_endpoint: endpoint
+    });
+    expect(result.error).toBeNull();
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the RPC's own JSON shape
+    return result.data as unknown as { status: string; subscription?: Record<string, string> };
+  };
+  // Moves every recorded test back in time, as if it had happened then.
+  const age = (userId: string, interval: string) =>
+    executeTrustedSql(
+      `update public.notification_preferences set push_test_sent_at = array(select t - interval '${interval}' from unnest(push_test_sent_at) t) where user_id = ${literal(userId)}::uuid`
+    );
+  const remove = (...ids: string[]) => {
+    const list = ids.map((id) => `${literal(id)}::uuid`).join(',');
+    return executeTrustedSql(
+      `${ratingEvidenceCleanupSql(list)} delete from auth.users where id in (${list})`
+    );
+  };
+
+  it("reserves a test push only for the caller's own active device, without an inbox row", async () => {
+    const owner = await actor('Push Test Owner');
+    const other = await actor('Push Test Other');
+    const phone = endpointFor();
+    const laptop = endpointFor();
+    const foreign = endpointFor();
+    try {
+      expect((await reserve(owner.id, phone)).status).toBe('unavailable');
+      expect((await register(owner.client, phone)).error).toBeNull();
+      expect((await register(owner.client, laptop)).error).toBeNull();
+      expect((await register(other.client, foreign)).error).toBeNull();
+      expect((await wantsPush(owner.client, false)).error).toBeNull();
+      expect((await reserve(owner.id, phone)).status).toBe('unavailable');
+      expect((await wantsPush(owner.client)).error).toBeNull();
+      // A foreign endpoint and an unknown one look the same, and neither counts.
+      expect(await reserve(owner.id, foreign)).toEqual({ status: 'not_found' });
+      expect(await reserve(owner.id, endpointFor())).toEqual({ status: 'not_found' });
+      const ready = await reserve(owner.id, phone);
+      expect(ready.status).toBe('ready');
+      expect(ready.subscription).toMatchObject({ endpoint: phone, vapid_key_id: 'key-1' });
+      expect(Object.keys(ready.subscription!).sort()).toEqual([
+        'auth',
+        'endpoint',
+        'locale',
+        'p256dh',
+        'vapid_key_id'
+      ]);
+      expect(
+        (
+          await queryTrustedSql(
+            `select (select count(*) from public.notifications where recipient_user_id = ${literal(owner.id)}::uuid)::int as notices, (select count(*) from public.notification_push_jobs j join public.notifications n on n.id = j.notification_id where n.recipient_user_id = ${literal(owner.id)}::uuid)::int as jobs`
+          )
+        ).rows[0]
+      ).toEqual({ notices: 0, jobs: 0 });
+      await owner.client.rpc('retire_my_push_subscription', {
+        p_endpoint: laptop,
+        p_reason: 'user_disabled'
+      });
+      await age(owner.id, '2 minutes');
+      expect((await reserve(owner.id, laptop)).status).toBe('expired');
+      await executeTrustedSql(
+        `update public.push_subscriptions set expires_at = now() - interval '1 second' where endpoint = ${literal(phone)}`
+      );
+      expect((await reserve(owner.id, phone)).status).toBe('expired');
+    } finally {
+      await remove(owner.id, other.id);
+    }
+  }, 60000);
+
+  it('holds one test a minute and ten a day, also for parallel requests', async () => {
+    const owner = await actor('Push Test Limit');
+    const phone = endpointFor();
+    const statuses = async () =>
+      (await Promise.all(Array.from({ length: 10 }, () => reserve(owner.id, phone))))
+        .map((result) => result.status)
+        .sort();
+    const oneOfTen = ['ready', ...Array<string>(9).fill('too_many')];
+    try {
+      expect((await register(owner.client, phone)).error).toBeNull();
+      expect((await wantsPush(owner.client)).error).toBeNull();
+      expect(await statuses()).toEqual(oneOfTen);
+      for (let sent = 2; sent <= 10; sent += 1) {
+        await age(owner.id, '61 seconds');
+        expect((await reserve(owner.id, phone)).status).toBe('ready');
+      }
+      await age(owner.id, '61 seconds');
+      expect((await reserve(owner.id, phone)).status).toBe('too_many');
+      // Saving the switches again never resets the count.
+      expect((await wantsPush(owner.client)).error).toBeNull();
+      expect((await reserve(owner.id, phone)).status).toBe('too_many');
+      await age(owner.id, '24 hours');
+      expect(await statuses()).toEqual(oneOfTen);
+    } finally {
+      await remove(owner.id);
+    }
+  }, 60000);
+
+  it('denies the test-push reservation and its count to browser roles', async () => {
+    const owner = await actor('Push Test Direct');
+    try {
+      expect((await wantsPush(owner.client)).error).toBeNull();
+      expect(
+        code(
+          (
+            await owner.client.rpc('reserve_test_push', {
+              p_user_id: owner.id,
+              p_endpoint: endpointFor()
+            })
+          ).error
+        )
+      ).toBe('42501');
+      expect(
+        code(
+          (await owner.client.from('notification_preferences').select('push_test_sent_at')).error
+        )
+      ).toBe('42501');
+    } finally {
+      await remove(owner.id);
+    }
+  });
+
   it('cascades registry rows when the account is deleted and leaves preferences untouched by devices', async () => {
     const owner = await actor('Push Cascade');
     const endpoint = endpointFor();
@@ -402,7 +534,12 @@ describe.skipIf(!environment.env)('push subscription registry (real local Supaba
       p_endpoint: endpoint,
       p_reason: 'user_disabled'
     });
-    const row = (await owner.client.from('notification_preferences').select('*').single()).data;
+    const row = (
+      await owner.client
+        .from('notification_preferences')
+        .select('push_enabled,push_community,critical_in_app_enabled')
+        .single()
+    ).data;
     expect(row).toMatchObject({
       push_enabled: false,
       push_community: false,

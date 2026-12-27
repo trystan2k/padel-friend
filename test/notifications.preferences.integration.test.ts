@@ -9,6 +9,9 @@ const environment = localSupabaseEnv();
 type Env = NonNullable<typeof environment.env>;
 type Actor = { client: SupabaseClient; id: string };
 const password = 'Password123!';
+// Every column a browser role may read: the test-push times are server-only.
+const READABLE =
+  'user_id,push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,push_requests,critical_in_app_enabled,updated_at';
 describe.skipIf(!environment.env)('notification preferences (real local Supabase JWTs)', () => {
   function env(): Env {
     if (!environment.env) throw new Error(environment.reason);
@@ -129,8 +132,12 @@ describe.skipIf(!environment.env)('notification preferences (real local Supabase
     });
     const userIds = [owner.id, other.id];
     try {
-      expect((await owner.client.from('notification_preferences').select('*')).data).toEqual([]);
-      expect((await other.client.from('notification_preferences').select('*')).data).toEqual([]);
+      expect((await owner.client.from('notification_preferences').select(READABLE)).data).toEqual(
+        []
+      );
+      expect((await other.client.from('notification_preferences').select(READABLE)).data).toEqual(
+        []
+      );
       await sql(
         `insert into public.notification_preferences (user_id) values (${literal(other.id)}::uuid)`
       );
@@ -175,17 +182,21 @@ describe.skipIf(!environment.env)('notification preferences (real local Supabase
         critical_in_app_enabled: true
       });
       expect(
-        (await owner.client.from('notification_preferences').select('*').eq('user_id', other.id))
-          .data
+        (
+          await owner.client
+            .from('notification_preferences')
+            .select(READABLE)
+            .eq('user_id', other.id)
+        ).data
       ).toEqual([]);
-      const anonymousRead = await anonymous.from('notification_preferences').select('*');
+      const anonymousRead = await anonymous.from('notification_preferences').select(READABLE);
       expect(anonymousRead.error || anonymousRead.data?.length === 0).toBeTruthy();
       expect((await other.client.from('notification_preferences').select('user_id')).data).toEqual([
         { user_id: other.id }
       ]);
-      expect((await owner.client.from('notification_preferences').select('*')).data).toHaveLength(
-        1
-      );
+      expect(
+        (await owner.client.from('notification_preferences').select(READABLE)).data
+      ).toHaveLength(1);
 
       const columns =
         'user_id,push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,critical_in_app_enabled,updated_at';
