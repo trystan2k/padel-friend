@@ -36,7 +36,7 @@ on" proves the screens and not the registration.
 
 ## Log
 
-- Fix rounds: 0 of 3.
+- Fix rounds: 1 of 3.
 - local-1: 6/10 tests passed. Scenario errors (1st time): 01 expected "is playing" but a half-full
   match puts an approved player on the reserve list; 02 session B approved, and approving again in A
   is accepted as a repeat, so B now declines; 03 the older notice was past page one; 08 wrong name
@@ -55,3 +55,4 @@ on" proves the screens and not the registration.
 - local-5: 10/10, dirty tree (inputs not yet committed).
 
 - Preview run 1 (`b127fecd`): 06 failed once on a scenario error. With push off the device row also shows "Try again"; the locator is now scoped to the "Needs you" group. Assertion unchanged.
+- Final: local-7 and preview-2 (`43f3ffc2`) 10/10. Pencil check on both: one nit already on main ("cancelled" vs "canceled" in `qNVpA`). For a next run: in 06 wait for the device row before the install-offer shot, and take one unread detail shot.
