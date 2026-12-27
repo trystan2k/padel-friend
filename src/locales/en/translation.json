@@ -796,7 +796,7 @@
       "unsupported": "This browser cannot install apps. In-app notifications still work.",
       "iosInstructions": "On iPhone or iPad, tap Share, then Add to Home Screen. Open Padel Friend from your Home Screen afterwards.",
       "browserInstructions": "Use your browser menu to install Padel Friend or add it to your home screen.",
-      "unavailable": "Installation was not completed. Use your browser menu instead."
+      "unavailable": "Installation was not completed."
     },
     "update": {
       "available": "A new version of Padel Friend is ready.",

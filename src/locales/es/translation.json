@@ -796,7 +796,7 @@
       "unsupported": "Este navegador no puede instalar apps. Las notificaciones en la app siguen funcionando.",
       "iosInstructions": "En iPhone o iPad, toca Compartir y luego Añadir a pantalla de inicio. Después abre Padel Friend desde la pantalla de inicio.",
       "browserInstructions": "Usa el menú del navegador para instalar Padel Friend o añadirlo a la pantalla de inicio.",
-      "unavailable": "La instalación no se completó. Usa el menú del navegador."
+      "unavailable": "La instalación no se completó."
     },
     "update": {
       "available": "Hay una nueva versión de Padel Friend lista.",

@@ -7,7 +7,7 @@ export const pwaStyles = stylex.create({
     margin: 0,
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-tight)',
+    lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
   installedTitle: { color: 'var(--color-green-ink)' },

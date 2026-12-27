@@ -3,7 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 // Notification detail frames (dkFFb match result, d0Qcrm level review, BjCo2 heading): top bar,
 // 20px between blocks and at the sides, 28/800 title, 16px body and the shared sticky actions.
 // Tokens only; every target is at least 44px.
-const NARROW = '@media (max-width: 280px)';
+const NARROW = '@media (max-width: 290px)';
 
 export const detailStyles = stylex.create({
   page: {
