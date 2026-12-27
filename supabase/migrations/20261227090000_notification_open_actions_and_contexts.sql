@@ -44,7 +44,7 @@ begin
   return query
   with mine as (
     select n.id, n.event_key, n.kind, n.category, n.target_type, n.target_id, n.community_id,
-        n.sequence, n.created_at, n.read_at
+        n as notice
       from public.notifications n
      where n.recipient_user_id = v_uid
        and n.kind in ('result_review_needed', 'result_deadline_reminder', 'match_registration_requested',
@@ -55,8 +55,10 @@ begin
     select c.community_id
       from (select distinct m.community_id from mine m where m.community_id is not null) c
      where public.is_community_admin(c.community_id)
-  ), actionable (id, subject, deadline_at) as (
-    select m.id, 'result_review:' || p.id::text, v.review_deadline_at
+  ), -- Each branch carries its notice row. Joining back to mine by id would be quadratic: the planner
+  -- cannot estimate this CTE (stale statistics, cached generic plan) and re-runs every branch.
+  actionable (notice, subject, deadline_at) as (
+    select m.notice, 'result_review:' || p.id::text, v.review_deadline_at
       from mine m
       join public.notification_result_links l on l.notification_id = m.id
       join public.match_event_result_proposals p on p.id = l.proposal_id
@@ -78,7 +80,7 @@ begin
         where r.match_event_id = e.id and r.user_id = v_uid
           and r.lifecycle = 'accepted' and r.cancelled_at is null))
     union all
-    select m.id, 'registration:' || t.id::text, e.registration_cutoff_at
+    select m.notice, 'registration:' || t.id::text, e.registration_cutoff_at
       from mine m
       join public.match_events e on e.id = m.target_id and e.community_id is not distinct from m.community_id
       join public.match_event_registration_attempts t on t.id = (
@@ -95,7 +97,7 @@ begin
        and e.status <> 'cancelled' and s.results_protected_at is null
       and s.cutoff_processed_at is null and e.starts_at > v_now and e.registration_cutoff_at > v_now
     union all
-    select m.id, 'reconfirmation:' || e.id::text, e.registration_cutoff_at
+    select m.notice, 'reconfirmation:' || e.id::text, e.registration_cutoff_at
       from mine m
       join public.match_events e on e.id = m.target_id and e.community_id is not distinct from m.community_id
       join public.match_event_registrations r on r.match_event_id = e.id and r.user_id = v_uid
@@ -108,7 +110,7 @@ begin
        and e.status <> 'cancelled' and s.results_protected_at is null
       and s.cutoff_processed_at is null and e.starts_at > v_now and e.registration_cutoff_at > v_now
     union all
-    select m.id, 'match_invitation:' || i.id::text, e.registration_cutoff_at
+    select m.notice, 'match_invitation:' || i.id::text, e.registration_cutoff_at
       from mine m
       join public.match_events e on e.id = m.target_id and e.community_id is not distinct from m.community_id
       join public.match_event_invites i on i.id = (
@@ -122,7 +124,7 @@ begin
       and s.cutoff_processed_at is null and e.starts_at > v_now and e.registration_cutoff_at > v_now
        and public.can_read_match_event(e.id)
     union all
-    select m.id, 'community_invitation:' || i.id::text, i.expires_at
+    select m.notice, 'community_invitation:' || i.id::text, i.expires_at
       from mine m
       join public.community_invitations i on i.id = m.target_id
         and i.community_id = m.community_id and i.invitee_user_id = v_uid
@@ -135,7 +137,7 @@ begin
          where cm.community_id = i.community_id and cm.user_id = v_uid
            and (cm.valid_until is null or cm.status = 'inactive'))
     union all
-    select m.id, 'result_entry:' || e.id::text, null::timestamptz
+    select m.notice, 'result_entry:' || e.id::text, null::timestamptz
       from mine m
       join public.match_event_result_entry_ready_dispatch d
         on d.notification_id = m.id and d.creator_user_id = v_uid
@@ -159,7 +161,7 @@ begin
            and not exists (select 1 from public.match_event_result_proposals p
              where p.match_event_id = e.id and p.group_number = q.group_number))
     union all
-    select m.id, 'result_amendment:' || q.id::text, null::timestamptz
+    select m.notice, 'result_amendment:' || q.id::text, null::timestamptz
       from mine m
       join public.result_amendment_requests q on q.id = (
           case when m.event_key ~ '^result\.amendment_requested:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
@@ -171,14 +173,14 @@ begin
        and q.lifecycle = 'requested' and q.requester_id <> v_uid
        and (e.created_by = v_uid or e.community_id in (select a.community_id from admin_communities a))
     union all
-    select m.id, 'level_review:' || q.id::text, null::timestamptz
+    select m.notice, 'level_review:' || q.id::text, null::timestamptz
       from mine m
       join public.player_level_review_requests q on q.id = m.target_id
      where v_platform_admin and m.kind = 'level_review_requested'
        and m.category = 'rankings' and m.target_type = 'level_review_request'
        and m.community_id is null and q.status in ('pending', 'under_review')
     union all
-    select m.id, 'result_dispute:' || p.id::text, null::timestamptz
+    select m.notice, 'result_dispute:' || p.id::text, null::timestamptz
       from mine m
       join public.notification_result_links l on l.notification_id = m.id
       join public.match_event_result_proposals p on p.id = l.proposal_id
@@ -194,10 +196,11 @@ begin
        and not exists (select 1 from public.result_dispute_resolutions x
          where x.proposal_id = p.id and x.candidate_version = l.proposal_version)
   ), newest as (
-    select distinct on (a.subject) m.id, m.kind, m.category, m.target_type, m.target_id,
-        m.community_id, m.sequence, m.created_at, m.read_at, a.deadline_at
-      from actionable a join mine m on m.id = a.id
-     order by a.subject, m.sequence desc
+    select distinct on (a.subject) (a.notice).id, (a.notice).kind, (a.notice).category,
+        (a.notice).target_type, (a.notice).target_id, (a.notice).community_id,
+        (a.notice).sequence, (a.notice).created_at, (a.notice).read_at, a.deadline_at
+      from actionable a
+     order by a.subject, (a.notice).sequence desc
   )
   select w.id, w.kind, w.category, w.target_type, w.target_id, w.community_id, w.sequence,
       w.created_at, w.read_at, w.deadline_at, pg_catalog.count(*) over ()

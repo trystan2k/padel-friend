@@ -417,6 +417,7 @@ describe.skipIf(!environment.env)('notifications that need an answer', { timeout
     const later = await request("now()+interval '8 days'");
     const sooner = await request("now()+interval '2 days'");
     // Newer noise: 2,500 plain notices and 2,500 of an actionable kind with nothing to answer.
+    // No ANALYZE on purpose: a burst of notices reaches the read before the statistics do.
     await fixtureSql(`insert into public.notifications(recipient_user_id,event_key,kind,category,target_type,target_id,community_id)
       select '${organizer.id}', 'attention.noise:' || g,
         case when g % 2 = 0 then 'match_event_updated' else 'match_reconfirmation_required' end,
@@ -425,8 +426,7 @@ describe.skipIf(!environment.env)('notifications that need an answer', { timeout
       insert into public.notifications(recipient_user_id,event_key,kind,category,target_type,target_id,community_id)
       select '${f.creator.id}', 'attention.other:' || g, 'match_event_updated',
         'matches', 'match_event', '${later}', '${f.communityId}'
-      from generate_series(1, 20000) g;
-      analyze public.notifications;`);
+      from generate_series(1, 20000) g;`);
 
     const firstPage = await organizer.client
       .from('notifications')
@@ -456,8 +456,15 @@ describe.skipIf(!environment.env)('notifications that need an answer', { timeout
       .replaceAll('v_platform_admin', 'false')
       .replaceAll('p_category', 'null::text')
       .replaceAll('p_limit', '20');
-    const plan = await sqlRows(`explain (format json) ${query}`);
-    expect(JSON.stringify(plan)).toContain('notifications_recipient_attention_idx');
+    // Without hash and merge joins, a join that re-runs rows per notice cannot hide: it shows as loops.
+    const plan = JSON.stringify(
+      await sqlRows(`set local enable_hashjoin = off; set local enable_mergejoin = off;
+        explain (analyze, format json) ${query}`)
+    );
+    expect(plan).toContain('notifications_recipient_attention_idx');
+    const loops = [...plan.matchAll(/"Actual Loops":(\d+)/g)].map((match) => Number(match[1]));
+    expect(loops.length).toBeGreaterThan(0);
+    expect(Math.max(...loops)).toBeLessThanOrEqual(5_000);
   });
 
   it('rejects an invalid category or limit and anonymous callers', async () => {

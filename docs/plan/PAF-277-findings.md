@@ -20,3 +20,7 @@
 | U13 | minor | top bar, scoreboard, pill | Narrow layout started too late | required | fixed |
 | U14 | nit | pt-BR | Settings named two ways | required | fixed |
 | U15 | nit | SectionHeader | Wrapped link touched card | required | fixed |
+| U16 | nit | PwaInstallPanel | Failed install repeated the browser menu advice | required | fixed |
+| U17 | nit | pwa.styles.ts, nFLou | Card title line height not snug | required | fixed |
+| U18 | nit | notification-detail.styles.ts | "Read" pill indented at 281-287px | required | fixed |
+| G1 | major | attention migration | Needs-you read grew quadratically with a recipient's notices (57014) | required | fixed |
