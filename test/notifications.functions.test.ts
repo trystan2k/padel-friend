@@ -530,8 +530,11 @@ describe('notification server functions', () => {
 
   it('forwards exactly seven validated booleans to the preferences RPC', async () => {
     const rpc = vi
-      .fn<(...args: unknown[]) => Promise<{ data: { push_enabled: boolean }; error: null }>>()
-      .mockResolvedValue({ data: { push_enabled: true }, error: null });
+      .fn<(...args: unknown[]) => Promise<{ data: Record<string, unknown>; error: null }>>()
+      .mockResolvedValue({
+        data: { push_enabled: true, push_test_sent_at: ['2026-10-15T00:00:00+00:00'] },
+        error: null
+      });
     mocks.client = { rpc };
     const values = {
       push_enabled: true,
@@ -542,7 +545,8 @@ describe('notification server functions', () => {
       push_leagues: false,
       push_requests: true
     };
-    await saveMyNotificationPreferences({ data: values });
+    // The times of the test pushes stay on the server.
+    expect(await saveMyNotificationPreferences({ data: values })).toEqual({ push_enabled: true });
     expect(rpc).toHaveBeenCalledWith('set_my_notification_preferences', {
       p_push_enabled: true,
       p_push_community: false,

@@ -6,8 +6,9 @@ alter table public.notification_preferences
   add column push_test_sent_at timestamptz[] not null default '{}';
 
 -- One test push for one device of one user: at most one per minute and ten per day. Only the server
--- calls it, with the verified user id; endpoint keys never reach a browser role.
-create function public.reserve_test_push(p_user_id uuid, p_endpoint text)
+-- calls it, with the verified user id and the VAPID key ids it can sign with; endpoint keys never
+-- reach a browser role.
+create function public.reserve_test_push(p_user_id uuid, p_endpoint text, p_vapid_key_ids text[])
 returns jsonb
 language plpgsql
 security definer
@@ -25,6 +26,10 @@ begin
   if v_sub.retired_at is not null or (v_sub.expires_at is not null and v_sub.expires_at <= now()) then
     return jsonb_build_object('status', 'expired');
   end if;
+  -- A device the server cannot sign for gets nothing, so it does not use up the limit.
+  if not coalesce(v_sub.vapid_key_id = any(p_vapid_key_ids), false) then
+    return jsonb_build_object('status', 'unavailable');
+  end if;
   v_sent := array(select t from unnest(v_preferences.push_test_sent_at) t where t > now() - interval '24 hours' order by t);
   if cardinality(v_sent) >= 10 or exists (select 1 from unnest(v_sent) t where t > now() - interval '60 seconds') then
     return jsonb_build_object('status', 'too_many');
@@ -35,8 +40,8 @@ begin
     'locale', v_sub.locale, 'vapid_key_id', v_sub.vapid_key_id));
 end;
 $function$;
-revoke execute on function public.reserve_test_push(uuid, text) from public, anon, authenticated;
-grant execute on function public.reserve_test_push(uuid, text) to service_role;
+revoke execute on function public.reserve_test_push(uuid, text, text[]) from public, anon, authenticated;
+grant execute on function public.reserve_test_push(uuid, text, text[]) to service_role;
 
 -- Same as the previous definition, and also returns the notice kind and its subject.
 create or replace function public.prepare_notification_push(p_notification_id uuid, p_subscription_id uuid, p_claim_token uuid)

@@ -177,7 +177,9 @@ export const saveMyNotificationPreferences = createServerFn({ method: 'POST' })
       p_push_requests: data.push_requests
     });
     if (error) throw toClientError(error);
-    return result;
+    // The RPC returns the whole row; the times of the test pushes stay on the server.
+    const { push_test_sent_at: _serverOnly, ...preferences } = result;
+    return preferences;
   });
 export const getMyNotificationTarget = createServerFn({ method: 'GET' })
   .validator(validateNotificationId)

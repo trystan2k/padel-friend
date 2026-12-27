@@ -394,10 +394,11 @@ describe.skipIf(!environment.env)('push subscription registry (real local Supaba
       p_push_rankings: true,
       p_push_leagues: true
     });
-  const reserve = async (userId: string, endpoint: string) => {
+  const reserve = async (userId: string, endpoint: string, keyIds = ['key-1']) => {
     const result = await localAdminClient(env()).rpc('reserve_test_push', {
       p_user_id: userId,
-      p_endpoint: endpoint
+      p_endpoint: endpoint,
+      p_vapid_key_ids: keyIds
     });
     expect(result.error).toBeNull();
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the RPC's own JSON shape
@@ -475,6 +476,8 @@ describe.skipIf(!environment.env)('push subscription registry (real local Supaba
     try {
       expect((await register(owner.client, phone)).error).toBeNull();
       expect((await wantsPush(owner.client)).error).toBeNull();
+      // A key the server no longer has: nothing is sent, and no try is used up.
+      expect((await reserve(owner.id, phone, ['key-2'])).status).toBe('unavailable');
       expect(await statuses()).toEqual(oneOfTen);
       for (let sent = 2; sent <= 10; sent += 1) {
         await age(owner.id, '61 seconds');
@@ -501,7 +504,8 @@ describe.skipIf(!environment.env)('push subscription registry (real local Supaba
           (
             await owner.client.rpc('reserve_test_push', {
               p_user_id: owner.id,
-              p_endpoint: endpointFor()
+              p_endpoint: endpointFor(),
+              p_vapid_key_ids: ['key-1']
             })
           ).error
         )

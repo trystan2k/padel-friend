@@ -38,6 +38,11 @@ export function useNotificationAttention(
   const generation = useRef(0);
   const currentCategory = useRef(category);
   const mounted = useRef(false);
+  // The category last asked for; the loader has already read All unless its read failed. A ref, so
+  // the second run of a StrictMode effect asks for nothing.
+  const requestedCategory = useRef<NotificationCategory | null>(
+    initial && category === 'all' ? category : null
+  );
 
   const load = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
@@ -77,6 +82,8 @@ export function useNotificationAttention(
   }, []);
   useEffect(() => {
     currentCategory.current = category;
+    if (requestedCategory.current === category) return;
+    requestedCategory.current = category;
     loadOnChange();
   }, [category]);
 

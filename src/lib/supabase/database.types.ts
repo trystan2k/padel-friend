@@ -6947,7 +6947,10 @@ export type Database = {
         }
         Returns: Json
       }
-      reserve_test_push: { Args: { p_endpoint: string; p_user_id: string }; Returns: Json }
+      reserve_test_push: {
+        Args: { p_endpoint: string; p_user_id: string; p_vapid_key_ids: string[] }
+        Returns: Json
+      }
       resolve_level_review_request: {
         Args: {
           p_command_id: string

@@ -39,7 +39,8 @@ export async function deliverTestPush({
 }): Promise<TestPushResult> {
   const reserved = await admin.rpc('reserve_test_push', {
     p_user_id: userId,
-    p_endpoint: endpoint
+    p_endpoint: endpoint,
+    p_vapid_key_ids: [...keyring.keys.keys()]
   });
   if (reserved.error || !reserved.data) return 'failed';
   // Internal service RPC returns this shape, never untrusted browser input.

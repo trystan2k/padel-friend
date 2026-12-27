@@ -72,7 +72,8 @@ describe('test push', () => {
     await expect(send()).resolves.toEqual({ result: 'sent' });
     expect(mocks.admin).toHaveBeenCalledExactlyOnceWith('reserve_test_push', {
       p_user_id: 'user-1',
-      p_endpoint: endpoint
+      p_endpoint: endpoint,
+      p_vapid_key_ids: ['key-1']
     });
     expect(mocks.transport).toHaveBeenCalledTimes(1);
     const [device, payload, used] = mocks.transport.mock.calls[0]!;

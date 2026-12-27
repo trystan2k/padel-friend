@@ -24,3 +24,7 @@
 | U17 | nit | pwa.styles.ts, nFLou | Card title line height not snug | required | fixed |
 | U18 | nit | notification-detail.styles.ts | "Read" pill indented at 281-287px | required | fixed |
 | G1 | major | attention migration | Needs-you read grew quadratically with a recipient's notices (57014) | required | fixed |
+| R1 | minor | notifications.functions.ts | Save returned `push_test_sent_at` to the browser (a direct RPC call still returns the caller's own times) | required | fixed |
+| R2 | minor | push-test.server.ts | Unknown key id used up a daily test try | required | fixed |
+| R3 | minor | PushSetupPage.tsx | Rejecting `enable()` would be labelled save failed: it cannot reject, errors are caught in push-controller | n/a | dismissed |
+| R4 | nit | use-notification-attention.ts | "Needs you" read twice on entry | required | fixed |

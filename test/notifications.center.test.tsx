@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ComponentProps, ReactNode } from 'react';
+import { StrictMode, type ComponentProps, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -264,7 +264,7 @@ describe('notification inbox groups', () => {
   it('marks everything read and keeps open requests listed', async () => {
     const pending = request(1);
     open(feed([pending, notice(2)]), waiting([pending]));
-    await waitFor(() => expect(mocks.attention).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
     await act(async () => fireEvent.click(button('Mark all read')));
     expect(mocks.markAll).toHaveBeenCalledWith({ data: { before: asOf } });
     expect(region('Needs you')).toBeTruthy();
@@ -361,6 +361,40 @@ describe('notification inbox states', () => {
     await act(async () => fireEvent.click(button('Try again')));
     await waitFor(() => expect(screen.queryByText(en.notifications.stale)).toBeNull());
     expect(within(region('Today')).getAllByRole('listitem')).toHaveLength(1);
+  });
+});
+
+describe('open-action reads on entry', () => {
+  const enter = async (attention: NotificationAttention | null) => {
+    const page = feed([notice(1)]);
+    serve(page, waiting([]));
+    await act(async () => {
+      render(
+        <StrictMode>
+          <I18nextProvider i18n={createI18n('en')}>
+            <NotificationsPage initial={page} attention={attention} timezone="UTC" />
+          </I18nextProvider>
+        </StrictMode>
+      );
+    });
+  };
+
+  it('does not read again what the loader already read, until the category changes', async () => {
+    await enter(waiting([]));
+    expect(mocks.attention).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(button('Matches')));
+    await act(async () => fireEvent.click(button('All')));
+    expect(mocks.attention.mock.calls).toEqual([
+      [{ data: { category: 'matches', limit: 20 } }],
+      [{ data: { category: 'all', limit: 20 } }]
+    ]);
+  });
+
+  it('reads once when the loader read failed', async () => {
+    await enter(null);
+    expect(mocks.attention).toHaveBeenCalledExactlyOnceWith({
+      data: { category: 'all', limit: 20 }
+    });
   });
 });
 
