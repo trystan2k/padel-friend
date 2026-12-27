@@ -27,3 +27,5 @@
 | OC1 | minor | related | src/features/home/home.server.ts:204 | Reserve-only matches can hide joinable ones | fixed | orchestrator | 3 | Ranked after matches with a place; kept per PAF-274 "show only the date"; server test |
 | OC2 | minor | optional | src/features/home/home.server.ts:208 | Timezone read uses match creation options | dismissed | - | 3 | PAF-274 step 5 names this reader; settings has no browser grant; +1 call measured |
 | OC3 | minor | related | src/features/home/home.server.ts:196 | Failed later page can hide joinable matches | fixed | orchestrator | 4 | Check counts only matches with a free place; server test |
+| OC4 | minor | optional | src/features/home/HomeSections.tsx:119 | "No match planned yet" shown when the places read failed | dismissed | - | 5 | Card concerns the next match, which was read; places section shows its own error; planned behaviour; wording accepted by the user |
+| H1 | minor | unrelated | .github/workflows/opencode-review.yml:175 | Installer download failure hidden by pipe | fixed | orchestrator | 5 | Added to this PR at the user's request; pipefail and curl retry |

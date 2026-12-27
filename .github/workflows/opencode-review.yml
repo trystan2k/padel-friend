@@ -173,7 +173,10 @@ jobs:
       - name: Install OpenCode
         if: steps.range.outputs.nothing != 'true'
         run: |
-          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "$OPENCODE_VERSION" --no-modify-path
+          # pipefail: a failed download must fail this step, not surface later as
+          # "opencode: command not found". --retry covers 429 and 5xx responses.
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 https://opencode.ai/v2/install | bash -s -- --version "$OPENCODE_VERSION" --no-modify-path
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
 
       # Everything OpenCode may load lives here and comes from the default branch,
