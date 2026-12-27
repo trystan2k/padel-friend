@@ -1,9 +1,10 @@
 import { toClientError } from '../../lib/client-error.server';
+import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
 import { decodeLeagueStandings } from '../leagues/league-standings-decoders';
 import { decodeMatchCreationOptions, decodeMatchRpcListRows } from '../matches/match-decoders';
 import { parseMatchRoster, parseMyMatchRegistration } from '../matches/match-registration-model';
-import { parseResultProposals, type ResultProposal } from '../matches/match-result-model';
+import { readResultReviewQueue } from '../matches/result-review-queue.server';
 import type { MatchEventRpcListRow } from '../matches/match-contracts';
 import type { PlayerClient } from '../player/player.server';
 import { readRatingHistory } from '../player/rating.server';
@@ -30,7 +31,6 @@ import {
   HOME_LEAGUE_TOP,
   HOME_PLACES_LIMIT,
   deriveActions,
-  isResultReviewCandidate,
   lineUpOf,
   mergeActivity,
   openPlacesOf,
@@ -51,19 +51,6 @@ const EVENT_MAX_PAGES = 4;
 const REQUEST_BATCH = 10;
 const PLACES_MAX_PAGES = 3;
 const RANK_HISTORY_LIMIT = 20;
-
-type ErrorLike = { message?: string; code?: string; status?: number } | null;
-
-/** An expired or invalid session invalidates the whole private view instead of one section. */
-function assertSession(error: ErrorLike): void {
-  if (!error) return;
-  if (error.code === 'PGRST301' || error.status === 401 || /jwt/i.test(error.message ?? ''))
-    throw new Error('UNAUTHENTICATED');
-}
-
-function isSessionLoss(error: unknown): error is Error {
-  return error instanceof Error && error.message === 'UNAUTHENTICATED';
-}
 
 /** Section boundary: ordinary failures become `error`; authentication failures propagate. */
 async function guard<T>(read: () => Promise<HomeSection<T>>): Promise<HomeSection<T>> {
@@ -116,7 +103,7 @@ async function readMemberships(client: PlayerClient, userId: string, asOf: strin
 
 async function readEvents(
   client: PlayerClient,
-  entry: 'available' | 'my' | 'past',
+  entry: 'available' | 'my',
   communityId: string,
   limit: number,
   asOf: string,
@@ -383,12 +370,13 @@ export async function readHome(
   }
 
   const upcoming = readUpcoming(client, communityId, asOf);
-  const past = readEvents(client, 'past', communityId, LIST_LIMIT, asOf);
+  const reviewQueue = readResultReviewQueue(client, { userId, communityId, asOf });
   const rank = readRankPage(client, userId, communityId);
   const available = readEvents(client, 'available', communityId, LIST_LIMIT, asOf);
   const timezone = readTimezone(client, communityId);
   // Observed here so a rejection is never unhandled before a section awaits it.
-  for (const pending of [upcoming, past, rank, available, timezone]) pending.catch(() => undefined);
+  for (const pending of [upcoming, reviewQueue, rank, available, timezone])
+    pending.catch(() => undefined);
 
   const matches = guard<HomeMatches>(async () => {
     // The open list is secondary: its failure never hides the caller's own next match.
@@ -423,13 +411,13 @@ export async function readHome(
   );
 
   const actions = guard<HomeActions>(async () => {
-    const [mine, history] = await Promise.all([upcoming, past]);
+    const [mine, queue] = await Promise.all([upcoming, reviewQueue]);
     const organizing = mine.rows.filter(
       (row) => row.caller_badge === 'creator' && row.status === 'open' && !row.is_past
     );
     const counts = new Map<string, number>();
     // An unread tail of upcoming events may hold more organizer requests.
-    let partial = !mine.exhaustive;
+    let partial = !mine.exhaustive || queue.partial;
     for (let at = 0; at < organizing.length; at += REQUEST_BATCH) {
       await Promise.all(
         organizing.slice(at, at + REQUEST_BATCH).map(async (row) => {
@@ -445,33 +433,12 @@ export async function readHome(
         })
       );
     }
-    // The summary only counts pending groups; whether this caller may decide one is the
-    // authoritative proposal reader's can_approve / can_reject, so non-reviewers see no action.
-    const reviewable = new Map<string, ResultProposal[]>();
-    const reviewing = history.filter(isResultReviewCandidate);
-    for (let at = 0; at < reviewing.length; at += REQUEST_BATCH) {
-      await Promise.all(
-        reviewing.slice(at, at + REQUEST_BATCH).map(async (row) => {
-          const { data, error } = await client.rpc('get_match_event_result_proposals', {
-            p_match_event_id: row.event_id
-          });
-          assertSession(error);
-          const proposals = error ? null : parseResultProposals(data);
-          if (!proposals) {
-            partial = true;
-            return;
-          }
-          reviewable.set(
-            row.event_id,
-            proposals.filter(
-              (proposal) =>
-                proposal.status === 'pending' && (proposal.can_approve || proposal.can_reject)
-            )
-          );
-        })
-      );
-    }
-    const items = deriveActions(mine.rows, history, counts, reviewable);
+    const items = deriveActions(
+      mine.rows,
+      queue.reviews.map(({ row }) => row),
+      counts,
+      new Map(queue.reviews.map(({ row, proposals }) => [row.event_id, proposals]))
+    );
     return items.length === 0 && !partial
       ? { status: 'empty' }
       : { status: 'ok', value: { items, partial } };

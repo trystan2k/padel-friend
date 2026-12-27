@@ -2,6 +2,7 @@ import type {
   MatchCallerBadge,
   MatchCallerParticipation,
   MatchEventCard,
+  MatchEventRpcListRow,
   MatchResultResolution
 } from './match-contracts';
 export type { MatchCallerBadge, MatchEventCard } from './match-contracts';
@@ -45,6 +46,14 @@ export function getMatchParticipation(accepted: number) {
   const playing = Math.floor(accepted / 4) * 4;
   const reserve = accepted % 4;
   return { playing, reserve, groups: Math.floor(accepted / 4), moreNeeded: 4 - reserve };
+}
+
+/** Past events where the caller may have a result to review; the reader confirms eligibility. */
+export function isResultReviewCandidate(
+  row: Pick<MatchEventRpcListRow, 'status' | 'caller_badge' | 'result_summary'>
+) {
+  const participant = row.caller_badge === 'playing' || row.caller_badge === 'creator';
+  return row.status === 'open' && participant && row.result_summary.pending_group_count > 0;
 }
 
 /** The group still filling, or null when nobody can complete another group. */

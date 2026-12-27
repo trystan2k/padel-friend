@@ -120,3 +120,12 @@ describe('match validators', () => {
     ).toThrow('INVALID_MATCH_INPUT');
   });
 });
+
+describe('organized past list', () => {
+  it('is a list entry that takes no filter', () => {
+    expect(validateMatchList({ entry: 'organized_past' }).entry).toBe('organized_past');
+    expect(() => validateMatchList({ entry: 'organized_past', today: true })).toThrow(
+      'INVALID_MATCH_INPUT'
+    );
+  });
+});

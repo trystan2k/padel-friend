@@ -1,5 +1,5 @@
 import type { MatchEventRpcListRow } from '../matches/match-contracts';
-import { fillingGroup } from '../matches/match-model';
+import { fillingGroup, isResultReviewCandidate } from '../matches/match-model';
 import type { MatchRosterEntry, MyMatchRegistration } from '../matches/match-registration-model';
 import type { ResultProposal } from '../matches/match-result-model';
 import type { RatingHistoryItem } from '../player/rating-contracts';
@@ -251,12 +251,6 @@ function action(row: ActionRow, kind: HomeAction['kind'], count: number | null):
     review: null,
     deadline_at: null
   };
-}
-
-/** Past events where the caller may have a result to review; the reader confirms eligibility. */
-export function isResultReviewCandidate(row: ActionRow) {
-  const participant = row.caller_badge === 'playing' || row.caller_badge === 'creator';
-  return row.status === 'open' && participant && row.result_summary.pending_group_count > 0;
 }
 
 /**

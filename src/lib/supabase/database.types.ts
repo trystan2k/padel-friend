@@ -5996,6 +5996,7 @@ export type Database = {
           p_cursor_at?: string
           p_cursor_key?: string
           p_from?: string
+          p_include_partner?: boolean
           p_league_id?: string
           p_limit?: number
           p_revision?: number

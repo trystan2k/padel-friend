@@ -47,6 +47,7 @@ export async function readStatisticsHistory(
       ...(input.filters.through ? { p_through: input.filters.through } : {}),
       p_limit: input.limit,
       ...(input.subjectPlayerId ? { p_subject_player_id: input.subjectPlayerId } : {}),
+      ...(input.includePartner ? { p_include_partner: true } : {}),
       ...(cursor
         ? { p_cursor_at: cursor.at, p_cursor_key: cursor.key, p_revision: cursor.revision }
         : {})

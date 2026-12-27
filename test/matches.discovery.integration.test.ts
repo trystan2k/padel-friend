@@ -5,10 +5,12 @@ import {
   createMatchManagementFixtures,
   type ManagementActor
 } from './helpers/match-management-fixtures';
+import { createRankedResultFixtures, playedAt } from './helpers/ranked-result-fixtures';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { matchRegistrationFixtureHistory } from './helpers/match-registration-fixture-history';
 import { sqlRows, makeRawRpc } from './helpers/match-registration-sql';
 import { executeTrustedSql } from './helpers/sql-transport';
+import { decodeHistoryPage } from '../src/features/statistics/statistics-decoders';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 import { matchEventImmutable, withTriggersDisabled } from './helpers/trigger-state-sql';
 
@@ -1746,4 +1748,97 @@ describe('match list filters (PAF-286)', { timeout: 120_000 }, () => {
     expect(await organized(f.creator)).toEqual([event.id]);
     expect(await organized(levelled)).toEqual([]);
   });
+});
+
+describe('organized past events (PAF-287)', { timeout: 300_000 }, () => {
+  let kit: Awaited<ReturnType<typeof createRankedResultFixtures>>;
+  afterAll(async () => {
+    if (!kit) return;
+    const players = kit.players.map((player) => `'${player.id}'`).join(',');
+    await executeTrustedSql(`delete from public.statistics_scope_summaries where subject_players && array[${players}]::uuid[] or subject_a = '${kit.communityId}';
+      delete from public.statistics_daily_buckets where subject_players && array[${players}]::uuid[] or subject_a = '${kit.communityId}';`);
+    await kit.cleanup();
+  });
+
+  it.skipIf(!environment.env)(
+    'splits every past event between history and organized_past, without overlap',
+    async () => {
+      kit = await createRankedResultFixtures(environment.env!);
+      const organizer = kit.players[0]!;
+      const successor = await kit.member();
+      const invitee = await kit.member();
+      const quitter = await kit.member();
+
+      // Eight accepted players: the organizer plays in the first of two groups.
+      const confirmed = await kit.event(null, 'friendly');
+      const awaiting = await kit.event(null, 'friendly');
+      const submitted = await kit.submit(confirmed, playedAt(900).played);
+      expect(submitted.error).toBeNull();
+      const proposal = await kit.proposalId(confirmed);
+      expect((await kit.approve(proposal)).error).toBeNull();
+      await kit.setStarted(confirmed);
+      await kit.setStarted(awaiting);
+
+      // The organizer changed after the match to someone who did not play.
+      const handedOver = (await kit.plainEvent({ accepted: [quitter] })).id;
+      await kit.setStarted(handedOver);
+      // As the scheduler does: the players without a group become Reserve Not Playing.
+      await executeTrustedSql(
+        `select public.process_match_event_registration_cutoff('${handedOver}');`
+      );
+      await withTriggersDisabled(
+        [matchEventImmutable],
+        `update public.match_events set created_by='${successor.id}' where id='${handedOver}';`
+      );
+      // Cancelled with one player who had left (owner decision Q1) and one only invited.
+      const cancelled = await kit.plainEvent({ accepted: [quitter], invites: [invitee] });
+      const withdrawn = await quitter.client.rpc('withdraw_match_registration', {
+        p_match_event_id: cancelled.id,
+        p_attempt_id: (await kit.latestAttemptId(cancelled.id, quitter.id))!,
+        p_request_id: crypto.randomUUID()
+      });
+      expect(withdrawn.error).toBeNull();
+      await kit.setStarted(cancelled.id);
+      await withTriggersDisabled(
+        [matchEventImmutable],
+        `update public.match_events set status='cancelled', cancelled_at=now(), cancelled_by='${organizer.id}',
+          cancel_reason='Court unavailable' where id='${cancelled.id}';`
+      );
+
+      const read = async (who: ManagementActor) => {
+        const list = async (p_entry: string) => {
+          const result = await who.client.rpc('list_match_events', {
+            p_entry,
+            p_community_id: kit.communityId,
+            p_limit: 50
+          });
+          expect(result.error).toBeNull();
+          return listPayload(result.data).map(eventIdOf);
+        };
+        const history = await who.client.rpc('list_statistics_history', { p_limit: 100 });
+        expect(history.error).toBeNull();
+        return {
+          past: await list('past'),
+          organized: await list('organized_past'),
+          history: [...new Set(decodeHistoryPage(history.data).items.map((item) => item.event_id))]
+        };
+      };
+      const expectSplit = async (who: ManagementActor, leftCancelled: string[] = []) => {
+        const { past, organized, history } = await read(who);
+        expect(organized.filter((id) => history.includes(id))).toEqual([]);
+        expect(sorted(past)).toEqual(sorted([...history, ...organized, ...leftCancelled]));
+        return { past, organized, history };
+      };
+
+      const mine = await expectSplit(organizer);
+      expect(mine.history).toEqual(expect.arrayContaining([confirmed, awaiting, cancelled.id]));
+      expect(mine.organized).not.toContain(confirmed);
+      expect(mine.organized).not.toContain(awaiting);
+      expect((await expectSplit(successor)).organized).toEqual([handedOver]);
+      // A second-group player, a Reserve who did not play, and the Q1 exception.
+      await expectSplit(kit.players[5]!);
+      await expectSplit(quitter, [cancelled.id]);
+      expect(await read(invitee)).toEqual({ past: [], organized: [], history: [] });
+    }
+  );
 });

@@ -117,6 +117,7 @@ export type StatisticsHistoryInput = {
   filters: StatisticsFilters;
   limit: number;
   cursor: string | null;
+  includePartner?: boolean;
 };
 export type StatisticsGroupDetailInput = { eventId: string; groupId: string };
 export type DecodedHistoryCursor = { revision: number; at: string; key: string };
@@ -161,7 +162,15 @@ export function decodeHistoryCursor(cursor: string): DecodedHistoryCursor {
 
 /** History query: the shared filter set plus a page size and an opaque keyset cursor. */
 export function validateStatisticsHistoryInput(input: unknown): StatisticsHistoryInput {
-  const data = record(input ?? {}, [...FILTER_KEYS, 'limit', 'cursor', 'subjectPlayerId']);
+  const data = record(input ?? {}, [
+    ...FILTER_KEYS,
+    'limit',
+    'cursor',
+    'subjectPlayerId',
+    'includePartner'
+  ]);
+  const includePartner = data.includePartner ?? false;
+  if (typeof includePartner !== 'boolean') return invalid();
   const filters = validateStatisticsFilters(
     Object.fromEntries(FILTER_KEYS.filter((key) => key in data).map((key) => [key, data[key]]))
   );
@@ -174,7 +183,8 @@ export function validateStatisticsHistoryInput(input: unknown): StatisticsHistor
     filters,
     limit: validateStatisticsPageSize(data.limit),
     subjectPlayerId: optionalUuid(data.subjectPlayerId),
-    cursor: typeof cursor === 'string' ? cursor : null
+    cursor: typeof cursor === 'string' ? cursor : null,
+    ...(includePartner ? { includePartner } : {})
   };
 }
 

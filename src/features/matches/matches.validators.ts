@@ -1,5 +1,5 @@
 import { isParticipantRef } from '../../lib/participant-ref';
-import type { MatchPublishInput } from './match-contracts';
+import { MATCH_LIST_ENTRIES, type MatchPublishInput } from './match-contracts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const record = (value: unknown): Record<string, unknown> => {
@@ -77,8 +77,8 @@ export function validateMatchList(value: unknown) {
     'today',
     'event_type'
   ]);
-  if (data.entry !== 'available' && data.entry !== 'my' && data.entry !== 'past')
-    throw new Error('INVALID_MATCH_INPUT');
+  const entry = MATCH_LIST_ENTRIES.find((candidate) => candidate === data.entry);
+  if (!entry) throw new Error('INVALID_MATCH_INPUT');
   const limit = data.limit ?? 20;
   if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 1 || limit > 50)
     throw new Error('INVALID_MATCH_INPUT');
@@ -90,7 +90,7 @@ export function validateMatchList(value: unknown) {
   )
     throw new Error('INVALID_MATCH_INPUT');
   return {
-    entry: data.entry,
+    entry,
     community_id: data.community_id == null ? null : validateMatchUuid(data.community_id),
     cursor: typeof data.cursor === 'string' ? data.cursor : '',
     limit,

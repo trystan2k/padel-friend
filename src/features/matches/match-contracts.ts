@@ -1,5 +1,6 @@
 import type { Database } from '../../lib/supabase/database.types';
 import type { MatchInvitationStatus } from './match-invitation-model';
+import type { ResultSetRow } from './match-result-model';
 
 type MatchRow = Database['public']['Tables']['match_events']['Row'];
 export type MatchCurrency = 'BRL' | 'USD' | 'EUR';
@@ -119,6 +120,23 @@ export type MatchEventRpcListRow = MatchEventProjection & {
   as_of: string;
   cursor: string;
 };
+/** `organized_past`: past events the caller organized and has no match history entry for. */
+export const MATCH_LIST_ENTRIES = ['available', 'my', 'past', 'organized_past'] as const;
+/** A pending result this caller may approve or reject. Sets are caller's side first. */
+export type ResultToReview = {
+  event_id: string;
+  group_id: string;
+  venue_name: string;
+  timezone: string;
+  starts_at: string;
+  sets: ResultSetRow[];
+  submitter_name: string | null;
+  deadline_at: string;
+};
+/** `partial`: a source read failed, so more may wait. */
+export type ResultsToReview =
+  | { status: 'ok'; items: ResultToReview[]; total: number; partial: boolean }
+  | { status: 'unavailable' };
 export type MatchEventListResult = {
   items: MatchEventListItem[];
   next_cursor: string | null;
