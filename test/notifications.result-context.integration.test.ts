@@ -74,7 +74,8 @@ describe.skipIf(!environment.env)(
       expect(rated).toMatchObject({
         ...(await historyLevels(opponent!, group)),
         caller_side: 'team_b',
-        rating_pending: false
+        rating_pending: false,
+        auto_confirmed: false
       });
       expect(await context(other!, await confirmedNotice(other!, group))).toMatchObject(
         await historyLevels(other!, group)
@@ -113,9 +114,10 @@ describe.skipIf(!environment.env)(
       await setResultReviewDeadlineOffset(group.proposalId, 1, -60);
       await processDueMatchEventResults();
       const opponent = f.players[2]!;
-      expect(await context(opponent, await confirmedNotice(opponent, group))).toMatchObject(
-        await historyLevels(opponent, group)
-      );
+      expect(await context(opponent, await confirmedNotice(opponent, group))).toMatchObject({
+        ...(await historyLevels(opponent, group)),
+        auto_confirmed: true
+      });
     });
 
     it('gives an organizer who did not play the teams but no side or level', async () => {

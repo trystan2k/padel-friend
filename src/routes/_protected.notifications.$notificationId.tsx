@@ -9,6 +9,7 @@ import {
   getMyMatchNotificationContext,
   getMyNotificationTargetV3
 } from '../features/notifications/notifications.functions';
+import { getMyInboxTimezone } from '../features/notifications/notification-inbox.functions';
 import { styles } from '../features/notifications/notifications.styles';
 
 function Pending() {
@@ -47,25 +48,29 @@ function Failed({ reset }: ErrorComponentProps) {
 
 export const Route = createFileRoute('/_protected/notifications/$notificationId')({
   loader: async ({ params }) => {
-    const target = await getMyNotificationTargetV3({
-      data: { notificationId: params.notificationId }
-    });
-    if (!target.match_event_id || target.result_context) return { ...target, matchContext: null };
+    const [target, timeZone] = await Promise.all([
+      getMyNotificationTargetV3({ data: { notificationId: params.notificationId } }),
+      // A secondary read never fails the page; a lost session already fails the target.
+      getMyInboxTimezone().catch(() => null)
+    ]);
+    if (!target.match_event_id || target.result_context)
+      return { ...target, matchContext: null, timeZone };
     const matchContext = await getMyMatchNotificationContext({
       data: { notificationId: params.notificationId }
     });
-    return { ...target, matchContext };
+    return { ...target, matchContext, timeZone };
   },
   pendingComponent: Pending,
   errorComponent: Failed,
   component: () => {
-    const { matchContext, ...target } = Route.useLoaderData();
+    const { matchContext, timeZone, ...target } = Route.useLoaderData();
     const { notificationId } = Route.useParams();
     return (
       <NotificationDetailPage
         notificationId={notificationId}
         target={target}
         matchContext={matchContext}
+        timeZone={timeZone}
       />
     );
   }

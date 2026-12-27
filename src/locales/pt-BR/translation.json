@@ -641,7 +641,6 @@
     "oneWayNotice": "As mensagens são unidirecionais. Respostas, e-mail e entrega ao vivo não são compatíveis."
   },
   "communityInvites": {
-    "detailLabel": "Convite",
     "pendingTitle": "Pedido enviado",
     "pendingHelp": "A administração precisa aprovar seu pedido antes que você possa participar como membro.",
     "memberCountUnavailable": "Número de membros indisponível",
@@ -877,7 +876,6 @@
     "stale": "As atualizações podem estar desatualizadas.",
     "mutationError": "Não foi possível marcar esta notificação como lida. Tente novamente.",
     "generic": "Você tem uma nova notificação.",
-    "utc": "UTC",
     "unread_one": "{{count}} notificação não lida",
     "unread_other": "{{count}} notificações não lidas",
     "unreadRow": "Não lida",
@@ -960,17 +958,23 @@
       "result_repair_applied": "Uma correção de resultado foi aplicada",
       "result_repair_failed": "Uma correção de resultado não pôde ser aplicada",
       "level_review_approved": "Sua revisão de nível foi aprovada",
-      "level_review_rejected": "Sua revisão de nível foi recusada"
+      "level_review_rejected": "Sua revisão de nível foi negada"
     },
     "levelReview": {
-      "open": "Ver solicitação",
-      "approvedBody": "Seu nível agora é {{level}}. A mudança vale apenas para partidas futuras; resultados passados e classificações de ligas não mudam.",
+      "open": "Ver pedido de revisão",
+      "approvedBody": "Um administrador da plataforma analisou seus resultados competitivos recentes e atualizou seu nível.",
       "rejectedBody": "Seu nível permanece o mesmo. Nenhuma alteração de rating foi feita.",
       "cardTitle": "Resultado da revisão de nível",
       "requestedLabel": "Faixa solicitada",
-      "updatedLabel": "Nível atualizado",
       "decidedLabel": "Decisão em",
-      "note": "Observação da revisão: {{note}}"
+      "note": "Observação da revisão: {{note}}",
+      "noteLabel": "Nota do administrador · {{date}}",
+      "decidedOn": "Decidido em {{date}}",
+      "changesTitle": "O que muda",
+      "nextTitle": "Suas próximas partidas usam {{level}}",
+      "nextMeta": "Para o equilíbrio e os limites de nível",
+      "pastTitle": "Os resultados anteriores não mudam",
+      "pastMeta": "As classificações das ligas também não"
     },
     "result": {
       "cardTitle": "Resultado da partida",
@@ -989,6 +993,30 @@
         "result_repair_queued": "A correção foi aprovada. Ratings, estatísticas e classificação da Liga são atualizados quando ela for aplicada; o resultado confirmado continua oficial até lá.",
         "result_repair_applied": "A correção foi aplicada. Ratings, estatísticas e classificação da Liga agora refletem o resultado corrigido.",
         "result_repair_failed": "A aplicação de uma correção de resultado falhou. Ratings, estatísticas e classificação da Liga não mudaram; o resultado confirmado continua oficial. Veja o diagnóstico do reparo e tente novamente."
+      },
+      "confirmedTitle": "O resultado da sua partida está confirmado",
+      "confirmedBody": "O resultado enviado por {{name}} agora é oficial.",
+      "confirmedBodySelf": "O resultado que você enviou agora é oficial.",
+      "confirmedBodyNoName": "Este resultado agora é oficial.",
+      "viewResult": "Ver resultado da partida",
+      "you": "Você",
+      "pill": {
+        "won": "Você venceu",
+        "lost": "Você perdeu",
+        "draw": "Empate",
+        "incomplete": "Incompleta",
+        "teamA": "Equipe A venceu",
+        "teamB": "Equipe B venceu",
+        "waiting": "Aguardando revisão",
+        "disputed": "Em disputa",
+        "superseded": "Substituído"
+      },
+      "scoreboard": {
+        "table": "Placar por set",
+        "pairs": "Duplas",
+        "set": "Set {{number}}",
+        "notPlayed": "Não jogado",
+        "notFinished": "Não terminado"
       }
     },
     "match": {
@@ -1073,6 +1101,14 @@
       "title": "A seguir",
       "all": "Todas as partidas",
       "today": "Hoje às {{time}}"
+    },
+    "level": {
+      "label": "Seu nível",
+      "noChange": "Sem mudança",
+      "soon": "Seu nível será atualizado em breve.",
+      "up": "Seu nível subiu de {{before}} para {{after}}.",
+      "down": "Seu nível caiu de {{before}} para {{after}}.",
+      "same": "Seu nível continua em {{after}}."
     }
   },
   "notificationPreferences": {

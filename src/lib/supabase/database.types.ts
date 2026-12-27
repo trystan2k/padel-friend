@@ -5517,6 +5517,7 @@ export type Database = {
       get_my_result_notification_contexts: {
         Args: { p_notification_ids: string[] }
         Returns: {
+          auto_confirmed: boolean
           caller_side: string
           classification: string
           community_id: string

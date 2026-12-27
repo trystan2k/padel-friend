@@ -21,10 +21,6 @@ describe('notification Clubhouse references', () => {
     expect(source('features/notifications/NotificationLevelReviewOutcome.tsx')).toContain(
       "from './notification-detail.styles'"
     );
-    // The community invitation branch keeps its own approved styling.
-    expect(source('features/notifications/NotificationDetailPage.tsx')).toContain(
-      "from '../community/community-invitation.styles'"
-    );
   });
 });
 

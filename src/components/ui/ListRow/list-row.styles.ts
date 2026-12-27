@@ -28,6 +28,7 @@ export const styles = stylex.create({
       outlineOffset: 'calc(-1 * var(--space-4))'
     }
   },
+  static: { cursor: 'auto' },
   text: {
     display: 'flex',
     flexDirection: 'column',

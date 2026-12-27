@@ -1,19 +1,22 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../../components/ui/Icon/Icon';
-import { ButtonLink } from '../../components/ui/Button/ButtonLink';
-import { Divider } from '../../components/ui/Divider/Divider';
 import { Card } from '../../components/ui/Card/Card';
-import { formatLevel, formatRatingDate } from '../player/rating-format';
+import { Divider } from '../../components/ui/Divider/Divider';
+import { LevelChange } from '../../components/ui/LevelChange/LevelChange';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { formatRequestedRange } from '../level-reviews/level-review-format';
+import { formatLevel, formatRatingDate } from '../player/rating-format';
 import { NotificationDetailRow } from './NotificationDetailChrome';
 import { detailStyles as d } from './notification-detail.styles';
+import { levelSummary } from './notification-level';
 import type { LevelReviewNotificationContext } from './notification-target';
 
 /**
- * Resolution notice for a player level review (frames d0Qcrm / U3UJJj): outcome title and body, a
- * hairline card with the real requested range, approved level, decision date and note, and the
- * way to the request. The previous level is not in the notification context, so it is not drawn.
+ * Blocks under the heading of a level review decision. Approved (frame d0Qcrm): the level change,
+ * the admin's note and what changes. Denied keeps its outcome card.
  */
 export function NotificationLevelReviewOutcome({
   context
@@ -21,58 +24,76 @@ export function NotificationLevelReviewOutcome({
   context: LevelReviewNotificationContext;
 }) {
   const { t, i18n } = useTranslation();
-  const approved = context.outcome === 'approved';
-  return (
-    <>
-      <h1 {...stylex.props(d.title)}>
-        {t(
-          approved
-            ? 'notifications.kinds.level_review_approved'
-            : 'notifications.kinds.level_review_rejected'
-        )}
-      </h1>
-      <p {...stylex.props(d.body)}>
-        {approved && context.approved_level !== null
-          ? t('notifications.levelReview.approvedBody', {
-              level: formatLevel(context.approved_level, i18n.language)
-            })
-          : t('notifications.levelReview.rejectedBody')}
-      </p>
+  const note = context.decision_note.trim();
+  const date = formatRatingDate(context.decided_at, i18n.language);
+
+  if (context.outcome === 'rejected' || context.approved_level === null)
+    return (
       <Card xstyle={d.card}>
         <div {...stylex.props(d.cardHeader)}>
           <h2 {...stylex.props(d.cardTitle)}>{t('notifications.levelReview.cardTitle')}</h2>
-          <span {...stylex.props(d.chip, approved ? d.chipGreen : d.chipRed)}>
-            <span aria-hidden="true">{approved ? '✓' : '×'}</span>
-            {t(approved ? 'levelReview.status.approved' : 'levelReview.status.rejected')}
-          </span>
+          <StatusBadge tone="danger" icon="x">
+            {t('levelReview.status.rejected')}
+          </StatusBadge>
         </div>
         <Divider />
         <NotificationDetailRow
           label={t('notifications.levelReview.requestedLabel')}
           value={formatRequestedRange(context, i18n.language, t)}
         />
-        {approved && context.approved_level !== null && (
-          <NotificationDetailRow
-            label={t('notifications.levelReview.updatedLabel')}
-            value={formatLevel(context.approved_level, i18n.language)}
-          />
-        )}
-        <NotificationDetailRow
-          label={t('notifications.levelReview.decidedLabel')}
-          value={formatRatingDate(context.decided_at, i18n.language)}
-        />
-        <p {...stylex.props(d.note)}>
-          {t('notifications.levelReview.note', { note: context.decision_note })}
-        </p>
+        <NotificationDetailRow label={t('notifications.levelReview.decidedLabel')} value={date} />
+        {note && <p {...stylex.props(d.note)}>{t('notifications.levelReview.note', { note })}</p>}
       </Card>
-      <ButtonLink
-        to="/level-reviews/$requestId"
-        params={{ requestId: context.request_id }}
-        variant="secondary"
-        leadingIcon={<Icon name="arrow-up-right" />}
-      >
-        {t('notifications.levelReview.open')}
-      </ButtonLink>
+    );
+
+  const level = formatLevel(context.approved_level, i18n.language);
+  const previous = context.previous_level ?? null;
+  return (
+    <>
+      {previous === null ? (
+        <Card>
+          <p {...stylex.props(d.levelLine)}>
+            <span {...stylex.props(d.label)}>{t('notifications.level.label')}</span>
+            <span {...stylex.props(d.levelValue)}>{level}</span>
+          </p>
+        </Card>
+      ) : (
+        <LevelChange
+          label={t('notifications.level.label')}
+          before={previous}
+          after={context.approved_level}
+          locale={i18n.language}
+          noChangeLabel={t('notifications.level.noChange')}
+          summary={levelSummary(t, i18n.language, previous, context.approved_level)}
+        />
+      )}
+      <Card xstyle={d.noteCard}>
+        <p {...stylex.props(d.noteLabel)}>
+          {t(note ? 'notifications.levelReview.noteLabel' : 'notifications.levelReview.decidedOn', {
+            date
+          })}
+        </p>
+        {note && <p {...stylex.props(d.body)}>{note}</p>}
+      </Card>
+      <div {...stylex.props(d.section)}>
+        <SectionHeader level={2} title={t('notifications.levelReview.changesTitle')} />
+        <ListCard>
+          <ListRow
+            key="next"
+            isStatic
+            icon="calendar-check"
+            title={t('notifications.levelReview.nextTitle', { level })}
+            meta={t('notifications.levelReview.nextMeta')}
+          />
+          <ListRow
+            key="past"
+            isStatic
+            icon="history"
+            title={t('notifications.levelReview.pastTitle')}
+            meta={t('notifications.levelReview.pastMeta')}
+          />
+        </ListCard>
+      </div>
     </>
   );
 }

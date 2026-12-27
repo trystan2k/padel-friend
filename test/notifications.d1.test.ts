@@ -8,10 +8,9 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 const source = (path: string) => read(`../src/features/${path}`).toString('utf8');
 
 describe('D1 implementation stays on the frame structure', () => {
-  it('styles the notification detail with the Clubhouse detail styles and keeps the invitation branch', () => {
+  it('styles every notification detail with the Clubhouse detail styles', () => {
     const page = source('notifications/NotificationDetailPage.tsx');
     expect(page).toContain("from './notification-detail.styles'");
-    expect(page).toContain("from '../community/community-invitation.styles'");
     expect(page).not.toContain('notification-center.styles');
     for (const file of ['NotificationLevelReviewOutcome.tsx', 'NotificationDetailChrome.tsx'])
       expect(source(`notifications/${file}`)).toContain("from './notification-detail.styles'");
@@ -65,7 +64,7 @@ describe('D1 copy', () => {
       copy.notifications.result.cardTitle,
       copy.notifications.levelReview.cardTitle,
       copy.notifications.levelReview.requestedLabel,
-      copy.notifications.levelReview.updatedLabel,
+      copy.notifications.levelReview.changesTitle,
       copy.notifications.levelReview.decidedLabel,
       lr.history.viewRequest,
       lr.admin.requestedRange,

@@ -394,7 +394,8 @@ describe('notification server functions', () => {
         caller_side: null,
         level_before: null,
         level_after: null,
-        rating_pending: false
+        rating_pending: false,
+        auto_confirmed: false
       }
     });
     expect(rpc).toHaveBeenCalledWith('get_my_notification_target_v4', {

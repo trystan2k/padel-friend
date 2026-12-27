@@ -55,6 +55,8 @@ export type ResultNotificationContext = {
   level_before?: number | null;
   level_after?: number | null;
   rating_pending?: boolean;
+  /** The official result was confirmed because the review window passed. */
+  auto_confirmed?: boolean;
 };
 
 export type LevelReviewNotificationContext = {
@@ -185,11 +187,13 @@ function decodeResultDetails(row: Record<string, unknown>) {
   const levelBefore = row.level_before ?? null;
   const levelAfter = row.level_after ?? null;
   const ratingPending = row.rating_pending ?? false;
+  const autoConfirmed = row.auto_confirmed ?? false;
   const teamA = decodeTeam(row.team_a);
   const teamB = decodeTeam(row.team_b);
   if (
     (callerSide !== null && !isTeamSide(callerSide)) ||
     typeof ratingPending !== 'boolean' ||
+    typeof autoConfirmed !== 'boolean' ||
     (levelBefore !== null && !isLevel(levelBefore)) ||
     (levelAfter !== null && !isLevel(levelAfter)) ||
     (levelBefore === null) !== (levelAfter === null) ||
@@ -204,7 +208,8 @@ function decodeResultDetails(row: Record<string, unknown>) {
     caller_side: callerSide,
     level_before: levelBefore,
     level_after: levelAfter,
-    rating_pending: ratingPending
+    rating_pending: ratingPending,
+    auto_confirmed: autoConfirmed
   };
 }
 

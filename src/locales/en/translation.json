@@ -641,7 +641,6 @@
     "oneWayNotice": "Messages are one-way. Replies, email and live delivery are not supported."
   },
   "communityInvites": {
-    "detailLabel": "Invitation",
     "pendingTitle": "Request sent",
     "pendingHelp": "An admin must approve your membership before you can participate as a member.",
     "memberCountUnavailable": "Member count unavailable",
@@ -877,7 +876,6 @@
     "stale": "Updates may be out of date.",
     "mutationError": "Could not mark this notification as read. Please try again.",
     "generic": "You have a new notification.",
-    "utc": "UTC",
     "unread_one": "{{count}} unread notification",
     "unread_other": "{{count}} unread notifications",
     "unreadRow": "Unread",
@@ -960,17 +958,23 @@
       "result_repair_applied": "A result correction was applied",
       "result_repair_failed": "A result correction could not be applied",
       "level_review_approved": "Your level review was approved",
-      "level_review_rejected": "Your level review was declined"
+      "level_review_rejected": "Your level review was denied"
     },
     "levelReview": {
-      "open": "View request",
-      "approvedBody": "Your level is now {{level}}. The change applies to future matches only; past results and League standings are unchanged.",
+      "open": "View review request",
+      "approvedBody": "A platform admin looked at your recent competitive results and updated your level.",
       "rejectedBody": "Your level stays as it was. No rating change was made.",
       "cardTitle": "Level review outcome",
       "requestedLabel": "Requested range",
-      "updatedLabel": "Updated level",
       "decidedLabel": "Decided",
-      "note": "Review note: {{note}}"
+      "note": "Review note: {{note}}",
+      "noteLabel": "Note from the admin · {{date}}",
+      "decidedOn": "Decided {{date}}",
+      "changesTitle": "What this changes",
+      "nextTitle": "Your next matches use {{level}}",
+      "nextMeta": "For balance and level limits",
+      "pastTitle": "Past results stay the same",
+      "pastMeta": "League standings too"
     },
     "result": {
       "cardTitle": "Match result",
@@ -989,6 +993,30 @@
         "result_repair_queued": "The correction was approved. Ratings, statistics and League standings update when it is applied; the confirmed result stays official until then.",
         "result_repair_applied": "The correction was applied. Ratings, statistics and League standings now reflect the corrected result.",
         "result_repair_failed": "A result correction failed to apply. Ratings, statistics and League standings are unchanged; the confirmed result stays official. Review the repair diagnostics and retry."
+      },
+      "confirmedTitle": "Your match result is confirmed",
+      "confirmedBody": "The result {{name}} submitted is now official.",
+      "confirmedBodySelf": "The result you submitted is now official.",
+      "confirmedBodyNoName": "This result is now official.",
+      "viewResult": "View match result",
+      "you": "You",
+      "pill": {
+        "won": "You won",
+        "lost": "You lost",
+        "draw": "Draw",
+        "incomplete": "Incomplete",
+        "teamA": "Team A won",
+        "teamB": "Team B won",
+        "waiting": "Waiting for review",
+        "disputed": "Disputed",
+        "superseded": "Replaced"
+      },
+      "scoreboard": {
+        "table": "Score by set",
+        "pairs": "Pairs",
+        "set": "Set {{number}}",
+        "notPlayed": "Not played",
+        "notFinished": "Not finished"
       }
     },
     "match": {
@@ -1073,6 +1101,14 @@
       "title": "Next up",
       "all": "All matches",
       "today": "Today at {{time}}"
+    },
+    "level": {
+      "label": "Your level",
+      "noChange": "No change",
+      "soon": "Your level updates soon.",
+      "up": "Your level went up from {{before}} to {{after}}.",
+      "down": "Your level went down from {{before}} to {{after}}.",
+      "same": "Your level stays at {{after}}."
     }
   },
   "notificationPreferences": {

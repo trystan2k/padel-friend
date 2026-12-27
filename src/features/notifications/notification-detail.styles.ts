@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Clubhouse notification detail frames (dkFFb generic, k2CxJR match result, d0Qcrm / U3UJJj level
-// review; each with a dark twin): the shared TopBar, a 44px type tile with the muted received time and a read chip, a 28/800 title, a 16px body, a
-// hairline outcome card (18/800 title, chip, 14px rows) and a 52px outlined action. The community
-// invitation branch keeps its own invitation styles. Tokens only; every target is at least 44px.
+// Notification detail frames (dkFFb match result, d0Qcrm level review, BjCo2 heading): top bar,
+// 20px between blocks and at the sides, 28/800 title, 16px body and the shared sticky actions.
+// Tokens only; every target is at least 44px.
 export const detailStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -17,14 +16,18 @@ export const detailStyles = stylex.create({
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)'
   },
+  status: { display: 'flex', flexDirection: 'column', paddingInline: 'var(--space-20)' },
   content: {
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-14)',
+    gap: 'var(--space-20)',
     minWidth: 0,
-    padding: 'var(--space-4) var(--space-20) max(var(--space-20), env(safe-area-inset-bottom))'
+    paddingBlockStart: 'var(--space-8)',
+    paddingBlockEnd: 'var(--space-24)',
+    paddingInline: 'var(--space-20)'
   },
+  heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   meta: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -38,37 +41,31 @@ export const detailStyles = stylex.create({
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'anywhere'
   },
-  chip: {
-    display: 'inline-flex',
-    alignItems: 'center',
+  // Holds the widest of the "Unread" and "Read" pills in every language.
+  pillSlot: {
+    display: 'flex',
     flexShrink: 0,
-    gap: 'var(--space-4)',
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-full)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)'
+    justifyContent: 'flex-end',
+    minWidth: 'calc(var(--space-40) * 2 + var(--space-20))'
   },
-  chipGreen: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  chipRed: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
-  chipMuted: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-text)' },
   title: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-28)',
     fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-line-height-tight)',
+    lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
   body: {
     margin: 0,
     fontSize: 'var(--font-size-16)',
-    lineHeight: 'var(--font-line-height-comfortable)',
+    lineHeight: 'var(--font-line-height-body)',
     overflowWrap: 'anywhere'
   },
+  section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   card: { minWidth: 0, gap: 'var(--space-10)', overflowWrap: 'anywhere' },
   cardHeader: {
     display: 'flex',
@@ -84,6 +81,20 @@ export const detailStyles = stylex.create({
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)'
+  },
+  noteCard: { minWidth: 0, gap: 'var(--space-4)' },
+  noteLabel: {
+    margin: 0,
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)',
+    lineHeight: 'var(--font-line-height-comfortable)'
+  },
+  levelLine: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', margin: 0 },
+  levelValue: {
+    fontSize: 'var(--font-size-28)',
+    fontWeight: 'var(--font-weight-extrabold)',
+    lineHeight: 'var(--font-line-height-snug)'
   },
   row: {
     display: 'flex',

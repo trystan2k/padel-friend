@@ -38,6 +38,21 @@ export function shortTime(instant: string, asOf: string, locale: string, timeZon
   }).format(new Date(instant));
 }
 
+/** "19 Nov 2024 · 10:30" on a detail page; without a zone, UTC and it says so. */
+export function receivedTime(instant: string, locale: string, timeZone?: string | null): string {
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: timeZone ?? 'UTC', ...options }).format(
+      new Date(instant)
+    );
+  const date = format({ day: 'numeric', month: 'short', year: 'numeric' });
+  const time = format({
+    hour: 'numeric',
+    minute: '2-digit',
+    ...(!timeZone && { timeZoneName: 'short' })
+  });
+  return `${date} · ${time}`;
+}
+
 /** The full date and time, for assistive technology. */
 export function fullTime(instant: string, locale: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, {

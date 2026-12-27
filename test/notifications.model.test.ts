@@ -297,6 +297,7 @@ describe('teams, sets and levels on a result notification', () => {
     { level_before: null },
     { level_after: 8 },
     { rating_pending: true },
+    { auto_confirmed: 'yes' },
     { notification_kind: 'result_added' }
   ])('rejects a malformed value: %o', (overrides) => {
     expect(() => decodeResultNotificationContext({ ...confirmed, ...overrides })).toThrow(

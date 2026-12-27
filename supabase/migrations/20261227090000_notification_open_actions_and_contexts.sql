@@ -258,7 +258,7 @@ grant execute on function public.get_my_match_notification_contexts(uuid[]) to a
 
 drop function public.get_my_result_notification_contexts(uuid[]);
 CREATE FUNCTION public.get_my_result_notification_contexts(p_notification_ids uuid[])
- RETURNS TABLE(notification_id uuid, notification_kind text, match_event_id uuid, community_id uuid, proposal_id uuid, proposal_version bigint, group_number bigint, proposal_status text, current_version bigint, current_status text, is_current boolean, classification text, winner_sets integer, loser_sets integer, score text, submitted_by_name text, review_deadline_at timestamp with time zone, venue text, starts_at timestamp with time zone, timezone text, entry_ready boolean, sets jsonb, team_a jsonb, team_b jsonb, caller_side text, level_before numeric, level_after numeric, rating_pending boolean)
+ RETURNS TABLE(notification_id uuid, notification_kind text, match_event_id uuid, community_id uuid, proposal_id uuid, proposal_version bigint, group_number bigint, proposal_status text, current_version bigint, current_status text, is_current boolean, classification text, winner_sets integer, loser_sets integer, score text, submitted_by_name text, review_deadline_at timestamp with time zone, venue text, starts_at timestamp with time zone, timezone text, entry_ready boolean, sets jsonb, team_a jsonb, team_b jsonb, caller_side text, level_before numeric, level_after numeric, rating_pending boolean, auto_confirmed boolean)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
@@ -313,7 +313,8 @@ begin perform public.assert_actor_not_provisional();
          coalesce(n.kind = 'result_confirmed' and e.event_type = 'competitive'
            and version.classification <> 'incomplete' and caller.side is not null
            and official.ratable_eligible and level.after_level is null
-           and exists (select 1 from public.global_player_ratings g where g.user_id = v_actor_id), false)
+           and exists (select 1 from public.global_player_ratings g where g.user_id = v_actor_id), false),
+         coalesce(official.source = 'AUTO_48H', false)
     from public.notifications n
     join public.notification_result_links link on link.notification_id = n.id
     join public.match_event_result_proposals p on p.id = link.proposal_id
@@ -346,7 +347,7 @@ begin perform public.assert_actor_not_provisional();
     ) caller
     -- Present only while the official result is the linked version.
     left join lateral (
-      select c.ratable_eligible
+      select c.ratable_eligible, c.source
         from public.match_event_result_official_state o
         join public.match_event_result_confirmations c on c.id = o.current_confirmation_id
        where o.proposal_id = p.id and not o.is_void and o.current_version = link.proposal_version
@@ -395,7 +396,7 @@ begin perform public.assert_actor_not_provisional();
          null::bigint, null::text, null::bigint, null::text, true,
          null::text, null::integer, null::integer, null::text, null::text,
          null::timestamptz, e.venue_name, e.starts_at, e.timezone, true,
-         null::jsonb, null::jsonb, null::jsonb, null::text, null::numeric, null::numeric, false
+         null::jsonb, null::jsonb, null::jsonb, null::text, null::numeric, null::numeric, false, false
     from public.notifications n
     join public.match_event_result_entry_ready_dispatch dispatch
       on dispatch.notification_id = n.id

@@ -50,6 +50,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
 | Match card | `vkFDr` | `src/features/matches/MatchCard.tsx` |
 | Password strength | `L729l` | `src/features/auth/PasswordStrength.tsx` |
+| Notification heading | `BjCo2` | `src/features/notifications/NotificationHeading.tsx` |
 
 ## Planned
 
@@ -57,7 +58,6 @@ Designed, with the code name already agreed in Linear. Check `src/` first: the r
 
 | Pencil | ID | Code name |
 | --- | --- | --- |
-| Notification heading | `BjCo2` | `NotificationHeading` |
 | Numbered step | `iEeN1` | `StepList` |
 | Avatar picker | `wI4mQ` | `OnboardingAvatar` |
 | Field label | `HbnBU` | `FieldLabel` |

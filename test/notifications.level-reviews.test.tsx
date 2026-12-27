@@ -192,9 +192,7 @@ describe('level review notification detail', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: copy.kinds.level_review_approved })
     ).toBeTruthy();
-    expect(
-      screen.getByText(copy.levelReview.approvedBody.replace('{{level}}', '4.75'))
-    ).toBeTruthy();
+    expect(screen.getByText(copy.levelReview.approvedBody)).toBeTruthy();
     expect(screen.getByText(/Verified on court\./)).toBeTruthy();
     expect(screen.getByRole('link', { name: copy.levelReview.open }).getAttribute('href')).toBe(
       `/level-reviews/${requestId}`
@@ -213,7 +211,7 @@ describe('level review notification detail', () => {
     ).toBeTruthy();
     expect(screen.getByText(copy.levelReview.rejectedBody)).toBeTruthy();
     expect(screen.getByText(/Not enough rated games\./)).toBeTruthy();
-    expect(screen.queryByText(/Your level is now/)).toBeNull();
+    expect(screen.queryByText(copy.levelReview.changesTitle)).toBeNull();
   });
 
   it.each([
@@ -270,32 +268,77 @@ describe('level review notification detail frame structure (D1)', () => {
     expect(screen.queryByText(en.notifications.readRow)).toBeNull();
   });
 
-  it('draws the outcome card from the real context only: range, updated level, date and note', () => {
-    renderDetail(decodeNotificationTarget(approvedTarget));
-    const copy = en.notifications.levelReview;
-    expect(screen.getByRole('heading', { level: 2, name: copy.cardTitle })).toBeTruthy();
-    expect(screen.getByText(copy.requestedLabel)).toBeTruthy();
-    expect(screen.getByText(copy.updatedLabel)).toBeTruthy();
-    expect(screen.getByText(copy.decidedLabel)).toBeTruthy();
-    expect(screen.getByText('4.75', { selector: 'span' })).toBeTruthy();
-    // The context has no previous level: the frame's Previous level row is never invented.
-    expect(screen.queryByText(/previous level/i)).toBeNull();
+  const withPrevious = (previous: number | null, note = 'Verified on court.') =>
+    decodeNotificationTarget({
+      ...approvedTarget,
+      level_review_context: {
+        ...approvedTarget.level_review_context,
+        previous_level: previous,
+        decision_note: note
+      }
+    });
+
+  it.each([
+    ['raised', 4.5, '+0.25', 'up'],
+    ['lowered', 5, '-0.25', 'down'],
+    ['unchanged', 4.75, en.notifications.level.noChange, 'same']
+  ] as const)('shows a %s level with its direction in text', (_name, previous, pill, key) => {
+    renderDetail(withPrevious(previous));
+    const sentence = en.notifications.level[key]
+      .replace('{{before}}', previous.toFixed(2))
+      .replace('{{after}}', '4.75');
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(screen.getByText(pill)).toBeTruthy();
+    // The text never assumes the level went up.
+    expect(screen.getByText(en.notifications.levelReview.approvedBody).textContent).not.toMatch(
+      /go up|higher/i
+    );
   });
 
-  it('draws a denied chip and no updated level for a rejection', () => {
+  it('shows the new level alone without a previous one', () => {
+    renderDetail(withPrevious(null));
+    expect(screen.getByText(en.notifications.level.label)).toBeTruthy();
+    expect(screen.getByText('4.75', { selector: 'span' })).toBeTruthy();
+    expect(screen.queryByText(en.notifications.level.noChange)).toBeNull();
+    expect(screen.queryByText(/went (up|down)/)).toBeNull();
+  });
+
+  it('keeps the note with its decision date and lists what changes', () => {
+    renderDetail(withPrevious(4.5));
+    const copy = en.notifications.levelReview;
+    expect(screen.getByText(copy.noteLabel.replace('{{date}}', 'Nov 4, 2026'))).toBeTruthy();
+    expect(screen.getByText('Verified on court.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: copy.changesTitle })).toBeTruthy();
+    expect(screen.getByRole('list').querySelectorAll('li')).toHaveLength(2);
+    expect(screen.getByText(copy.nextTitle.replace('{{level}}', '4.75'))).toBeTruthy();
+    expect(screen.getByText(copy.pastTitle)).toBeTruthy();
+  });
+
+  it('hides a blank note but keeps the date', () => {
+    renderDetail(withPrevious(4.5, '  '));
+    const copy = en.notifications.levelReview;
+    expect(screen.getByText(copy.decidedOn.replace('{{date}}', 'Nov 4, 2026'))).toBeTruthy();
+    expect(screen.queryByText(/Note from the admin/)).toBeNull();
+  });
+
+  it('keeps the denied outcome card with the requested range and no level change', () => {
     renderDetail(decodeNotificationTarget(rejectedTarget));
+    const copy = en.notifications.levelReview;
+    expect(screen.getByRole('heading', { level: 2, name: copy.cardTitle })).toBeTruthy();
     expect(screen.getByText(en.levelReview.status.rejected)).toBeTruthy();
-    expect(screen.queryByText(en.notifications.levelReview.updatedLabel)).toBeNull();
+    expect(screen.getByText(copy.requestedLabel)).toBeTruthy();
+    expect(screen.queryByText(en.notifications.level.label)).toBeNull();
+    expect(screen.getByRole('link', { name: copy.open })).toBeTruthy();
   });
 
   it.each([
     ['en', en],
     ['pt-BR', ptBR],
     ['es', es]
-  ] as const)('translates the outcome card in %s', (locale, copy) => {
+  ] as const)('translates the approved blocks in %s', (locale, copy) => {
     renderDetail(decodeNotificationTarget(approvedTarget), locale);
     expect(
-      screen.getByRole('heading', { level: 2, name: copy.notifications.levelReview.cardTitle })
+      screen.getByRole('heading', { level: 2, name: copy.notifications.levelReview.changesTitle })
     ).toBeTruthy();
   });
 });

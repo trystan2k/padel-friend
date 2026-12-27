@@ -17,6 +17,8 @@ type ListRowProps = {
   chevron?: boolean;
   /** The router `Link` or `button`, without children or styles. Defaults to a `button`. */
   render?: ReactElement<Record<string, unknown>>;
+  /** A fact rather than a link or button: a plain `div` without chevron. */
+  isStatic?: boolean;
   /** Layout only: margins, dividers, grid placement. */
   xstyle?: StyleXStyles;
 };
@@ -30,18 +32,20 @@ export function ListRow({
   tone = 'neutral',
   chevron = true,
   render,
+  isStatic = false,
   xstyle
 }: ListRowProps) {
   const titleId = useId();
   const metaId = useId();
   const hasMeta = meta !== undefined && meta !== null;
   return useRender({
-    defaultTagName: 'button',
+    defaultTagName: isStatic ? 'div' : 'button',
     render,
     props: {
-      ...stylex.props(styles.row, xstyle),
-      'aria-labelledby': titleId,
-      'aria-describedby': hasMeta ? metaId : undefined,
+      ...stylex.props(styles.row, isStatic && styles.static, xstyle),
+      // A plain div takes no name; its text is read as it is.
+      'aria-labelledby': isStatic ? undefined : titleId,
+      'aria-describedby': !isStatic && hasMeta ? metaId : undefined,
       children: (
         <>
           {(icon !== undefined || glyph !== undefined) && (
@@ -59,7 +63,7 @@ export function ListRow({
               </span>
             )}
           </span>
-          {chevron && (
+          {chevron && !isStatic && (
             <span aria-hidden="true" {...stylex.props(styles.chevron)}>
               <Icon name="chevron-right" />
             </span>
