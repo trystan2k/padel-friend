@@ -1,9 +1,17 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import * as nativeFS from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { createClient } from '@supabase/supabase-js';
+import pg from 'pg';
 import { SAMPLE_EMAILS, SEED_FILE } from './preview-database.mjs';
 import { assertPreviewSecrets, validatePreviewTarget } from './preview-deploy-guard.mjs';
+import { ENVIRONMENT } from './preview-report.mjs';
+import { TEST_ENV_NAMES, TestStackEnvError, resolveTestStackEnv } from './test-stack-env.mjs';
+import { StackLockError, acquireStackLocks } from './test-stack-lock.mjs';
 import { sanitize } from './test-stack.mjs';
+import { runWithTestStack } from './with-test-stack.mjs';
 
 // Deterministic half of `/verify-feature` (PAF-408). The only hosted database it may write to is the
 // PREVIEW project: every check here runs before any client or process is created. Errors carry fixed
@@ -226,4 +234,249 @@ export async function seed({ target, dir, password, admin, connection }, { fs, c
   }
   await createActors(admin, actors, password);
   await applySql(connection, files, { fs, connect });
+}
+
+/**
+ * The shared preview's current owner (the latest `pr-preview` deployment) and the deploy runs that
+ * can replace it. Ordinary PR comments start skipped runs, which change nothing.
+ */
+async function previewState(gh) {
+  try {
+    const api = async (route) => JSON.parse(await gh(['api', 'repos/{owner}/{repo}/' + route]));
+    const [latest] = await api('deployments?environment=' + ENVIRONMENT + '&per_page=1');
+    let deployment;
+    if (latest) {
+      const [status] = await api('deployments/' + latest.id + '/statuses?per_page=1');
+      deployment = { id: latest.id, sha: latest.sha, status: status?.state };
+    }
+    const runs = JSON.parse(
+      await gh([
+        ...['run', 'list', '--workflow', 'preview.yml', '--limit', '100'],
+        ...['--json', 'databaseId,status,conclusion']
+      ])
+    ).filter((run) => run.conclusion !== 'skipped');
+    return {
+      deployment,
+      newestRun: runs[0]?.databaseId,
+      active: runs.some((run) => run.status !== 'completed')
+    };
+  } catch {
+    return fail('preview deploy state unavailable (gh)');
+  }
+}
+
+/** A seeded deployment holds that run's data, so it cannot be seeded again. */
+async function assertUnused(fs, runsDir, deployment) {
+  const reason = 'earlier run record unreadable';
+  for (const name of await optional(() => fs.list(runsDir), [], reason)) {
+    const record = await optional(
+      async () => JSON.parse(String(await fs.read(path.join(runsDir, name, 'run.json')))),
+      {},
+      reason
+    );
+    if (record.deployment === deployment)
+      fail('this preview deploy already holds data from an earlier run: redeploy');
+  }
+}
+
+/** Creates `runs/<target>-<n>` and records what it runs against, before the first write. */
+async function startRun({ fs, head, now, out }, dir, record) {
+  const runsDir = path.join(dir, 'runs');
+  const prefix = record.target + '-';
+  const taken = (await optional(() => fs.list(runsDir), [], 'runs directory unreadable'))
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => Number(name.slice(prefix.length)) || 0);
+  const runDir = path.join(runsDir, prefix + (Math.max(0, ...taken) + 1));
+  await fs.mkdir(runDir);
+  await fs.write(
+    path.join(runDir, 'run.json'),
+    JSON.stringify({ sha: head(), startedAt: now().toISOString(), ...record }, null, 2) + '\n'
+  );
+  out.write('Run: ' + path.relative(repoRoot, runDir) + '\n');
+  return runDir;
+}
+
+/** The Playwright child never sees the database password, a service key or preview settings. */
+function playwrightEnv(env, verify) {
+  const inherited = Object.entries(env).filter(
+    ([name]) => !/^(?:PREVIEW|VERIFY)_/.test(name) && !TEST_ENV_NAMES.includes(name)
+  );
+  return { ...Object.fromEntries(inherited), ...verify };
+}
+
+const verifyEnv = ({ dir, slowMo }, target, runDir, password, baseUrl) => ({
+  VERIFY_TARGET: target,
+  VERIFY_DIR: path.join(dir, 'scenarios'),
+  VERIFY_RUN_DIR: runDir,
+  VERIFY_SLOW_MO: String(slowMo),
+  VERIFY_BASE_URL: baseUrl,
+  VERIFY_PASSWORD: password
+});
+
+/** Why the run cannot count as passed, or undefined. */
+export function checkResults(results) {
+  const { expected, unexpected, skipped, flaky } = results?.stats ?? {};
+  if (skipped > 0) return skipped + ' scenario(s) skipped';
+  if (unexpected > 0 || flaky > 0) return 'scenario(s) failed';
+  if (results?.errors?.length > 0) return 'Playwright reported errors';
+  if (!(expected > 0)) return 'no scenario ran';
+  return undefined;
+}
+
+async function conclude({ fs, out }, runDir, status) {
+  let results;
+  try {
+    results = JSON.parse(String(await fs.read(path.join(runDir, 'results.json'))));
+  } catch {
+    fail('no results.json: Playwright did not complete, see its output above');
+  }
+  const reason = checkResults(results) ?? (status === 0 ? undefined : 'Playwright failed');
+  out.write('Result: ' + (reason ? 'FAILED, ' + reason : 'passed') + '\n');
+  return reason ? 1 : 0;
+}
+
+function runNode({ run, execPath }, args, env, reason) {
+  const result = run(execPath, args, { cwd: repoRoot, env, stdio: 'inherit' });
+  if (result.status !== 0) fail(reason);
+}
+
+const PLAYWRIGHT = [
+  ...['pnpm', 'exec', 'playwright', 'test'],
+  ...['--config', 'playwright.verify.config.ts']
+];
+const LOCAL_URL = 'http://127.0.0.1:4173';
+
+async function runLocal(options, io) {
+  const command = 'verify:feature local ' + options.id;
+  // Held for the whole run; the children reuse it through childEnv.
+  const locks = io.acquireLocks(['a'], { env: io.env, command });
+  try {
+    const env = { ...io.env, ...locks.childEnv };
+    const reset = ['scripts/test-stack.mjs', 'reset', '--stack=a'];
+    runNode(io, reset, env, 'test stack reset failed');
+    // The guard for this target: loopback hosts and stack A's fixed ports only.
+    const tuple = io.resolveEnv();
+    const runDir = await startRun(io, options.dir, { target: 'local' });
+    await seed(
+      {
+        target: 'local',
+        dir: options.dir,
+        password: LOCAL_PASSWORD,
+        admin: io.admin(tuple.VITE_SUPABASE_URL, tuple.SUPABASE_SERVICE_ROLE_KEY),
+        connection: { connectionString: tuple.DATABASE_URL }
+      },
+      io
+    );
+    runNode(io, ['scripts/free-port.mjs', '4173'], env, 'port 4173 could not be freed');
+    const status = runWithTestStack({
+      argv: PLAYWRIGHT,
+      env: playwrightEnv(env, verifyEnv(options, 'local', runDir, LOCAL_PASSWORD, LOCAL_URL)),
+      resolveEnv: () => tuple,
+      run: (file, args, spawnOptions) => io.run(file, args, { ...spawnOptions, cwd: repoRoot }),
+      acquireLocks: io.acquireLocks
+    });
+    return await conclude(io, runDir, status);
+  } finally {
+    locks.release();
+  }
+}
+
+async function runPreview(options, io) {
+  const values = await readCredentials(io.fs);
+  // Nothing below this line runs for any other target.
+  const target = await assertPreviewTarget(values, io.gh);
+  const before = await previewState(io.gh);
+  if (before.active) fail('a preview deploy is running: wait for it to finish');
+  if (before.deployment?.status !== 'success')
+    fail('the latest preview deploy did not succeed: redeploy');
+  if (before.deployment.sha !== io.head())
+    fail('the preview is not at the local HEAD: push and redeploy');
+  const deployment = before.deployment.id;
+  await assertUnused(io.fs, path.join(options.dir, 'runs'), deployment);
+  const connection = await previewConnection(values, io.fs);
+  const password = values.PREVIEW_TEST_USER_PASSWORD;
+  const runDir = await startRun(io, options.dir, { target: 'preview', deployment });
+  await seed(
+    {
+      target: 'preview',
+      dir: options.dir,
+      password,
+      admin: io.admin(target.url, values.PREVIEW_SUPABASE_SERVICE_ROLE_KEY),
+      connection
+    },
+    io
+  );
+  const [file, ...args] = PLAYWRIGHT;
+  const { status } = io.run(file, args, {
+    cwd: repoRoot,
+    env: playwrightEnv(io.env, verifyEnv(options, 'preview', runDir, password, target.origin)),
+    stdio: 'inherit'
+  });
+  const after = await previewState(io.gh);
+  if (
+    after.active ||
+    after.newestRun !== before.newestRun ||
+    after.deployment?.id !== deployment ||
+    after.deployment.status !== 'success'
+  ) {
+    io.err.write('[verify-feature] preview replaced during the run: result invalid\n');
+    return 3;
+  }
+  return conclude(io, runDir, status);
+}
+
+/** Exit codes: 0 passed, 1 failed or skipped, 2 refused or setup error, 3 preview replaced. */
+export async function main(argv, io) {
+  try {
+    const { target, id, slowMo } = parseArgs(argv);
+    const dir = path.join(repoRoot, '.verify', id);
+    const scenarios = await optional(
+      () => io.fs.list(path.join(dir, 'scenarios')),
+      [],
+      'scenarios directory unreadable'
+    );
+    if (!scenarios.some((name) => name.endsWith('.spec.ts')))
+      fail('no *.spec.ts in .verify/' + id + '/scenarios');
+    return await (target === 'local' ? runLocal : runPreview)({ id, dir, slowMo }, io);
+  } catch (error) {
+    // These carry fixed or sanitized reasons; anything else could quote a secret.
+    const safe = [VerifyError, StackLockError, TestStackEnvError].some(
+      (type) => error instanceof type
+    );
+    io.err.write('[verify-feature] ' + (safe ? error.message : 'operation failed') + '\n');
+    return 2;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const read = (command, args) =>
+    execFileSync(command, args, {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      timeout: 60_000,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  process.exitCode = await main(process.argv.slice(2), {
+    env: process.env,
+    execPath: process.execPath,
+    fs: {
+      stat: (file) => nativeFS.stat(file),
+      read: (file) => nativeFS.readFile(file, 'utf8'),
+      list: (dir) => nativeFS.readdir(dir),
+      mkdir: (dir) => nativeFS.mkdir(dir, { recursive: true }),
+      write: (file, content) => nativeFS.writeFile(file, content)
+    },
+    gh: (args) => read('gh', args),
+    head: () => read('git', ['rev-parse', 'HEAD']).trim(),
+    now: () => new Date(),
+    run: spawnSync,
+    acquireLocks: acquireStackLocks,
+    resolveEnv: () => resolveTestStackEnv(undefined, 'a'),
+    admin: (url, key) =>
+      createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth
+        .admin,
+    connect: (config) => new pg.Client({ ...config, connectionTimeoutMillis: 30_000 }),
+    out: process.stdout,
+    err: process.stderr
+  });
 }

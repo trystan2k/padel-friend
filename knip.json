@@ -61,7 +61,13 @@
   "vitest": false,
   "playwright": {
     "config": [],
-    "entry": ["playwright.config.ts", "e2e/**/*.{spec,test}.ts", "e2e/global-setup.ts"]
+    "entry": [
+      "playwright.config.ts",
+      "playwright.verify.config.ts",
+      "e2e/**/*.{spec,test}.ts",
+      "e2e/global-setup.ts",
+      "e2e/verify-fixture.ts"
+    ]
   },
   "ignoreIssues": {
     "src/routes/**/*.{ts,tsx}": ["exports"],

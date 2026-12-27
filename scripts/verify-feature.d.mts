@@ -1,3 +1,6 @@
+import type { TestStackEnv } from './test-stack-env.mjs';
+import type { StackLocks } from './test-stack-lock.mjs';
+
 export type VerifyTarget = 'local' | 'preview';
 
 export interface VerifyFS {
@@ -39,6 +42,35 @@ export interface SqlIO {
   connect: (connection: Connection) => SqlClient;
 }
 
+export interface VerifyIO {
+  env: Record<string, string | undefined>;
+  execPath: string;
+  fs: VerifyFS &
+    SeedFS & {
+      mkdir: (dir: string) => Promise<unknown>;
+      write: (file: string, content: string) => Promise<unknown>;
+    };
+  gh: Gh;
+  head: () => string;
+  now: () => Date;
+  run: (
+    file: string,
+    args: string[],
+    options: { cwd: string; env: Record<string, string | undefined>; stdio: 'inherit' }
+  ) => { status: number | null; signal?: string | null; error?: Error };
+  acquireLocks: (
+    stacks: string[],
+    options: { env: Record<string, string | undefined>; command: string }
+  ) => StackLocks;
+  resolveEnv: () => TestStackEnv;
+  admin: (url: string, serviceRoleKey: string) => AuthAdmin;
+  connect: SqlIO['connect'];
+  out: { write(text: string): unknown };
+  err: { write(text: string): unknown };
+}
+
+export function checkResults(results: unknown): string | undefined;
+export function main(argv: string[], io: VerifyIO): Promise<number>;
 export const CA_FILE: string;
 export const LOCAL_PASSWORD: string;
 export function readActors(fs: Pick<VerifyFS, 'read'>, dir: string): Promise<string[]>;

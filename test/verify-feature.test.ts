@@ -1,5 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { inspect } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PROJECT_REF } from '../scripts/preview-deploy-guard.mjs';
@@ -9,7 +10,9 @@ import {
   LOCAL_PASSWORD,
   applySql,
   assertPreviewTarget,
+  checkResults,
   createActors,
+  main,
   parseArgs,
   previewConnection,
   readActors,
@@ -21,9 +24,11 @@ import {
   type SeedFS,
   type SqlClient,
   type VerifyFS,
+  type VerifyIO,
   type VerifyTarget
 } from '../scripts/verify-feature.mjs';
 import { SAMPLE_EMAILS } from '../scripts/preview-database.mjs';
+import { StackLockError } from '../scripts/test-stack-lock.mjs';
 import { isPasswordValid } from '../src/features/auth/password-policy';
 
 const REF = 'abcdefghijklmnopqrst';
@@ -444,5 +449,393 @@ describe('verify-feature SQL', () => {
       'SQL file unreadable: 03-gone.sql'
     );
     expect(d.connect).not.toHaveBeenCalled();
+  });
+});
+
+const ROOT = path.dirname(CREDENTIALS_FILE);
+const ISSUE = path.join(ROOT, '.verify', 'PAF-1');
+const HEAD = 'a'.repeat(40);
+const TUPLE = {
+  VITE_SUPABASE_URL: 'http://127.0.0.1:55421',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_local',
+  DATABASE_URL: 'postgresql://local-database',
+  INTEGRATION_SUPABASE_DB_URL: 'postgresql://local-database',
+  SUPABASE_SERVICE_ROLE_KEY: 'local-service-key',
+  MAILPIT_URL: 'http://127.0.0.1:55424'
+};
+const PASSED = { stats: { expected: 2, unexpected: 0, skipped: 0, flaky: 0 }, errors: [] };
+
+/** Everything `main` touches, with one trace of the steps that have effects. */
+function runs() {
+  const trace: string[] = [];
+  const contents = new Map<string, string>([
+    [path.join(ISSUE, 'scenarios', '01-join.spec.ts'), ''],
+    [path.join(ISSUE, 'actors.json'), JSON.stringify([ACTORS[0]])],
+    [path.join(ISSUE, 'seed', '01-match.sql'), 'select scenario;'],
+    [path.join(ROOT, 'supabase', 'preview-seed.sql'), 'select base;'],
+    [CA_FILE, 'CA PEM'],
+    [CREDENTIALS_FILE, envFile(VALUES)]
+  ]);
+  const state = {
+    status: 0,
+    resetStatus: 0,
+    results: PASSED as unknown,
+    deployment: { id: 7, sha: HEAD } as { id: number; sha: string } | undefined,
+    deployStatus: 'success',
+    runs: [{ databaseId: 100, status: 'completed', conclusion: 'success' }],
+    variables: variables(),
+    during: () => {}
+  };
+  const fs: VerifyIO['fs'] = {
+    stat: async (file) => {
+      if (!contents.has(file)) throw missing();
+      return { mode: 0o100600 };
+    },
+    read: async (file) => {
+      const content = contents.get(file);
+      if (content === undefined) throw missing();
+      return content;
+    },
+    list: async (dir) => {
+      const names = new Set(
+        [...contents.keys()]
+          .filter((file) => file.startsWith(dir + '/'))
+          .map((file) => file.slice(dir.length + 1).split('/')[0]!)
+      );
+      if (names.size === 0) throw missing();
+      return [...names];
+    },
+    mkdir: async () => {},
+    write: async (file, content) => void contents.set(file, content)
+  };
+  const spawned: Array<{ command: string; env: Record<string, string | undefined> }> = [];
+  const run = vi.fn<VerifyIO['run']>((file, args, options) => {
+    const command = [file === 'node-bin' ? 'node' : file, ...args].join(' ');
+    spawned.push({ command, env: options.env });
+    trace.push(command);
+    if (command.includes('reset')) return { status: state.resetStatus };
+    if (!command.includes('playwright')) return { status: 0 };
+    state.during();
+    const runDir = options.env.VERIFY_RUN_DIR!;
+    if (state.results)
+      contents.set(path.join(runDir, 'results.json'), JSON.stringify(state.results));
+    return { status: state.status };
+  });
+  const gh = vi.fn<Gh>((args) => {
+    if (args[0] === 'variable') return state.variables;
+    if (args[0] === 'run') return JSON.stringify(state.runs);
+    if (args[1]!.includes('/statuses')) return JSON.stringify([{ state: state.deployStatus }]);
+    expect(args[1]).toBe('repos/{owner}/{repo}/deployments?environment=pr-preview&per_page=1');
+    return JSON.stringify(state.deployment ? [state.deployment] : []);
+  });
+  const release = vi.fn<() => void>(() => void trace.push('release'));
+  const acquireLocks = vi.fn<VerifyIO['acquireLocks']>((_stacks, options) => {
+    // A child of the holder reuses the lock and never releases it.
+    const reused = options.env.TEST_STACK_LOCK_OWNER !== undefined;
+    if (!reused) trace.push('lock');
+    return {
+      release: reused ? () => {} : release,
+      owner: 'me',
+      reused,
+      childEnv: { TEST_STACK_LOCK_OWNER: 'me' }
+    };
+  });
+  const admin = vi.fn<VerifyIO['admin']>(() => ({
+    createUser: async (user) => {
+      trace.push('user ' + user.email);
+      return { error: null };
+    }
+  }));
+  const connect = vi.fn<VerifyIO['connect']>(() => ({
+    on: () => {},
+    connect: async () => {},
+    query: async (sql) => void trace.push(sql),
+    end: async () => {}
+  }));
+  const printed: string[] = [];
+  const write = (text: string) => void printed.push(text);
+  const io: VerifyIO = {
+    env: {
+      PATH: '/bin',
+      PREVIEW_SUPABASE_DB_PASSWORD: CANARIES[0],
+      PREVIEW_SUPABASE_SERVICE_ROLE_KEY: CANARIES[1],
+      SUPABASE_SERVICE_ROLE_KEY: 'inherited-dev-key',
+      DATABASE_URL: 'postgresql://inherited-dev'
+    },
+    execPath: 'node-bin',
+    fs,
+    gh,
+    head: () => HEAD,
+    now: () => new Date('2026-12-27T10:00:00Z'),
+    run,
+    acquireLocks,
+    resolveEnv: () => {
+      trace.push('resolve');
+      return TUPLE;
+    },
+    admin,
+    connect,
+    out: { write },
+    err: { write }
+  };
+  const start = async (target: VerifyTarget, ...options: string[]) => {
+    const code = await main([target, 'PAF-1', ...options], io);
+    for (const secret of CANARIES) expect(printed.join('')).not.toContain(secret);
+    return code;
+  };
+  const record = (name: string): unknown =>
+    JSON.parse(contents.get(path.join(ISSUE, 'runs', name, 'run.json'))!);
+  const untouched = () => {
+    expect(admin).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    expect(acquireLocks).not.toHaveBeenCalled();
+  };
+  return {
+    io,
+    state,
+    contents,
+    trace,
+    spawned,
+    printed,
+    release,
+    acquireLocks,
+    admin,
+    connect,
+    gh,
+    run,
+    start,
+    record,
+    untouched
+  };
+}
+
+const PLAYWRIGHT = 'pnpm exec playwright test --config playwright.verify.config.ts';
+
+describe('verify-feature local run', () => {
+  it('locks, resets, seeds, frees the port, runs Playwright and releases', async () => {
+    const r = runs();
+    await expect(r.start('local', '--slow-mo=900')).resolves.toBe(0);
+    expect(r.trace).toEqual([
+      'lock',
+      'node scripts/test-stack.mjs reset --stack=a',
+      'resolve',
+      ...users(SAMPLE_EMAILS),
+      'select base;',
+      ...users([ACTORS[0]!]),
+      'select scenario;',
+      'node scripts/free-port.mjs 4173',
+      PLAYWRIGHT,
+      'release'
+    ]);
+    expect(r.admin).toHaveBeenCalledWith(TUPLE.VITE_SUPABASE_URL, TUPLE.SUPABASE_SERVICE_ROLE_KEY);
+    expect(r.connect).toHaveBeenCalledWith({ connectionString: TUPLE.DATABASE_URL });
+    // The children reuse the lock, and the test tuple replaces inherited dev values.
+    expect(r.spawned[0]!.env.TEST_STACK_LOCK_OWNER).toBe('me');
+    expect(r.spawned.at(-1)!.env).toMatchObject({
+      ...TUPLE,
+      TEST_STACK: 'a',
+      TEST_STACK_LOCK_OWNER: 'me',
+      VERIFY_TARGET: 'local',
+      VERIFY_DIR: path.join(ISSUE, 'scenarios'),
+      VERIFY_RUN_DIR: path.join(ISSUE, 'runs', 'local-1'),
+      VERIFY_SLOW_MO: '900',
+      VERIFY_BASE_URL: 'http://127.0.0.1:4173'
+    });
+    expect(r.record('local-1')).toEqual({
+      target: 'local',
+      sha: HEAD,
+      startedAt: '2026-12-27T10:00:00.000Z'
+    });
+  });
+
+  it('numbers each run', async () => {
+    const r = runs();
+    await r.start('local');
+    await r.start('local');
+    expect(r.record('local-2')).toMatchObject({ target: 'local' });
+  });
+
+  it.each<[string, (r: ReturnType<typeof runs>) => void]>([
+    ['reset', (r) => (r.state.resetStatus = 1)],
+    ['seed', (r) => r.contents.set(path.join(ISSUE, 'actors.json'), 'broken')]
+  ])('releases the lock and runs no scenario when the %s fails', async (_label, arrange) => {
+    const r = runs();
+    arrange(r);
+    await expect(r.start('local')).resolves.toBe(2);
+    expect(r.release).toHaveBeenCalledTimes(1);
+    expect(r.trace).not.toContain(PLAYWRIGHT);
+  });
+
+  it('stops on a busy lock before the reset', async () => {
+    const r = runs();
+    r.acquireLocks.mockImplementation(() => {
+      throw new StackLockError('Test stack A is in use');
+    });
+    await expect(r.start('local')).resolves.toBe(2);
+    expect(r.run).not.toHaveBeenCalled();
+    expect(r.admin).not.toHaveBeenCalled();
+    expect(r.printed.join('')).toContain('in use');
+  });
+
+  it('refuses an issue without scenarios before anything happens', async () => {
+    const r = runs();
+    r.contents.delete(path.join(ISSUE, 'scenarios', '01-join.spec.ts'));
+    await expect(r.start('local')).resolves.toBe(2);
+    r.untouched();
+  });
+
+  it.each<[string, unknown, number]>([
+    ['a failed scenario', { stats: { expected: 1, unexpected: 1 } }, 1],
+    ['a skipped scenario', { stats: { expected: 1, skipped: 1 } }, 1],
+    ['no scenario', { stats: { expected: 0 } }, 1],
+    ['a Playwright error', { stats: { expected: 1 }, errors: [{}] }, 1],
+    ['no results file', undefined, 2]
+  ])('does not pass with %s', async (_label, results, code) => {
+    const r = runs();
+    r.state.results = results;
+    await expect(r.start('local')).resolves.toBe(code);
+    expect(r.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not pass when Playwright exits with a failure', async () => {
+    const r = runs();
+    r.state.status = 1;
+    await expect(r.start('local')).resolves.toBe(1);
+  });
+
+  it('accepts results with only passed scenarios', () => {
+    expect(checkResults(PASSED)).toBeUndefined();
+    expect(checkResults({})).toBe('no scenario ran');
+  });
+});
+
+describe('verify-feature preview run', () => {
+  it('seeds and runs without a lock, a reset, a build or powerful credentials', async () => {
+    const r = runs();
+    await expect(r.start('preview')).resolves.toBe(0);
+    expect(r.trace).toEqual([...users([ACTORS[0]!]), 'select scenario;', PLAYWRIGHT]);
+    expect(r.acquireLocks).not.toHaveBeenCalled();
+    expect(r.admin).toHaveBeenCalledWith(VALUES.PREVIEW_SUPABASE_URL, CANARIES[1]);
+    const { env } = r.spawned[0]!;
+    expect(Object.keys(env).sort()).toEqual([
+      'PATH',
+      'VERIFY_BASE_URL',
+      'VERIFY_DIR',
+      'VERIFY_PASSWORD',
+      'VERIFY_RUN_DIR',
+      'VERIFY_SLOW_MO',
+      'VERIFY_TARGET'
+    ]);
+    expect(env.VERIFY_BASE_URL).toBe(VALUES.PREVIEW_APP_ORIGIN);
+    expect(env.VERIFY_PASSWORD).toBe(VALUES.PREVIEW_TEST_USER_PASSWORD);
+    expect(r.record('preview-1')).toMatchObject({ target: 'preview', sha: HEAD, deployment: 7 });
+  });
+
+  it('creates no client and spawns nothing for a refused target', async () => {
+    const r = runs();
+    r.state.variables = variables(project(OTHER_REF));
+    await expect(r.start('preview')).resolves.toBe(2);
+    r.untouched();
+  });
+
+  const active = { databaseId: 101, status: 'in_progress', conclusion: '' };
+  it.each<[string, (r: ReturnType<typeof runs>) => void, string]>([
+    ['a running deploy', (r) => r.state.runs.unshift(active), 'is running'],
+    ['a failed deploy', (r) => (r.state.deployStatus = 'failure'), 'did not succeed'],
+    ['no deploy', (r) => (r.state.deployment = undefined), 'did not succeed'],
+    [
+      'another commit',
+      (r) => (r.state.deployment = { id: 7, sha: 'b'.repeat(40) }),
+      'not at the local HEAD'
+    ],
+    [
+      'a deploy already seeded',
+      (r) => r.contents.set(path.join(ISSUE, 'runs', 'preview-1', 'run.json'), '{"deployment":7}'),
+      'already holds data'
+    ],
+    [
+      'no gh state',
+      (r) =>
+        r.gh.mockImplementation((args) => (args[0] === 'variable' ? r.state.variables : failure)),
+      'deploy state unavailable'
+    ]
+  ])('refuses %s before seeding', async (_label, arrange, reason) => {
+    const r = runs();
+    arrange(r);
+    await expect(r.start('preview')).resolves.toBe(2);
+    expect(r.printed.join('')).toContain(reason);
+    r.untouched();
+  });
+
+  it('ignores the skipped runs that ordinary comments start', async () => {
+    const r = runs();
+    const skipped = { databaseId: 101, status: 'completed', conclusion: 'skipped' };
+    r.state.runs.unshift(skipped);
+    r.state.during = () => r.state.runs.unshift({ ...skipped, databaseId: 102 });
+    await expect(r.start('preview')).resolves.toBe(0);
+  });
+
+  it.each<[string, (r: ReturnType<typeof runs>) => void]>([
+    ['a new deployment', (r) => (r.state.deployment = { id: 8, sha: HEAD })],
+    ['a new run', (r) => r.state.runs.unshift({ ...active, status: 'completed' })],
+    ['a running deploy', (r) => (r.state.runs = [{ ...active, databaseId: 100 }])],
+    ['a failed status', (r) => (r.state.deployStatus = 'failure')]
+  ])('invalidates the result on %s during the run', async (_label, during) => {
+    const r = runs();
+    r.state.during = () => during(r);
+    await expect(r.start('preview')).resolves.toBe(3);
+    expect(r.printed.join('')).toContain('preview replaced');
+  });
+});
+
+describe('verify-feature Playwright config', () => {
+  const load = async (target: VerifyTarget) => {
+    vi.resetModules();
+    for (const [name, value] of Object.entries({
+      VERIFY_TARGET: target,
+      VERIFY_DIR: path.join(ISSUE, 'scenarios'),
+      VERIFY_RUN_DIR: path.join(ISSUE, 'runs', target + '-1'),
+      VERIFY_SLOW_MO: '500',
+      VERIFY_BASE_URL: 'https://app.test',
+      VERIFY_PASSWORD: 'x'
+    }))
+      vi.stubEnv(name, value);
+    return (await import('../playwright.verify.config')).default;
+  };
+  afterEach(() => vi.doUnmock('../scripts/test-stack-env.mjs'));
+
+  it('is headed, mobile, slowed and traced, and starts no server for preview', async () => {
+    const config = await load('preview');
+    expect(config.webServer).toBeUndefined();
+    expect(config.use).toMatchObject({
+      headless: false,
+      viewport: { width: 390, height: 844 },
+      trace: 'on',
+      launchOptions: { slowMo: 500 }
+    });
+    expect(config).toMatchObject({ workers: 1, retries: 0, respectGitIgnore: false });
+    expect(config.projects).toBeUndefined();
+  });
+
+  it('builds and serves the app on stack A for local', async () => {
+    const ensureTestStackEnv = vi.fn<() => typeof TUPLE>(() => TUPLE);
+    vi.doMock('../scripts/test-stack-env.mjs', async (original) => ({
+      ...(await original()),
+      ensureTestStackEnv
+    }));
+    const config = await load('local');
+    expect(config.webServer).toMatchObject({
+      command: 'pnpm build && pnpm preview --port 4173',
+      reuseExistingServer: false,
+      env: { E2E_BUILD: 'true', VITE_SUPABASE_URL: TUPLE.VITE_SUPABASE_URL }
+    });
+    expect(ensureTestStackEnv).toHaveBeenCalledWith(process.env, undefined, { stack: 'a' });
+  });
+
+  it('refuses to load outside the script', async () => {
+    vi.resetModules();
+    vi.stubEnv('VERIFY_TARGET', '');
+    await expect(import('../playwright.verify.config')).rejects.toThrow('VERIFY_TARGET is missing');
   });
 });
