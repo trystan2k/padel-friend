@@ -45372,7 +45372,7 @@
                               "content": "Your level review was approved"
                             },
                             "yb0jJ": {
-                              "content": "A platform admin looked at your recent competitive results and agreed your level should go up."
+                              "content": "A platform admin looked at your recent competitive results and updated your level."
                             }
                           }
                         },
@@ -45401,6 +45401,39 @@
                             },
                             "paI4a": {
                               "x": 157
+                            }
+                          }
+                        },
+                        {
+                          "id": "gpjG3",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Review note card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "type": "frame",
+                              "id": "X1eSh",
+                              "name": "Note",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "id": "JXy84",
+                                  "type": "ref",
+                                  "ref": "a6Qyay",
+                                  "name": "Note from the admin",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "zvMY8": {
+                                      "content": "Note from the admin · 18 Nov 2024"
+                                    },
+                                    "d2Xb7": {
+                                      "content": "Your last results show a stronger game than your level."
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           }
                         },
@@ -45893,7 +45926,11 @@
                               "width": "fill_container",
                               "descendants": {
                                 "msxwG": {
-                                  "height": "fit_content",
+                                  "type": "frame",
+                                  "id": "wfEDd",
+                                  "name": "Switches",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
                                   "children": [
                                     {
                                       "id": "k9KBDd",
@@ -45934,12 +45971,37 @@
                                           "content": "Community news"
                                         },
                                         "wwtkq": {
-                                          "content": "Approvals, leagues, invites"
+                                          "content": "Approvals and invites"
                                         }
                                       }
                                     },
                                     {
                                       "id": "tPlWu",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "oupPH",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "name": "Switch · Leagues & standings",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Leagues & standings"
+                                        },
+                                        "m97hu": {
+                                          "content": "League updates and standings"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "TJGhY",
                                       "type": "ref",
                                       "ref": "tXXtl",
                                       "name": "Row divider",
@@ -46100,7 +46162,7 @@
                                           "content": "Now"
                                         },
                                         "IaOTZ": {
-                                          "content": "Saturday 10:30 · Padel Indoor Madrid"
+                                          "content": "You have a new notification."
                                         }
                                       }
                                     }
@@ -46140,13 +46202,13 @@
                                           "enabled": false
                                         },
                                         "MC7TV": {
-                                          "content": "Result needs your review"
+                                          "content": "A result needs your review"
                                         },
                                         "AGAj6": {
                                           "content": "4 min"
                                         },
                                         "IaOTZ": {
-                                          "content": "6–4, 4–6 from Pedro · due Sun 10:30"
+                                          "content": "You have a new notification."
                                         }
                                       }
                                     }
@@ -46398,6 +46460,389 @@
                         },
                         "exQbA/a53wE1": {
                           "content": "Not now"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "i4Ozo",
+                  "name": "Web Push setup — install first",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "n2voIY",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Notifications"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "edp9H",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-20",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "VancJ",
+                          "type": "ref",
+                          "ref": "HrGs7",
+                          "name": "Status intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "sWArz": {
+                              "fill": "$amberSoft"
+                            },
+                            "sWArz/RjaOR": {
+                              "icon": "smartphone",
+                              "fill": "$amber"
+                            },
+                            "Ft7KZ": {
+                              "content": "Add Padel Friend to your Home Screen"
+                            },
+                            "aHq46": {
+                              "content": "On iPhone and iPad, push works only from the installed app. It takes three steps."
+                            }
+                          }
+                        },
+                        {
+                          "id": "HCwq6",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Steps card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "type": "frame",
+                              "id": "mDgUa",
+                              "name": "Steps",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "id": "s4Sy6",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Step 1",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "content": "1",
+                                      "fill": "$text"
+                                    },
+                                    "giG9N": {
+                                      "content": "Tap Share"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "In the browser toolbar"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "oViVv",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "u8aP1r",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Step 2",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "content": "2",
+                                      "fill": "$text"
+                                    },
+                                    "giG9N": {
+                                      "content": "Add to Home Screen"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Then tap Add"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "PXmKa",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "Ay5eL",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Step 3",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "content": "3",
+                                      "fill": "$text"
+                                    },
+                                    "giG9N": {
+                                      "content": "Open Padel Friend"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Then turn push on"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "t8snYJ",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "name": "In-app notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "Until then, every notice still waits for you in the app."
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "a4kAu",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Back to settings"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "HLoZj",
+                  "name": "Web Push setup — could not turn on",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "YCyMb",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Notifications"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sfSpV",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-20",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "R8epH",
+                          "type": "ref",
+                          "ref": "HrGs7",
+                          "name": "Status intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "sWArz": {
+                              "fill": "$amberSoft"
+                            },
+                            "sWArz/RjaOR": {
+                              "icon": "triangle-alert",
+                              "fill": "$amber"
+                            },
+                            "Ft7KZ": {
+                              "content": "Push couldn't be turned on"
+                            },
+                            "aHq46": {
+                              "content": "This device could not be set up. Check your connection and try again."
+                            }
+                          }
+                        },
+                        {
+                          "id": "CBFDL",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "name": "In-app notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "Until then, every notice still waits for you in the app."
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "B1XqpE",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Try again"
+                        },
+                        "exQbA": {
+                          "enabled": true
+                        },
+                        "exQbA/a53wE1": {
+                          "content": "Not now"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "hHbAl",
+                  "name": "Web Push setup — not available",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "N7MGNc",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Notifications"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sWbab",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-20",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "ZO5NF",
+                          "type": "ref",
+                          "ref": "HrGs7",
+                          "name": "Status intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "sWArz": {
+                              "fill": "$surface2"
+                            },
+                            "sWArz/RjaOR": {
+                              "icon": "bell-off",
+                              "fill": "$text"
+                            },
+                            "Ft7KZ": {
+                              "content": "Push isn't available here"
+                            },
+                            "aHq46": {
+                              "content": "This browser or device cannot receive push notifications right now."
+                            }
+                          }
+                        },
+                        {
+                          "id": "f5UxOl",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "name": "In-app notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "Every notice still waits for you in the app."
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "rZPjT",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Back to settings"
                         }
                       }
                     }
