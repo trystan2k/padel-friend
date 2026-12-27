@@ -46,8 +46,10 @@ A `/verify-feature <Linear ID>` command that runs a delivered feature's scenario
 - First real preview run (`fea34880`) failed at user creation with `WEAK_PASSWORD`: the test password in the owner's file was not the deploy's. Fixed in 8b028ea9 with a sign-in check before any write.
 - OpenCode review on PR #124: teardown handling fixed; the missing `testDir` finding dismissed after a real Playwright run; the stuck-run case recorded as observed.
 - `pnpm complete-check`: see the PR.
+- End-to-end manual test on PAF-5 (`189c5bd8`): preview 7 of 7 passed, local 6 of 6 passed, report generated.
 
 ## Risks and follow-ups
 
-- No preview run has passed yet; the sign-in check has only run against fakes.
-- The end-to-end manual test of the command is pending: the preview half has not passed yet and needs a fresh deploy of the current commit.
+- Passing assertions did not catch app defects visible in the screenshots (wrong "more needed" count, singular plurals in es and pt-BR, "Invited by" on non-invitation notifications, reserve player told the place is confirmed, duration without unit). Pre-existing, not fixed here.
+- Design comparison was not exercised: match detail is due to be rebuilt (PAF-291).
+- No fix round or sub-issue creation was exercised.
