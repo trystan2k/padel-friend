@@ -420,6 +420,31 @@ async function runLocal(options, io) {
   }
 }
 
+/**
+ * The deploy gave the sample accounts its own copy of the test password. A different one here would
+ * otherwise surface only after the run record, which spends the deployment.
+ */
+async function assertTestPassword(signIn, target, values) {
+  let error;
+  try {
+    ({ error } = await signIn(
+      target.url,
+      values.PREVIEW_SUPABASE_PUBLISHABLE_KEY,
+      SAMPLE_EMAILS[0],
+      values.PREVIEW_TEST_USER_PASSWORD
+    ));
+  } catch {
+    error = {};
+  }
+  if (error)
+    fail(
+      'sample account sign-in failed' +
+        codeOf(error) +
+        ': PREVIEW_TEST_USER_PASSWORD must equal the GitHub secret the deploy used; ' +
+        'also check PREVIEW_SUPABASE_PUBLISHABLE_KEY. Nothing was written'
+    );
+}
+
 async function runPreview(options, io) {
   const values = await readCredentials(io.fs);
   // Nothing below this line runs for any other target.
@@ -432,6 +457,7 @@ async function runPreview(options, io) {
     fail('the preview is not at the local HEAD: push and redeploy');
   const deployment = before.deployment.id;
   await assertUnused(io.fs, path.join(options.dir, 'runs'), deployment);
+  await assertTestPassword(io.signIn, target, values);
   const connection = await previewConnection(values, io.fs);
   const password = values.PREVIEW_TEST_USER_PASSWORD;
   const runDir = await startRun(io, options.dir, { target: 'preview', deployment });
@@ -516,6 +542,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     admin: (url, key) =>
       createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth
         .admin,
+    signIn: (url, key, email, password) =>
+      createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      }).auth.signInWithPassword({ email, password }),
     connect: (config) => new pg.Client({ ...config, connectionTimeoutMillis: 30_000 }),
     out: process.stdout,
     err: process.stderr

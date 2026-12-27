@@ -65,6 +65,12 @@ export interface VerifyIO {
   ) => StackLocks;
   resolveEnv: () => TestStackEnv;
   admin: (url: string, serviceRoleKey: string) => AuthAdmin;
+  signIn: (
+    url: string,
+    publishableKey: string | undefined,
+    email: string | undefined,
+    password: string | undefined
+  ) => Promise<{ error: { code?: string; message?: string } | null }>;
   connect: SqlIO['connect'];
   out: { write(text: string): unknown };
   err: { write(text: string): unknown };

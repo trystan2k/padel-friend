@@ -158,6 +158,9 @@ Start when the local round passes on a clean tree (or there is none, step 3) and
    `gh run watch <id>`; ignore `skipped` runs) and for the bot comment naming local `HEAD`.
 5. `pnpm verify:feature preview <ID>`. It refuses (exit 2) while a deploy is running, after a failed
    one, when the deployed commit differs from `HEAD`, or for a deployment this issue already seeded.
+   It also signs in as a sample account first: `sample account sign-in failed` means the owner's file
+   holds another test password (or a wrong publishable key). Ask them to fix it; nothing was
+   written, so the same deploy can be used.
 
 **Each preview run needs a fresh deploy.** Once the output shows `Run: …/preview-<n>`, the preview
 database holds that run's data, even if seeding failed part-way: comment `/deploy-preview` again

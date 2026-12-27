@@ -117,6 +117,8 @@ If you created a Cloudflare token or an environment entry for the former release
 
 GitHub does not show a secret again: copy the values from where you keep them, or rotate them in Supabase and update GitHub too. Never paste the file or a value into a chat, issue or report.
 
+`sample account sign-in failed` means `PREVIEW_TEST_USER_PASSWORD` differs from the GitHub secret the deploy used, or the publishable key is wrong. The command stops before writing anything: fix the file and run it again. After changing the GitHub secret, deploy again.
+
 The command writes only to the project that matches the GitHub `preview` variables, never to production. Recordings, traces (which can hold sessions) and the report stay in the git-ignored `.verify/`. Every preview run needs its own `/deploy-preview` first.
 
 ## Troubleshooting

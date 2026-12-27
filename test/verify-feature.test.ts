@@ -575,6 +575,7 @@ function runs() {
     query: async (sql) => void trace.push(sql),
     end: async () => {}
   }));
+  const signIn = vi.fn<VerifyIO['signIn']>(async () => ({ error: null }));
   const printed: string[] = [];
   const write = (text: string) => void printed.push(text);
   const io: VerifyIO = {
@@ -598,6 +599,7 @@ function runs() {
       return TUPLE;
     },
     admin,
+    signIn,
     connect,
     out: { write },
     err: { write }
@@ -625,6 +627,7 @@ function runs() {
     release,
     acquireLocks,
     admin,
+    signIn,
     connect,
     gh,
     run,
@@ -857,6 +860,41 @@ describe('verify-feature preview run', () => {
     addPreviewOnly(r);
     r.contents.delete(path.join(ISSUE, 'scenarios', '01-join.spec.ts'));
     await expect(r.start('preview')).resolves.toBe(0);
+  });
+
+  it('signs in as a sample account with the publishable key and test password', async () => {
+    const r = runs();
+    await expect(r.start('preview')).resolves.toBe(0);
+    expect(r.signIn).toHaveBeenCalledExactlyOnceWith(
+      VALUES.PREVIEW_SUPABASE_URL,
+      VALUES.PREVIEW_SUPABASE_PUBLISHABLE_KEY,
+      SAMPLE_EMAILS[0],
+      VALUES.PREVIEW_TEST_USER_PASSWORD
+    );
+    const local = runs();
+    await local.start('local');
+    expect(local.signIn).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, VerifyIO['signIn'], string]>([
+    [
+      'a password the deploy did not use',
+      async () => ({ error: { code: 'invalid_credentials', message: failure } }),
+      ' (INVALID_CREDENTIALS)'
+    ],
+    ['a request that fails', () => Promise.reject(new Error(failure)), '']
+  ])('refuses %s before any run record or write', async (_label, signIn, code) => {
+    const r = runs();
+    r.signIn.mockImplementation(signIn);
+    await expect(r.start('preview')).resolves.toBe(2);
+    expect(r.printed.join('')).toBe(
+      '[verify-feature] sample account sign-in failed' +
+        code +
+        ': PREVIEW_TEST_USER_PASSWORD must equal the GitHub secret the deploy used; ' +
+        'also check PREVIEW_SUPABASE_PUBLISHABLE_KEY. Nothing was written\n'
+    );
+    r.untouched();
+    expect([...r.contents.keys()].filter((file) => file.includes('/runs/'))).toEqual([]);
   });
 
   it('creates no client and spawns nothing for a refused target', async () => {
