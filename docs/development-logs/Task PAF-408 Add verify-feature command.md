@@ -10,7 +10,7 @@ permalink: development-logs/task-paf-408-add-verify-feature-command
 - Date: 2026-12-27
 - Project: PadelFriend
 - Branch: feature/PAF-408-verify-feature-command
-- Commits: aa71f294, f46f338c, 69b49283, 15436804, b340e401, 1a8396d5, d5ad2594
+- Commits: aa71f294, f46f338c, 69b49283, 15436804, b340e401, 1a8396d5, d5ad2594, f92ab3e2, fea34880, 8b028ea9
 
 ## Objective
 
@@ -27,7 +27,7 @@ A `/verify-feature <Linear ID>` command that runs a delivered feature's scenario
 
 - Command and docs: `.opencode/commands/verify-feature.md`, `.opencode/skills/design-system/visual-check.md`, `docs/verify-feature-design.md`, `docs/preview-runbook.md`, plan and findings under `docs/plan/`
 - Script and run: `scripts/verify-feature.mjs`, `.d.mts`, `scripts/supabase-root-2021-ca.crt`, `playwright.verify.config.ts`, `e2e/verify-fixture.ts`
-- Tests: `test/verify-feature.test.ts`, `test/test-stack-call-sites.test.ts`
+- Tests: `test/verify-feature.test.ts`, `test/verify-fixture.test.ts`, `test/test-stack-call-sites.test.ts`
 - Config: `package.json`, `.gitignore`, `.oxlintrc.json`, `.oxfmtrc.json`, `knip.json`
 
 ## Key decisions
@@ -42,9 +42,12 @@ A `/verify-feature <Linear ID>` command that runs a delivered feature's scenario
 - Fast gate and unit tests after each step.
 - Local headed smoke check on stack A (two actors, seed, deliberate console error, skip and failed sign-in). Run before the preview-only and review-fix commits.
 - Independent code review: four minor findings and one nit, all fixed.
+- Local run on PAF-5 (`fea34880`, clean tree): 6 of 6 scenarios passed.
+- First real preview run (`fea34880`) failed at user creation with `WEAK_PASSWORD`: the test password in the owner's file was not the deploy's. Fixed in 8b028ea9 with a sign-in check before any write.
+- OpenCode review on PR #124: teardown handling fixed; the missing `testDir` finding dismissed after a real Playwright run; the stuck-run case recorded as observed.
 - `pnpm complete-check`: see the PR.
 
 ## Risks and follow-ups
 
-- The preview target has only run against fakes.
-- The end-to-end manual test of the command is pending: it needs the owner to choose a feature and approve scenarios; the preview half also needs the credentials file and a PR.
+- No preview run has passed yet; the sign-in check has only run against fakes.
+- The end-to-end manual test of the command is pending: the preview half has not passed yet and needs a fresh deploy of the current commit.

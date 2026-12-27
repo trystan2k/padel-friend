@@ -53,8 +53,57 @@ async function signIn(page: Page, baseURL: string, email: string, locale: Locale
   }
 }
 
-async function attach(testInfo: TestInfo, name: string, path: string, contentType: string) {
+async function attach(
+  testInfo: Pick<TestInfo, 'attachments'>,
+  name: string,
+  path: string,
+  contentType: string
+) {
   testInfo.attachments.push({ name, path, contentType });
+}
+
+type RecordedActor = {
+  email: string;
+  drain: () => string[];
+  page: {
+    context(): { close(): Promise<void> };
+    video(): { saveAs(path: string): Promise<void>; delete(): Promise<void> } | null;
+  };
+};
+
+/** Closes every actor and saves its video; returns what the scenario must not pass with. */
+export async function closeActors(
+  actors: RecordedActor[],
+  allowedErrors: RegExp[],
+  testInfo: Pick<TestInfo, 'outputPath' | 'attachments'>
+) {
+  const unexpected: string[] = [];
+  const failures: string[] = [];
+  for (const { email, page, drain } of actors) {
+    const who = email.split('@')[0]!;
+    unexpected.push(
+      ...drain()
+        .filter((entry) => !allowedErrors.some((pattern) => entry.search(pattern) >= 0))
+        .map((entry) => who + ': ' + entry)
+    );
+    // One actor's failure must not leave the others open or hide their errors.
+    const attempt = async (what: string, step: () => Promise<void>) => {
+      try {
+        await step();
+      } catch (error) {
+        failures.push(`${who}: ${what}: ${String(error).split('\n')[0]}`);
+      }
+    };
+    await attempt('context not closed', () => page.context().close());
+    await attempt('video not saved', async () => {
+      const video = testInfo.outputPath(`video-${who}.webm`);
+      await page.video()!.saveAs(video);
+      // Drops the copy under Playwright's random name.
+      await page.video()!.delete();
+      await attach(testInfo, 'video-' + who, video, 'video/webm');
+    });
+  }
+  return { unexpected, failures };
 }
 
 export const test = base.extend<Fixtures>({
@@ -77,22 +126,10 @@ export const test = base.extend<Fixtures>({
       await signIn(page, baseURL!, email, locale);
       return page;
     });
-    const unexpected: string[] = [];
-    for (const { email, page, drain } of actors) {
-      const who = email.split('@')[0]!;
-      unexpected.push(
-        ...drain()
-          .filter((entry) => !allowedErrors.some((pattern) => entry.search(pattern) >= 0))
-          .map((entry) => who + ': ' + entry)
-      );
-      await page.context().close();
-      const video = testInfo.outputPath(`video-${who}.webm`);
-      await page.video()!.saveAs(video);
-      // Drops the copy under Playwright's random name.
-      await page.video()!.delete();
-      await attach(testInfo, 'video-' + who, video, 'video/webm');
-    }
-    expect(unexpected, 'Unexpected browser errors').toEqual([]);
+    const { unexpected, failures } = await closeActors(actors, allowedErrors, testInfo);
+    // Soft, so a teardown failure is reported alongside the browser errors, not instead of them.
+    expect.soft(unexpected, 'Unexpected browser errors').toEqual([]);
+    expect(failures, 'Teardown failures').toEqual([]);
   },
 
   // oxlint-disable-next-line no-empty-pattern
