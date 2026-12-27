@@ -613,7 +613,7 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     await waitForHydratedPage(inviteePage);
     const card = inviteePage.locator('main article').filter({ hasText: venue });
     await expect(card).toHaveCount(1);
-    await expect(card.locator('strong')).toHaveText(en.matches.badges.invited);
+    await expect(card.getByText(en.matches.badges.invited, { exact: true })).toBeVisible();
     await inviteePage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(inviteePage);
     await expect(

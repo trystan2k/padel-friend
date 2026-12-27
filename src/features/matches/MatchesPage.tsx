@@ -138,6 +138,11 @@ export function MatchesPage({
   // Past keeps one flat history; Available and My group by day. A day that may still gain events on
   // the next page shows no count, so a partial total is never presented as final.
   const groups = entry === 'past' ? null : groupByDay(items, i18n.language);
+  const card = {
+    asOf: listing.asOf ?? '',
+    context: entry === 'available' ? 'available' : 'my',
+    showZone: new Set(items.map((event) => event.timezone)).size > 1
+  } as const;
   return (
     <main {...stylex.props(s.page)}>
       <header {...stylex.props(s.header, rootStyles.pageHeader)}>
@@ -232,12 +237,14 @@ export function MatchesPage({
                     )}
                   </div>
                   {group.items.map((event) => (
-                    <MatchCard key={event.event_id} event={event} grouped />
+                    <MatchCard key={event.event_id} event={event} {...card} />
                   ))}
                 </section>
               );
             })
-          : items.map((event) => <MatchCard key={event.event_id} event={event} />)}
+          : items.map((event) => (
+              <MatchCard key={event.event_id} event={event} {...card} dateInTime headingLevel={2} />
+            ))}
       </section>
       {cursor && (
         <Button variant="secondary" disabled={loading || offline} onClick={() => void loadMore()}>

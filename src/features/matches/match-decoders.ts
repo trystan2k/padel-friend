@@ -85,6 +85,13 @@ const eligibility = [
   'nonmember',
   'ranked_members_only'
 ] as const;
+const participations = [
+  'playing',
+  'reserve',
+  'reserve_not_playing',
+  'reconfirmation_required'
+] as const;
+const invitationStatuses = ['pending', 'accepted', 'declined', 'expired', 'cancelled'] as const;
 const competitionStatuses = ['ranked', 'unranked'] as const;
 const currencies = ['BRL', 'USD', 'EUR'] as const;
 
@@ -135,11 +142,26 @@ function decodeResultSummary(value: unknown): MatchEventResultSummary {
   return summary;
 }
 
+function decodeCallerInvitation(value: unknown) {
+  const row = object(value);
+  return {
+    id: required(row, 'id', nonEmptyText),
+    effective_status: required(row, 'effective_status', (entry) =>
+      enumValue(entry, invitationStatuses)
+    ),
+    expires_at: required(row, 'expires_at', timestamp),
+    inviter_name: required(row, 'inviter_name', nullableText)
+  };
+}
+
 function decodeProjection(value: unknown) {
   const row = object(value);
   const badgeValue = required(row, 'caller_badge', (entry) => entry);
   const nullableField = <T>(key: string, decoder: (entry: unknown) => T) =>
     required(row, key, (entry) => (entry === null ? null : decoder(entry)));
+  // Caller details are additive: a payload without them reads as null.
+  const addedField = <T>(key: string, decoder: (entry: unknown) => T) =>
+    row[key] === undefined || row[key] === null ? null : decoder(row[key]);
   return {
     event_id: required(row, 'event_id', nonEmptyText),
     status: required(row, 'status', (entry) => enumValue(entry, ['open', 'cancelled'] as const)),
@@ -199,6 +221,12 @@ function decodeProjection(value: unknown) {
       enumValue(entry, eligibility)
     ),
     caller_requires_approval: required(row, 'caller_requires_approval', boolean),
+    caller_participation: addedField('caller_participation', (entry) =>
+      enumValue(entry, participations)
+    ),
+    caller_group_number: addedField('caller_group_number', count),
+    caller_reserve_position: addedField('caller_reserve_position', count),
+    caller_invitation: addedField('caller_invitation', decodeCallerInvitation),
     is_past: required(row, 'is_past', boolean),
     registration_open: required(row, 'registration_open', boolean),
     result_summary: required(row, 'result_summary', decodeResultSummary)

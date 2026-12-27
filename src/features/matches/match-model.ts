@@ -1,4 +1,9 @@
-import type { MatchCallerBadge, MatchEventCard, MatchResultResolution } from './match-contracts';
+import type {
+  MatchCallerBadge,
+  MatchCallerParticipation,
+  MatchEventCard,
+  MatchResultResolution
+} from './match-contracts';
 export type { MatchCallerBadge, MatchEventCard } from './match-contracts';
 export type MatchEventListItem = MatchEventCard;
 
@@ -55,6 +60,68 @@ export function fillingGroup(input: {
   // Every group is full. With nobody registered the first group is still to be filled.
   if (reserve === 0 && playing > 0) return null;
   return { group: playing / 4 + 1, taken: reserve, placesLeft: 4 - reserve };
+}
+
+export type SeatSummary = {
+  taken: 0 | 1 | 2 | 3 | 4;
+  you: boolean;
+  label:
+    | { kind: 'playing' | 'full' | 'reserve_open' }
+    | { kind: 'places_left' | 'more_to_play'; count: number };
+};
+
+function seats(value: number): SeatSummary['taken'] {
+  return value >= 4 ? 4 : value === 3 ? 3 : value === 2 ? 2 : value === 1 ? 1 : 0;
+}
+
+/** Null when there is no court to draw. The first matching case wins. */
+export function seatSummary({
+  cancelled,
+  playing,
+  reserve,
+  accepted,
+  maximum,
+  registrationOpen,
+  participation
+}: {
+  cancelled: boolean;
+  playing: number;
+  reserve: number;
+  accepted: number;
+  maximum: number | null;
+  registrationOpen: boolean;
+  participation: MatchCallerParticipation | null;
+}): SeatSummary | null {
+  // A cancelled match has zero counts in the database, which would draw a free court.
+  if (cancelled) return null;
+  if (participation === 'playing') return { taken: 4, you: true, label: { kind: 'playing' } };
+  if (participation === 'reserve' && (maximum === null || playing + 4 <= maximum))
+    return {
+      taken: seats(reserve),
+      you: true,
+      label: { kind: 'more_to_play', count: 4 - seats(reserve) }
+    };
+  if (maximum !== null && accepted >= maximum)
+    return { taken: 4, you: false, label: { kind: 'full' } };
+  const filling = fillingGroup({ playing, reserve, maximum, registrationOpen });
+  // Includes a last group that can never reach four under the maximum: that is a reserve queue.
+  if (registrationOpen && playing >= 4 && filling === null)
+    return { taken: 4, you: false, label: { kind: 'reserve_open' } };
+  if (filling !== null) {
+    const taken = seats(filling.taken);
+    const free = 4 - taken;
+    // Equality, not "at most": players who must reconfirm are accepted but hold no seat.
+    const last = maximum !== null && Math.floor(maximum / 4) * 4 - accepted === free;
+    return {
+      taken,
+      you: false,
+      label: { kind: last ? 'places_left' : 'more_to_play', count: free }
+    };
+  }
+  // Registration is closed, or the maximum is under four.
+  return !registrationOpen && playing >= 4
+    ? { taken: 4, you: false, label: { kind: 'playing' } }
+    : null;
 }
 
 export type MatchEventCounts = {

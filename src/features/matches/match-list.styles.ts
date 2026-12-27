@@ -3,8 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 const target = 'calc(var(--space-40) + var(--space-4))';
 
 // Clubhouse match lists (frames ENn8Q, kYI9H, uePpj, w25dY): 20px gutter, 12px rhythm, the shared
-// SegmentedNav, day headers, and 18px-radius cards whose content reads time/price, venue, chips,
-// participation.
+// SegmentedNav and day headers. The card has its own styles.
 export const matchListStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
@@ -55,49 +54,6 @@ export const matchListStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-semibold)'
   },
-  card: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    gap: 'var(--space-8)',
-    padding: 'var(--space-16)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflowWrap: 'anywhere'
-  },
-  top: {
-    display: 'flex',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 'var(--space-8)'
-  },
-  time: { fontSize: 'var(--font-size-22)', fontWeight: 'var(--font-weight-extrabold)' },
-  zone: {
-    marginInlineStart: 'var(--space-6)',
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
-  price: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
-  srOnly: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap'
-  },
-  venue: { margin: 0, fontSize: 'var(--font-size-17)', fontWeight: 'var(--font-weight-bold)' },
-  venueLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: target,
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
   chips: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -115,27 +71,6 @@ export const matchListStyles = stylex.create({
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
     lineHeight: 1.4
-  },
-  note: {
-    margin: 0,
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
-  mapLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifySelf: 'start',
-    minHeight: target,
-    minWidth: target,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
   },
   empty: {
     boxSizing: 'border-box',

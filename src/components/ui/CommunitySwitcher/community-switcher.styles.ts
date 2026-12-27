@@ -63,6 +63,7 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-13)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
+  allIcon: { display: 'grid', width: 'var(--space-16)', height: 'var(--space-16)' },
   // Wraps to two lines before clipping.
   name: {
     minWidth: 0,

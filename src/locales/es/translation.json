@@ -2092,7 +2092,11 @@
       "openMaps": "Abrir mapa de {{venue}}",
       "map": "Mapa",
       "photoAlt": "Lugar del partido",
-      "unlimited": "Sin límite"
+      "unlimited": "Sin límite",
+      "level": "Nivel {{range}}",
+      "anyLevel": "Cualquier nivel",
+      "countdown": "{{day}}, {{relative}}",
+      "group": "Grupo {{number}}"
     },
     "detail": {
       "rankedMembersOnly": "Este partido es Clasificatorio y solo está abierto a miembros activos de la comunidad.",
@@ -2144,6 +2148,23 @@
         "reserveQueueNote": "Por orden de llegada",
         "shareHeader": "Compartir"
       }
+    },
+    "seats": {
+      "playing": "4/4 jugando",
+      "full": "Completo",
+      "reserveOpen": "Reserva abierta",
+      "placesLeft_one": "Queda {{count}} plaza",
+      "placesLeft_other": "Quedan {{count}} plazas",
+      "moreToPlay_one": "Falta {{count}} para jugar",
+      "moreToPlay_other": "Faltan {{count}} para jugar"
+    },
+    "pills": {
+      "reconfirm": "Reconfirmar",
+      "youreIn": "Estás dentro",
+      "reservePlace": "Reserva n.º {{position}}",
+      "invitedBy": "{{name}} te ha invitado",
+      "organizer": "Organizador",
+      "approval": "Aprobación"
     }
   },
   "matchCreate": {

@@ -2092,7 +2092,11 @@
       "openMaps": "Abrir mapa de {{venue}}",
       "map": "Mapa",
       "photoAlt": "Local da partida",
-      "unlimited": "Ilimitado"
+      "unlimited": "Ilimitado",
+      "level": "Nível {{range}}",
+      "anyLevel": "Qualquer nível",
+      "countdown": "{{day}}, {{relative}}",
+      "group": "Grupo {{number}}"
     },
     "detail": {
       "rankedMembersOnly": "Esta partida é Ranqueada e só está aberta a membros ativos da comunidade.",
@@ -2144,6 +2148,23 @@
         "reserveQueueNote": "Quem chega primeiro entra primeiro",
         "shareHeader": "Compartilhar"
       }
+    },
+    "seats": {
+      "playing": "4/4 jogando",
+      "full": "Lotada",
+      "reserveOpen": "Reserva aberta",
+      "placesLeft_one": "{{count}} vaga",
+      "placesLeft_other": "{{count}} vagas",
+      "moreToPlay_one": "Falta {{count}} para jogar",
+      "moreToPlay_other": "Faltam {{count}} para jogar"
+    },
+    "pills": {
+      "reconfirm": "Reconfirmar",
+      "youreIn": "Você vai jogar",
+      "reservePlace": "Reserva nº {{position}}",
+      "invitedBy": "{{name}} convidou você",
+      "organizer": "Organizador",
+      "approval": "Aprovação"
     }
   },
   "matchCreate": {

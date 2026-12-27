@@ -2092,7 +2092,11 @@
       "openMaps": "Open map for {{venue}}",
       "map": "Map",
       "photoAlt": "Match venue",
-      "unlimited": "Unlimited"
+      "unlimited": "Unlimited",
+      "level": "Level {{range}}",
+      "anyLevel": "Any level",
+      "countdown": "{{day}}, {{relative}}",
+      "group": "Group {{number}}"
     },
     "detail": {
       "rankedMembersOnly": "This match is Ranked and only open to active community members.",
@@ -2144,6 +2148,23 @@
         "reserveQueueNote": "First come, first in",
         "shareHeader": "Share"
       }
+    },
+    "seats": {
+      "playing": "4/4 playing",
+      "full": "Full",
+      "reserveOpen": "Reserve open",
+      "placesLeft_one": "{{count}} place left",
+      "placesLeft_other": "{{count}} places left",
+      "moreToPlay_one": "{{count}} more to play",
+      "moreToPlay_other": "{{count}} more to play"
+    },
+    "pills": {
+      "reconfirm": "Reconfirm",
+      "youreIn": "You're in",
+      "reservePlace": "Reserve #{{position}}",
+      "invitedBy": "{{name}} invited you",
+      "organizer": "Organizer",
+      "approval": "Approval"
     }
   },
   "matchCreate": {

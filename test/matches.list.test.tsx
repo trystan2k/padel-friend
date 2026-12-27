@@ -33,6 +33,8 @@ vi.mock('@tanstack/react-router', async (original) => ({
   )
 }));
 vi.mock('../src/features/matches/matches.functions', () => ({ listMatchEvents: mocks.list }));
+import { Button } from '../src/components/ui/Button/Button';
+import { MatchCard } from '../src/features/matches/MatchCard';
 import { MatchesPage } from '../src/features/matches/MatchesPage';
 import type { MatchEventListItem } from '../src/features/matches/match-model';
 import { makeMatchCard, matchCountScenario } from './helpers/match-fixtures';
@@ -68,6 +70,8 @@ const event = (
     caller_requires_approval: false
   });
 const copy = en.matches;
+const pillTexts = (card: HTMLElement) =>
+  Array.from(card.querySelectorAll('li'), (pill) => pill.textContent);
 it.each(['en', 'pt-BR', 'es'] as const)(
   'keeps the title and the New action on one header row in %s without a subtitle',
   (locale) => {
@@ -122,99 +126,81 @@ describe('match list surfaces', () => {
       ]
     });
     const card = screen.getByRole('article');
-    expect(card.textContent).toContain(copy.management.cancelled);
-    expect(card.textContent).not.toContain(copy.detail.invitationInfo);
-    expect(card.textContent).not.toContain('more needed');
+    expect(pillTexts(card)).toEqual([copy.management.cancelled, copy.type.competitive]);
+    expect(card.querySelector('[data-seat]')).toBeNull();
+    expect(card.textContent).not.toContain(copy.badges.invited);
   });
-  it('renders realistic event details, localized Maps label and informational price', () => {
-    mount({ initialItems: [event(1, 1)] });
-    const card = screen.getByRole('article');
-    expect(card.textContent).toContain('Court Central');
-    expect(card.textContent).toContain('8:30 PM');
-    expect(screen.getByRole('heading', { level: 2, name: 'Tue, Oct 20' })).toBeTruthy();
-    expect(card.textContent).toContain('Competitive');
-    expect(card.textContent).toContain('Ana Silva');
-    expect(card.textContent).toContain('3.5');
-    expect(card.textContent).toContain('€12.50');
-    const maps = within(card).getByRole('link', {
-      name: copy.card.openMaps.replace('{{venue}}', 'Court Central')
+  it('renders the venue link, time, level, informational price and seats', () => {
+    mount({
+      initialItems: [{ ...event(1, 1), restriction_enabled: true, min_level: 2.5, max_level: 5 }]
     });
-    expect(maps.getAttribute('rel')).toBe('noopener noreferrer');
+    const card = screen.getByRole('article', { name: 'Court Central' });
+    expect(card.textContent).toContain('8:30 PM');
+    expect(card.textContent).toContain('Level 2.5–5.0 · ');
+    expect(card.textContent).toContain(`${copy.card.pricePerPlayer}: €12.50`);
+    expect(card.textContent).toContain('3 more to play');
+    expect(card.querySelectorAll('[data-seat="taken"]')).toHaveLength(1);
+    expect(card.querySelectorAll('[data-seat="free"]')).toHaveLength(3);
+    expect(card.textContent).not.toContain('Europe/Madrid');
+    // The venue is the only thing to activate: no map link, nothing nested.
+    expect(within(card).getAllByRole('link')).toHaveLength(1);
+    expect(within(card).getByRole('link', { name: 'Court Central' })).toBeTruthy();
+    expect(card.querySelector('a a, a button, button a, button button')).toBeNull();
+    // Organizer, team mode, maximum and map moved to Match detail.
+    expect(card.textContent).not.toMatch(/Ana Silva|Predefined teams|Unlimited/);
+    expect(screen.getByRole('heading', { level: 2, name: 'Tue, Oct 20' })).toBeTruthy();
+  });
+  it('names the timezone only when the list has more than one', () => {
+    mount({ initialItems: [event(1, 1), { ...event(2, 1), timezone: 'Europe/Lisbon' }] });
+    const [madrid, lisbon] = screen.getAllByRole('article');
+    expect(madrid?.textContent).toContain('Europe/Madrid');
+    expect(lisbon?.textContent).toContain('Europe/Lisbon');
   });
   it.each([
-    ['en', 'Former player', 'Approximate level'],
-    ['pt-BR', 'Ex-jogador', 'Nível aproximado'],
-    ['es', 'Antiguo jugador', 'Nivel aproximado']
-  ] as const)(
-    'shows the former-player placeholder for a departed organizer in %s',
-    (locale, placeholder, levelLabel) => {
-      const departed = {
-        ...event(3, 1),
-        creator_id: 'former-0123456789abcdef',
-        creator_name: null,
-        creator_level: null
-      };
-      mount({ initialItems: [departed] }, locale);
-      const article = screen.getByRole('article');
-      const text = article.textContent ?? '';
-      // The organizer is the last meta item: placeholder only, no level suffix or stray parentheses.
-      const meta = article.querySelector('p')?.textContent ?? '';
-      expect(meta.endsWith(` · ${placeholder}`)).toBe(true);
-      expect(meta).not.toMatch(/[()]/);
-      expect(meta).not.toContain(levelLabel);
-      expect(text).toContain(placeholder);
-      expect(text).not.toMatch(/^\s*\(|[|•·]\s*\(/);
-      expect(text).not.toContain('undefined');
-      cleanup();
-      mount({ initialItems: [event(4, 1)] }, locale);
-      const live = screen.getByRole('article').querySelector('p')?.textContent ?? '';
-      expect(live.endsWith(` · Ana Silva (${levelLabel}: 3.5)`)).toBe(true);
-      expect(live).not.toContain(placeholder);
-    }
-  );
-  it.each([
-    ['en', 0, '0 playing', '4 more needed'],
-    ['pt-BR', 3, '3 reservas', '1 falta'],
-    ['pt-BR', 4, '4 jogando', '4 faltam'],
-    ['es', 3, '3 reservas', '1 falta'],
-    ['es', 4, '4 jugando', '4 faltan']
-  ] as const)('formats count plurals in %s', (locale, count, expected, needed) => {
+    ['en', 0, '4 more to play'],
+    ['pt-BR', 3, 'Falta 1 para jogar'],
+    ['es', 2, 'Faltan 2 para jugar']
+  ] as const)('formats seat plurals in %s', (locale, count, expected) => {
     mount({ initialItems: [event(2, count)] }, locale);
     expect(screen.getByRole('article').textContent).toContain(expected);
-    expect(screen.getByRole('article').textContent).toContain(needed);
   });
   it.each([
-    ['creator', 'Playing', false],
-    ['playing', 'Playing', true],
-    ['reserve', 'Reserve', true],
-    ['reserve_not_playing', 'Not playing', true],
-    ['invited', 'Invited', true]
-  ] as const)('renders badge %s correctly', (badge, visible, shown) => {
-    mount({ entry: 'my', initialItems: [event(3, 4, badge)] });
-    expect(Boolean(screen.queryByText(visible))).toBe(shown);
-    expect(screen.queryByText(copy.badges.resultActionRequired)).toBeNull();
+    ['creator', ['Organizer', 'Competitive']],
+    ['playing', ["You're in", 'Competitive']],
+    ['reserve', ['Reserve', 'Competitive']],
+    ['reserve_not_playing', ['Not playing', 'Competitive']],
+    ['reconfirmation_required', ['Reconfirm', 'Competitive']],
+    ['invited', ['Invited', 'Competitive']]
+  ] as const)('keeps a visible sign for badge %s', (badge, pills) => {
+    mount({
+      entry: 'my',
+      initialItems: [{ ...event(3, 4, badge), caller_is_invited: badge === 'invited' }]
+    });
+    expect(pillTexts(screen.getByRole('article'))).toEqual(pills);
   });
-  it('labels the reserve_not_playing badge from the localized catalog and keeps the counts split', () => {
-    // Post-cutoff event: one residual reserve flipped to not-playing. The
-    // card must render "1 reserve" (not 2) and the dedicated badge label.
+  it('uses the caller details when the list sends them', () => {
     mount({
       entry: 'my',
       initialItems: [
         {
-          ...event(30, 6, 'reserve_not_playing'),
-          playing_count: 4,
-          reserve_count: 1,
-          reserve_not_playing_count: 1,
-          registration_open: false
+          ...event(4, 9, 'creator'),
+          caller_participation: 'reserve',
+          caller_reserve_position: 3
+        },
+        {
+          ...event(5, 3),
+          caller_invitation: {
+            id: 'invitation',
+            effective_status: 'pending',
+            expires_at: '2026-10-20T17:30:00Z',
+            inviter_name: 'Pedro'
+          }
         }
       ]
     });
-    const card = screen.getByRole('article');
-    expect(card.textContent).toContain(copy.badges.reserve_not_playing);
-    expect(card.textContent).toContain('4 playing');
-    expect(card.textContent).toContain('1 reserve');
-    expect(card.textContent).not.toContain('2 reserve');
-    expect(screen.queryByText(copy.badges.reserve)).toBeNull();
+    const [reserve, invited] = screen.getAllByRole('article');
+    expect(pillTexts(reserve!)).toEqual(['Reserve #3', 'Organizer', 'Competitive']);
+    expect(pillTexts(invited!)).toEqual(['Pedro invited you', 'Competitive']);
   });
   it('sets current tab, has no unsupported controls, and only shows load more for a cursor', () => {
     mount({ initialItems: [event(4, 4)], initialCursor: 'next' });
@@ -245,50 +231,71 @@ describe('match list surfaces', () => {
       'page'
     );
   });
-  it('shows informational eligibility and truthful past scheduled state on cards', () => {
-    mount({
-      entry: 'past',
-      initialItems: [
-        { ...event(10, 0), is_past: true },
-        {
-          ...event(11, 0),
-          caller_eligibility: 'out_of_range',
-          caller_requires_approval: true
-        }
-      ]
-    });
-    expect(screen.getAllByText(copy.detail.pastScheduled)).toHaveLength(1);
-    expect(screen.getAllByText(copy.detail.outcomeUnavailable)).toHaveLength(1);
-    expect(screen.getByText(copy.detail.outOfRangeApprovalRequired)).toBeTruthy();
-    expect(screen.queryByText(/score|result|confirmed|disputed/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: /join|register/i })).toBeNull();
+  const approval = (id: number, over: Partial<MatchEventListItem> = {}) => ({
+    ...event(id, 3),
+    caller_eligibility: 'out_of_range' as const,
+    caller_requires_approval: true,
+    ...over
   });
-  it('shows invitation but suppresses approval wording only for accepted invitees', () => {
+  const ranked = { competition_status: 'ranked' as const, league_name: 'Spring League' };
+  const closed = { registration_open: false, registration_cutoff_at: '2026-10-19T00:00:00Z' };
+
+  it.each([
+    ['available', {}, ['Competitive', 'Approval']],
+    ['available', ranked, ['Competitive', 'Ranked, Spring League', 'Approval']],
+    [
+      'available',
+      { ...ranked, caller_badge: 'creator' as const, caller_requires_approval: false },
+      ['Competitive', 'Ranked, Spring League', 'Organizer']
+    ],
+    [
+      'available',
+      { ...ranked, ...closed, caller_badge: 'playing' as const },
+      ['Registration closed', "You're in", 'Competitive']
+    ],
+    ['my', { ...ranked, caller_badge: 'playing' as const }, ["You're in", 'Ranked, Spring League']]
+  ] as const)('limits and orders the %s pills %#', (entry, over, pills) => {
     mount({
-      entry: 'my',
+      entry,
+      initialAsOf: '2026-10-19T12:00:00Z',
+      initialItems: [approval(10, over)]
+    });
+    expect(pillTexts(screen.getByRole('article'))).toEqual(pills);
+  });
+  it('lets Organizer give way to the type on Available', () => {
+    mount({
+      initialAsOf: '2026-10-19T12:00:00Z',
+      initialItems: [{ ...event(11, 4), ...ranked, ...closed, caller_badge: 'creator' as const }]
+    });
+    expect(pillTexts(screen.getByRole('article'))).toEqual([
+      'Registration closed',
+      'Competitive',
+      'Ranked, Spring League'
+    ]);
+  });
+  it('does not call a full match closed before its cutoff', () => {
+    mount({
+      initialAsOf: '2026-10-19T12:00:00Z',
+      initialItems: [{ ...event(12, 4), maximum_registrations: 4, registration_open: false }]
+    });
+    const card = screen.getByRole('article');
+    expect(card.textContent).toContain('Full');
+    expect(card.textContent).not.toContain(copy.detail.registrationClosed);
+  });
+  it('keeps the approval sentence as the note when its pill does not fit', () => {
+    mount({
+      initialAsOf: '2026-10-19T12:00:00Z',
       initialItems: [
-        {
-          ...event(31, 4, 'playing'),
-          caller_eligibility: 'out_of_range',
-          caller_requires_approval: true,
-          caller_is_invited: true
-        },
-        {
-          ...event(32, 0),
-          caller_eligibility: 'out_of_range',
-          caller_requires_approval: true,
-          caller_is_invited: true
-        }
+        approval(13, { ...ranked, ...closed }),
+        approval(14, { caller_eligibility: 'nonmember' }),
+        approval(15, { caller_eligibility: 'ranked_members_only', caller_requires_approval: false })
       ]
     });
-    const [acceptedCard, nonAcceptedCard] = screen.getAllByRole('article');
-    if (!(acceptedCard instanceof HTMLElement) || !(nonAcceptedCard instanceof HTMLElement))
-      throw new TypeError('Expected two article cards');
-    expect(within(acceptedCard).getByText(copy.detail.invitationInfo)).toBeTruthy();
-    expect(within(acceptedCard).getByText(copy.badges.playing)).toBeTruthy();
-    expect(within(acceptedCard).queryByText(copy.detail.outOfRangeApprovalRequired)).toBeNull();
-    expect(within(nonAcceptedCard).getByText(copy.detail.invitationInfo)).toBeTruthy();
-    expect(within(nonAcceptedCard).getByText(copy.detail.outOfRangeApprovalRequired)).toBeTruthy();
+    const [full, fits, members] = screen.getAllByRole('article');
+    expect(full?.textContent).toContain(copy.detail.outOfRangeApprovalRequired);
+    expect(pillTexts(fits!)).toContain('Approval');
+    expect(fits?.textContent).not.toContain(copy.detail.guestApprovalRequired);
+    expect(members?.textContent).toContain(copy.detail.rankedMembersOnly);
   });
   it('shows distinct empty, error and offline states', async () => {
     mount();
@@ -397,7 +404,7 @@ describe('match list surfaces', () => {
       </I18nextProvider>
     );
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('article').textContent).toContain('8 playing');
+    expect(screen.getByRole('article').textContent).toContain('Reserve open');
 
     // The in-flight response belongs to the discarded generation: it may not
     // append its card nor overwrite the fresh cursor or snapshot.
@@ -405,8 +412,8 @@ describe('match list surfaces', () => {
       resolveStale({ items: [event(60, 0)], next_cursor: 'stale-cursor', as_of: staleSnapshot });
     });
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('article').textContent).toContain('8 playing');
-    expect(screen.queryByText('0 playing')).toBeNull();
+    expect(screen.getByRole('article').textContent).toContain('Reserve open');
+    expect(screen.queryByText('4 more to play')).toBeNull();
 
     // A loadMore under the refreshed generation proves the snapshot and cursor
     // really are the new ones and that appends still work.
@@ -430,29 +437,20 @@ describe('clubhouse match list structure', () => {
     ...event(id, 1),
     starts_at: startsAt
   });
-  it('orders card content time and price, venue, chips, then participation', () => {
-    mount({ initialItems: [{ ...event(60, 2, 'reserve'), registration_open: false }] });
+  it('orders card content time, venue, details, court, then pills', () => {
+    mount({ initialItems: [event(60, 2, 'reserve')] });
     const card = screen.getByRole('article');
-    const time = card.querySelector('time')!;
-    const price = screen.getByText(/€12\.50/);
-    const venue = within(card).getByRole('heading', { level: 3, name: 'Court Central' });
-    const chip = within(card).getByText(copy.type.competitive);
-    const participation = within(card).getByText(/2 reserve · /);
-    const follows = (a: Node, b: Node) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(time, price)).toBe(true);
-    expect(follows(price, venue)).toBe(true);
-    expect(follows(venue, chip)).toBe(true);
-    expect(follows(chip, within(card).getByText(copy.detail.registrationClosed))).toBe(true);
-    expect(follows(chip, participation)).toBe(true);
-    expect(follows(within(card).getByText(copy.badges.reserve), participation)).toBe(true);
-  });
-  it('gives the price an accessible label and tones the personal badges', () => {
-    mount({ entry: 'my', initialItems: [event(61, 4, 'invited')] });
-    expect(screen.getByRole('article').textContent).toContain(
-      `${copy.card.pricePerPlayer}: €12.50`
-    );
-    expect(screen.getByText(copy.badges.invited).tagName).toBe('STRONG');
+    const order = [
+      card.querySelector('time')!,
+      within(card).getByRole('heading', { level: 3, name: 'Court Central' }),
+      within(card).getByText(/€12\.50/),
+      card.querySelector('[data-seat]')!,
+      within(card).getByRole('list')
+    ];
+    for (const [index, node] of order.slice(1).entries())
+      expect(
+        order[index]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
   });
   it('groups Available and My by event-local day, hiding the count of a day that may continue', () => {
     const items = [
@@ -483,7 +481,7 @@ describe('clubhouse match list structure', () => {
   });
   it('shows the local date on ungrouped Past cards', () => {
     mount({ entry: 'past', initialItems: [{ ...event(74, 0), is_past: true }] });
-    expect(screen.getByText(/Oct 20, /)).toBeTruthy();
+    expect(screen.getByRole('article').textContent).toContain('Oct 20, 8:30 PM');
   });
   it('keeps day-group heading ids unique when a local date repeats non-consecutively', () => {
     const atZone = (id: number, startsAt: string, timezone: string) => ({
@@ -546,13 +544,41 @@ describe('clubhouse match list structure', () => {
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
-  it('shows the league beside a Ranked chip only when the server returned one', () => {
+  it('lays the actions out as full-width siblings of the venue link', () => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchCard
+          asOf="2026-10-20T08:00:00Z"
+          variant="next"
+          dateInTime
+          event={{ ...event(76, 4, 'playing'), court_notes: 'Court 3', caller_group_number: 1 }}
+          actions={[
+            <Button key="decline" variant="secondary" size="sm">
+              Decline
+            </Button>,
+            <Button key="accept" size="sm">
+              Accept
+            </Button>
+          ]}
+        />
+      </I18nextProvider>
+    );
+    const card = screen.getByRole('article');
+    expect(card.textContent).toContain('Today, in 10 hours');
+    expect(card.textContent).toContain('Tue, Oct 20, 8:30 PM');
+    expect(card.textContent).toContain('Court 3 · Group 1');
+    expect(card.textContent).toContain('4/4 playing');
+    expect(card.querySelectorAll('[data-seat="self"]')).toHaveLength(1);
+    const buttons = within(card).getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(['Decline', 'Accept']);
+    for (const button of buttons) expect(button.closest('a')).toBeNull();
+  });
+  it('names the League for assistive technology on a Ranked pill', () => {
     mount({
       initialItems: [
         { ...event(75, 1), competition_status: 'ranked', league_name: 'Spring League' }
       ]
     });
-    expect(screen.getByText(en.matches.competition.ranked)).toBeTruthy();
-    expect(screen.getByText('Spring League')).toBeTruthy();
+    expect(pillTexts(screen.getByRole('article'))).toContain('Ranked, Spring League');
   });
 });
