@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { takeChosenFile, useAvatarResize } from './avatar-resize';
 import { PhotoHelp } from './PhotoHelp';
-import { playerInitials } from './player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { TakePhotoButton } from './TakePhotoButton';
 import { ui } from './player-ui.styles';
 import { onboardingStyles as styles } from './player-onboarding.styles';

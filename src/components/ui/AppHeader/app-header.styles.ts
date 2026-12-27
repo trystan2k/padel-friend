@@ -7,6 +7,7 @@ export const styles = stylex.create({
     boxSizing: 'border-box',
     display: 'flex',
     alignItems: 'center',
+    gap: 'var(--space-12)',
     // 44px control row between two 16px insets, plus the top safe area.
     minHeight:
       'calc(var(--space-40) + var(--space-4) + var(--space-16) * 2 + env(safe-area-inset-top, 0px))',
@@ -33,5 +34,7 @@ export const styles = stylex.create({
     maxWidth: 'calc(100% - var(--space-40) * 2 - var(--space-14) * 2)',
     fontSize: { default: 'var(--font-size-24)', '@media (max-width: 359px)': 'var(--font-size-18)' }
   },
+  // Frames OJdwY and K6zzqp: the signed-in controls end the row.
+  actions: { display: 'flex', flexShrink: 0, gap: 'var(--space-8)', marginInlineStart: 'auto' },
   logo: { width: 'var(--space-40)', height: 'var(--space-40)', flexShrink: 0 }
 });

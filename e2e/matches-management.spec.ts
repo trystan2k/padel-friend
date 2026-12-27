@@ -19,6 +19,7 @@ test.beforeEach(() => {
 const m = en.matches.management;
 const r = en.matches.reconfirmation;
 const invitation = en.matches.invitations;
+const pairs = en.matches.pairs;
 
 async function roster(id: string) {
   return sql(
@@ -37,6 +38,32 @@ async function reconfirm(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: r.confirm, exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
+
+// First in the file: Home shows the nearest match, so no other event may exist yet.
+test('organizer sets pairs and a player sees the court on Home', async () => {
+  const id = await f.event(4, [], null, { team_assignment_mode: 'PREDEFINED_TEAMS' });
+  const organizerPage = await f.page(f.creator);
+  await f.open(organizerPage, id);
+  await organizerPage.getByRole('button', { name: pairs.set, exact: true }).click();
+  const sheet = organizerPage.getByRole('dialog', { name: pairs.sheetTitle });
+  await sheet.getByRole('radio').nth(1).click();
+  await sheet.getByRole('button', { name: pairs.save, exact: true }).click();
+  await expect(organizerPage.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
+  await expect(
+    organizerPage.getByRole('button', { name: pairs.change, exact: true })
+  ).toBeVisible();
+
+  const player = f.members[0]!;
+  const playerPage = await f.page(player);
+  const card = playerPage.getByRole('article');
+  // The organizer and the second member against this player and the third one.
+  await expect(card.getByRole('list', { name: en.home.nextMatch.yourSide })).toContainText(
+    f.members[2]!.name
+  );
+  await expect(card.getByRole('list', { name: en.home.nextMatch.otherSide })).toContainText(
+    f.creator.name
+  );
+});
 
 test('invite acceptance joins ordinary FIFO as Reserve', async () => {
   const invitee = f.members[5]!;

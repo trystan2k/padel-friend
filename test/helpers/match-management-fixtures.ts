@@ -66,15 +66,18 @@ export async function createMatchManagementFixtures(env: { url: string; key: str
       invites?: ManagementActor[];
       inviteOnly?: boolean;
       restricted?: boolean;
+      teamMode?: 'PREDEFINED_TEAMS' | 'POST_MATCH_TEAMS';
+      organizer?: ManagementActor;
     } = {}
   ) {
     const id = crypto.randomUUID();
     events.push(id);
-    const photo = matchPhotoFixture(communityId, id, creator.id);
+    const organizer = options.organizer ?? creator;
+    const photo = matchPhotoFixture(communityId, id, organizer.id);
     registerMatchEventFixtureRows(cleanupRegistry, id, photo.path);
     await fixtureSql(`do $$ begin ${photo.sql}
       insert into public.match_events(id,community_id,created_by,starts_at,timezone,event_type,visibility,team_assignment_mode,venue_name,maps_url,photo_path,restriction_enabled,min_level,max_level,maximum_registrations,registration_cutoff_at)
-      values ('${id}','${communityId}','${creator.id}',now()+interval '10 days','UTC','friendly','${options.inviteOnly ? 'invite_only' : 'community_open'}','POST_MATCH_TEAMS','Invitation court','https://maps.google.com/maps/place/invitation','${photo.path}',${options.restricted ?? false},${options.restricted ? '6,7' : 'null,null'},${options.capacity ?? 'null'},${options.cutoff ?? "now()+interval '9 days'"});
+      values ('${id}','${communityId}','${organizer.id}',now()+interval '10 days','UTC','friendly','${options.inviteOnly ? 'invite_only' : 'community_open'}','${options.teamMode ?? 'POST_MATCH_TEAMS'}','Invitation court','https://maps.google.com/maps/place/invitation','${photo.path}',${options.restricted ?? false},${options.restricted ? '6,7' : 'null,null'},${options.capacity ?? 'null'},${options.cutoff ?? "now()+interval '9 days'"});
       ${(options.accepted ?? []).map((a) => `perform set_config('request.jwt.claim.sub','${a.id}',true); perform public.submit_match_registration('${id}');`).join('\n')}
       ${(options.invites ?? []).map((a) => `insert into public.match_event_invites(match_event_id,invitee_user_id,invited_by) values ('${id}','${a.id}','${creator.id}');`).join('\n')} end $$;`);
     const invites = await sqlRows(

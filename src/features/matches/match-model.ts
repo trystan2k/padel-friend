@@ -42,6 +42,21 @@ export function getMatchParticipation(accepted: number) {
   return { playing, reserve, groups: Math.floor(accepted / 4), moreNeeded: 4 - reserve };
 }
 
+/** The group still filling, or null when nobody can complete another group. */
+export function fillingGroup(input: {
+  playing: number;
+  reserve: number;
+  maximum: number | null;
+  registrationOpen: boolean;
+}): { group: number; taken: number; placesLeft: number } | null {
+  const { playing, reserve, maximum, registrationOpen } = input;
+  if (!registrationOpen) return null;
+  if (maximum !== null && playing + 4 > maximum) return null;
+  // Every group is full. With nobody registered the first group is still to be filled.
+  if (reserve === 0 && playing > 0) return null;
+  return { group: playing / 4 + 1, taken: reserve, placesLeft: 4 - reserve };
+}
+
 export type MatchEventCounts = {
   accepted: number;
   playing: number;

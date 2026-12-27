@@ -25,6 +25,28 @@ describe('IconButton', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it.each([IconButton, 'link'] as const)('offers a 44px size beside the 48px default', (kind) => {
+    const element = (size?: 'md' | 'sm') =>
+      kind === 'link' ? (
+        <IconButtonLink to="/notifications" label="Alerts" icon="*" size={size} />
+      ) : (
+        <IconButton label="Alerts" icon="*" size={size} />
+      );
+    const role = kind === 'link' ? 'link' : 'button';
+    const { rerender } = render(element());
+    const byDefault = screen.getByRole(role).className;
+    rerender(element('md'));
+    expect(screen.getByRole(role).className).toBe(byDefault);
+    rerender(element('sm'));
+    expect(screen.getByRole(role).className).not.toBe(byDefault);
+    expect(screen.getByRole(role).getAttribute('size')).toBeNull();
+  });
+
+  it.each(['1', '99'])('draws the unread count %s outside the accessible name', (count) => {
+    render(<IconButton label={`${count} unread`} icon="*" badge={count} size="sm" />);
+    expect(screen.getByRole('button', { name: `${count} unread` }).textContent).toContain(count);
+  });
+
   it('is a link for navigation, with a badge that stays out of the name', () => {
     render(<IconButtonLink to="/notifications" label="3 unread" icon="*" badge="3" />);
     const link = screen.getByRole('link', { name: '3 unread' });

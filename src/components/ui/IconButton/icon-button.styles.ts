@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
-const size = 'calc(var(--space-40) + var(--space-8))';
+const md = 'calc(var(--space-40) + var(--space-8))';
+const sm = 'calc(var(--space-40) + var(--space-4))';
 
-// Frame dPSXe: 48px square surface button, hairline border, radius 14, 22px icon, red count badge
+// Frame dPSXe: 48px (44px in the signed-in header) square surface button, hairline border, radius 14, 22px icon, red count badge
 // hanging over the top end corner.
 export const styles = stylex.create({
   button: {
@@ -12,8 +13,6 @@ export const styles = stylex.create({
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    width: size,
-    height: size,
     padding: 0,
     borderWidth: 'var(--border-width-sm)',
     borderStyle: 'solid',
@@ -24,6 +23,8 @@ export const styles = stylex.create({
     textDecoration: 'none',
     cursor: 'pointer'
   },
+  md: { width: md, height: md },
+  sm: { width: sm, height: sm },
   icon: {
     display: 'block',
     width: 'calc(var(--space-20) + var(--space-2))',

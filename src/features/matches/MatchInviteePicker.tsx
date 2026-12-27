@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { searchMatchInvitees } from './matches.functions';
-import { playerInitials } from '../player/player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { createMatchStyles as s } from './create-match.styles';
 import type { MatchInvitee } from './match-contracts';
 

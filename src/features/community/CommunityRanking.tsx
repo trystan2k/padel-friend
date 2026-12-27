@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeLeagueRank, HomeRankMovement, HomeSection } from '../home/home-contracts';
-import { playerInitials } from '../player/player-initials';
+import { playerInitials } from '../../lib/player-initials';
 import { formatDisplayLevel } from '../player/rating-config';
 import { communityStyles as s } from './community-surface.styles';
 import type { CommunitySurfaceData, RankingKind } from './community-surface';
@@ -109,9 +109,10 @@ function LeagueRanking({ league, communityId }: { league: HomeLeagueRank; commun
       </p>
       {rows.length ? (
         <ol {...stylex.props(s.list)}>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <li
-              key={row.user_id}
+              // A static list without row ids: players' user ids never reach the browser.
+              key={`${row.position}-${index}`}
               data-rank-row="league"
               data-rank-self={row.isSelf || undefined}
               {...stylex.props(s.row, row.isSelf && s.self)}

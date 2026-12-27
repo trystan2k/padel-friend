@@ -8,11 +8,11 @@ Folders are in `src/components/ui/` unless a path is given.
 
 | Pencil | ID | Code |
 | --- | --- | --- |
-| App header | `v2Zqhp` | `AppHeader` |
+| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version) |
 | Top bar | `G7mZoE` | `TopBar` |
 | Tab bar | `hLFcm` | `TabBar` |
 | Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
-| Icon button | `dPSXe` | `IconButton` |
+| Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
 | Text link | `QFH5u` | `TextLink` |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
@@ -21,8 +21,18 @@ Folders are in `src/components/ui/` unless a path is given.
 | Stepper, Step | `dfLnF`, `FIMXX` | `Stepper` |
 | Sticky actions | `tsb3z` | `StickyActions` |
 | Notice | `pScvz` | `Notice` |
-| Status pill | `a1dSRh` | `StatusBadge` |
+| Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
+| Section header | `J0aEXm` | `SectionHeader` |
+| Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` and `xl` not built) |
+| Progress meter | `DsnQe` | `ProgressMeter` |
+| Court lineup | `uYBtd` | `CourtLineup` |
+| Home greeting | `EzerL` | `src/features/home/HomeGreeting.tsx` |
+| Next match card | `Ki9BG` | `src/features/home/NextMatchCard.tsx` (`planned`, `none`) |
+| Level card | `zIw09` | `src/features/home/LevelCard.tsx` |
 | Card | `RMese` | `Card` |
+| Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
+| Bottom sheet | `DTXlk` | `BottomSheet` |
+| Match hero, pairs panel only | `o6etVb` | `src/features/matches/PairedCourt.tsx` (`CourtLineup` + balance line; `MatchPairsSection` on match detail) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
 | Divider | `f7cOJy` | `Divider` |
@@ -38,13 +48,10 @@ Designed, with the code name already agreed in Linear. Check `src/` first: the r
 
 | Pencil | ID | Code name |
 | --- | --- | --- |
-| Next match card | `Ki9BG` | `NextMatchCard` (today private to `src/features/home/HomeSections.tsx`, not shared yet) |
-| Level card | `zIw09` | `LevelCard` |
 | Notification heading | `BjCo2` | `NotificationHeading` |
 | Numbered step | `iEeN1` | `StepList` |
 | Avatar picker | `wI4mQ` | `OnboardingAvatar` |
 | Field label | `HbnBU` | `FieldLabel` |
-| Home greeting | `EzerL` | `HomeGreeting` |
 
 ## Not listed
 
