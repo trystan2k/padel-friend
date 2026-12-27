@@ -352,7 +352,9 @@ describe('notification inbox states', () => {
         resultContext: reviewContext
       },
       `/matches/${id(900)}`
-    ]
+    ],
+    // Neither context: the row is a router `Link` to the detail page.
+    ['notification detail', { matchContext: undefined }, `/notifications/`]
   ])('says Unread on a row that links to a %s', (_name, extra, path) => {
     open(feed([notice(1, extra)]));
     const link = within(region('Today')).getByRole('link', { name: /Unread$/ });

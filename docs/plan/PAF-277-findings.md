@@ -29,3 +29,4 @@
 | R3 | minor | PushSetupPage.tsx | Rejecting `enable()` would be labelled save failed: it cannot reject, errors are caught in push-controller | n/a | dismissed |
 | R4 | nit | use-notification-attention.ts | "Needs you" read twice on entry | required | fixed |
 | V1 | major | `NotificationRow.tsx`, `NotificationInboxRow.tsx`, `NotificationsPage.tsx` | Unread match and result rows lost the hidden "Unread" label (PAF-409); an outdated answer showed its message twice, above the groups and on the row | required | fixed |
+| R5 | minor | test/notifications.center.test.tsx | No Unread assertion for rows linking to the notification detail | required | fixed |
