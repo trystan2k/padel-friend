@@ -49,8 +49,34 @@ export function validateMatchInviteSearch(value: unknown) {
     throw new Error('INVALID_MATCH_INPUT');
   return { community_id: validateMatchUuid(data.community_id), query: data.query, limit };
 }
+/** Only the filters that are set; they narrow `available` and no other list. */
+function matchListFilters(data: Record<string, unknown>) {
+  const { my_level, today, event_type } = data;
+  if (
+    (my_level != null && typeof my_level !== 'boolean') ||
+    (today != null && typeof today !== 'boolean') ||
+    (event_type != null && event_type !== 'competitive' && event_type !== 'friendly')
+  )
+    throw new Error('INVALID_MATCH_INPUT');
+  const filters: { my_level?: true; today?: true; event_type?: 'competitive' | 'friendly' } = {};
+  if (my_level) filters.my_level = true;
+  if (today) filters.today = true;
+  if (event_type) filters.event_type = event_type;
+  if (data.entry !== 'available' && Object.keys(filters).length > 0)
+    throw new Error('INVALID_MATCH_INPUT');
+  return filters;
+}
 export function validateMatchList(value: unknown) {
-  const data = exact(value, ['entry', 'community_id', 'cursor', 'limit', 'as_of']);
+  const data = exact(value, [
+    'entry',
+    'community_id',
+    'cursor',
+    'limit',
+    'as_of',
+    'my_level',
+    'today',
+    'event_type'
+  ]);
   if (data.entry !== 'available' && data.entry !== 'my' && data.entry !== 'past')
     throw new Error('INVALID_MATCH_INPUT');
   const limit = data.limit ?? 20;
@@ -68,7 +94,8 @@ export function validateMatchList(value: unknown) {
     community_id: data.community_id == null ? null : validateMatchUuid(data.community_id),
     cursor: typeof data.cursor === 'string' ? data.cursor : '',
     limit,
-    as_of: typeof data.as_of === 'string' ? data.as_of : null
+    as_of: typeof data.as_of === 'string' ? data.as_of : null,
+    ...matchListFilters(data)
   };
 }
 export function validateMatchDetail(value: unknown) {

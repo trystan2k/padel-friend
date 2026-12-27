@@ -475,6 +475,26 @@ describe('listMatchEvents database-issued snapshot', () => {
     expect(result.items).toHaveLength(2);
   });
 
+  it('sends the filters that are set and keeps an empty filtered list valid', async () => {
+    const { client } = listClientWith([], { data: [], error: null });
+    mocks.requireAuthenticatedClient.mockReset().mockResolvedValue({ client });
+
+    const result = await listMatchEvents({
+      data: { ...baseInput, my_level: true, today: true, event_type: 'competitive' }
+    });
+
+    expect(client.rpc).toHaveBeenCalledExactlyOnceWith('list_match_events', {
+      p_entry: 'available',
+      p_cursor: '',
+      p_limit: 20,
+      p_as_of: undefined,
+      p_my_level: true,
+      p_today: true,
+      p_event_type: 'competitive'
+    });
+    expect(result).toEqual({ items: [], next_cursor: null, as_of: null });
+  });
+
   it('forwards the identical snapshot on the next page and echoes it back', async () => {
     const snapshot = '2026-02-02T03:04:05.678Z';
     const rows = [

@@ -56,6 +56,32 @@ describe('match validators', () => {
       expect(() => validateMatchList({ entry: 'my', as_of: bad })).toThrow('INVALID_MATCH_INPUT');
     }
   });
+  it('keeps only the list filters that are set', () => {
+    expect(
+      validateMatchList({
+        entry: 'available',
+        my_level: true,
+        today: true,
+        event_type: 'friendly'
+      })
+    ).toMatchObject({ my_level: true, today: true, event_type: 'friendly' });
+    const unset = validateMatchList({
+      entry: 'available',
+      my_level: false,
+      today: null,
+      event_type: null
+    });
+    for (const key of ['my_level', 'today', 'event_type']) expect(unset).not.toHaveProperty(key);
+  });
+  it('rejects malformed filters and filters on another entry', () => {
+    for (const bad of [{ my_level: 'yes' }, { today: 1 }, { event_type: 'ranked' }])
+      expect(() => validateMatchList({ entry: 'available', ...bad })).toThrow(
+        'INVALID_MATCH_INPUT'
+      );
+    for (const entry of ['my', 'past'])
+      for (const filter of [{ my_level: true }, { today: true }, { event_type: 'competitive' }])
+        expect(() => validateMatchList({ entry, ...filter })).toThrow('INVALID_MATCH_INPUT');
+  });
   it('parses publish fields and preserves SQL defaults by leaving optional keys omitted', () => {
     const input = {
       community_id: id,
