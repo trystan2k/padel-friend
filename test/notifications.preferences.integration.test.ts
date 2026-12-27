@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localSupabaseEnv } from './helpers/local-supabase-env';
 import { ratingEvidenceCleanupSql } from './helpers/fixture-cleanup';
@@ -58,6 +59,67 @@ describe.skipIf(!environment.env)('notification preferences (real local Supabase
       p_push_rankings: values[4],
       p_push_leagues: values[5]
     });
+
+  const remove = (ids: string[]) =>
+    sql(
+      `${ratingEvidenceCleanupSql(ids.map((id) => `${literal(id)}::uuid`).join(','))}
+      delete from auth.users where id in (${ids.map((id) => `${literal(id)}::uuid`).join(',')})`
+    );
+
+  it('keeps the request choice for six-argument calls and takes match updates for a new row', async () => {
+    const owner = await actor('Preference Requests');
+    const stored = async () =>
+      (
+        await owner.client
+          .from('notification_preferences')
+          .select('push_matches,push_requests')
+          .single()
+      ).data;
+    try {
+      // An old Worker without a stored row never turns requests on for someone who opts out.
+      expect((await save(owner.client, [true, true, false, true, true, true])).error).toBeNull();
+      expect(await stored()).toEqual({ push_matches: false, push_requests: false });
+
+      const seven = await owner.client.rpc('set_my_notification_preferences', {
+        p_push_enabled: true,
+        p_push_community: true,
+        p_push_matches: false,
+        p_push_results: true,
+        p_push_rankings: true,
+        p_push_leagues: true,
+        p_push_requests: true
+      });
+      expect(seven.error).toBeNull();
+      expect(await stored()).toEqual({ push_matches: false, push_requests: true });
+
+      expect((await save(owner.client, [true, true, true, true, true, true])).error).toBeNull();
+      expect((await save(owner.client, [true, true, false, true, true, true])).error).toBeNull();
+      expect(await stored()).toEqual({ push_matches: false, push_requests: true });
+    } finally {
+      await remove([owner.id]);
+    }
+  });
+
+  it('copies the match updates choice to place requests for existing rows', async () => {
+    const [on, off] = [crypto.randomUUID(), crypto.randomUUID()];
+    // The migration's own column and copy statements, replayed on rows from before it.
+    const migration = readFileSync(
+      'supabase/migrations/20261227100000_notification_request_preference.sql',
+      'utf8'
+    );
+    const copy = migration.slice(0, migration.indexOf('grant select'));
+    expect(copy).toContain('update public.notification_preferences');
+    await sql(`begin;
+      alter table public.notification_preferences drop column push_requests;
+      insert into auth.users(id, email) values ('${on}', '${on}@example.test'), ('${off}', '${off}@example.test');
+      insert into public.notification_preferences(user_id, push_matches) values ('${on}', true), ('${off}', false);
+      ${copy}
+      do $test$ begin
+        if (select push_requests from public.notification_preferences where user_id='${on}') is not true
+          or (select push_requests from public.notification_preferences where user_id='${off}') is not false
+        then raise exception 'match updates choice not copied'; end if;
+      end $test$; rollback;`);
+  });
 
   it('stores private last-write-wins push preferences and enforces critical in-app invariant', async () => {
     const owner = await actor('Preference Owner');

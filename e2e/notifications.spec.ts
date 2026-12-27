@@ -383,7 +383,7 @@ test('anonymous notification deep link redirects to login with normalized next a
   }
 });
 
-test('offline center disables mutations and recovers; preferences round-trip all six push booleans', async ({
+test('offline center disables mutations and recovers; preference switches save at once', async ({
   browser
 }) => {
   test.setTimeout(120_000);
@@ -425,54 +425,39 @@ test('offline center disables mutations and recovers; preferences round-trip all
 
     await page.goto('/notifications/preferences');
     await waitForHydratedPage(page);
-    const master = page.getByRole('switch', { name: en.notificationPreferences.pushTitle });
-    const communitySwitch = page.getByRole('switch', {
-      name: en.notificationPreferences.categories.community
-    });
-    await expect(master).not.toBeChecked();
-    // Critical in-app has no off affordance and categories stay disabled while Push is off.
-    await expect(communitySwitch).toBeDisabled();
-    await master.click();
-    await expect(communitySwitch).toBeEnabled();
-    await communitySwitch.click();
-    await page.getByRole('switch', { name: en.notificationPreferences.categories.matches }).click();
-    await page.getByRole('button', { name: en.notificationPreferences.save }).click();
-    await expect(page.getByText(en.notificationPreferences.saved)).toBeVisible();
+    const copy = en.notificationPreferences;
+    const category = (name: string) => page.getByRole('switch', { name });
+    await expect(page.getByRole('switch')).toHaveCount(7);
+    // Permission is denied in this journey: the device switch is never on.
+    await expect(category(copy.device)).not.toBeChecked();
+    await expect(category(copy.device)).toBeDisabled();
 
-    // Full reload round-trips all six persisted booleans.
+    // Two quick changes, no Save button: both are stored.
+    await category(copy.categories.community).click();
+    await category(copy.categories.requests).click();
+    await expect(page.getByText(copy.saved, { exact: true })).toHaveCount(1);
+
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(master).toBeChecked();
-    await expect(
-      page.getByRole('switch', { name: en.notificationPreferences.categories.community })
-    ).not.toBeChecked();
-    await expect(
-      page.getByRole('switch', { name: en.notificationPreferences.categories.matches })
-    ).not.toBeChecked();
-    await expect(
-      page.getByRole('switch', { name: en.notificationPreferences.categories.results })
-    ).toBeChecked();
-    await expect(
-      page.getByRole('switch', { name: en.notificationPreferences.categories.rankings })
-    ).toBeChecked();
-    await expect(
-      page.getByRole('switch', { name: en.notificationPreferences.categories.leagues })
-    ).toBeChecked();
+    await expect(category(copy.categories.community)).not.toBeChecked();
+    await expect(category(copy.categories.requests)).not.toBeChecked();
+    await expect(category(copy.categories.matches)).toBeChecked();
 
     const stored = await recipient.client
       .from('notification_preferences')
       .select(
-        'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,critical_in_app_enabled'
+        'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,push_requests,critical_in_app_enabled'
       )
       .eq('user_id', recipient.id)
       .single();
     expect(stored.data).toEqual({
-      push_enabled: true,
+      push_enabled: false,
       push_community: false,
-      push_matches: false,
+      push_matches: true,
       push_results: true,
       push_rankings: true,
       push_leagues: true,
+      push_requests: false,
       critical_in_app_enabled: true
     });
   } finally {

@@ -2371,6 +2371,7 @@ export type Database = {
           push_leagues: boolean
           push_matches: boolean
           push_rankings: boolean
+          push_requests: boolean
           push_results: boolean
           updated_at: string
           user_id: string
@@ -2383,6 +2384,7 @@ export type Database = {
           push_leagues?: boolean
           push_matches?: boolean
           push_rankings?: boolean
+          push_requests?: boolean
           push_results?: boolean
           updated_at?: string
           user_id: string
@@ -2394,6 +2396,7 @@ export type Database = {
           push_leagues?: boolean
           push_matches?: boolean
           push_rankings?: boolean
+          push_requests?: boolean
           push_results?: boolean
           updated_at?: string
           user_id?: string
@@ -7187,6 +7190,7 @@ export type Database = {
           p_push_leagues: boolean
           p_push_matches: boolean
           p_push_rankings: boolean
+          p_push_requests?: boolean
           p_push_results: boolean
         }
         Returns: {
@@ -7196,6 +7200,7 @@ export type Database = {
           push_leagues: boolean
           push_matches: boolean
           push_rankings: boolean
+          push_requests: boolean
           push_results: boolean
           updated_at: string
           user_id: string

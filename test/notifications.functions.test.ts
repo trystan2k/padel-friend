@@ -500,7 +500,7 @@ describe('notification server functions', () => {
     await expect(getMyNotificationPreferences()).resolves.toBeNull();
     expect(mocks.client).toBeTruthy();
     expect(select).toHaveBeenCalledWith(
-      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,critical_in_app_enabled,updated_at'
+      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,push_requests,critical_in_app_enabled,updated_at'
     );
     expect(eq).toHaveBeenCalledWith('user_id', id);
   });
@@ -528,7 +528,7 @@ describe('notification server functions', () => {
     await expect(getMyNotificationPreferences()).resolves.toEqual(row);
   });
 
-  it('forwards exactly six validated booleans to the preferences RPC', async () => {
+  it('forwards exactly seven validated booleans to the preferences RPC', async () => {
     const rpc = vi
       .fn<(...args: unknown[]) => Promise<{ data: { push_enabled: boolean }; error: null }>>()
       .mockResolvedValue({ data: { push_enabled: true }, error: null });
@@ -539,7 +539,8 @@ describe('notification server functions', () => {
       push_matches: true,
       push_results: false,
       push_rankings: true,
-      push_leagues: false
+      push_leagues: false,
+      push_requests: true
     };
     await saveMyNotificationPreferences({ data: values });
     expect(rpc).toHaveBeenCalledWith('set_my_notification_preferences', {
@@ -548,7 +549,8 @@ describe('notification server functions', () => {
       p_push_matches: true,
       p_push_results: false,
       p_push_rankings: true,
-      p_push_leagues: false
+      p_push_leagues: false,
+      p_push_requests: true
     });
     expect(() =>
       saveMyNotificationPreferences({ data: { ...values, critical_in_app_enabled: false } })

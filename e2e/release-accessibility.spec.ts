@@ -18,11 +18,14 @@ async function auditControls(page: Page) {
     if (!(await control.isVisible())) continue;
     await expect(control).toHaveAccessibleName(/\S/);
     const geometry = await control.evaluate((element) => {
-      // Native checkboxes/radios include their explicitly associated clickable label.
+      // Native checkboxes/radios include their explicitly associated clickable label, and a switch
+      // drawn inside a label (SwitchRow) is toggled by the whole row.
       const label =
         element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
           ? element.labels?.[0]
-          : null;
+          : element.getAttribute('role') === 'switch'
+            ? element.closest('label')
+            : null;
       const box = (label ?? element).getBoundingClientRect();
       return { width: box.width, height: box.height, html: element.outerHTML.slice(0, 180) };
     });

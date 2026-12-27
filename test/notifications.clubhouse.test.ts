@@ -53,7 +53,7 @@ describe('notification presentation', () => {
       copy.notifications.markAllRead,
       prefs.preferencesLink,
       prefs.title,
-      prefs.alwaysOn,
+      prefs.footer,
       ...Object.values(prefs.categoryHelp)
     ]) {
       expect(label).toMatch(/^\p{Lu}/u);

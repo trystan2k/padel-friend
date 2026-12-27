@@ -115,7 +115,8 @@ export function validateNotificationPreferences(value: unknown) {
     'push_matches',
     'push_results',
     'push_rankings',
-    'push_leagues'
+    'push_leagues',
+    'push_requests'
   ];
   const input = object(value, keys);
   if (keys.some((key) => typeof input[key] !== 'boolean'))
@@ -131,6 +132,7 @@ export function validateNotificationPreferences(value: unknown) {
     push_matches: booleanValue('push_matches'),
     push_results: booleanValue('push_results'),
     push_rankings: booleanValue('push_rankings'),
-    push_leagues: booleanValue('push_leagues')
+    push_leagues: booleanValue('push_leagues'),
+    push_requests: booleanValue('push_requests')
   };
 }

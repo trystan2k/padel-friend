@@ -8,7 +8,7 @@ import {
 
 // Global claimant contracts run serially. Every fixture and queue-isolation change rolls back.
 describe('transactional Push outbox', () => {
-  async function check(body: string, category = 'community') {
+  async function check(body: string, category = 'community', kind = 'community_invitation') {
     const user = randomUUID();
     const notification = randomUUID();
     const device = randomUUID();
@@ -19,7 +19,7 @@ describe('transactional Push outbox', () => {
         values ('${device}','${user}','https://fcm.googleapis.com/fcm/send/${device}', 'B' || repeat('A',86),repeat('A',22),'key-1','en',now()-interval '1 minute');
       insert into public.notification_preferences(user_id,push_enabled) values ('${user}',true);
       insert into public.notifications(id,recipient_user_id,event_key,kind,category,target_type,target_id)
-        values ('${notification}','${user}','test:${notification}','community_invitation','${category}','community_invitation','${notification}');
+        values ('${notification}','${user}','test:${notification}','${kind}','${category}','community_invitation','${notification}');
       do $test$ declare n uuid := '${notification}'; u uuid := '${user}'; s uuid := '${device}'; j public.notification_push_jobs; token uuid; data jsonb; c integer; begin
       ${body}
       end $test$; rollback;`);
@@ -193,6 +193,27 @@ describe('transactional Push outbox', () => {
       ).resolves.toBeUndefined();
     }
   );
+
+  // Place requests have their own switch; the two "matches" switches never affect each other.
+  it.each([
+    ['match_registration_requested', 'push_requests', false],
+    ['match_registration_requested', 'push_matches', true],
+    ['match_registration_promoted', 'push_matches', false],
+    ['match_registration_promoted', 'push_requests', true]
+  ])('%s with %s off sends Push: %s', async (kind, column, sends) => {
+    await expect(
+      check(
+        `
+      update public.notification_preferences set ${column}=false where user_id=u;
+      select * into j from public.claim_notification_push_jobs(25) where notification_id=n; token:=j.claim_token;
+      perform public.materialize_notification_push(n,token);
+      if (public.prepare_notification_push(n,s,token) is not null) <> ${sends} then raise exception 'wrong switch'; end if;
+    `,
+        'matches',
+        kind
+      )
+    ).resolves.toBeUndefined();
+  });
 
   // The full cross-product is proven for one category; the per-category "off suppresses Push" tests
   // above cover the others, plus one all-enabled two-device case for a second category.

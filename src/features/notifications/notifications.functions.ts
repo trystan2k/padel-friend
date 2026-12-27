@@ -156,7 +156,7 @@ export const getMyNotificationPreferences = createServerFn({ method: 'GET' }).ha
   const { data, error } = await client
     .from('notification_preferences')
     .select(
-      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,critical_in_app_enabled,updated_at'
+      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,push_requests,critical_in_app_enabled,updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
@@ -168,12 +168,13 @@ export const saveMyNotificationPreferences = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { client } = await requireAuthenticatedClient();
     const { data: result, error } = await client.rpc('set_my_notification_preferences', {
-      p_push_enabled: data.push_enabled ?? false,
-      p_push_community: data.push_community ?? true,
-      p_push_matches: data.push_matches ?? true,
-      p_push_results: data.push_results ?? true,
-      p_push_rankings: data.push_rankings ?? true,
-      p_push_leagues: data.push_leagues ?? true
+      p_push_enabled: data.push_enabled,
+      p_push_community: data.push_community,
+      p_push_matches: data.push_matches,
+      p_push_results: data.push_results,
+      p_push_rankings: data.push_rankings,
+      p_push_leagues: data.push_leagues,
+      p_push_requests: data.push_requests
     });
     if (error) throw toClientError(error);
     return result;

@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../src/locales/en/translation.json';
@@ -8,149 +9,202 @@ import es from '../src/locales/es/translation.json';
 import ptBR from '../src/locales/pt-BR/translation.json';
 import { createI18n } from '../src/i18n/config';
 import type { PushSnapshot, PushStatus } from '../src/features/notifications/push-controller';
+import { deviceRow } from '../src/features/notifications/push-device-row';
 
-const mocks = vi.hoisted(() => ({
-  snapshot: { status: 'loading', pending: null, otherDevices: 0 } as PushSnapshot,
-  controller: {
-    enable: vi.fn<() => Promise<void>>(),
-    disableDevice: vi.fn<() => Promise<void>>(),
-    reconcile: vi.fn<() => Promise<void>>()
-  }
-}));
+const mocks = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const store = {
+    snapshot: { status: 'loading', pending: null, otherDevices: 0 } as PushSnapshot,
+    publish: (next: Partial<PushSnapshot>): void => {
+      store.snapshot = { ...store.snapshot, ...next };
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    }
+  };
+  return {
+    store,
+    controller: {
+      getSnapshot: () => store.snapshot,
+      enable: vi.fn<() => Promise<void>>(),
+      disableDevice: vi.fn<() => Promise<void>>(),
+      reconcile: vi.fn<() => Promise<void>>()
+    },
+    save: vi.fn<(input: { data: Record<string, boolean> }) => Promise<unknown>>()
+  };
+});
 vi.mock('../src/features/notifications/use-push-device', () => ({
-  usePushDevice: () => ({ controller: mocks.controller, snapshot: mocks.snapshot })
+  usePushDevice: () => ({
+    controller: mocks.controller,
+    snapshot: useSyncExternalStore(mocks.store.subscribe, () => mocks.store.snapshot)
+  })
 }));
-import { PushDevicePanel } from '../src/features/notifications/PushDevicePanel';
+vi.mock('../src/features/notifications/notifications.functions', () => ({
+  saveMyNotificationPreferences: mocks.save
+}));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children?: import('react').ReactNode }) => <a href="/back">{children}</a>
+}));
+import { NotificationPreferencesPage } from '../src/features/notifications/NotificationPreferencesPage';
 
-const copy = en.push;
-function mount(status: PushStatus, extra: Partial<PushSnapshot> = {}, savedIntent = true) {
-  mocks.snapshot = { status, pending: null, otherDevices: 0, ...extra };
+const copy = en.notificationPreferences;
+const state = en.push.state;
+const row = {
+  push_enabled: true,
+  push_community: true,
+  push_matches: true,
+  push_results: true,
+  push_rankings: true,
+  push_leagues: true,
+  push_requests: true,
+  critical_in_app_enabled: true,
+  updated_at: '2026-10-15T00:00:00.000Z'
+};
+
+function mount(status: PushStatus, pushEnabled = true, extra: Partial<PushSnapshot> = {}) {
+  mocks.store.snapshot = { status, pending: null, otherDevices: 0, ...extra };
   return render(
     <I18nextProvider i18n={createI18n('en')}>
-      <PushDevicePanel savedIntent={savedIntent} />
+      <NotificationPreferencesPage initial={{ ...row, push_enabled: pushEnabled }} />
     </I18nextProvider>
   );
 }
+const device = () => screen.getByRole('switch', { name: copy.device });
+const meta = () =>
+  document.getElementById(device().getAttribute('aria-describedby') ?? '')?.textContent;
+const enableSucceeds = () =>
+  mocks.controller.enable.mockImplementation(async () =>
+    mocks.store.publish({ status: 'enabled' })
+  );
 
 beforeEach(() => {
-  for (const fn of Object.values(mocks.controller)) fn.mockReset().mockResolvedValue(undefined);
+  mocks.controller.enable.mockReset().mockResolvedValue(undefined);
+  mocks.controller.disableDevice.mockReset().mockResolvedValue(undefined);
+  mocks.controller.reconcile.mockReset().mockResolvedValue(undefined);
+  mocks.save.mockReset().mockResolvedValue(row);
 });
 afterEach(cleanup);
 
-describe('push device panel states', () => {
-  it.each([
-    ['loading', copy.loading],
-    ['permissionDefault', copy.permissionDefault],
-    ['grantedNotSubscribed', copy.grantedNotSubscribed],
-    ['denied', copy.denied],
-    ['unsupported', copy.unsupported],
-    ['installRequired', copy.installRequired],
-    ['offline', copy.offline],
-    ['expired', copy.expired],
-    ['keyChanged', copy.keyChanged],
-    ['deviceDisabled', copy.deviceDisabled],
-    ['enabled', copy.enabled]
-  ] as const)('announces %s through the polite status region', (status, text) => {
+// Typed as a Record so a new PushStatus fails the type check until it gets a row here.
+const EXPECTED: Record<PushStatus, [disabled: boolean, reason: string]> = {
+  loading: [true, state.loading],
+  configUnavailable: [true, state.configUnavailable],
+  unsupported: [true, state.unsupported],
+  installRequired: [false, state.installRequired],
+  offline: [true, state.offline],
+  permissionDefault: [false, state.ready],
+  denied: [true, state.denied],
+  grantedNotSubscribed: [false, state.ready],
+  enabled: [false, state.ready],
+  expired: [false, state.expired],
+  keyChanged: [false, state.keyChanged],
+  subscriptionFailed: [false, state.subscriptionFailed],
+  saveFailed: [false, state.saveFailed],
+  cleanupFailed: [true, state.cleanupFailed],
+  deviceDisabled: [false, state.deviceDisabled]
+};
+const isStatus = (key: string): key is PushStatus => key in EXPECTED;
+const STATUSES = Object.keys(EXPECTED).filter(isStatus);
+
+describe('device row', () => {
+  it('is on only when this device is registered and the account wants push', () => {
+    for (const status of STATUSES)
+      for (const pushEnabled of [true, false])
+        expect(deviceRow(status, pushEnabled).checked).toBe(status === 'enabled' && pushEnabled);
+  });
+
+  it.each(STATUSES)('shows the reason and availability for %s', (status) => {
+    const [disabled, reason] = EXPECTED[status];
     mount(status);
-    expect(screen.getByRole('region', { name: copy.title })).toBeTruthy();
-    const live = screen.getByRole('status');
-    expect(live.textContent).toBe(text);
-    expect(live.getAttribute('aria-live')).toBe('polite');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('never shows enabled from saved intent alone, and flags a registered device with intent off', () => {
-    mount('permissionDefault', {}, true);
-    expect(screen.queryByText(copy.enabled)).toBeNull();
-    cleanup();
-    mount('enabled', {}, false);
-    expect(screen.getByRole('status').textContent).toBe(copy.intentOff);
-    cleanup();
-    mount('enabled', {}, true);
-    expect(screen.getByRole('status').textContent).toBe(copy.enabled);
-  });
-
-  it('shows no push action while denied, unsupported, install-required, offline or loading', () => {
-    for (const status of [
-      'denied',
-      'unsupported',
-      'installRequired',
-      'offline',
-      'loading'
-    ] as const) {
-      mount(status);
-      expect(screen.queryByRole('button')).toBeNull();
-      cleanup();
-    }
-  });
-
-  it.each(['subscriptionFailed', 'saveFailed', 'cleanupFailed'] as const)(
-    'uses an alert and a retry action for %s, keeping the in-app fallback visible',
-    async (status) => {
-      mount(status);
-      expect(screen.getByRole('alert').textContent).toBe(copy[status]);
-      expect(screen.getByText(copy.fallback)).toBeTruthy();
-      await userEvent.setup().click(screen.getByRole('button', { name: copy.retry }));
-      const target =
-        status === 'cleanupFailed' ? mocks.controller.disableDevice : mocks.controller.enable;
-      expect(target).toHaveBeenCalledTimes(1);
-    }
-  );
-
-  it('offers a retry that re-checks when the config is unavailable', async () => {
-    mount('configUnavailable');
-    await userEvent.setup().click(screen.getByRole('button', { name: copy.retry }));
-    expect(mocks.controller.reconcile).toHaveBeenCalledTimes(1);
-    expect(mocks.controller.enable).not.toHaveBeenCalled();
-  });
-
-  it('shows the number of other registered devices with a plural-safe message', () => {
-    mount('enabled', { otherDevices: 1 });
-    expect(screen.getByText('1 other device is registered for Web Push.')).toBeTruthy();
-    cleanup();
-    mount('enabled', { otherDevices: 3 });
-    expect(screen.getByText('3 other devices are registered for Web Push.')).toBeTruthy();
+    expect(meta()).toBe(reason);
+    expect(device().getAttribute('aria-disabled') === 'true').toBe(disabled);
+    expect(device().getAttribute('aria-checked')).toBe(String(status === 'enabled'));
   });
 });
 
-describe('push device panel actions', () => {
-  it('enables only on an explicit activation, by mouse and keyboard', async () => {
-    const user = userEvent.setup();
-    mount('permissionDefault');
-    expect(mocks.controller.enable).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: copy.enable }));
+describe('device switch', () => {
+  it('registers this device and saves push_enabled only once registration succeeds', async () => {
+    enableSucceeds();
+    mount('permissionDefault', false);
+    await userEvent.setup().click(device());
     expect(mocks.controller.enable).toHaveBeenCalledTimes(1);
-
-    await user.tab();
-    screen.getByRole('button', { name: copy.enable }).focus();
-    await user.keyboard('{Enter}');
-    await user.keyboard(' ');
-    expect(mocks.controller.enable).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(device().getAttribute('aria-checked')).toBe('true'));
+    expect(mocks.save.mock.calls.map(([input]) => input.data['push_enabled'])).toEqual([true]);
   });
 
-  it('disables this device only from the enabled state', async () => {
-    mount('enabled');
-    await userEvent.setup().click(screen.getByRole('button', { name: copy.disableDevice }));
-    expect(mocks.controller.disableDevice).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: copy.enable })).toBeNull();
+  it('does not save the account choice when the device cannot be registered', async () => {
+    mocks.controller.enable.mockImplementation(async () =>
+      mocks.store.publish({ status: 'subscriptionFailed' })
+    );
+    mount('grantedNotSubscribed', false);
+    await userEvent.setup().click(device());
+    expect(await screen.findByRole('button', { name: en.push.retry })).toBeTruthy();
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(device().getAttribute('aria-checked')).toBe('false');
+    expect(screen.getAllByRole('status').map((node) => node.textContent)).toContain(
+      state.subscriptionFailed
+    );
   });
 
-  it('marks the section busy and keeps the pending button focusable but inert', async () => {
-    mount('permissionDefault', { pending: 'enabling' });
-    expect(screen.getByRole('region', { name: copy.title }).getAttribute('aria-busy')).toBe('true');
-    const button = screen.getByRole('button', { name: copy.enabling });
-    expect(button.getAttribute('aria-disabled') ?? button.getAttribute('disabled')).not.toBeNull();
-    await userEvent.setup().click(button);
+  it('only saves the account choice when the device is already registered', async () => {
+    mount('enabled', false);
+    await userEvent.setup().click(device());
     expect(mocks.controller.enable).not.toHaveBeenCalled();
+    await waitFor(() => expect(device().getAttribute('aria-checked')).toBe('true'));
+  });
+
+  it('turns off this device only, leaving the account choice for other devices', async () => {
+    mount('enabled', true, { otherDevices: 2 });
+    expect(screen.getByText('2 other devices are registered for Web Push.')).toBeTruthy();
+    await userEvent.setup().click(device());
+    expect(mocks.controller.disableDevice).toHaveBeenCalledTimes(1);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it('shows the install steps instead of registering when the app must be installed', async () => {
+    mount('installRequired');
+    expect(screen.queryByRole('heading', { name: en.pwa.install.title })).toBeNull();
+    await userEvent.setup().click(device());
+    expect(await screen.findByRole('heading', { name: en.pwa.install.title })).toBeTruthy();
+    expect(mocks.controller.enable).not.toHaveBeenCalled();
+  });
+
+  it('is busy and ignores input while the device change runs', async () => {
+    mount('permissionDefault', true, { pending: 'enabling' });
+    expect(device().getAttribute('aria-busy')).toBe('true');
+    await userEvent.setup().click(device());
+    expect(mocks.controller.enable).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['subscriptionFailed', 'enable'],
+    ['saveFailed', 'enable'],
+    ['cleanupFailed', 'disableDevice'],
+    ['configUnavailable', 'reconcile']
+  ] as const)('retries %s and keeps focus on the switch', async (status, method) => {
+    mount(status);
+    await userEvent.setup().click(screen.getByRole('button', { name: en.push.retry }));
+    expect(mocks.controller[method]).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(device());
+  });
+
+  it('follows a permission revoked while the page is open', () => {
+    mount('enabled');
+    act(() => mocks.store.publish({ status: 'denied' }));
+    expect(device().getAttribute('aria-checked')).toBe('false');
+    expect(meta()).toBe(state.denied);
+    expect(screen.getByText(copy.appliesWhenOn)).toBeTruthy();
   });
 });
 
 describe('push locale parity', () => {
-  it('has the same push keys in en, pt-BR and es', () => {
-    const keys = Object.keys(en.push).sort();
-    expect(Object.keys(ptBR.push).sort()).toEqual(keys);
-    expect(Object.keys(es.push).sort()).toEqual(keys);
-    for (const status of ['loading', 'enabled', 'denied', 'installRequired', 'offline'] as const)
-      expect(copy[status]).toBeTruthy();
+  it('has a line for every device state in en, pt-BR and es', () => {
+    const keys = [...STATUSES.filter((status) => EXPECTED[status][1] !== state.ready), 'ready'];
+    for (const locale of [en, es, ptBR])
+      expect(Object.keys(locale.push.state).sort()).toEqual(
+        keys.filter((key) => key !== 'permissionDefault').sort()
+      );
   });
 });
