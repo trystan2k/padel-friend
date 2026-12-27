@@ -8,6 +8,9 @@ type PushPayload = {
   category: string;
   title: string;
   body: string;
+  // Optional: a server older than this worker sends neither.
+  subject?: string;
+  test?: true;
 };
 
 export function decodePushPayload(value: unknown): PushPayload | null {
@@ -31,7 +34,16 @@ export function decodePushPayload(value: unknown): PushPayload | null {
     body.length > 500
   )
     return null;
-  return { version, notificationId, category, title, body };
+  const subject: unknown = Reflect.get(value, 'subject');
+  return {
+    version,
+    notificationId,
+    category,
+    title,
+    body,
+    ...(typeof subject === 'string' && uuidPattern.test(subject) && { subject }),
+    ...(Reflect.get(value, 'test') === true && { test: true as const })
+  };
 }
 
 export async function displayPush(
@@ -48,9 +60,16 @@ export async function displayPush(
     if (!payload) return;
     await registration.showNotification(payload.title, {
       body: payload.body,
-      tag: 'notification:' + payload.notificationId,
-      renotify: false,
-      data: { notificationId: payload.notificationId, category: payload.category }
+      // A reminder replaces the earlier push for its subject, and still alerts.
+      tag: payload.subject
+        ? 'subject:' + payload.subject
+        : 'notification:' + payload.notificationId,
+      renotify: payload.subject !== undefined,
+      data: {
+        notificationId: payload.notificationId,
+        category: payload.category,
+        ...(payload.test && { test: true })
+      }
     });
   } catch {
     // Malformed/encrypted payloads and unavailable OS notification UI must not crash the worker.
@@ -74,7 +93,10 @@ export async function openPushNotification(data: unknown, origin: string, client
   if (typeof data !== 'object' || data === null) return;
   const notificationId: unknown = Reflect.get(data, 'notificationId');
   if (typeof notificationId !== 'string' || !uuidPattern.test(notificationId)) return;
-  const destination = new URL('/notifications/' + notificationId, origin).href;
+  // A test push has no notice behind it.
+  const path =
+    Reflect.get(data, 'test') === true ? '/notifications' : '/notifications/' + notificationId;
+  const destination = new URL(path, origin).href;
   const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
   for (const client of windows) {
     try {

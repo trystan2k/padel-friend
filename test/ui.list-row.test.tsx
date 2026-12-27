@@ -45,4 +45,14 @@ describe('ListRow', () => {
     render(<ListRow title="Retry" chevron={false} />);
     expect(screen.getByRole('button').querySelector('svg')).toBeNull();
   });
+
+  it('is a plain fact without control, name or chevron when static', () => {
+    const { container } = render(<ListRow isStatic title="Past results" meta="Unchanged" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    const row = container.firstElementChild!;
+    expect(row.tagName).toBe('DIV');
+    expect(row.getAttribute('aria-labelledby')).toBeNull();
+    expect(row.querySelector('svg')).toBeNull();
+    expect(row.textContent).toBe('Past resultsUnchanged');
+  });
 });

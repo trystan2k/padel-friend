@@ -16,6 +16,15 @@ export type ResultNotificationKind =
   | 'result_repair_applied'
   | 'result_repair_failed';
 
+export type ResultNotificationSet = {
+  position: number;
+  team_a_games: number;
+  team_b_games: number;
+  completed: boolean;
+};
+
+export type ResultNotificationPlayer = { display_name: string | null; is_self: boolean };
+
 export type ResultNotificationContext = {
   notification_id: string;
   notification_kind: ResultNotificationKind;
@@ -38,6 +47,16 @@ export type ResultNotificationContext = {
   starts_at: string;
   timezone: string;
   entry_ready: boolean;
+  // Null on an older database, so a surface shows nothing for them.
+  sets?: ResultNotificationSet[] | null;
+  team_a?: ResultNotificationPlayer[] | null;
+  team_b?: ResultNotificationPlayer[] | null;
+  caller_side?: 'team_a' | 'team_b' | null;
+  level_before?: number | null;
+  level_after?: number | null;
+  rating_pending?: boolean;
+  /** The official result was confirmed because the review window passed. */
+  auto_confirmed?: boolean;
 };
 
 export type LevelReviewNotificationContext = {
@@ -49,6 +68,7 @@ export type LevelReviewNotificationContext = {
   decided_at: string;
   decision_note: string;
   adjustment_id: string | null;
+  previous_level?: number | null;
 };
 
 export type NotificationTarget = {
@@ -116,6 +136,83 @@ function validTimestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+function decodeSet(value: unknown, index: number): ResultNotificationSet {
+  if (
+    !isRecord(value) ||
+    value.position !== index + 1 ||
+    !nonNegativeInteger(value.team_a_games) ||
+    !nonNegativeInteger(value.team_b_games) ||
+    typeof value.completed !== 'boolean'
+  )
+    throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
+  return {
+    position: value.position,
+    team_a_games: value.team_a_games,
+    team_b_games: value.team_b_games,
+    completed: value.completed
+  };
+}
+
+function decodeSets(value: unknown): ResultNotificationSet[] | null {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value) || value.length < 1 || value.length > 3)
+    throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
+  return value.map(decodeSet);
+}
+
+/** Only the name and the self flag survive; any other key is dropped. */
+function decodePlayer(value: unknown): ResultNotificationPlayer {
+  if (
+    !isRecord(value) ||
+    (value.display_name !== null && typeof value.display_name !== 'string') ||
+    typeof value.is_self !== 'boolean'
+  )
+    throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
+  return { display_name: value.display_name, is_self: value.is_self };
+}
+
+function decodeTeam(value: unknown): ResultNotificationPlayer[] | null {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value) || value.length !== 2)
+    throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
+  return value.map(decodePlayer);
+}
+
+function isTeamSide(value: unknown): value is 'team_a' | 'team_b' {
+  return value === 'team_a' || value === 'team_b';
+}
+
+function decodeResultDetails(row: Record<string, unknown>) {
+  const callerSide = row.caller_side ?? null;
+  const levelBefore = row.level_before ?? null;
+  const levelAfter = row.level_after ?? null;
+  const ratingPending = row.rating_pending ?? false;
+  const autoConfirmed = row.auto_confirmed ?? false;
+  const teamA = decodeTeam(row.team_a);
+  const teamB = decodeTeam(row.team_b);
+  if (
+    (callerSide !== null && !isTeamSide(callerSide)) ||
+    typeof ratingPending !== 'boolean' ||
+    typeof autoConfirmed !== 'boolean' ||
+    (levelBefore !== null && !isLevel(levelBefore)) ||
+    (levelAfter !== null && !isLevel(levelAfter)) ||
+    (levelBefore === null) !== (levelAfter === null) ||
+    (levelAfter !== null && (row.notification_kind !== 'result_confirmed' || ratingPending)) ||
+    (teamA === null) !== (teamB === null)
+  )
+    throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
+  return {
+    sets: decodeSets(row.sets),
+    team_a: teamA,
+    team_b: teamB,
+    caller_side: callerSide,
+    level_before: levelBefore,
+    level_after: levelAfter,
+    rating_pending: ratingPending,
+    auto_confirmed: autoConfirmed
+  };
+}
+
 export function decodeResultNotificationContext(value: unknown): ResultNotificationContext {
   if (!isRecord(value)) throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
   const row = value;
@@ -157,6 +254,7 @@ export function decodeResultNotificationContext(value: unknown): ResultNotificat
 
   const notificationId = validateMatchUuid(row.notification_id);
   const eventId = validateMatchUuid(row.match_event_id);
+  const details = decodeResultDetails(row);
   const communityId = validateMatchUuid(row.community_id);
   const proposalId = row.proposal_id === null ? null : validateMatchUuid(row.proposal_id);
   if (entryReady) {
@@ -174,7 +272,12 @@ export function decodeResultNotificationContext(value: unknown): ResultNotificat
       loserSets !== null ||
       score !== null ||
       submittedByName !== null ||
-      reviewDeadline !== null
+      reviewDeadline !== null ||
+      details.sets !== null ||
+      details.team_a !== null ||
+      details.caller_side !== null ||
+      details.level_after !== null ||
+      details.rating_pending
     )
       throw new Error('INVALID_NOTIFICATION_RESULT_CONTEXT');
     return {
@@ -198,7 +301,8 @@ export function decodeResultNotificationContext(value: unknown): ResultNotificat
       venue,
       starts_at: startsAt,
       timezone,
-      entry_ready: true
+      entry_ready: true,
+      ...details
     };
   }
 
@@ -251,7 +355,8 @@ export function decodeResultNotificationContext(value: unknown): ResultNotificat
     venue,
     starts_at: startsAt,
     timezone,
-    entry_ready: false
+    entry_ready: false,
+    ...details
   };
 }
 
@@ -307,6 +412,9 @@ export function decodeLevelReviewNotificationContext(
     throw new Error('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
   const approvedLevel = row.approved_level;
   const adjustmentId = row.adjustment_id;
+  const previousLevel = row.previous_level ?? null;
+  if (previousLevel !== null && (outcome !== 'approved' || !isLevel(previousLevel)))
+    throw new Error('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
   // An approval always carries its corrected level and adjustment event; a rejection never does.
   if (outcome === 'approved') {
     if (!isLevel(approvedLevel) || adjustmentId === null)
@@ -322,7 +430,8 @@ export function decodeLevelReviewNotificationContext(
     approved_level: outcome === 'approved' ? approvedLevel : null,
     decided_at: row.decided_at,
     decision_note: note,
-    adjustment_id: outcome === 'approved' ? validateMatchUuid(adjustmentId) : null
+    adjustment_id: outcome === 'approved' ? validateMatchUuid(adjustmentId) : null,
+    previous_level: previousLevel
   };
 }
 
@@ -416,7 +525,47 @@ export type MatchNotificationContext = {
   caller_participation?: MatchNotificationParticipation | null;
   caller_accepted_order?: number | null;
   caller_roster_position?: number | null;
+  // Only the current organizer gets these, and only for a place request.
+  registration_attempt_id?: string | null;
+  registration_status?: MatchNotificationRegistrationStatus | null;
+  can_decide?: boolean | null;
 };
+
+export type MatchNotificationRegistrationStatus = 'pending' | 'accepted' | 'rejected' | 'closed';
+
+type MatchNotificationAnswer = {
+  registration_attempt_id: string | null;
+  registration_status: MatchNotificationRegistrationStatus | null;
+  can_decide: boolean | null;
+};
+
+function isRegistrationStatus(value: unknown): value is MatchNotificationRegistrationStatus {
+  return value === 'pending' || value === 'accepted' || value === 'rejected' || value === 'closed';
+}
+
+/** Checks the fields that can turn into an action; the rest passes through unchanged. */
+export function decodeMatchNotificationContext<T extends object>(
+  value: T
+): Omit<T, keyof MatchNotificationAnswer> & MatchNotificationAnswer {
+  const row: Partial<Record<keyof MatchNotificationAnswer, unknown>> = value;
+  const attemptId = row.registration_attempt_id ?? null;
+  const status = row.registration_status ?? null;
+  const canDecide = row.can_decide ?? null;
+  if (
+    (status !== null && !isRegistrationStatus(status)) ||
+    (canDecide !== null && typeof canDecide !== 'boolean') ||
+    (attemptId === null) !== (status === null) ||
+    (attemptId === null) !== (canDecide === null) ||
+    (canDecide === true && status !== 'pending')
+  )
+    throw new Error('INVALID_NOTIFICATION_MATCH_CONTEXT');
+  return {
+    ...value,
+    registration_attempt_id: attemptId === null ? null : validateMatchUuid(attemptId),
+    registration_status: status,
+    can_decide: canDecide
+  };
+}
 
 /** Placement derives from current FIFO position, never the immutable ordinal
  * after departures. Missing position supports older notification contexts. */

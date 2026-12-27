@@ -14,6 +14,9 @@ type Prepared = {
   subscription: PushDevice & { locale: string; vapid_key_id: string };
   category: PushCategory;
   attempt: number;
+  // Absent until the database is migrated: the push then has the generic title.
+  kind: string | null;
+  subject: string | null;
 };
 function decodePrepared(value: Json): Prepared {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -46,7 +49,9 @@ function decodePrepared(value: Json): Prepared {
       vapid_key_id: s.vapid_key_id
     },
     category,
-    attempt: value.attempt
+    attempt: value.attempt,
+    kind: typeof value.kind === 'string' ? value.kind : null,
+    subject: typeof value.subject === 'string' ? value.subject : null
   };
 }
 
@@ -112,7 +117,7 @@ export async function dispatchNotificationPush(
           continue;
         }
         // Internal service RPC returns this shape, never untrusted browser input.
-        const { subscription, category, attempt } = decodePrepared(prepared.data);
+        const { subscription, category, attempt, kind, subject } = decodePrepared(prepared.data);
         const key = keyring.keys.get(subscription.vapid_key_id);
         let status: ReturnType<typeof classifyPushResponse> = 'unavailable';
         let httpStatus: number | undefined;
@@ -121,7 +126,7 @@ export async function dispatchNotificationPush(
           try {
             const result = await transport(
               subscription,
-              pushPayload(job.notification_id, category, subscription.locale),
+              pushPayload(job.notification_id, category, subscription.locale, { kind, subject }),
               key
             );
             httpStatus = result.status;

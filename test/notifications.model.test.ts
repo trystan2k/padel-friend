@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { notificationBadge } from '../src/features/notifications/notification-model';
+import { daysAgo, fullTime, shortTime } from '../src/features/notifications/notification-time';
 import {
-  groupNotifications,
-  notificationBadge
-} from '../src/features/notifications/notification-model';
-import {
+  decodeLevelReviewNotificationContext,
+  decodeMatchNotificationContext,
   decodeNotificationTarget,
   decodeResultNotificationContext,
   notificationRepairDiagnosticsHref,
@@ -86,119 +86,26 @@ describe('notification display model', () => {
       })
     ).toThrow('INVALID_NOTIFICATION_TARGET');
   });
-  it('groups dates in UTC and formats with the requested locale', () => {
-    const grouped = groupNotifications(
-      [
-        {
-          id: '1',
-          kind: 'x',
-          category: 'community',
-          created_at: '2026-10-15T02:00:00Z',
-          read_at: null
-        },
-        {
-          id: '2',
-          kind: 'x',
-          category: 'community',
-          created_at: '2026-10-14T23:00:00Z',
-          read_at: null
-        }
-      ],
-      new Date('2026-10-15T10:00:00Z'),
-      'en'
-    );
-    expect(grouped.today).toHaveLength(1);
-    expect(grouped.earlier).toHaveLength(1);
-    expect(grouped.format('2026-10-15T02:00:00Z')).toContain('Oct');
+  it('labels a row by its age in the community zone, across midnight', () => {
+    const asOf = '2026-10-15T00:05:00Z';
+    const short = (instant: string, zone = 'UTC', locale = 'en') =>
+      shortTime(instant, asOf, locale, zone);
+    expect(short('2026-10-15T00:04:30Z')).toBe('Now');
+    expect(short('2026-10-15T00:01:00Z')).toBe('4 min');
+    expect(short('2026-10-14T23:59:00Z')).toBe('Yesterday');
+    expect(short('2026-10-14T23:59:00Z', 'America/Sao_Paulo')).toBe('6 min');
+    expect(short('2026-10-11T12:00:00Z')).toBe('Sun');
+    expect(short('2026-10-01T12:00:00Z')).toBe('Oct 1');
+    expect(short('2026-10-14T23:59:00Z', 'UTC', 'es')).toBe('Ayer');
+    expect(daysAgo('2026-10-14T23:59:00Z', asOf, 'UTC')).toBe(1);
   });
 
-  it('partitions the sequence-ordered feed without reordering or splitting a transaction', () => {
-    const transactionTimestamp = '2026-10-15T10:00:00Z';
-    const items = [
-      {
-        id: 'same-transaction-z',
-        kind: 'x',
-        category: 'community' as const,
-        created_at: transactionTimestamp,
-        read_at: null
-      },
-      {
-        id: 'earlier-newer-date',
-        kind: 'x',
-        category: 'community' as const,
-        created_at: '2026-10-14T20:00:00Z',
-        read_at: null
-      },
-      {
-        id: 'today-older-date',
-        kind: 'x',
-        category: 'community' as const,
-        created_at: '2026-10-15T09:00:00Z',
-        read_at: null
-      },
-      {
-        id: 'same-transaction-a',
-        kind: 'x',
-        category: 'community' as const,
-        created_at: transactionTimestamp,
-        read_at: null
-      },
-      {
-        id: 'earlier-older-date',
-        kind: 'x',
-        category: 'community' as const,
-        created_at: '2026-10-13T20:00:00Z',
-        read_at: null
-      }
-    ];
-
-    const grouped = groupNotifications(items, new Date('2026-10-15T12:00:00Z'), 'en');
-
-    expect(grouped.today.map(({ id }) => id)).toEqual([
-      'same-transaction-z',
-      'today-older-date',
-      'same-transaction-a'
-    ]);
-    expect(grouped.earlier.map(({ id }) => id)).toEqual([
-      'earlier-newer-date',
-      'earlier-older-date'
-    ]);
-    const transactionSections = items
-      .filter(({ created_at }) => created_at === transactionTimestamp)
-      .map(({ id }) =>
-        grouped.today.some((item) => item.id === id)
-          ? 'today'
-          : grouped.earlier.some((item) => item.id === id)
-            ? 'earlier'
-            : 'missing'
-      );
-    expect(transactionSections).toEqual(['today', 'today']);
-  });
-
-  it('constructs one UTC day formatter per grouping call regardless of item count', () => {
-    const dateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
-    const items = Array.from({ length: 25 }, (_, index) => ({
-      id: String(index),
-      kind: 'x',
-      category: 'community' as const,
-      created_at: '2026-10-15T02:00:00Z',
-      read_at: null
-    }));
-
-    try {
-      groupNotifications(items, new Date('2026-10-15T10:00:00Z'), 'en');
-
-      const dayFormatterCalls = dateTimeFormat.mock.calls.filter(
-        ([, options]) =>
-          options?.year === 'numeric' &&
-          options.month === '2-digit' &&
-          options.day === '2-digit' &&
-          options.timeZone === 'UTC'
-      );
-      expect(dayFormatterCalls).toHaveLength(1);
-    } finally {
-      dateTimeFormat.mockRestore();
-    }
+  it('counts calendar days over a daylight saving change', () => {
+    // Europe/Madrid falls back on 2026-10-25: that day is 25 hours long.
+    const asOf = '2026-10-25T22:30:00Z';
+    expect(shortTime('2026-10-24T22:30:00Z', asOf, 'en', 'Europe/Madrid')).toBe('24 hr');
+    expect(daysAgo('2026-10-24T21:30:00Z', asOf, 'Europe/Madrid')).toBe(1);
+    expect(fullTime('2026-10-24T22:30:00Z', 'en', 'Europe/Madrid')).toContain('October 25, 2026');
   });
 
   it('caps only visual badge and preserves full count in label', () => {
@@ -339,5 +246,115 @@ describe('repair failure notice diagnostics link', () => {
     expect(
       notificationRepairDiagnosticsHref(decodeResultNotificationContext(validResultContext))
     ).toBeNull();
+  });
+});
+
+describe('teams, sets and levels on a result notification', () => {
+  const details = {
+    sets: [{ position: 1, team_a_games: 6, team_b_games: 4, completed: true }],
+    team_a: [
+      { display_name: 'Ari', is_self: true },
+      { display_name: null, is_self: false }
+    ],
+    team_b: [
+      { display_name: 'Bo', is_self: false },
+      { display_name: 'Cy', is_self: false }
+    ],
+    caller_side: 'team_a',
+    level_before: 3.76,
+    level_after: 3.82,
+    rating_pending: false
+  };
+  const confirmed = { ...validResultContext, notification_kind: 'result_confirmed', ...details };
+
+  it('reads every field, and null when an older database omits them', () => {
+    expect(decodeResultNotificationContext(confirmed)).toMatchObject(details);
+    expect(decodeResultNotificationContext(validResultContext)).toMatchObject({
+      sets: null,
+      team_a: null,
+      team_b: null,
+      caller_side: null,
+      level_before: null,
+      level_after: null,
+      rating_pending: false
+    });
+  });
+
+  it('drops anything but the name and self flag of a player', () => {
+    const context = decodeResultNotificationContext({
+      ...confirmed,
+      team_a: [{ ...details.team_a[0], user_id: eventId }, details.team_a[1]]
+    });
+    expect(JSON.stringify(context.team_a)).not.toContain(eventId);
+  });
+
+  it.each([
+    { sets: [] },
+    { sets: [{ position: 2, team_a_games: 6, team_b_games: 4, completed: true }] },
+    { team_a: [details.team_a[0]] },
+    { team_b: null },
+    { caller_side: 'team_c' },
+    { level_before: null },
+    { level_after: 8 },
+    { rating_pending: true },
+    { auto_confirmed: 'yes' },
+    { notification_kind: 'result_added' }
+  ])('rejects a malformed value: %o', (overrides) => {
+    expect(() => decodeResultNotificationContext({ ...confirmed, ...overrides })).toThrow(
+      'INVALID_NOTIFICATION_RESULT_CONTEXT'
+    );
+  });
+
+  it('reads the previous level of an approved review only', () => {
+    const review = {
+      request_id: eventId,
+      outcome: 'approved',
+      requested_min_level: 4,
+      requested_max_level: 4,
+      approved_level: 4,
+      decided_at: '2026-10-29T12:00:00.000Z',
+      decision_note: 'Checked.',
+      adjustment_id: proposalId
+    };
+    expect(decodeLevelReviewNotificationContext(review).previous_level).toBeNull();
+    expect(
+      decodeLevelReviewNotificationContext({ ...review, previous_level: 3.5 }).previous_level
+    ).toBe(3.5);
+    expect(() =>
+      decodeLevelReviewNotificationContext({ ...review, previous_level: '3.5' })
+    ).toThrow('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
+    expect(() =>
+      decodeLevelReviewNotificationContext({
+        ...review,
+        outcome: 'rejected',
+        approved_level: null,
+        adjustment_id: null,
+        previous_level: 3.5
+      })
+    ).toThrow('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
+  });
+
+  it('checks the fields that let an organizer answer a place request', () => {
+    const answer = {
+      registration_attempt_id: eventId,
+      registration_status: 'pending',
+      can_decide: true
+    };
+    expect(decodeMatchNotificationContext(answer)).toEqual(answer);
+    expect(decodeMatchNotificationContext({ venue: 'Central' })).toEqual({
+      venue: 'Central',
+      registration_attempt_id: null,
+      registration_status: null,
+      can_decide: null
+    });
+    for (const overrides of [
+      { registration_status: 'open' },
+      { registration_status: 'closed' },
+      { can_decide: 'yes' },
+      { registration_attempt_id: null }
+    ])
+      expect(() => decodeMatchNotificationContext({ ...answer, ...overrides })).toThrow(
+        'INVALID_NOTIFICATION_MATCH_CONTEXT'
+      );
   });
 });

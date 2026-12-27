@@ -1,3 +1,4 @@
+import { decodeMatchNotificationContext } from '../src/features/notifications/notification-target';
 import { readFileSync } from 'node:fs';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -121,7 +122,7 @@ describe('management notification SQL / renderer parity', () => {
             createElement(NotificationDetailPage, {
               notificationId: id,
               target,
-              matchContext: context
+              matchContext: decodeMatchNotificationContext(context)
             })
           )
         );

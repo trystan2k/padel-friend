@@ -254,7 +254,7 @@ describe('verify-feature preview connection', () => {
   });
 });
 
-const DIR = '/repo/.verify/PAF-1';
+const DIR = '/repo/verify/PAF-1';
 const ACTORS = ['verify.owner@example.com', 'verify.guest+2@example.com'];
 const missing = () => Object.assign(new Error('missing'), { code: 'ENOENT' });
 
@@ -454,7 +454,7 @@ describe('verify-feature SQL', () => {
 });
 
 const ROOT = path.dirname(CREDENTIALS_FILE);
-const ISSUE = path.join(ROOT, '.verify', 'PAF-1');
+const ISSUE = path.join(ROOT, 'verify', 'PAF-1');
 const HEAD = 'a'.repeat(40);
 const TUPLE = {
   VITE_SUPABASE_URL: 'http://127.0.0.1:55421',
@@ -989,7 +989,7 @@ describe('verify-feature Playwright config', () => {
       trace: 'on',
       launchOptions: { slowMo: 500 }
     });
-    expect(config).toMatchObject({ workers: 1, retries: 0, respectGitIgnore: false });
+    expect(config).toMatchObject({ workers: 1, retries: 0 });
   });
 
   it('never collects preview-only scenarios for local, and never adds a desktop project', async () => {

@@ -85,6 +85,21 @@ export function validateListMyNotifications(value: unknown) {
   }
   return { category, limit, cursor };
 }
+export function validateListMyNotificationAttention(value: unknown) {
+  const input = object(value, ['category', 'limit']);
+  const category = input.category ?? 'all';
+  const limit = input.limit ?? 20;
+  if (
+    !isCategory(category) ||
+    category === 'leagues' ||
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 20
+  )
+    throw new Error('INVALID_COMMUNITY_INPUT');
+  return { category, limit };
+}
 export function validateNotificationId(value: unknown) {
   return { notificationId: uuid(object(value, ['notificationId']).notificationId) };
 }
@@ -100,7 +115,8 @@ export function validateNotificationPreferences(value: unknown) {
     'push_matches',
     'push_results',
     'push_rankings',
-    'push_leagues'
+    'push_leagues',
+    'push_requests'
   ];
   const input = object(value, keys);
   if (keys.some((key) => typeof input[key] !== 'boolean'))
@@ -116,6 +132,7 @@ export function validateNotificationPreferences(value: unknown) {
     push_matches: booleanValue('push_matches'),
     push_results: booleanValue('push_results'),
     push_rankings: booleanValue('push_rankings'),
-    push_leagues: booleanValue('push_leagues')
+    push_leagues: booleanValue('push_leagues'),
+    push_requests: booleanValue('push_requests')
   };
 }

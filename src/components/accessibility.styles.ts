@@ -21,6 +21,18 @@ export const accessibilityStyles = stylex.create({
     }
   },
   content: { minWidth: 0 },
+  /** Read by assistive technology, never drawn. */
+  visuallyHidden: {
+    position: 'absolute',
+    width: 'var(--space-1)',
+    height: 'var(--space-1)',
+    margin: 'calc(-1 * var(--space-1))',
+    padding: 0,
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+    borderWidth: 0
+  },
   notice: {
     display: 'block',
     margin: 0,

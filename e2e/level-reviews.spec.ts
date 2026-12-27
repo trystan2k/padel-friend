@@ -124,7 +124,7 @@ test('request, admin decision, player notification and corrected profile, then t
     .getByRole('listitem')
     .filter({ hasText: notificationCopy.kinds.level_review_approved });
   await expect(entry).toHaveCount(1);
-  await entry.getByRole('link', { name: notificationCopy.view }).click();
+  await entry.getByRole('link', { name: notificationCopy.kinds.level_review_approved }).click();
   await waitForHydratedPage(ownerPage);
   await expect(
     ownerPage.getByRole('heading', { level: 1, name: notificationCopy.kinds.level_review_approved })
@@ -143,13 +143,13 @@ test('request, admin decision, player notification and corrected profile, then t
     ownerPage.getByRole('heading', { level: 2, name: lr.status.approved })
   ).toBeVisible();
 
-  // Read state sticks in the feed: no unread marker / mark-read action remains.
+  // Read state sticks in the feed: no unread marker remains.
   await open(ownerPage, '/notifications');
   await expect(
     ownerPage
       .getByRole('listitem')
       .filter({ hasText: notificationCopy.kinds.level_review_approved })
-      .getByRole('button', { name: notificationCopy.markRead })
+      .getByText(notificationCopy.unreadRow)
   ).toHaveCount(0);
 
   // Profile timeline carries the correction as a non-game item.

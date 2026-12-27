@@ -24,6 +24,10 @@ function Failed() {
 }
 export const Route = createFileRoute('/_protected/notifications/preferences')({
   loader: () => getMyNotificationPreferences(),
+  // The switches are seeded once, so a cached copy would show values from before the last change.
+  // A preloaded match ignores `gcTime`, so hovering the link must not load it either.
+  preload: false,
+  gcTime: 0,
   pendingComponent: Pending,
   errorComponent: Failed,
   component: () => <NotificationPreferencesPage initial={Route.useLoaderData()} />

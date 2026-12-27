@@ -32,6 +32,15 @@ Folders are in `src/components/ui/` unless a path is given.
 | Card | `RMese` | `Card` |
 | Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
 | Bottom sheet | `DTXlk` | `BottomSheet` |
+| Switch row | `Ib8eu` | `SwitchRow` |
+| Notification row | `nRDvo` | `NotificationRow` (`image` fills the tile, e.g. the app icon) |
+| Scoreboard | `Gq9hw` | `Scoreboard` |
+| Level change | `kRqAz` | `LevelChange` |
+| List card, Row divider | `sq1zf`, `tXXtl` | `ListCard` (draws `RowDivider` itself) |
+| Empty state | `e05Nm` | `EmptyState` |
+| Load error | `koEMK` | `LoadError` |
+| Page intro | `kiJQa` | `PageHeading` |
+| Status intro | `HrGs7` | `StatusIntro` |
 | Match hero, pairs panel only | `o6etVb` | `src/features/matches/PairedCourt.tsx` (`CourtLineup` + balance line; `MatchPairsSection` on match detail) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
@@ -41,6 +50,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
 | Match card | `vkFDr` | `src/features/matches/MatchCard.tsx` |
 | Password strength | `L729l` | `src/features/auth/PasswordStrength.tsx` |
+| Notification heading | `BjCo2` | `src/features/notifications/NotificationHeading.tsx` |
 
 ## Planned
 
@@ -48,7 +58,6 @@ Designed, with the code name already agreed in Linear. Check `src/` first: the r
 
 | Pencil | ID | Code name |
 | --- | --- | --- |
-| Notification heading | `BjCo2` | `NotificationHeading` |
 | Numbered step | `iEeN1` | `StepList` |
 | Avatar picker | `wI4mQ` | `OnboardingAvatar` |
 | Field label | `HbnBU` | `FieldLabel` |

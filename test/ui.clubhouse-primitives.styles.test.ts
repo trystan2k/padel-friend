@@ -171,3 +171,31 @@ describe('component geometry from the design', () => {
     expect(field).toContain("inputAfterIcon: { paddingInlineStart: 'var(--space-8)' }");
   });
 });
+
+describe('200% text (a 195px viewport)', () => {
+  it.each([
+    ['NotificationRow/notification-row.styles.ts', /titleLine: \{[^}]*flexWrap: 'wrap'/],
+    ['NotificationRow/notification-row.styles.ts', /row: \{[^}]*flexWrap: 'wrap'/],
+    ['SwitchRow/switch-row.styles.ts', /row: \{[^}]*flexWrap: 'wrap'/],
+    ['SectionHeader/section-header.styles.ts', /row: \{[^}]*flexWrap: 'wrap'/],
+    ['TopBar/top-bar.styles.ts', /minWidth: \{ default: actionSlot, \[NARROW\]: 0 \}/],
+    ['Scoreboard/scoreboard.styles.ts', /tableRow: \{[^}]*\[NARROW\]: 'flex'/]
+  ])('%s gives way instead of clipping', (name, rule) => {
+    expect(read(name)).toMatch(rule);
+  });
+
+  // The global box model is border-box, so the 8px gap is part of the 36px.
+  it('keeps the 36px pitch of the scoreboard set columns', () => {
+    const scoreboard = read('Scoreboard/scoreboard.styles.ts');
+    expect(scoreboard).toContain("const pitch = 'calc(var(--space-24) + var(--space-12))'");
+    expect(scoreboard).not.toContain('content-box');
+  });
+});
+
+describe('mark all read while offline', () => {
+  // It stays focusable, so `:disabled` never matches it.
+  it('looks disabled through the ARIA state', () => {
+    const center = readFileSync('src/features/notifications/notification-center.styles.ts', 'utf8');
+    expect(center).toMatch(/markAll: \{[^}]*'\[aria-disabled="true"\]': \{ cursor: 'not-allowed'/);
+  });
+});

@@ -1,22 +1,20 @@
 import { Button } from '../../components/ui/Button/Button';
-import { ButtonAnchor } from '../../components/ui/Button/ButtonLink';
-import { Icon } from '../../components/ui/Icon/Icon';
-import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
-import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { Divider } from '../../components/ui/Divider/Divider';
+import { ButtonAnchor, ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
-import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { invitationStyles } from '../community/community-invitation.styles';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
   notificationRepairDiagnosticsHref,
   notificationResultHref,
   notificationRosterPosition
 } from './notification-target';
-import { NotificationDetailMeta, NotificationDetailRow } from './NotificationDetailChrome';
+import { NotificationDetailRow, NotificationDetailShell } from './NotificationDetailChrome';
+import { NotificationHeading } from './NotificationHeading';
 import { NotificationLevelReviewOutcome } from './NotificationLevelReviewOutcome';
-import { notificationGlyph } from './notification-presentation';
+import { notificationPresentation } from './notification-presentation';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
 import {
   acceptMyNotificationInvitation,
@@ -24,7 +22,7 @@ import {
   getMyNotificationTargetV3,
   markNotificationRead
 } from './notifications.functions';
-import type { NotificationTarget } from './notification-target';
+import type { NotificationTarget, ResultNotificationContext } from './notification-target';
 import type { MatchNotificationContext } from './notification-target';
 import {
   matchRegistrationGroup,
@@ -32,7 +30,6 @@ import {
 } from '../matches/match-registration-model';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { detailStyles as detail } from './notification-detail.styles';
-import { styles } from './notifications.styles';
 import * as stylex from '@stylexjs/stylex';
 
 // Correction notices carry no extra payload: the kind selects the explanatory body copy.
@@ -208,46 +205,76 @@ function formatMatchTime(
   return new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(date);
 }
 
-// Received time: the feed shows UTC, so the detail does too (never the viewer's clock).
-function formatReceived(
-  value: string | null | undefined,
-  locale: string,
-  utc: string
-): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const text = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC'
-  }).format(date);
-  return `${text} ${utc}`;
-}
-
 function formatStart(
   value: string | null | undefined,
   timeZone: string,
-  locale: string
+  locale: string,
+  showZone: boolean
 ): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    ...(showZone && { timeZoneName: 'short' }),
     timeZone
   }).format(date);
+}
+
+// Who submitted an official result, or no name when nobody is to be credited.
+function confirmedBody(t: TranslateFn, context: ResultNotificationContext): string {
+  const name = context.submitted_by_name;
+  if (context.auto_confirmed || !name) return t('notifications.result.confirmedBodyNoName');
+  const submitter = [...(context.team_a ?? []), ...(context.team_b ?? [])].filter(
+    (player) => player.display_name === name
+  );
+  return submitter.length === 1 && submitter[0]?.is_self
+    ? t('notifications.result.confirmedBodySelf')
+    : t('notifications.result.confirmedBody', { name });
+}
+
+function resultTitle(t: TranslateFn, context: ResultNotificationContext): string {
+  return context.notification_kind === 'result_confirmed' &&
+    context.proposal_status === 'confirmed' &&
+    context.caller_side
+    ? t('notifications.result.confirmedTitle')
+    : t(`notifications.kinds.${context.notification_kind}`);
+}
+
+function resultBody(t: TranslateFn, context: ResultNotificationContext): string {
+  if (context.entry_ready) return t('notifications.result.entryReady', { venue: context.venue });
+  if (correctionKinds.has(context.notification_kind))
+    return t(`notifications.result.kindBody.${context.notification_kind}`);
+  if (context.notification_kind === 'result_confirmed' && context.proposal_status === 'confirmed')
+    return confirmedBody(t, context);
+  return t('notifications.result.submittedBy', {
+    name: context.submitted_by_name ?? t('matches.results.unknownPlayer')
+  });
+}
+
+function resultActionKey(context: ResultNotificationContext): string {
+  if (context.entry_ready) return 'notifications.result.openEvent';
+  if (!context.is_current) return 'notifications.result.reviewCurrent';
+  return context.proposal_status === 'confirmed'
+    ? 'notifications.result.viewResult'
+    : 'notifications.result.openResult';
 }
 
 export function NotificationDetailPage({
   notificationId,
   target: initialTarget,
-  matchContext
+  matchContext,
+  timeZone
 }: {
   notificationId: string;
   target: NotificationTarget;
   matchContext?: MatchNotificationContext | null;
+  /** The viewer's community zone, as on the inbox; UTC without one. */
+  timeZone?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const [target, setTarget] = useState(initialTarget);
@@ -319,6 +346,17 @@ export function NotificationDetailPage({
       active = false;
     };
   }, [accepted, isOnline, notificationId]);
+
+  // The level of a confirmed competitive result arrives later; re-read until it does.
+  useAuthoritativeRefresh({
+    scope: `notification-detail:${notificationId}`,
+    enabled: target.result_context?.rating_pending === true,
+    refresh: async () => {
+      const next = await resolveNotificationTarget(notificationId);
+      setTarget(next.target);
+      setCurrentMatchContext(next.matchContext);
+    }
+  });
 
   async function accept() {
     if (!navigator.onLine) {
@@ -499,340 +537,233 @@ export function NotificationDetailPage({
   const matchBody = currentMatchContext ? matchBodyText(currentMatchContext) : null;
   const liveRegion = (
     <output aria-live="polite">
-      {isOnline === false
-        ? t('notifications.offline')
-        : announcement
-          ? t(`notifications.${announcement}`)
-          : ''}
+      {isOnline === false ? (
+        <Notice tone="warning">{t('notifications.offline')}</Notice>
+      ) : announcement ? (
+        t(`notifications.${announcement}`)
+      ) : (
+        ''
+      )}
     </output>
   );
-  const unconfirmedAlert = unconfirmed && <p role="alert">{t('pwa.offline.unconfirmed')}</p>;
-  if (invitationState)
-    return (
-      <main
-        {...stylex.props(styles.page, invitationStyles.page)}
-        data-community-invitation={invitationState}
-        data-route-chrome="navigation"
-      >
-        <header {...stylex.props(invitationStyles.header)}>
-          {t('communityInvites.detailLabel')}
-        </header>
-        {liveRegion}
-        {unconfirmedAlert}
-        <section {...stylex.props(invitationStyles.content)}>
-          {invitationState === 'unavailable' ? (
-            <>
-              <h1 {...stylex.props(invitationStyles.title)}>
-                {t('notifications.targetUnavailable')}
-              </h1>
-              <Card xstyle={invitationStyles.notice}>
-                <p {...stylex.props(invitationStyles.body)}>
-                  {t('communityInvites.unavailableHelp')}
-                </p>
-              </Card>
-            </>
-          ) : (
-            <>
-              <span
-                aria-hidden="true"
-                {...stylex.props(
-                  invitationStyles.glyph,
-                  invitationState === 'pending' && invitationStyles.pendingGlyph
-                )}
-              >
-                {invitationState === 'pending'
-                  ? '◷'
-                  : Array.from(target.community_name ?? '')[0]?.toLocaleUpperCase(i18n.language)}
-              </span>
-              <h1 {...stylex.props(invitationStyles.title)}>
-                {invitationState === 'pending'
-                  ? t('communityInvites.pendingTitle')
-                  : target.community_name}
-              </h1>
-              {invitationState === 'available' && (
-                <div>
-                  <StatusBadge tone="muted">
-                    {t('communityInvites.memberCountUnavailable')}
-                  </StatusBadge>
-                </div>
-              )}
-              <p {...stylex.props(invitationStyles.body)}>
-                {t(
-                  invitationState === 'available'
-                    ? 'notifications.invitationContext'
-                    : invitationState === 'active'
-                      ? 'notifications.activeMembership'
-                      : 'notifications.pendingMembership'
-                )}
-              </p>
-              {(invitationState === 'available' || invitationState === 'pending') && (
-                <Card xstyle={invitationStyles.notice}>
-                  <p {...stylex.props(invitationStyles.body)}>
-                    {t(
-                      invitationState === 'pending'
-                        ? 'communityInvites.pendingHelp'
-                        : 'communityInvites.approvalNotice'
-                    )}
-                  </p>
-                </Card>
-              )}
-            </>
-          )}
-          {invitationState !== 'unavailable' && hasError && !unconfirmed && (
-            <p role="alert">{t('notifications.targetError')}</p>
-          )}
-          <footer {...stylex.props(invitationStyles.actions)}>
-            {invitationState === 'available' && !accepted && (
-              <Button
-                busy={pending}
-                disabled={pending || isOnline !== true}
-                onClick={() => void accept()}
-              >
-                {pending ? t('notifications.accepting') : t('notifications.accept')}
-              </Button>
-            )}
-            {target.target_status === 'membership_available' && target.community_id && (
-              <a href={'/community/' + target.community_id} {...textLinkProps()}>
-                {t('notifications.openTarget')}
-              </a>
-            )}
-            {invitationState !== 'unavailable' && hasError && (
-              <Button
-                variant="secondary"
-                busy={pending}
-                disabled={pending || isOnline !== true}
-                onClick={() => void retry()}
-              >
-                {t('notifications.retry')}
-              </Button>
-            )}
-            <TextLink to="/notifications">{t('notifications.back')}</TextLink>
-          </footer>
-        </section>
-      </main>
-    );
-
-  const glyph = notificationGlyph(
-    target.level_review_context
-      ? `level_review_${target.level_review_context.outcome}`
-      : (target.result_context?.notification_kind ?? target.kind ?? ''),
-    target.target_status === 'result_available'
-      ? 'results'
-      : target.target_status === 'match_available'
-        ? 'matches'
-        : target.target_status === 'level_review_available'
-          ? 'rankings'
-          : 'community'
-  );
-  const feedback = (
+  const status = (
     <>
-      {hasError && !unconfirmed && (
+      {liveRegion}
+      {unconfirmed && (
+        <Notice tone="warning" role="alert">
+          {t('pwa.offline.unconfirmed')}
+        </Notice>
+      )}
+    </>
+  );
+  const kind = target.level_review_context
+    ? `level_review_${target.level_review_context.outcome}`
+    : (target.result_context?.notification_kind ?? target.kind ?? '');
+  const glyph = notificationPresentation(
+    invitationState ? 'community_invitation' : kind,
+    invitationState === 'available'
+  );
+  const heading = (title: string | null, body?: string | null) => (
+    <NotificationHeading
+      icon={glyph.icon}
+      tone={glyph.tone}
+      read={read}
+      receivedAt={target.created_at}
+      timeZone={timeZone}
+      title={title}
+      body={body}
+    />
+  );
+  const feedback = hasError && (
+    <>
+      {!unconfirmed && (
         <p role="alert" {...stylex.props(detail.alert)}>
           {t('notifications.targetError')}
         </p>
       )}
-      {hasError && (
-        <Button
-          variant="secondary"
-          busy={pending}
-          disabled={pending || isOnline !== true}
-          onClick={() => void retry()}
-        >
-          {t('notifications.retry')}
-        </Button>
-      )}
+      <Button
+        variant="secondary"
+        busy={pending}
+        disabled={pending || isOnline !== true}
+        onClick={() => void retry()}
+      >
+        {t('notifications.retry')}
+      </Button>
     </>
   );
-  return (
-    <main {...stylex.props(detail.page)} data-route-chrome="navigation">
-      <TopBar
-        titleAs="p"
-        title={t('notifications.title')}
-        back={{ to: '/notifications', label: t('notifications.back') }}
-      />
-      {liveRegion}
-      {unconfirmedAlert}
-      <section {...stylex.props(detail.content)}>
-        <NotificationDetailMeta
-          symbol={glyph.symbol}
-          receivedAt={formatReceived(target.created_at, i18n.language, t('notifications.utc'))}
-          read={read}
-        />
-        {target.target_status === 'destination_available' && target.destination_href ? (
-          <>
-            <h1 {...stylex.props(detail.title)}>{t('notifications.generic')}</h1>
-            <ButtonAnchor
-              href={target.destination_href}
-              variant="secondary"
-              leadingIcon={<Icon name="arrow-up-right" />}
-            >
-              {t('notifications.openTarget')}
-            </ButtonAnchor>
-          </>
-        ) : target.target_status === 'level_review_available' && target.level_review_context ? (
-          <>
-            <NotificationLevelReviewOutcome context={target.level_review_context} />
-            {feedback}
-          </>
-        ) : target.target_status === 'result_available' && target.result_context ? (
-          <>
-            <h1 {...stylex.props(detail.title)}>
-              {t(`notifications.kinds.${target.result_context.notification_kind}`)}
-            </h1>
-            {correctionKinds.has(target.result_context.notification_kind) && (
-              <p {...stylex.props(detail.body)}>
-                {t(`notifications.result.kindBody.${target.result_context.notification_kind}`)}
-              </p>
-            )}
-            {target.result_context.entry_ready ? (
-              <p {...stylex.props(detail.body)}>
-                {t('notifications.result.entryReady', { venue: target.result_context.venue })}
-              </p>
-            ) : (
-              <Card xstyle={detail.card}>
-                <div {...stylex.props(detail.cardHeader)}>
-                  <h2 {...stylex.props(detail.cardTitle)}>{t('notifications.result.cardTitle')}</h2>
-                  <NotificationResultOutcome context={target.result_context} />
-                </div>
-                <p {...stylex.props(detail.note)}>
-                  {[
-                    target.result_context.venue,
-                    formatStart(
-                      target.result_context.starts_at,
-                      target.result_context.timezone,
-                      i18n.language
-                    )
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                <Divider />
-                <p {...stylex.props(detail.note)}>
-                  {t('notifications.result.group', {
-                    number: target.result_context.group_number
-                  })}{' '}
-                  ·{' '}
-                  {t('matches.results.versionLabel', {
-                    version: target.result_context.proposal_version
-                  })}
-                </p>
-                {target.result_context.score && (
-                  <p {...stylex.props(detail.value)}>
-                    {t('notifications.result.score', { score: target.result_context.score })}
-                  </p>
-                )}
-                <p {...stylex.props(detail.note)}>
-                  {t('notifications.result.submittedBy', {
-                    name:
-                      target.result_context.submitted_by_name ?? t('matches.results.unknownPlayer')
-                  })}
-                </p>
-                {target.result_context.review_deadline_at && (
-                  <p {...stylex.props(detail.note)}>
-                    {t('notifications.result.deadline', {
-                      deadline: new Intl.DateTimeFormat(i18n.language, {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                        timeZone: target.result_context.timezone
-                      }).format(new Date(target.result_context.review_deadline_at))
-                    })}
-                  </p>
-                )}
-                {!target.result_context.is_current && (
-                  <p {...stylex.props(detail.note)}>
-                    {t('notifications.result.historicalVersion', {
-                      version: target.result_context.proposal_version
-                    })}
-                  </p>
-                )}
-              </Card>
-            )}
-            {feedback}
-            <ButtonAnchor
-              href={notificationResultHref(target.result_context)}
-              variant="secondary"
-              leadingIcon={<Icon name="arrow-up-right" />}
-            >
+  const openCommunity = target.target_status === 'membership_available' && target.community_id && (
+    <ButtonAnchor href={'/community/' + target.community_id}>
+      {t('notifications.openTarget')}
+    </ButtonAnchor>
+  );
+
+  if (invitationState) {
+    const unavailableInvitation = invitationState === 'unavailable';
+    const title = unavailableInvitation
+      ? t('notifications.targetUnavailable')
+      : invitationState === 'pending'
+        ? t('communityInvites.pendingTitle')
+        : target.community_name;
+    const bodyKey =
+      invitationState === 'unavailable'
+        ? 'communityInvites.unavailableHelp'
+        : invitationState === 'available'
+          ? 'notifications.invitationContext'
+          : invitationState === 'active'
+            ? 'notifications.activeMembership'
+            : 'notifications.pendingMembership';
+    const acceptAction = invitationState === 'available' && !accepted && (
+      <Button busy={pending} disabled={pending || isOnline !== true} onClick={() => void accept()}>
+        {pending ? t('notifications.accepting') : t('notifications.accept')}
+      </Button>
+    );
+    return (
+      <NotificationDetailShell
+        status={status}
+        actions={acceptAction || openCommunity}
+        communityInvitation={invitationState}
+      >
+        {heading(title, t(bodyKey))}
+        {invitationState === 'available' && (
+          <div>
+            <StatusBadge tone="muted">{t('communityInvites.memberCountUnavailable')}</StatusBadge>
+          </div>
+        )}
+        {(invitationState === 'available' || invitationState === 'pending') && (
+          <Card>
+            <p {...stylex.props(detail.body)}>
               {t(
-                target.result_context.entry_ready
-                  ? 'notifications.result.openEvent'
-                  : target.result_context.is_current
-                    ? 'notifications.result.openResult'
-                    : 'notifications.result.reviewCurrent'
+                invitationState === 'pending'
+                  ? 'communityInvites.pendingHelp'
+                  : 'communityInvites.approvalNotice'
               )}
+            </p>
+          </Card>
+        )}
+        {!unavailableInvitation && feedback}
+      </NotificationDetailShell>
+    );
+  }
+
+  if (target.target_status === 'destination_available' && target.destination_href)
+    return (
+      <NotificationDetailShell
+        status={status}
+        actions={
+          <ButtonAnchor href={target.destination_href}>
+            {t('notifications.openTarget')}
+          </ButtonAnchor>
+        }
+      >
+        {heading(t('notifications.generic'))}
+        {feedback}
+      </NotificationDetailShell>
+    );
+
+  if (target.target_status === 'level_review_available' && target.level_review_context) {
+    const context = target.level_review_context;
+    return (
+      <NotificationDetailShell
+        status={status}
+        actions={
+          <ButtonLink to="/level-reviews/$requestId" params={{ requestId: context.request_id }}>
+            {t('notifications.levelReview.open')}
+          </ButtonLink>
+        }
+      >
+        {heading(
+          t(`notifications.kinds.level_review_${context.outcome}`),
+          t(
+            context.outcome === 'approved'
+              ? 'notifications.levelReview.approvedBody'
+              : 'notifications.levelReview.rejectedBody'
+          )
+        )}
+        <NotificationLevelReviewOutcome context={context} />
+        {feedback}
+      </NotificationDetailShell>
+    );
+  }
+
+  if (target.target_status === 'result_available' && target.result_context) {
+    const context = target.result_context;
+    const repairs = notificationRepairDiagnosticsHref(context);
+    return (
+      <NotificationDetailShell
+        status={status}
+        actions={
+          <>
+            <ButtonAnchor href={notificationResultHref(context)}>
+              {t(resultActionKey(context))}
             </ButtonAnchor>
-            {notificationRepairDiagnosticsHref(target.result_context) && (
-              <ButtonAnchor
-                href={notificationRepairDiagnosticsHref(target.result_context) ?? undefined}
-                variant="secondary"
-                leadingIcon={<Icon name="arrow-up-right" />}
-              >
+            {repairs && (
+              <ButtonAnchor href={repairs} variant="ghost">
                 {t('notifications.result.openRepairs')}
               </ButtonAnchor>
             )}
           </>
-        ) : target.target_status === 'match_available' &&
-          target.match_available &&
-          target.match_event_id ? (
-          <>
-            <h1 {...stylex.props(detail.title)}>
-              {registrationHeading(t, registrationKind, target.kind, fifoGroup)}
-            </h1>
-            {currentMatchContext ? (
-              <>
-                {matchBody && <p {...stylex.props(detail.body)}>{matchBody}</p>}
-                <Card xstyle={detail.card}>
-                  <NotificationDetailRow
-                    label={t('notifications.match.venue')}
-                    value={currentMatchContext.venue}
-                  />
-                  <NotificationDetailRow
-                    label={t('notifications.match.startsAt')}
-                    value={formatStart(
-                      currentMatchContext.scheduled_at,
-                      currentMatchContext.timezone,
-                      i18n.language
-                    )}
-                  />
-                </Card>
-              </>
-            ) : (
-              <p {...stylex.props(detail.body)}>{t('notifications.match.unavailable')}</p>
-            )}
-            {feedback}
-            <ButtonAnchor
-              href={`/matches/${encodeURIComponent(target.match_event_id)}`}
-              variant="secondary"
-              leadingIcon={<Icon name="arrow-up-right" />}
-            >
-              {t('notifications.match.openEvent')}
-            </ButtonAnchor>
-          </>
-        ) : target.target_status === 'unavailable' ? (
-          <h1 {...stylex.props(detail.title)}>{t('notifications.targetUnavailable')}</h1>
-        ) : (
-          <>
-            <h1 {...stylex.props(detail.title)}>{target.community_name}</h1>
-            <p {...stylex.props(detail.body)}>
-              {t(
-                target.membership_status === 'active'
-                  ? 'notifications.activeMembership'
-                  : 'notifications.pendingMembership'
-              )}
-            </p>
-            {feedback}
-            {target.target_status === 'membership_available' && target.community_id && (
-              <ButtonAnchor
-                href={'/community/' + target.community_id}
-                variant="secondary"
-                leadingIcon={<Icon name="arrow-up-right" />}
-              >
-                {t('notifications.openTarget')}
-              </ButtonAnchor>
-            )}
-          </>
+        }
+      >
+        {heading(resultTitle(t, context), resultBody(t, context))}
+        <NotificationResultOutcome context={context} timeZone={timeZone} />
+        {feedback}
+      </NotificationDetailShell>
+    );
+  }
+
+  if (target.target_status === 'match_available' && target.match_available && target.match_event_id)
+    return (
+      <NotificationDetailShell
+        status={status}
+        actions={
+          <ButtonAnchor href={`/matches/${encodeURIComponent(target.match_event_id)}`}>
+            {t('notifications.match.openEvent')}
+          </ButtonAnchor>
+        }
+      >
+        {heading(
+          registrationHeading(t, registrationKind, target.kind, fifoGroup),
+          currentMatchContext ? matchBody : t('notifications.match.unavailable')
         )}
-      </section>
-    </main>
+        {currentMatchContext && (
+          <Card xstyle={detail.card}>
+            <NotificationDetailRow
+              label={t('notifications.match.venue')}
+              value={currentMatchContext.venue}
+            />
+            <NotificationDetailRow
+              label={t('notifications.match.startsAt')}
+              value={formatStart(
+                currentMatchContext.scheduled_at,
+                currentMatchContext.timezone,
+                i18n.language,
+                Boolean(timeZone) && currentMatchContext.timezone !== timeZone
+              )}
+            />
+          </Card>
+        )}
+        {feedback}
+      </NotificationDetailShell>
+    );
+
+  if (target.target_status === 'unavailable')
+    return (
+      <NotificationDetailShell status={status}>
+        {heading(t('notifications.targetUnavailable'))}
+      </NotificationDetailShell>
+    );
+
+  return (
+    <NotificationDetailShell status={status} actions={openCommunity}>
+      {heading(
+        target.community_name,
+        t(
+          target.membership_status === 'active'
+            ? 'notifications.activeMembership'
+            : 'notifications.pendingMembership'
+        )
+      )}
+      {feedback}
+    </NotificationDetailShell>
   );
 }

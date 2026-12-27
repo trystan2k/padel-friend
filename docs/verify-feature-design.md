@@ -84,10 +84,10 @@ Scenarios run at a **390 px wide** viewport, on both targets; videos and screens
 | `.opencode/commands/verify-feature.md` | The workflow above, run by the agent                                                                                 |
 | `scripts/verify-feature.mjs`           | Deterministic work: target guard, credentials, base and scenario data, app startup, Playwright run                   |
 | Verify Playwright config               | Headed, 390 px viewport width, slow motion (default about 500 ms, adjustable), video, trace, screenshots, one worker |
-| `.verify/<ID>/` (git-ignored)          | Scenarios, seed SQL, videos, screenshots, traces, report                                                             |
-| `scripts/verify-report.mjs`            | Read-only server over `.verify/<ID>/` with a local trace viewer (`/verify-report <ID>`)                              |
+| `verify/<ID>/`                         | Tracked: scenarios, seed SQL, actors. Git-ignored: videos, screenshots, traces, frames, report                       |
+| `scripts/verify-report.mjs`            | Read-only server over `verify/<ID>/` with a local trace viewer (`/verify-report <ID>`)                               |
 
-Scripts get unit tests; the target guard and credential handling in particular. Static gates must ignore `.verify/`.
+Scripts get unit tests; the target guard and credential handling in particular. Static gates must ignore `verify/`.
 
 ## Report
 
@@ -101,4 +101,4 @@ Per scenario: criterion, local result, preview result, design table (frame, ligh
 
 ## Left to the builder
 
-File layout inside `.verify/`, report format, script options, how SQL reaches each database.
+File layout inside `verify/`, report format, script options, how SQL reaches each database.

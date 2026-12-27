@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { notificationGlyph } from '../src/features/notifications/notification-presentation';
+import {
+  NOTIFICATION_PRESENTATION,
+  notificationPresentation
+} from '../src/features/notifications/notification-presentation';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import ptBr from '../src/locales/pt-BR/translation.json';
@@ -18,23 +21,23 @@ describe('notification Clubhouse references', () => {
     expect(source('features/notifications/NotificationLevelReviewOutcome.tsx')).toContain(
       "from './notification-detail.styles'"
     );
-    // The community invitation branch keeps its own approved styling.
-    expect(source('features/notifications/NotificationDetailPage.tsx')).toContain(
-      "from '../community/community-invitation.styles'"
-    );
   });
 });
 
 describe('notification presentation', () => {
-  it.each([
-    ['match_registration_requested', 'matches', '?', 'neutral'],
-    ['match_registration_rejected', 'matches', '×', 'danger'],
-    ['match_registration_quartet_complete', 'matches', '✓', 'positive'],
-    ['match_registration_promoted', 'matches', '↑', 'positive'],
-    ['result_review_needed', 'results', '◷', 'warning'],
-    ['future_kind', 'rankings', '#', 'neutral']
-  ])('maps %s to a decorative glyph', (kind, category, symbol, tone) => {
-    expect(notificationGlyph(kind, category)).toEqual({ symbol, tone });
+  it.each(Object.keys(en.notifications.kinds))('gives %s an icon and readable text', (kind) => {
+    expect(Object.hasOwn(NOTIFICATION_PRESENTATION, kind)).toBe(true);
+    for (const copy of [en, es, ptBr])
+      expect(Reflect.get(copy.notifications.kinds, kind)).toMatch(/^\p{Lu}/u);
+  });
+
+  it('turns an open invitation amber and falls back for a new kind', () => {
+    expect(notificationPresentation('community_invitation').tone).toBe('neutral');
+    expect(notificationPresentation('community_invitation', true).tone).toBe('amber');
+    expect(notificationPresentation('future_kind')).toMatchObject({
+      icon: 'bell',
+      tone: 'neutral'
+    });
   });
 
   it.each([
@@ -50,11 +53,31 @@ describe('notification presentation', () => {
       copy.notifications.markAllRead,
       prefs.preferencesLink,
       prefs.title,
-      prefs.alwaysOn,
+      prefs.footer,
       ...Object.values(prefs.categoryHelp)
     ]) {
       expect(label).toMatch(/^\p{Lu}/u);
       expect(label).not.toBe(label.toUpperCase());
     }
+  });
+});
+
+describe('notification copy', () => {
+  it.each(['en', 'es', 'pt-BR'])('says "Needs you" one way in %s', (locale) => {
+    const messages = JSON.parse(readFileSync(`src/locales/${locale}/translation.json`, 'utf8'));
+    expect(messages.notificationPreferences.needsYou).toBe(messages.notifications.needsYou);
+  });
+
+  // "Ajustes" is short enough for the top bar; the screen it opens uses the same word.
+  it('calls the notification settings "Ajustes" everywhere in pt-BR', () => {
+    const messages = JSON.parse(readFileSync('src/locales/pt-BR/translation.json', 'utf8'));
+    expect(messages.notificationPreferences.preferencesLink).toBe('Ajustes');
+    for (const text of [
+      messages.notificationPreferences.title,
+      messages.notificationPreferences.offline,
+      messages.push.setup.body,
+      messages.push.setup.backToSettings
+    ])
+      expect(text).toMatch(/ajustes/i);
   });
 });

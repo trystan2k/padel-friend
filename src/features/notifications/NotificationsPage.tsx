@@ -1,28 +1,70 @@
+import { Button as BaseButton } from '@base-ui/react/button';
 import * as stylex from '@stylexjs/stylex';
+import { Link } from '@tanstack/react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { accessibilityStyles } from '../../components/accessibility.styles';
 import { Button } from '../../components/ui/Button/Button';
 import { Chip } from '../../components/ui/Chip/Chip';
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { TopBar, TopBarActionLink } from '../../components/ui/TopBar/TopBar';
-import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import type { NotificationCategory, NotificationPage } from './notification-model';
-import { groupNotifications } from './notification-model';
-import { NotificationResultOutcome } from './NotificationResultOutcome';
-import { notificationResultHref } from './notification-target';
+import { dateTimeLabel, startTime } from '../home/home-format';
+import { DeclineRequestSheet } from '../matches/DeclineRequestSheet';
 import { centerStyles as styles } from './notification-center.styles';
-import { notificationGlyph } from './notification-presentation';
-import { styles as legacyStyles } from './notifications.styles';
+import type { NotificationCategory, NotificationDto, NotificationPage } from './notification-model';
+import { daysAgo } from './notification-time';
+import { NotificationInboxRow } from './NotificationInboxRow';
+import { NotificationsSkeleton } from './NotificationsSkeleton';
+import { useAnswerPlaceRequest } from './use-answer-place-request';
+import {
+  useNotificationAttention,
+  type AttentionItem,
+  type NotificationAttention
+} from './use-notification-attention';
 import { useNotifications } from './use-notifications';
 
 const categories: NotificationCategory[] = ['all', 'matches', 'results', 'community', 'rankings'];
 
-export function NotificationsPage({ initial }: { initial: NotificationPage }) {
+export type InboxNextMatch = {
+  event_id: string;
+  venue_name: string;
+  starts_at: string;
+  timezone: string;
+  court_notes: string | null;
+};
+
+type NotificationsPageProps = {
+  initial: NotificationPage;
+  /** Null when that read failed. */
+  attention: NotificationAttention | null;
+  /** The selected community's zone, null when unknown. */
+  timezone: string | null;
+  /** Shown when there is nothing at all. */
+  nextMatch?: InboxNextMatch | null;
+};
+
+export function NotificationsPage({
+  initial,
+  attention: initialAttention,
+  timezone,
+  nextMatch = null
+}: NotificationsPageProps) {
   const { t, i18n } = useTranslation();
+  const timeZone = timezone ?? 'UTC';
   const [category, setCategory] = useState<NotificationCategory>('all');
+  const [changed, setChanged] = useState(false);
   const feed = useNotifications(initial, category, true);
+  const attention = useNotificationAttention(initialAttention, category);
   const previousCount = useRef(feed.unreadCount);
   const [countAnnouncement, setCountAnnouncement] = useState('');
+  const filters = useRef<HTMLElement>(null);
+  const page = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (feed.unreadCount !== null && previousCount.current !== feed.unreadCount) {
@@ -35,182 +77,110 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
     }
   }, [feed.unreadCount, t]);
 
-  const grouped = groupNotifications(feed.rows, new Date(feed.asOf), i18n.language);
-  const unreadSummary = t(
-    feed.unreadCount === 1 ? 'notifications.unread_one' : 'notifications.unread_other',
-    { count: feed.unreadCount ?? 0 }
-  );
-  const list = (rows: typeof feed.rows) => (
-    <ul {...stylex.props(styles.list)}>
-      {rows.map((row) => {
-        const glyph = notificationGlyph(row.kind, row.category);
-        return (
-          <li key={row.id} {...stylex.props(styles.row)}>
-            <span
-              aria-hidden="true"
-              {...stylex.props(styles.glyph, glyph.tone !== 'neutral' && styles[glyph.tone])}
-            >
-              {glyph.symbol}
-            </span>
-            <div {...stylex.props(styles.body)}>
-              {!row.read_at && (
-                <span {...stylex.props(legacyStyles.visuallyHidden)}>
-                  {t('notifications.unreadRow')}
-                </span>
-              )}
-              <h3 {...stylex.props(styles.cardTitle)}>
-                {t(`notifications.kinds.${row.kind}`, { defaultValue: t('notifications.generic') })}
-              </h3>
-              {row.matchContext ? (
-                <div {...stylex.props(styles.meta)}>
-                  <p>
-                    {t('notifications.match.invitedBy', {
-                      name: row.matchContext.creator_display_name
-                    })}
-                  </p>
-                  <p>
-                    {t('notifications.match.venue')}: {row.matchContext.venue}
-                  </p>
-                  <p>
-                    {t('notifications.match.startsAt')}:{' '}
-                    {new Intl.DateTimeFormat(i18n.language, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                      timeZone: row.matchContext.timezone
-                    }).format(new Date(row.matchContext.scheduled_at))}
-                  </p>
-                  <p>
-                    {t(
-                      row.matchContext.playing_count === 1
-                        ? 'notifications.match.playing_one'
-                        : 'notifications.match.playing_other',
-                      { count: row.matchContext.playing_count }
-                    )}
-                  </p>
-                  <p>
-                    {t(
-                      row.matchContext.reserve_count === 1
-                        ? 'notifications.match.reserve_one'
-                        : 'notifications.match.reserve_other',
-                      { count: row.matchContext.reserve_count }
-                    )}
-                  </p>
-                  {row.matchContext.price_minor !== null && row.matchContext.currency ? (
-                    <p>
-                      {t('notifications.match.pricePerPlayer')}:{' '}
-                      {new Intl.NumberFormat(i18n.language, {
-                        style: 'currency',
-                        currency: row.matchContext.currency
-                      }).format(row.matchContext.price_minor / 100)}
-                    </p>
-                  ) : null}
-                </div>
-              ) : row.resultContext ? (
-                <div {...stylex.props(styles.meta)}>
-                  {row.resultContext.entry_ready ? (
-                    <p>
-                      {t('notifications.result.entryReady', { venue: row.resultContext.venue })}
-                    </p>
-                  ) : (
-                    <>
-                      <p>
-                        {t('notifications.result.group', {
-                          number: row.resultContext.group_number
-                        })}
-                        {row.resultContext.score ? ` · ${row.resultContext.score}` : ''}
-                      </p>
-                      <NotificationResultOutcome context={row.resultContext} appearance="feed" />
-                      <p>
-                        {t('notifications.result.submittedBy', {
-                          name:
-                            row.resultContext.submitted_by_name ??
-                            t('matches.results.unknownPlayer')
-                        })}
-                      </p>
-                      {row.resultContext.review_deadline_at && (
-                        <p>
-                          {t('notifications.result.deadline', {
-                            deadline: new Intl.DateTimeFormat(i18n.language, {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                              timeZone: row.resultContext.timezone
-                            }).format(new Date(row.resultContext.review_deadline_at))
-                          })}
-                        </p>
-                      )}
-                      {!row.resultContext.is_current && (
-                        <p>
-                          {t('notifications.result.historicalVersion', {
-                            version: row.resultContext.proposal_version
-                          })}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-              ) : row.category === 'matches' ? (
-                <p>{t('notifications.match.unavailable')}</p>
-              ) : null}
-              <p
-                {...stylex.props(styles.meta)}
-                aria-label={`${grouped.format(row.created_at)} ${t('notifications.dateUtc')}`}
-              >
-                {grouped.format(row.created_at)} {t('notifications.utc')}
-              </p>
-              <div {...stylex.props(styles.actions)}>
-                {row.resultContext ? (
-                  <a
-                    href={notificationResultHref(row.resultContext)}
-                    onClick={() => {
-                      if (!row.read_at) void feed.markRead(row.id);
-                    }}
-                    {...textLinkProps()}
-                  >
-                    {t(
-                      row.resultContext.entry_ready
-                        ? 'notifications.result.openEvent'
-                        : row.resultContext.is_current
-                          ? 'notifications.result.openResult'
-                          : 'notifications.result.reviewCurrent'
-                    )}
-                  </a>
-                ) : row.matchContext ? (
-                  <a
-                    href={`/matches/${encodeURIComponent(row.matchContext.match_event_id)}`}
-                    onClick={() => {
-                      if (!row.read_at) void feed.markRead(row.id);
-                    }}
-                    {...textLinkProps()}
-                  >
-                    {t('notifications.match.openEvent')}
-                  </a>
-                ) : (
-                  <TextLink to="/notifications/$notificationId" params={{ notificationId: row.id }}>
-                    {t('notifications.view')}
-                  </TextLink>
-                )}
-                {!row.read_at && (
-                  <Button
-                    variant="secondary"
-                    disabled={!feed.online || feed.mutating}
-                    onClick={() => void feed.markRead(row.id)}
-                  >
-                    {t('notifications.markRead')}
-                  </Button>
-                )}
-              </div>
-            </div>
-            {!row.read_at && (
-              <span aria-hidden="true" data-unread-indicator {...stylex.props(styles.dot)} />
-            )}
-          </li>
-        );
-      })}
-    </ul>
+  useEffect(() => {
+    filters.current
+      ?.querySelector('[aria-current]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [category]);
+
+  // Removed by id at render, so a notice never shows twice, also after older pages load.
+  const waitingIds = new Set(attention.items.map((item) => item.id));
+  const rest = feed.rows.filter((row) => !waitingIds.has(row.id));
+  const isToday = (row: NotificationDto) => daysAgo(row.created_at, feed.asOf, timeZone) === 0;
+  // The feed keeps its sequence order: groups are partitions, never re-sorted.
+  const groups = [
+    { key: 'today', rows: rest.filter(isToday) },
+    { key: 'earlier', rows: rest.filter((row) => !isToday(row)) }
+  ].filter((group) => group.rows.length > 0);
+
+  // Where focus goes once an answered row has left: the row in its place, else a heading.
+  const answeredIndex = useRef(0);
+  const focusTarget = () => {
+    const root = page.current;
+    const rows = root?.querySelectorAll<HTMLElement>('[data-group="needsYou"] a[aria-describedby]');
+    const next = rows?.[Math.min(answeredIndex.current, rows.length - 1)];
+    const target = next ?? root?.querySelector<HTMLElement>('[data-group] h2');
+    const fallback = target ?? root?.querySelector<HTMLElement>('h1');
+    if (fallback && !next) fallback.tabIndex = -1;
+    return fallback ?? null;
+  };
+  const [focusRequest, setFocusRequest] = useState(0);
+  useEffect(() => {
+    if (focusRequest) focusTarget()?.focus();
+    // `focusTarget` reads the DOM of the render that committed this request.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest]);
+
+  const readAll = async () => {
+    await Promise.all([attention.reload(), feed.refresh({ silent: true })]);
+  };
+  const request = useAnswerPlaceRequest({
+    onAnswered: async (item) => {
+      if (await feed.markRead(item.id, item)) attention.patchRead(item.id);
+      await readAll();
+    },
+    onOutdated: readAll
+  });
+
+  const [declining, setDeclining] = useState<AttentionItem | null>(null);
+  const declineTrigger = useRef<HTMLElement | null>(null);
+  const afterDecline = {
+    get current() {
+      return focusTarget();
+    }
+  };
+
+  const approve = async (item: AttentionItem, index: number) => {
+    answeredIndex.current = index;
+    const outcome = await request.answer(item, 'approve');
+    if (outcome === 'answered' || outcome === 'outdated') setFocusRequest((count) => count + 1);
+  };
+  const decline = async () => {
+    if (!declining) return;
+    const outcome = await request.answer(declining, 'reject');
+    if (outcome !== 'answered') return;
+    declineTrigger.current = null;
+    setDeclining(null);
+  };
+
+  const open = (item: NotificationDto) => () => {
+    if (item.read_at) return;
+    void feed.markRead(item.id, item).then((done) => done && attention.patchRead(item.id));
+  };
+  const markAll = async () => {
+    await feed.markAll();
+    await attention.reload();
+  };
+
+  const row = (item: NotificationDto) => ({
+    item,
+    asOf: feed.asOf,
+    timeZone,
+    onOpen: open(item)
+  });
+  const group = (key: string, title: string, children: ReactNode, link?: ReactNode) => (
+    <section
+      key={key}
+      data-group={key}
+      aria-labelledby={`notifications-${key}`}
+      {...stylex.props(styles.group)}
+    >
+      <SectionHeader id={`notifications-${key}`} level={2} title={title} link={link} />
+      {children}
+    </section>
   );
 
+  const hasContent = attention.items.length > 0 || feed.rows.length > 0;
+  const loading = !hasContent && changed && (feed.loading || attention.loading);
+  const failed = feed.error && !hasContent;
+  const empty = !hasContent && !loading && !failed && !attention.failed && !feed.cursor;
+  const requestFailure = request.failure;
+  // A request answered elsewhere leaves the list, so its message stands above the groups.
+  const outdated = requestFailure?.outdated && !declining ? requestFailure.message : null;
+  const context = declining?.matchContext;
+
   return (
-    <main data-route-chrome="navigation" {...stylex.props(styles.page)}>
+    <main ref={page} data-route-chrome="navigation" {...stylex.props(styles.page)}>
       <section {...stylex.props(styles.panel)}>
         <TopBar
           title={t('notifications.title')}
@@ -221,69 +191,159 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
             </TopBarActionLink>
           }
         />
+        <nav
+          ref={filters}
+          aria-label={t('notifications.filters.label')}
+          {...stylex.props(styles.filters)}
+        >
+          {categories.map((key) => (
+            <Chip
+              key={key}
+              selected={category === key}
+              aria-current={category === key ? 'page' : undefined}
+              xstyle={styles.filter}
+              onClick={() => {
+                if (key === category) return;
+                setChanged(true);
+                setCategory(key);
+                request.clearFailure();
+              }}
+            >
+              {t(`notifications.filters.${key}`)}
+            </Chip>
+          ))}
+        </nav>
         <div {...stylex.props(styles.content)}>
           <output
             aria-live="polite"
             aria-atomic="true"
-            {...stylex.props(legacyStyles.visuallyHidden)}
+            data-announcement="unread"
+            {...stylex.props(accessibilityStyles.visuallyHidden)}
           >
             {countAnnouncement}
           </output>
-          <nav aria-label={t('notifications.filters.label')} {...stylex.props(styles.filters)}>
-            {categories.map((key) => (
-              <Chip
-                key={key}
-                selected={category === key}
-                aria-current={category === key ? 'page' : undefined}
-                onClick={() => setCategory(key)}
-              >
-                {t(`notifications.filters.${key}`)}
-              </Chip>
-            ))}
-          </nav>
-          <div {...stylex.props(styles.summary)}>
-            {feed.unreadCount !== null && (
-              <StatusBadge appearance="summary">{unreadSummary}</StatusBadge>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!feed.online || feed.mutating || !feed.unreadCount}
-              onClick={() => void feed.markAll()}
-            >
-              {t('notifications.markAllRead')}
-            </Button>
-          </div>
-          {!feed.online && <output>{t('notifications.offline')}</output>}
-          {feed.mutationError && <p role="alert">{t('notifications.mutationError')}</p>}
-          {feed.error && (
-            <p role="alert">
-              {t('notifications.stale')}{' '}
-              <Button variant="secondary" onClick={() => void feed.refresh()}>
-                {t('notifications.retry')}
-              </Button>
-            </p>
+          <output
+            aria-live="polite"
+            data-announcement="answer"
+            {...stylex.props(accessibilityStyles.visuallyHidden)}
+          >
+            {request.announcement}
+          </output>
+          {!feed.online && (
+            <Notice tone="warning" render={<output />}>
+              {t('notifications.offline')}
+            </Notice>
           )}
-          {feed.loading && !feed.rows.length && <p>{t('notifications.loading')}</p>}
-          {feed.error && !feed.rows.length ? (
-            <Button variant="secondary" onClick={() => void feed.refresh()}>
-              {t('notifications.retry')}
-            </Button>
-          ) : feed.rows.length ? (
+          {feed.mutationError && (
+            <Notice tone="error" role="alert">
+              {t('notifications.mutationError')}
+            </Notice>
+          )}
+          {outdated && (
+            <Notice tone="warning" role="alert">
+              {outdated}
+            </Notice>
+          )}
+          {feed.error && !failed && (
+            <Notice
+              tone="warning"
+              role="alert"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => void feed.refresh()}>
+                  {t('notifications.retry')}
+                </Button>
+              }
+            >
+              {t('notifications.stale')}
+            </Notice>
+          )}
+          {attention.failed && !failed && (
+            <Notice
+              tone="warning"
+              render={<output />}
+              action={
+                <Button variant="secondary" size="sm" onClick={() => void attention.reload()}>
+                  {t('notifications.retry')}
+                </Button>
+              }
+            >
+              {t('notifications.partial')}
+            </Notice>
+          )}
+          {failed ? (
+            <LoadError
+              title={t('notifications.error')}
+              afterAction={changed}
+              onRetry={readAll}
+              headingLevel={2}
+            />
+          ) : loading ? (
+            <NotificationsSkeleton />
+          ) : (
             <>
-              {(['today', 'earlier'] as const).map((group) =>
-                grouped[group].length > 0 ? (
-                  <section
-                    key={group}
-                    aria-labelledby={`notifications-${group}`}
-                    {...stylex.props(styles.group)}
-                  >
-                    <h2 id={`notifications-${group}`} {...stylex.props(styles.groupTitle)}>
-                      {t(`notifications.${group}`)}
-                    </h2>
-                    {list(grouped[group])}
-                  </section>
-                ) : null
+              {attention.items.length > 0 &&
+                group(
+                  'needsYou',
+                  t('notifications.needsYou'),
+                  <>
+                    <ListCard aria-labelledby="notifications-needsYou">
+                      {attention.items.map((item, index) => (
+                        <NotificationInboxRow
+                          key={item.id}
+                          {...row(item)}
+                          waiting={{
+                            online: feed.online,
+                            busy: request.pendingId === item.id,
+                            error:
+                              requestFailure?.id === item.id && !declining
+                                ? {
+                                    message: outdated ? null : requestFailure.message,
+                                    canApprove: requestFailure.canApprove
+                                  }
+                                : null,
+                            onApprove: () => void approve(item, index),
+                            onDecline: (trigger) => {
+                              request.clearFailure();
+                              answeredIndex.current = index;
+                              declineTrigger.current = trigger;
+                              setDeclining(item);
+                            }
+                          }}
+                        />
+                      ))}
+                    </ListCard>
+                    {attention.total > attention.items.length && (
+                      <p {...stylex.props(styles.more)}>
+                        {t(
+                          attention.total - attention.items.length === 1
+                            ? 'notifications.moreWaiting_one'
+                            : 'notifications.moreWaiting_other',
+                          { count: attention.total - attention.items.length }
+                        )}
+                      </p>
+                    )}
+                  </>
+                )}
+              {groups.map(({ key, rows }, index) =>
+                group(
+                  key,
+                  t(`notifications.${key}`),
+                  <ListCard aria-labelledby={`notifications-${key}`}>
+                    {rows.map((item) => (
+                      <NotificationInboxRow key={item.id} {...row(item)} />
+                    ))}
+                  </ListCard>,
+                  index === 0 && !!feed.unreadCount ? (
+                    <BaseButton
+                      disabled={!feed.online || feed.mutating}
+                      focusableWhenDisabled
+                      onClick={() => void markAll()}
+                      {...textLinkProps(styles.markAll)}
+                    >
+                      {t('notifications.markAllRead')}
+                    </BaseButton>
+                  ) : undefined
+                )
               )}
               {feed.cursor && (
                 <Button
@@ -294,14 +354,100 @@ export function NotificationsPage({ initial }: { initial: NotificationPage }) {
                   {t('notifications.loadMore')}
                 </Button>
               )}
+              {empty &&
+                (category === 'all' ? (
+                  <>
+                    <EmptyState
+                      icon="check-check"
+                      title={t('notifications.caughtUp.title')}
+                      body={t('notifications.caughtUp.body')}
+                    />
+                    {nextMatch && (
+                      <NextUp
+                        match={nextMatch}
+                        asOf={feed.asOf}
+                        locale={i18n.language}
+                        timeZone={timeZone}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p {...stylex.props(styles.empty)}>{t(`notifications.empty.${category}`)}</p>
+                ))}
             </>
-          ) : (
-            !feed.loading && (
-              <p {...stylex.props(styles.meta)}>{t(`notifications.empty.${category}`)}</p>
-            )
           )}
         </div>
       </section>
+      <DeclineRequestSheet
+        open={declining !== null}
+        onOpenChange={(value) => {
+          if (value) return;
+          setDeclining(null);
+          request.clearFailure();
+        }}
+        name={context?.requester_display_name ?? null}
+        cutoff={
+          context && declining?.deadlineAt
+            ? dateTimeLabel(
+                declining.deadlineAt,
+                i18n.language,
+                context.timezone,
+                context.timezone !== timeZone
+              )
+            : null
+        }
+        busy={request.pendingId !== null}
+        error={
+          requestFailure && requestFailure.id === declining?.id ? requestFailure.message : null
+        }
+        canDecline={
+          feed.online && !(requestFailure?.id === declining?.id && requestFailure?.outdated)
+        }
+        onDecline={() => void decline()}
+        returnFocus={declineTrigger}
+        fallbackFocus={afterDecline}
+      />
     </main>
+  );
+}
+
+function NextUp({
+  match,
+  asOf,
+  locale,
+  timeZone
+}: {
+  match: InboxNextMatch;
+  asOf: string;
+  locale: string;
+  timeZone: string;
+}) {
+  const { t } = useTranslation();
+  const today = daysAgo(asOf, match.starts_at, match.timezone) === 0;
+  const sameDay = today && daysAgo(match.starts_at, asOf, match.timezone) === 0;
+  return (
+    <section aria-labelledby="notifications-next" {...stylex.props(styles.group)}>
+      <SectionHeader
+        id="notifications-next"
+        level={2}
+        title={t('notifications.nextUp.title')}
+        link={<TextLink to="/matches">{t('notifications.nextUp.all')}</TextLink>}
+      />
+      <ListCard aria-labelledby="notifications-next">
+        <ListRow
+          icon="calendar-check"
+          tone="green"
+          title={
+            sameDay
+              ? t('notifications.nextUp.today', {
+                  time: startTime(match.starts_at, locale, match.timezone)
+                })
+              : dateTimeLabel(match.starts_at, locale, match.timezone, match.timezone !== timeZone)
+          }
+          meta={[match.venue_name, match.court_notes].filter(Boolean).join(' · ')}
+          render={<Link to="/matches/$eventId" params={{ eventId: match.event_id }} />}
+        />
+      </ListCard>
+    </section>
   );
 }

@@ -18,12 +18,24 @@ async function auditControls(page: Page) {
     if (!(await control.isVisible())) continue;
     await expect(control).toHaveAccessibleName(/\S/);
     const geometry = await control.evaluate((element) => {
-      // Native checkboxes/radios include their explicitly associated clickable label.
+      // Native checkboxes/radios include their explicitly associated clickable label, and a switch
+      // drawn inside a label (SwitchRow) is toggled by the whole row.
       const label =
         element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
           ? element.labels?.[0]
+          : element.getAttribute('role') === 'switch'
+            ? element.closest('label')
+            : null;
+      // A link stretched by an absolute `::after` (NotificationRow) is tapped on its containing row.
+      const after = getComputedStyle(element, '::after');
+      const stretched =
+        element instanceof HTMLElement &&
+        after.position === 'absolute' &&
+        after.top === '0px' &&
+        after.bottom === '0px'
+          ? element.offsetParent
           : null;
-      const box = (label ?? element).getBoundingClientRect();
+      const box = (label ?? stretched ?? element).getBoundingClientRect();
       return { width: box.width, height: box.height, html: element.outerHTML.slice(0, 180) };
     });
     expect(geometry.width, geometry.html).toBeGreaterThanOrEqual(target);
@@ -67,6 +79,7 @@ test.describe('authorized primary-flow accessibility', () => {
         `/players/${f.creator.id}`,
         '/notifications',
         '/notifications/preferences',
+        '/notifications/push',
         `/community/${f.community}/repairs`
       ]) {
         await test.step(`${locale} ${path}`, async () => {

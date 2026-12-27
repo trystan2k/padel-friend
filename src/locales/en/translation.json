@@ -641,7 +641,6 @@
     "oneWayNotice": "Messages are one-way. Replies, email and live delivery are not supported."
   },
   "communityInvites": {
-    "detailLabel": "Invitation",
     "pendingTitle": "Request sent",
     "pendingHelp": "An admin must approve your membership before you can participate as a member.",
     "memberCountUnavailable": "Member count unavailable",
@@ -797,7 +796,7 @@
       "unsupported": "This browser cannot install apps. In-app notifications still work.",
       "iosInstructions": "On iPhone or iPad, tap Share, then Add to Home Screen. Open Padel Friend from your Home Screen afterwards.",
       "browserInstructions": "Use your browser menu to install Padel Friend or add it to your home screen.",
-      "unavailable": "Installation was not completed. Try again or use your browser menu."
+      "unavailable": "Installation was not completed."
     },
     "update": {
       "available": "A new version of Padel Friend is ready.",
@@ -818,58 +817,226 @@
     "message": {
       "community": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "matches": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "results": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "rankings": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       },
       "leagues": {
         "title": "Padel Friend update",
-        "body": "You have a new notification. Open Padel Friend to view it."
+        "body": "You have a new notification."
       }
     },
-    "title": "Web Push on this device",
-    "loading": "Checking Web Push on this device…",
-    "enable": "Enable push on this device",
-    "enabling": "Enabling…",
-    "disableDevice": "Disable on this device",
-    "disabling": "Disabling…",
-    "enabled": "Web Push is on for this device.",
-    "intentOff": "Push is off in your saved preferences. Turn it on and save to receive notifications.",
-    "permissionDefault": "Your browser asks for permission only after you tap Enable.",
-    "grantedNotSubscribed": "Notifications are allowed, but this device is not registered for Web Push yet.",
-    "denied": "Notifications are blocked for Padel Friend. Allow them in your browser or device settings, then come back.",
-    "unsupported": "This browser cannot receive Web Push.",
-    "installRequired": "On iPhone or iPad, install Padel Friend to your Home Screen first, then open it from there to enable Web Push.",
-    "offline": "You are offline. Reconnect to manage Web Push on this device.",
-    "configUnavailable": "Web Push is unavailable right now.",
-    "subscriptionFailed": "Could not set up Web Push on this device.",
-    "saveFailed": "Could not save this device, so Web Push is not enabled. Try again.",
-    "expired": "This device's Web Push registration expired. Enable it again to keep receiving notifications.",
-    "keyChanged": "Web Push settings changed. Enable it again on this device.",
+    "state": {
+      "ready": "Even when the app is closed",
+      "loading": "Checking this device…",
+      "configUnavailable": "Push is unavailable right now",
+      "unsupported": "Not supported by this browser",
+      "installRequired": "Install the app first",
+      "offline": "You are offline",
+      "denied": "Blocked in your browser or device settings",
+      "expired": "Expired on this device. Turn it on again",
+      "keyChanged": "Push settings changed. Turn it on again",
+      "subscriptionFailed": "Could not set up push on this device",
+      "saveFailed": "Could not save this device, so push is not on",
+      "cleanupFailed": "Could not fully turn off push on this device",
+      "deviceDisabled": "Off on this device. Your other devices are unchanged"
+    },
     "retry": "Try again",
-    "deviceDisabled": "Web Push is off for this device. Your other devices are unchanged.",
-    "cleanupFailed": "Could not fully turn off Web Push on this device. Try again.",
-    "fallback": "In-app notifications still work and remain available.",
     "otherDevices_one": "{{count}} other device is registered for Web Push.",
-    "otherDevices_other": "{{count}} other devices are registered for Web Push."
+    "otherDevices_other": "{{count}} other devices are registered for Web Push.",
+    "titles": {
+      "community_role_changed": "Your community role changed",
+      "result_amendment_requested": "A result correction was requested",
+      "result_amendment_accepted": "A result correction was accepted",
+      "result_amendment_rejected": "A result correction was declined",
+      "rating_changed": "Your level was updated",
+      "level_review_submitted": "Your level review was sent",
+      "level_review_requested": "A level review needs your attention",
+      "league_started": "A League started",
+      "league_closed": "A League closed",
+      "league_standings_published": "Final standings are out",
+      "league_standings_amended": "Final standings were updated",
+      "community_invitation": "New community invitation",
+      "community_membership_approved": "Your membership was approved",
+      "community_membership_denied": "Your membership was declined",
+      "community_membership_removed": "Your membership was removed",
+      "match_event_published": "A new open match",
+      "match_event_invitation": "New match invitation",
+      "match_registration_requested": "New join request",
+      "match_registration_approved": "Your request was approved",
+      "match_registration_rejected": "Your request was declined",
+      "match_registration_playing": "You’re playing",
+      "match_registration_reserve": "You’re on the reserve list",
+      "match_registration_promoted": "A place opened for you",
+      "match_registration_quartet_complete": "Your quartet is complete",
+      "match_registration_expired": "Registration closed",
+      "match_registration_not_playing": "You’re not playing",
+      "match_invitation_accepted": "Match invitation accepted",
+      "match_invitation_declined": "Match invitation declined",
+      "match_invitation_expired": "Match invitation expired",
+      "match_registration_withdrawn": "A player left a match",
+      "match_registration_removed": "A player was removed from a match",
+      "match_registration_group_changed": "Your match group changed",
+      "match_event_ownership_transferred": "Match organizer changed",
+      "match_event_cancelled": "A match was cancelled",
+      "match_event_updated": "Match details changed",
+      "match_reconfirmation_required": "A match change needs your answer",
+      "match_registration_reconfirmed": "A player reconfirmed",
+      "match_reconfirmation_expired": "Reconfirmation deadline passed",
+      "result_review_needed": "A result needs your review",
+      "result_added": "A result was submitted",
+      "result_corrected": "A corrected result was submitted",
+      "result_disputed": "A result was disputed",
+      "result_confirmed": "A result was confirmed",
+      "result_deadline_reminder": "A result needs your review",
+      "result_entry_ready": "A result is ready to enter",
+      "result_amendment_resolved": "A result correction was decided",
+      "result_repair_queued": "A result correction is being applied",
+      "result_repair_applied": "A result correction was applied",
+      "result_repair_failed": "A result correction failed",
+      "level_review_approved": "Your level review was approved",
+      "level_review_rejected": "Your level review was denied",
+      "test": "Test notification"
+    },
+    "setup": {
+      "title": "Know when a place opens",
+      "body": "Get a push the moment a place opens or a result needs you. You choose which ones in Settings.",
+      "preview": "Example push notifications",
+      "previewTime": "10:34",
+      "previewDate": "Friday, 27 September",
+      "previewNow": "Now",
+      "previewEarlier": "4 min",
+      "permissionNotice": "Your browser asks for permission after you tap Turn on.",
+      "dismissed": "Your browser did not get an answer. Tap Turn on to be asked again.",
+      "offline": "You are offline. Reconnect to turn push on.",
+      "turnOn": "Turn on",
+      "notNow": "Not now",
+      "backToSettings": "Back to settings",
+      "working": "Turning on…",
+      "done": "Push is on for this device."
+    },
+    "inApp": {
+      "untilThen": "Until then, every notice still waits for you in the app.",
+      "always": "Every notice still waits for you in the app."
+    },
+    "blocked": {
+      "title": "Your browser is blocking push",
+      "body": "Only you can change this, in your browser's settings. It takes three steps.",
+      "bodyIos": "Only you can change this, in your device settings. It takes three steps.",
+      "check": "Check again",
+      "still": "Push is still blocked. Follow the steps, then check again.",
+      "steps": {
+        "ios": {
+          "1": {
+            "title": "Open Settings",
+            "note": "Then Notifications"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "Choose Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "android": {
+          "1": {
+            "title": "Open site settings",
+            "note": "Tap the icon next to the address"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "desktop": {
+          "1": {
+            "title": "Open site settings",
+            "note": "Select the icon next to the address"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        },
+        "other": {
+          "1": {
+            "title": "Open your settings",
+            "note": "In your browser or device"
+          },
+          "2": {
+            "title": "Allow notifications",
+            "note": "For Padel Friend"
+          },
+          "3": {
+            "title": "Come back here",
+            "note": "Then tap Check again"
+          }
+        }
+      }
+    },
+    "install": {
+      "title": "Add Padel Friend to your Home Screen",
+      "body": "On iPhone and iPad, push works only from the installed app. It takes three steps.",
+      "steps": {
+        "1": {
+          "title": "Tap Share",
+          "note": "In the browser toolbar"
+        },
+        "2": {
+          "title": "Add to Home Screen",
+          "note": "Then tap Add"
+        },
+        "3": {
+          "title": "Open Padel Friend",
+          "note": "Then turn push on"
+        }
+      }
+    },
+    "failed": {
+      "title": "Push couldn't be turned on",
+      "subscription": "This device could not be set up. Check your connection and try again.",
+      "save": "Your choice could not be saved, so push is not on. Check your connection and try again."
+    },
+    "unavailable": {
+      "title": "Push isn't available here",
+      "body": "This browser or device cannot receive push notifications right now."
+    },
+    "test": {
+      "title": "Send a test",
+      "meta": "Arrives in a few seconds",
+      "sending": "Sending…",
+      "sent": "Sent. It should arrive in a few seconds.",
+      "tooMany": "Too many tests. Wait a minute and try again. The limit is 10 a day.",
+      "expired": "Push expired on this device.",
+      "setUpAgain": "Set up again",
+      "unavailable": "Push is unavailable right now. Try again later.",
+      "failed": "The test could not be sent. Try again."
+    }
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Updates about your padel community.",
     "backHome": "Back to home",
     "markAllRead": "Mark all read",
-    "markRead": "Mark as read",
-    "view": "View notification",
     "today": "Today",
     "earlier": "Earlier",
     "loading": "Loading notifications…",
@@ -880,8 +1047,6 @@
     "stale": "Updates may be out of date.",
     "mutationError": "Could not mark this notification as read. Please try again.",
     "generic": "You have a new notification.",
-    "dateUtc": "Times shown in UTC.",
-    "utc": "UTC",
     "unread_one": "{{count}} unread notification",
     "unread_other": "{{count}} unread notifications",
     "unreadRow": "Unread",
@@ -914,32 +1079,32 @@
       "rankings": "No ranking notifications."
     },
     "kinds": {
-      "community_role_changed": "Your community role changed.",
-      "result_amendment_requested": "A result correction was requested.",
-      "result_amendment_accepted": "A result correction was accepted.",
-      "result_amendment_rejected": "A result correction was declined.",
-      "rating_changed": "Your level or reliability changed.",
-      "level_review_submitted": "Your level review was submitted.",
-      "level_review_requested": "A level review needs your attention.",
-      "league_started": "A League started.",
-      "league_closed": "A League closed.",
-      "league_standings_published": "Final standings were published.",
-      "league_standings_amended": "Final standings were updated.",
-      "community_invitation": "You received a community invitation.",
-      "community_membership_approved": "Your community membership was approved.",
-      "community_membership_denied": "Your community membership was declined.",
-      "community_membership_removed": "Your community membership was removed.",
+      "community_role_changed": "Your community role changed",
+      "result_amendment_requested": "A result correction was requested",
+      "result_amendment_accepted": "A result correction was accepted",
+      "result_amendment_rejected": "A result correction was declined",
+      "rating_changed": "Your level or reliability changed",
+      "level_review_submitted": "Your level review was submitted",
+      "level_review_requested": "A level review needs your attention",
+      "league_started": "A League started",
+      "league_closed": "A League closed",
+      "league_standings_published": "Final standings were published",
+      "league_standings_amended": "Final standings were updated",
+      "community_invitation": "You received a community invitation",
+      "community_membership_approved": "Your community membership was approved",
+      "community_membership_denied": "Your community membership was declined",
+      "community_membership_removed": "Your community membership was removed",
       "match_event_published": "A new open match is available",
       "match_event_invitation": "You were invited to a match",
-      "match_registration_requested": "New join request",
+      "match_registration_requested": "New place request",
       "match_registration_approved": "Request approved",
       "match_registration_rejected": "Request declined",
-      "match_registration_playing": "You’re Playing",
-      "match_registration_reserve": "Reserve · first to join",
-      "match_registration_promoted": "PROMOTED TO PLAYING",
+      "match_registration_playing": "You’re playing",
+      "match_registration_reserve": "You joined the reserve list",
+      "match_registration_promoted": "You moved up to playing",
       "match_registration_quartet_complete": "Your quartet is complete",
-      "match_registration_expired": "Request expired at cutoff",
-      "match_registration_not_playing": "Reserve not playing",
+      "match_registration_expired": "Registration closed",
+      "match_registration_not_playing": "Not playing",
       "match_invitation_accepted": "Match invitation accepted",
       "match_invitation_declined": "Match invitation declined",
       "match_invitation_expired": "Match invitation expired",
@@ -952,7 +1117,7 @@
       "match_reconfirmation_required": "Review changed match terms",
       "match_registration_reconfirmed": "Match participation reconfirmed",
       "match_reconfirmation_expired": "Reconfirmation deadline passed",
-      "result_review_needed": "A result needs your review",
+      "result_review_needed": "Result needs your review",
       "result_added": "A result was submitted",
       "result_corrected": "A corrected result was submitted",
       "result_disputed": "A result was disputed",
@@ -964,17 +1129,23 @@
       "result_repair_applied": "A result correction was applied",
       "result_repair_failed": "A result correction could not be applied",
       "level_review_approved": "Your level review was approved",
-      "level_review_rejected": "Your level review was declined"
+      "level_review_rejected": "Your level review was denied"
     },
     "levelReview": {
-      "open": "View request",
-      "approvedBody": "Your level is now {{level}}. The change applies to future matches only; past results and League standings are unchanged.",
+      "open": "View review request",
+      "approvedBody": "A platform admin looked at your recent competitive results and updated your level.",
       "rejectedBody": "Your level stays as it was. No rating change was made.",
       "cardTitle": "Level review outcome",
       "requestedLabel": "Requested range",
-      "updatedLabel": "Updated level",
       "decidedLabel": "Decided",
-      "note": "Review note: {{note}}"
+      "note": "Review note: {{note}}",
+      "noteLabel": "Note from the admin · {{date}}",
+      "decidedOn": "Decided {{date}}",
+      "changesTitle": "What this changes",
+      "nextTitle": "Your next matches use {{level}}",
+      "nextMeta": "For balance and level limits",
+      "pastTitle": "Past results stay the same",
+      "pastMeta": "League standings too"
     },
     "result": {
       "cardTitle": "Match result",
@@ -993,6 +1164,29 @@
         "result_repair_queued": "The correction was approved. Ratings, statistics and League standings update when it is applied; the confirmed result stays official until then.",
         "result_repair_applied": "The correction was applied. Ratings, statistics and League standings now reflect the corrected result.",
         "result_repair_failed": "A result correction failed to apply. Ratings, statistics and League standings are unchanged; the confirmed result stays official. Review the repair diagnostics and retry."
+      },
+      "confirmedTitle": "Your match result is confirmed",
+      "confirmedBody": "The result {{name}} submitted is now official.",
+      "confirmedBodySelf": "The result you submitted is now official.",
+      "confirmedBodyNoName": "This result is now official.",
+      "viewResult": "View match result",
+      "you": "You",
+      "pill": {
+        "won": "You won",
+        "lost": "You lost",
+        "draw": "Draw",
+        "incomplete": "Incomplete",
+        "waiting": "Waiting for review",
+        "disputed": "Disputed",
+        "superseded": "Replaced",
+        "confirmed": "Confirmed"
+      },
+      "scoreboard": {
+        "table": "Score by set",
+        "pairs": "Pairs",
+        "set": "Set {{number}}",
+        "notPlayed": "Not played",
+        "notFinished": "Not finished"
       }
     },
     "match": {
@@ -1002,11 +1196,6 @@
       "startsAt": "Starts",
       "venue": "Venue",
       "type": "Type",
-      "playing_one": "{{count}} playing",
-      "playing_other": "{{count}} playing",
-      "reserve_one": "{{count}} reserve",
-      "reserve_other": "{{count}} reserves",
-      "pricePerPlayer": "Price per player",
       "registrationRequestBody": "{{name}} asked to join {{event}}.",
       "registrationApprovedPlayingBody": "You’re Playing · Group {{group}} in {{event}}. Approved at {{time}}.",
       "registrationApprovedReserveBody": "You’re Reserve · #{{position}} in {{event}}. Approved at {{time}}.",
@@ -1035,38 +1224,93 @@
       "registrationNotPlayingBody": "Cutoff passed before a quartet completed. No match result will be recorded.",
       "unavailable": "This match notification is no longer available."
     },
-    "openTarget": "Open current details"
+    "openTarget": "Open current details",
+    "needsYou": "Needs you",
+    "moreWaiting_one": "{{count}} more waiting",
+    "moreWaiting_other": "{{count}} more waiting",
+    "partial": "Some items may be missing.",
+    "row": {
+      "wantsPlace": "{{name}} wants a place",
+      "askedPlace": "{{name}} asked for a place",
+      "status": {
+        "accepted": "Approved",
+        "rejected": "Declined",
+        "closed": "Registration closed"
+      },
+      "playingGroup": "You’re playing · Group {{group}}",
+      "reserveNumber": "Reserve #{{position}}",
+      "scoreFrom": "{{score}} from {{name}}",
+      "due": "due {{when}}",
+      "seeLevel": "See your new level"
+    },
+    "actions": {
+      "approve": "Approve",
+      "decline": "Decline",
+      "reviewResult": "Review result",
+      "openMatch": "Open match",
+      "openResult": "Open result",
+      "viewInvitation": "View invitation",
+      "reviewRequest": "Review request"
+    },
+    "answer": {
+      "playing": "Request approved. {{name}} is playing.",
+      "reserve": "Request approved. {{name}} is on the reserve list.",
+      "approved": "Request approved.",
+      "declined": "Request declined.",
+      "alreadyResolved": "This request was already answered.",
+      "closed": "Registration has closed.",
+      "full": "The match is full.",
+      "ineligible": "This player can no longer join.",
+      "failed": "Could not save. Try again."
+    },
+    "caughtUp": {
+      "title": "You’re all caught up",
+      "body": "We’ll tell you when a place opens, a result needs you or your level moves."
+    },
+    "nextUp": {
+      "title": "Next up",
+      "all": "All matches",
+      "today": "Today at {{time}}"
+    },
+    "level": {
+      "label": "Your level",
+      "noChange": "No change",
+      "soon": "Your level updates soon.",
+      "up": "Your level went up from {{before}} to {{after}}.",
+      "down": "Your level went down from {{before}} to {{after}}.",
+      "same": "Your level stays at {{after}}."
+    }
   },
   "notificationPreferences": {
     "preferencesLink": "Settings",
     "title": "Notification settings",
     "back": "Back to notifications",
-    "context": "In-app notifications remain available even when Web Push is off.",
-    "pushTitle": "Web Push",
-    "pushHelper": "Save which updates you would like to receive through Web Push.",
+    "loading": "Loading notification preferences…",
+    "device": "Push on this device",
+    "needsYou": "Needs you",
+    "goodToKnow": "Good to know",
     "categories": {
-      "community": "Community & invitations",
-      "matches": "Match updates",
       "results": "Results & approvals",
-      "rankings": "Level & reliability",
-      "leagues": "Leagues & standings"
+      "requests": "Place requests",
+      "matches": "Match updates",
+      "community": "Community news",
+      "leagues": "Leagues & standings",
+      "rankings": "Level & ranking"
     },
     "categoryHelp": {
-      "community": "Approvals and invitations",
-      "matches": "Places, changes and cancellations",
-      "results": "Scores to review and disputes",
-      "rankings": "Level and ranking changes",
-      "leagues": "League updates and standings"
+      "results": "Scores to review, disputes",
+      "requests": "For matches you organize",
+      "matches": "Moving up, changes, cancellations",
+      "community": "Approvals and invites",
+      "leagues": "League updates and standings",
+      "rankings": "When your level or position moves"
     },
-    "criticalTitle": "Critical in-app notifications",
-    "criticalHelper": "Community invitations, approvals, denials, and removals always stay in your in-app notifications.",
-    "alwaysOn": "Always on",
-    "save": "Save preferences",
-    "saving": "Saving preferences…",
-    "saved": "Preferences saved.",
-    "error": "Could not save preferences. Your changes are still here; try again.",
-    "loading": "Loading notification preferences…",
-    "offline": "You are offline. Reconnect to save your preferences."
+    "footer": "Turning push off never hides a notice. Everything stays in your notifications.",
+    "appliesWhenOn": "These choices apply when push is on.",
+    "saved": "Saved",
+    "error": "Could not save. The switch shows your last saved choice.",
+    "retry": "Try again",
+    "offline": "You are offline. Reconnect to change your settings."
   },
   "matches": {
     "new": "New",
@@ -2214,6 +2458,16 @@
       "title": "Your registration could not load",
       "body": "We could not load your place in this match. Retry to see the current status.",
       "retry": "Retry"
+    },
+    "decline": {
+      "title": "Decline {{name}}?",
+      "titleUnnamed": "Decline this request?",
+      "description": "{{name}} gets a notification, without a reason.",
+      "descriptionUnnamed": "The player gets a notification, without a reason.",
+      "again": "{{name}} can ask again until registration closes: {{cutoff}}.",
+      "againUnnamed": "The player can ask again until registration closes: {{cutoff}}.",
+      "confirm": "Decline request",
+      "keep": "Keep request"
     }
   },
   "rating": {
@@ -3904,5 +4158,10 @@
       "operator": "Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.",
       "audience": "For players aged 16 and over."
     }
+  },
+  "loadError": {
+    "title": "This didn't load",
+    "body": "Nothing was lost. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

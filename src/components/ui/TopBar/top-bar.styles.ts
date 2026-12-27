@@ -7,10 +7,15 @@ const actionSlot = 'calc(var(--space-40) + var(--space-20) + var(--space-12))';
 // centered 17/700 title between two equal side slots, and a text action (15/700 green) on the end.
 // The bar owns the whole top chrome, so routes that use it also opt into data-route-chrome="navigation"
 // and the global language/theme chips step aside instead of being reserved for.
+// 200% text on a phone: the title needs the room more than it needs to be centred.
+const NARROW = '@media (max-width: 280px)';
+
 export const topBarStyles = stylex.create({
   bar: {
     boxSizing: 'border-box',
-    display: 'grid',
+    // A row that wraps when narrow, so the end action drops under the title instead of squeezing it.
+    display: { default: 'grid', [NARROW]: 'flex' },
+    flexWrap: 'wrap',
     gridTemplateColumns: '1fr minmax(0, auto) 1fr',
     alignItems: 'center',
     minHeight: 'calc(var(--space-40) + var(--space-16))',
@@ -23,13 +28,14 @@ export const topBarStyles = stylex.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     // Mirrors the end slot's minimum, so a long title stays centered between equal columns.
-    minWidth: actionSlot
+    minWidth: { default: actionSlot, [NARROW]: 0 }
   },
   endSlot: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    minWidth: actionSlot
+    marginInlineStart: { default: null, [NARROW]: 'auto' },
+    minWidth: { default: actionSlot, [NARROW]: 0 }
   },
   back: {
     boxSizing: 'border-box',
@@ -54,6 +60,9 @@ export const topBarStyles = stylex.create({
   },
   title: {
     margin: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 3)',
     minWidth: 0,
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-17)',

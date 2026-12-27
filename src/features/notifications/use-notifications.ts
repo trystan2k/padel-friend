@@ -68,6 +68,7 @@ export function useNotifications(
   const previousCategory = useRef(category);
   const generation = useRef(0);
   const pending = useRef(false);
+  const inflight = useRef<Promise<void>>(Promise.resolve());
   const trailing = useRef(false);
   const mutationPending = useRef(false);
   const mounted = useRef(false);
@@ -94,6 +95,10 @@ export function useNotifications(
     }
 
     pending.current = true;
+    let settle: () => void = () => undefined;
+    inflight.current = new Promise((resolve) => {
+      settle = resolve;
+    });
     trailing.current = false;
     const token = ++generation.current;
     const requestedCategory = category;
@@ -169,6 +174,7 @@ export function useNotifications(
       if (token === generation.current && mounted.current) setError(true);
     } finally {
       pending.current = false;
+      settle();
       if (!silent && token === generation.current && mounted.current) setLoading(false);
       if (trailing.current && mounted.current && !mutationPending.current) {
         trailing.current = false;
@@ -190,6 +196,7 @@ export function useNotifications(
     setCursor(null);
     setLoadedCategory(category);
     setError(false);
+    setLoading(true);
     refreshLatest();
   });
   const refreshInBackground = useEffectEvent(async () => {
@@ -230,10 +237,25 @@ export function useNotifications(
     refreshOnCategoryChange();
   }, [category]);
 
-  const markRead = async (id: string) => {
-    if (!online || mutationPending.current) return;
-    const row = rows.find((item) => item.id === id);
-    if (!row || row.read_at) return;
+  const latestRefresh = useRef(refresh);
+  useEffect(() => {
+    latestRefresh.current = refresh;
+  });
+
+  /**
+   * Resolves once a read that started after this call has settled. `silent` keeps the loaded older
+   * pages; without it a failure shows as the stale state.
+   */
+  const refreshNow = async ({ silent = false } = {}) => {
+    while (pending.current) await inflight.current;
+    await latestRefresh.current(false, silent).catch(() => undefined);
+  };
+
+  /** `known` covers a notice that is not in the loaded pages. */
+  const markRead = async (id: string, known?: NotificationDto) => {
+    if (!online || mutationPending.current) return false;
+    const row = rows.find((item) => item.id === id) ?? known;
+    if (!row || row.read_at) return false;
 
     mutationPending.current = true;
     const token = ++generation.current;
@@ -246,6 +268,7 @@ export function useNotifications(
     try {
       await markNotificationRead({ data: { notificationId: id } });
       setMutationError(false);
+      return true;
     } catch {
       if (mounted.current) {
         setRows((current) =>
@@ -265,6 +288,7 @@ export function useNotifications(
         refreshLatest();
       }
     }
+    return false;
   };
 
   const markAll = async () => {
@@ -313,7 +337,7 @@ export function useNotifications(
     mutating,
     cursor,
     asOf,
-    refresh,
+    refresh: refreshNow,
     loadMore: () => refresh(true),
     markRead,
     markAll

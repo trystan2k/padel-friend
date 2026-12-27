@@ -71,6 +71,57 @@ describe('push service worker', () => {
       data: { notificationId, category: 'matches' }
     });
   });
+  it('replaces the earlier push for the same subject and still alerts', async () => {
+    const showNotification = vi
+      .fn<(...args: unknown[]) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const subject = '0d8a1c4e-2222-4b51-b006-805cddca5abe';
+    await displayPush({ json: () => ({ ...payload, subject }) }, { showNotification });
+    expect(showNotification).toHaveBeenLastCalledWith(
+      payload.title,
+      expect.objectContaining({ tag: 'subject:' + subject, renotify: true })
+    );
+    await displayPush({ json: () => ({ ...payload, subject: '../x' }) }, { showNotification });
+    expect(showNotification).toHaveBeenLastCalledWith(
+      payload.title,
+      expect.objectContaining({ tag: 'notification:' + notificationId, renotify: false })
+    );
+  });
+  it('shows the new payload to a worker that only knows the old fields', () => {
+    // The decoder installed before per-kind titles read exactly these fields.
+    const old = (value: Record<string, unknown>) =>
+      value['version'] === 1 &&
+      ['notificationId', 'category', 'title', 'body'].every(
+        (key) => typeof value[key] === 'string'
+      );
+    expect(
+      old(
+        JSON.parse(
+          pushPayload(notificationId, 'results', 'en', {
+            kind: 'result_review_needed',
+            subject: notificationId
+          })
+        )
+      )
+    ).toBe(true);
+    expect(
+      old(JSON.parse(pushPayload(notificationId, 'matches', 'en', { kind: 'test', test: true })))
+    ).toBe(true);
+  });
+  it('opens the inbox from a test push', async () => {
+    const showNotification = vi
+      .fn<(...args: unknown[]) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    await displayPush({ json: () => ({ ...payload, test: true }) }, { showNotification });
+    const data = { notificationId, category: 'matches', test: true };
+    expect(showNotification).toHaveBeenCalledWith(payload.title, expect.objectContaining({ data }));
+    const clients = {
+      matchAll: vi.fn<Clients['matchAll']>().mockResolvedValue([]),
+      openWindow: vi.fn<Clients['openWindow']>().mockResolvedValue(undefined)
+    };
+    await openPushNotification(data, origin, clients);
+    expect(clients.openWindow).toHaveBeenCalledWith(origin + '/notifications');
+  });
   it('focuses same-origin window then navigates to derived UUID path, ignoring payload URL', async () => {
     const focus = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
     const navigate = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);

@@ -25,7 +25,8 @@ type MockOptions = { permission?: Permission; requested?: Permission; ios?: bool
 type Actor = { email: string; id: string; client: SupabaseClient };
 
 const copy = en.push;
-const panel = (page: Page) => page.getByRole('region', { name: copy.title });
+const deviceSwitch = (page: Page) =>
+  page.getByRole('switch', { name: en.notificationPreferences.device });
 
 async function installMocks(context: BrowserContext, options: MockOptions = {}) {
   await context.addInitScript(
@@ -156,7 +157,7 @@ async function openPreferences(page: Page, actor: Actor, locale = 'en') {
 test.describe('mocked browser capabilities', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('keyboard activation prompts once, registers the device, and reload reconciles from the registry', async ({
+  test('the switch opens setup, Turn on prompts once, registers the device, and reload reconciles from the registry', async ({
     browser
   }) => {
     const actor = await createActor();
@@ -165,24 +166,32 @@ test.describe('mocked browser capabilities', () => {
       await installMocks(context);
       const page = await context.newPage();
       await openPreferences(page, actor);
-      const enable = panel(page).getByRole('button', { name: copy.enable });
-      await enable.focus();
-      await page.keyboard.press('Enter');
-      await expect(panel(page).getByRole('status')).toHaveText(copy.intentOff);
+      await expect(deviceSwitch(page)).toBeEnabled();
+      await deviceSwitch(page).focus();
+      await page.keyboard.press('Space');
+      await expect(page).toHaveURL(/\/notifications\/push$/);
+      await expect(page.getByRole('heading', { name: copy.setup.title })).toBeVisible();
+      // Neither opening settings nor the setup screen asks for permission.
+      expect(await counters(page)).toEqual({ requests: 0, subscribes: 0 });
+      await page.getByRole('button', { name: copy.setup.turnOn }).press('Enter');
+      await expect(page).toHaveURL(/\/notifications\/preferences$/);
+      await expect(deviceSwitch(page)).toBeChecked();
+      await expect(page.getByText(copy.setup.done, { exact: true })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: copy.test.title })).toBeVisible();
       expect(await counters(page)).toEqual({ requests: 1, subscribes: 1 });
       expect(await activeDevices(actor)).toHaveLength(1);
 
       await page.reload();
       await waitForHydratedPage(page);
-      await expect(panel(page).getByRole('status')).toHaveText(copy.intentOff);
-      await expect(panel(page).getByRole('button', { name: copy.disableDevice })).toBeVisible();
+      await expect(deviceSwitch(page)).toBeChecked();
       // Permission is already granted after reload: no second prompt.
       expect(await counters(page)).toEqual({ requests: 0, subscribes: 0 });
 
-      // Saving the global intent flips the same registered device to fully enabled.
-      await page.getByRole('switch', { name: en.notificationPreferences.pushTitle }).click();
-      await page.getByRole('button', { name: en.notificationPreferences.save }).click();
-      await expect(panel(page).getByRole('status')).toHaveText(copy.enabled);
+      // Turning it off retires this device only.
+      await deviceSwitch(page).click();
+      await expect(deviceSwitch(page)).not.toBeChecked();
+      await expect(deviceSwitch(page)).toHaveAccessibleDescription(copy.state.deviceDisabled);
+      await expect.poll(async () => (await activeDevices(actor)).length).toBe(0);
     } finally {
       await context.close();
     }
@@ -211,17 +220,14 @@ test.describe('real service worker registration', () => {
         };
       });
       expect(registration).toEqual({ scope: '/', subscription: null });
-      // The headless browser decides the real permission; the panel must mirror it without prompting.
+      // The headless browser decides the real permission; the switch must mirror it without prompting.
       const permission = await page.evaluate(() => Notification.permission);
-      const expected = {
-        granted: copy.grantedNotSubscribed,
-        denied: copy.denied,
-        default: copy.permissionDefault
-      }[permission];
-      await expect(panel(page).getByRole('status')).toHaveText(expected);
-      await expect(panel(page).getByRole('button', { name: copy.enable })).toHaveCount(
-        permission === 'denied' ? 0 : 1
+      // Blocked stays reachable: the switch opens the guide.
+      await expect(deviceSwitch(page)).toHaveAccessibleDescription(
+        permission === 'denied' ? copy.state.denied : copy.state.ready
       );
+      await expect(deviceSwitch(page)).not.toBeChecked();
+      await expect(deviceSwitch(page)).toBeEnabled();
       expect(await page.evaluate(() => Notification.permission)).toBe(permission);
       expect(await activeDevices(actor)).toHaveLength(0);
     } finally {
@@ -229,8 +235,6 @@ test.describe('real service worker registration', () => {
     }
   });
 });
-
-// The Clubhouse design uses a sentence-case heading and status glyph inside each surface card.
 
 async function createActor(): Promise<Actor> {
   const client = createClient(config.url, config.key, {

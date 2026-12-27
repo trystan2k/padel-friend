@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SectionHeader } from '../src/components/ui/SectionHeader/SectionHeader';
 
 afterEach(cleanup);
@@ -20,6 +20,22 @@ describe('SectionHeader', () => {
     render(<SectionHeader title="Matches" level={3} link={<a href="/matches">See all</a>} />);
     const heading = screen.getByRole('heading', { level: 3, name: 'Matches' });
     expect(heading.contains(screen.getByRole('link', { name: 'See all' }))).toBe(false);
+  });
+
+  // jsdom has no layout: the heading spans 0 to 21, and the link starts where the case says.
+  it.each([
+    ['beside the title', -12, false],
+    ['on its own line', 21, true]
+  ])('marks a link %s', (_name, linkTop, wrapped) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(21);
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.tagName === 'SPAN' ? linkTop : 0;
+    });
+    render(<SectionHeader title="Today" level={2} link={<a href="/matches">See all</a>} />);
+    expect(screen.getByRole('link').parentElement!.hasAttribute('data-wrapped')).toBe(wrapped);
+    vi.restoreAllMocks();
   });
 
   it('can end with a plain-text tag instead', () => {

@@ -12,17 +12,23 @@ captured or reviewed.
 
 ## Files
 
-Everything lives in the git-ignored `.verify/<ID>/`:
+Everything lives in `verify/<ID>/`, one folder per issue. The inputs are tracked, so the feature can
+be verified again later; what a run produces is git-ignored.
 
 | Path                                       | Content                                                               |
 | ------------------------------------------ | --------------------------------------------------------------------- |
 | `scenarios.md`                             | approved proposal, `not covered` list, fix-round and repeat-error log |
 | `actors.json`                              | optional extra accounts: `["verify.owner@example.com"]`               |
+| `helpers.ts`                               | optional code shared by this issue's specs                            |
 | `seed/NN-slug.sql`                         | scenario data, applied in name order                                  |
 | `scenarios/NN-slug.spec.ts`                | scenarios for both targets; every run executes all of them            |
 | `preview-only/NN-slug.{spec.ts,sql}`       | scenarios and data for the preview run only (step 2)                  |
-| `runs/<local or preview>-<n>/`             | written by the script: `run.json`, `results.json`, `artifacts/`       |
-| `report.html`                              | your report                                                           |
+| `runs/<local or preview>-<n>/`             | git-ignored, written by the script: `run.json`, `results.json`, `artifacts/` |
+| `frames/`                                  | git-ignored: Pencil frames exported for the comparison                |
+| `report.html`                              | git-ignored: your report                                              |
+
+Commit every other file with the delivery. It stays in the repository, so it holds no credential,
+real address or personal data: accounts are `verify.*@example.com` and names are invented.
 
 `scripts/verify-feature.mjs`, `e2e/verify-fixture.ts` and `playwright.verify.config.ts` do the
 running. Read the fixture before writing scenarios.
@@ -172,7 +178,7 @@ Repeat the 390 light and dark comparison on the preview screenshots.
 ## 7. Report
 
 Write `report.html`: plain HTML, `<video controls>` and `<img>` with paths relative to
-`.verify/<ID>/`, from the latest run of each target (their `run.json` `sha` is the code verified,
+`verify/<ID>/`, from the latest run of each target (their `run.json` `sha` is the code verified,
 and the local one has no `dirty`).
 
 Overall result, first on the page, followed by the gaps:
@@ -186,7 +192,25 @@ not a gap once the preview run passed them), preview result, design table (frame
 differences), one video per actor (`video-<email local part>.webm`), screenshots. Then: sub-issues
 and their fixes, `not covered`, `blocked`, deployed SHA.
 
-The report holds no credential or trace content, and nothing is uploaded. Open it with
-`open .verify/<ID>/report.html` and ask the owner to validate. `/verify-report <ID>` serves it, with
-videos, screenshots and traces, to their browser, also from another device. Whenever you start that
-server, put every URL it prints in your chat reply once it is up.
+The report holds no credential or trace content, and nothing is uploaded.
+
+**Do not open the report or start its server on your own.** Give the owner the overall result and the
+path, then ask (question tool) whether to open it, and wait for the answer:
+
+- **Locally:** `open -a "Google Chrome" verify/<ID>/report.html`.
+- **Remotely:** follow `.opencode/commands/verify-report.md`, which starts the web server (videos,
+  screenshots and traces, also from another device). Put every URL it prints in your chat reply.
+- **Not now:** do neither; `/verify-report <ID>` serves it later.
+
+Then ask the owner to validate. Commit any later change to the tracked files (the `scenarios.md`
+log) with the delivery.
+
+## Rerun an old issue
+
+`pnpm verify:feature local <ID>` runs the tracked inputs against the current code, with the
+clearance and setup of step 3. `runs/`, `frames/` and `report.html` exist only where they were
+produced.
+
+Where the UI, copy or data model changed on purpose since that delivery, its scenarios or seed are
+expected to fail. Report those as outdated, with the change that caused it, not as app defects. Edit
+an old scenario only when the owner asks.

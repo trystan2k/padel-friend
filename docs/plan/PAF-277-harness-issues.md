@@ -1,0 +1,5 @@
+- PAF-279: full integration run failed once in test/account-erasure.rating-replay.integration.test.ts (ACCOUNT_ERASURE_PLAN_MISMATCH 'impact', stack A shard); passes alone. Looks flaky.
+- PAF-281: two more load-only integration failures with both shards running: `leagues.lifecycle` (`LEAGUE_VERSION_CONFLICT`) and the 5,000-notice case of `notifications.attention` (statement timeout; also failed once in a two-file run right after). Both pass on rerun.
+- PAF-281: `vitest related` without `--config vitest.unit.config.ts` picks up integration files too.
+- PAF-282: `pnpm test:integration` does not reset stack B, so B ran without the new migration until the repeat-up test applied it (false failure in `matches.results.schema`). `release-rehearsal.scripts` hardcodes the last migration version and `vitest related` does not select it.
+- PAF-283: `src/routeTree.gen.ts` is gitignored and only the Vite build regenerates it, so `pnpm typecheck` fails on a new route until `pnpm build` runs. One more load-only integration failure: two `leagues.standings` cases (timeout, then `P0001`) in the two-stack run; both pass on rerun.

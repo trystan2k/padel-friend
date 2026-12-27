@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   matchContext: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
   markRead: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
   accept: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
-  invalidate: vi.fn<() => Promise<void>>()
+  invalidate: vi.fn<() => Promise<void>>(),
+  timeZone: vi.fn<() => Promise<string | null>>()
 }));
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -19,18 +20,28 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   Link: ({
     children,
     params: _params,
-    to
+    to,
+    'aria-label': label
   }: {
     children: import('react').ReactNode;
     params?: object;
     to: string;
-  }) => <a href={to}>{children}</a>
+    'aria-label'?: string;
+  }) => (
+    <a href={to} aria-label={label}>
+      {children}
+    </a>
+  )
 }));
 vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationTargetV3: mocks.targetV3,
   getMyMatchNotificationContext: mocks.matchContext,
   markNotificationRead: mocks.markRead,
   acceptMyNotificationInvitation: mocks.accept
+}));
+
+vi.mock('../src/features/notifications/notification-inbox.functions', () => ({
+  getMyInboxTimezone: mocks.timeZone
 }));
 
 import { isUpdateBlocked } from '../src/features/pwa/update-guard';
@@ -48,7 +59,6 @@ import { Route as NotificationListRoute } from '../src/routes/_protected.notific
 // Rendered strings are asserted against the REAL en locale resource below, so
 // any hardcoded copy in the component breaks these expectations.
 const copy = en.notifications;
-const outcomeCopy = en.matches.results.outcome;
 
 function fill(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce(
@@ -128,6 +138,44 @@ const resultTarget: NotificationTarget = {
     entry_ready: false
   }
 };
+type ResultContext = NonNullable<NotificationTarget['result_context']>;
+const teams = {
+  team_a: [
+    { display_name: 'Tess', is_self: true },
+    { display_name: 'Leo', is_self: false }
+  ],
+  team_b: [
+    { display_name: 'Mara', is_self: false },
+    { display_name: null, is_self: false }
+  ]
+};
+const set = (position: number, a: number, b: number, completed = true) => ({
+  position,
+  team_a_games: a,
+  team_b_games: b,
+  completed
+});
+const confirmed = (extra: Partial<ResultContext> = {}): NotificationTarget => ({
+  ...resultTarget,
+  kind: 'result_confirmed',
+  result_context: {
+    ...resultTarget.result_context!,
+    notification_kind: 'result_confirmed',
+    proposal_status: 'confirmed',
+    current_status: 'confirmed',
+    submitted_by_name: 'Leo',
+    sets: [set(1, 6, 4), set(2, 7, 5)],
+    ...teams,
+    caller_side: 'team_a',
+    ...extra
+  }
+});
+const cells = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.firstChild?.textContent));
+
 const matchContext = (
   venue: string,
   extra: Partial<MatchNotificationContext> = {}
@@ -203,6 +251,7 @@ beforeEach(() => {
   mocks.matchContext.mockReset();
   mocks.markRead.mockReset();
   mocks.accept.mockReset();
+  mocks.timeZone.mockReset().mockResolvedValue('Europe/Madrid');
   mocks.invalidate.mockReset().mockResolvedValue(undefined);
   setOnline(true);
   mocks.targetV3.mockResolvedValue(unavailable);
@@ -211,6 +260,164 @@ beforeEach(() => {
   mocks.accept.mockResolvedValue({ community_id: communityId, status: 'active' });
 });
 afterEach(cleanup);
+
+describe('result notification blocks', () => {
+  it('shows a won match on the scoreboard with "You" and the confirmed wording', () => {
+    mountPage(confirmed());
+    expect(
+      screen.getByRole('heading', { level: 1, name: copy.result.confirmedTitle })
+    ).toBeTruthy();
+    expect(screen.getByText(fill(copy.result.confirmedBody, { name: 'Leo' }))).toBeTruthy();
+    expect(screen.getByText(copy.result.pill.won)).toBeTruthy();
+    expect(screen.getByText(copy.result.you)).toBeTruthy();
+    expect(screen.getByText(en.player.formerPlayer)).toBeTruthy();
+    expect(screen.getByText('Central Court · Group 2')).toBeTruthy();
+    expect(cells()).toEqual([
+      ['6', '7', '–'],
+      ['4', '5', '–']
+    ]);
+    expect(screen.getByRole('link', { name: copy.result.viewResult })).toBeTruthy();
+    expect(screen.queryByText(/Review by/)).toBeNull();
+  });
+
+  it.each<[string, Partial<ResultContext>, keyof typeof copy.result.pill, string[][]]>([
+    [
+      'lost three-set match, own pair first',
+      {
+        caller_side: 'team_b',
+        team_a: teams.team_b,
+        team_b: teams.team_a,
+        winner_sets: 2,
+        loser_sets: 1,
+        sets: [set(1, 6, 4), set(2, 3, 6), set(3, 6, 2)]
+      },
+      'lost',
+      [
+        ['4', '6', '2'],
+        ['6', '3', '6']
+      ]
+    ],
+    [
+      'draw',
+      {
+        classification: 'draw',
+        winner_sets: null,
+        loser_sets: null,
+        sets: [set(1, 6, 4), set(2, 4, 6), set(3, 2, 2, false)]
+      },
+      'draw',
+      [
+        ['6', '4', '2'],
+        ['4', '6', '2']
+      ]
+    ],
+    [
+      'incomplete match',
+      { classification: 'incomplete', winner_sets: null, loser_sets: null, sets: [set(1, 6, 4)] },
+      'incomplete',
+      [
+        ['6', '–', '–'],
+        ['4', '–', '–']
+      ]
+    ],
+    [
+      'match the caller did not play',
+      { caller_side: null },
+      'confirmed',
+      [
+        ['6', '7', '–'],
+        ['4', '5', '–']
+      ]
+    ]
+  ])('shows a %s', (_name, extra, pill, expected) => {
+    mountPage(confirmed(extra));
+    expect(screen.getByText(copy.result.pill[pill])).toBeTruthy();
+    expect(cells()).toEqual(expected);
+  });
+
+  it.each<[string, Partial<ResultContext>, string]>([
+    ['confirmed automatically', { auto_confirmed: true }, copy.result.confirmedBodyNoName],
+    ['without a known submitter', { submitted_by_name: null }, copy.result.confirmedBodyNoName],
+    ['submitted by the caller', { submitted_by_name: 'Tess' }, copy.result.confirmedBodySelf]
+  ])('words the body of a result %s', (_name, extra, body) => {
+    mountPage(confirmed(extra));
+    expect(screen.getByText(body)).toBeTruthy();
+  });
+
+  it('shows the level change only when both levels exist', () => {
+    mountPage(confirmed({ level_before: 3.76, level_after: 3.82 }));
+    expect(screen.getByText('+0.06')).toBeTruthy();
+    expect(screen.queryByText(copy.level.soon)).toBeNull();
+    cleanup();
+
+    // Friendly, unrated or missing calculation: nothing at all.
+    mountPage(confirmed({ level_before: null, level_after: null, rating_pending: false }));
+    expect(screen.queryByText(copy.level.label)).toBeNull();
+    expect(screen.queryByText(copy.level.soon)).toBeNull();
+  });
+
+  it('announces a pending level and re-reads until it arrives', async () => {
+    mocks.targetV3.mockResolvedValue(confirmed({ level_before: 3.76, level_after: 3.82 }));
+    mountPage(confirmed({ rating_pending: true }));
+    expect(screen.getByText(copy.level.soon)).toBeTruthy();
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(await screen.findByText('+0.06')).toBeTruthy();
+  });
+
+  it('keeps an older version to its own facts and points to the current proposal', () => {
+    mountPage(confirmed({ is_current: false, proposal_status: 'superseded', current_version: 2 }));
+    expect(screen.getByText(copy.result.pill.superseded)).toBeTruthy();
+    expect(screen.getByText(fill(copy.result.historicalVersion, { version: 1 }))).toBeTruthy();
+    expect(screen.queryByText(copy.result.pill.won)).toBeNull();
+    expect(screen.queryByText(copy.result.confirmedTitle)).toBeNull();
+    expect(screen.getByRole('link', { name: copy.result.reviewCurrent })).toBeTruthy();
+  });
+
+  it('offers the repair diagnostics as a second action', () => {
+    mountPage({
+      ...confirmed({ notification_kind: 'result_repair_failed' }),
+      kind: 'result_repair_failed'
+    });
+    expect(screen.getByText(copy.result.kindBody.result_repair_failed)).toBeTruthy();
+    expect(screen.getByRole('link', { name: copy.result.openRepairs }).getAttribute('href')).toBe(
+      `/community/${communityId}/repairs`
+    );
+  });
+});
+
+describe('match times', () => {
+  const matchTarget: NotificationTarget = {
+    ...resultTarget,
+    target_status: 'match_available',
+    result_context: null,
+    kind: 'match_event_updated'
+  };
+  const view = (target: NotificationTarget, timeZone: string) =>
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <NotificationDetailPage
+          notificationId={notificationId}
+          target={target}
+          matchContext={target.result_context ? null : matchContext('Central Court')}
+          timeZone={timeZone}
+        />
+      </I18nextProvider>
+    );
+
+  it.each([
+    ['a match start', matchTarget, copy.match.startsAt],
+    ['a review deadline', resultTarget, 'Review by']
+  ])('names the zone of %s only when it differs from the viewer’s', (_name, target, label) => {
+    const line = () => screen.getByText(new RegExp(label)).closest('p')!.textContent;
+    view(target, 'Europe/Madrid');
+    expect(line()).toContain('UTC');
+    cleanup();
+    view(target, 'UTC');
+    expect(line()).not.toContain('UTC');
+  });
+});
 
 describe('notification detail page', () => {
   it.each(['/players/', '/level-reviews/', '/platform-admin/level-reviews/'])(
@@ -248,7 +455,11 @@ describe('notification detail page', () => {
     mocks.accept.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     mountPage(invited);
     await userEvent.click(screen.getByRole('button', { name: copy.accept }));
-    await screen.findByText(en.pwa.offline.unconfirmed);
+    const unconfirmed = await screen.findByText(en.pwa.offline.unconfirmed);
+    // Boxed as a warning, still announced.
+    expect(unconfirmed.closest('[role="alert"]')?.querySelector('[aria-hidden]')?.textContent).toBe(
+      '!'
+    );
     expect(isUpdateBlocked()).toBe(true);
     expect(screen.queryByText(copy.accepted)).toBeNull();
     await act(async () => {
@@ -299,43 +510,20 @@ describe('notification detail page', () => {
           (element.textContent?.includes(fill(copy.result.group, { number: 2 })) ?? false)
       )
     ).toBeTruthy();
+    // Without teams and sets there is no scoreboard, only the stored facts.
+    expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByText(fill(copy.result.score, { score: '6–4, 6–3' }))).toBeTruthy();
-    expect(
-      screen.getByText(fill(outcomeCopy.team_a, { winnerSets: 2, loserSets: 0 }))
-    ).toBeTruthy();
+    expect(screen.getByText(copy.result.pill.waiting)).toBeTruthy();
     expect(screen.getByText(fill(copy.result.submittedBy, { name: 'Alex' }))).toBeTruthy();
     expect(screen.getByRole('link', { name: copy.result.openResult }).getAttribute('href')).toBe(
       `/matches/${availableMatch.match_event_id}?result_group=2&result_proposal=44444444-4444-4444-8444-444444444444&result_version=1#result-group-2`
     );
   });
-  it('keeps incomplete outcomes parameter-free and omits team outcomes without counts', async () => {
-    const incompleteTarget: NotificationTarget = {
-      ...resultTarget,
-      result_context: {
-        ...resultTarget.result_context!,
-        classification: 'incomplete',
-        winner_sets: null,
-        loser_sets: null
-      }
-    };
-    mountPage(incompleteTarget);
+  it('names a confirmed outcome without "you" when the teams are unknown', async () => {
+    mountPage(confirmed({ sets: null, team_a: null, team_b: null, caller_side: null }));
 
-    expect(await screen.findByText(outcomeCopy.incomplete)).toBeTruthy();
-    expect(screen.queryByText(/\{\{(?:winnerSets|loserSets)\}\}/)).toBeNull();
-
-    cleanup();
-    const missingTeamCountsTarget: NotificationTarget = {
-      ...resultTarget,
-      result_context: {
-        ...resultTarget.result_context!,
-        winner_sets: null,
-        loser_sets: null
-      }
-    };
-    mountPage(missingTeamCountsTarget);
-
-    expect(await screen.findByRole('heading', { name: copy.kinds.result_added })).toBeTruthy();
-    expect(screen.queryByText(/TEAM A WINS/)).toBeNull();
+    expect(await screen.findByText(copy.result.pill.confirmed)).toBeTruthy();
+    expect(screen.queryByText(copy.result.pill.won)).toBeNull();
   });
   it('renders the localized unavailable state with a back link to the notification center', async () => {
     mountPage(unavailable);
@@ -409,7 +597,9 @@ describe('notification detail page', () => {
     mocks.targetV3.mockResolvedValue(invited);
     mountPage(invited);
 
-    expect(await screen.findByText(copy.offline)).toBeTruthy();
+    const offline = await screen.findByText(copy.offline);
+    // Boxed as a warning, inside the live region.
+    expect(offline.closest('output')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
     expect(mocks.markRead).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: copy.accept })).toHaveProperty('disabled', true);
 
@@ -495,7 +685,7 @@ describe('notification detail page', () => {
   it('marks unread notifications read after mount only, never inside the loader', async () => {
     const loaded = await detailLoader({ notificationId });
 
-    expect(loaded).toEqual({ ...unavailable, matchContext: null });
+    expect(loaded).toEqual({ ...unavailable, matchContext: null, timeZone: 'Europe/Madrid' });
     expect(mocks.targetV3).toHaveBeenCalledTimes(1);
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.markRead).not.toHaveBeenCalled();
@@ -515,7 +705,8 @@ describe('notification detail page', () => {
 
     await expect(detailLoader({ notificationId })).resolves.toEqual({
       ...availableMatch,
-      matchContext: context
+      matchContext: context,
+      timeZone: 'Europe/Madrid'
     });
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.matchContext).toHaveBeenCalledWith({ data: { notificationId } });
@@ -526,7 +717,8 @@ describe('notification detail page', () => {
 
     await expect(detailLoader({ notificationId })).resolves.toEqual({
       ...resultTarget,
-      matchContext: null
+      matchContext: null,
+      timeZone: 'Europe/Madrid'
     });
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.matchContext).not.toHaveBeenCalled();

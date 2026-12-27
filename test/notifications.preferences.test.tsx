@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import type { ComponentType } from 'react';
@@ -10,23 +10,14 @@ import type { getMyNotificationPreferences } from '../src/features/notifications
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  save: vi.fn<
-    (input: {
-      data: {
-        push_enabled: boolean;
-        push_community: boolean;
-        push_matches: boolean;
-        push_results: boolean;
-        push_rankings: boolean;
-        push_leagues: boolean;
-      };
-    }) => Promise<unknown>
-  >(),
+  save: vi.fn<(input: { data: Record<string, boolean> }) => Promise<unknown>>(),
   invalidate: vi.fn<() => Promise<void>>()
 }));
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: mocks.invalidate }),
+  useNavigate: () => vi.fn<() => Promise<void>>(),
+  useRouterState: () => undefined,
   Link: ({ children, to, ...props }: import('react').ComponentProps<'a'> & { to: string }) => (
     <a href={to} {...props}>
       {children}
@@ -37,6 +28,12 @@ vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationPreferences: mocks.get,
   saveMyNotificationPreferences: mocks.save
 }));
+vi.mock('../src/features/notifications/use-push-device', () => ({
+  usePushDevice: () => ({
+    controller: {},
+    snapshot: { status: 'enabled', pending: null, otherDevices: 0 }
+  })
+}));
 import { NotificationPreferencesPage } from '../src/features/notifications/NotificationPreferencesPage';
 import { Route as NotificationPreferencesRoute } from '../src/routes/_protected.notifications.preferences';
 
@@ -44,20 +41,15 @@ import { Route as NotificationPreferencesRoute } from '../src/routes/_protected.
 // any hardcoded copy in the component breaks these expectations.
 const copy = en.notificationPreferences;
 const loadCopy = en.notifications;
-const categoryNames: [string, string, string, string, string] = [
-  copy.categories.community,
-  copy.categories.matches,
-  copy.categories.results,
-  copy.categories.rankings,
-  copy.categories.leagues
-];
+const names = copy.categories;
 const defaults = {
   push_enabled: false,
   push_community: true,
   push_matches: true,
   push_results: true,
   push_rankings: true,
-  push_leagues: true
+  push_leagues: true,
+  push_requests: true
 };
 const fullRow: NonNullable<Awaited<ReturnType<typeof getMyNotificationPreferences>>> = {
   ...defaults,
@@ -65,7 +57,7 @@ const fullRow: NonNullable<Awaited<ReturnType<typeof getMyNotificationPreference
   updated_at: '2026-10-15T00:00:00.000Z'
 };
 
-function mount(initial: Awaited<ReturnType<typeof getMyNotificationPreferences>> = null) {
+function mount(initial: Awaited<ReturnType<typeof getMyNotificationPreferences>> = fullRow) {
   return render(
     <I18nextProvider i18n={createI18n('en')}>
       <NotificationPreferencesPage initial={initial} />
@@ -88,279 +80,187 @@ function routeErrorComponent(route: unknown): ComponentType<RouteErrorProps> {
   return errorComponent;
 }
 
-function mountErrorState() {
-  const ErrorState = routeErrorComponent(NotificationPreferencesRoute);
-  render(
-    <I18nextProvider i18n={createI18n('en')}>
-      <ErrorState error={new Error('load failed')} reset={vi.fn<() => void>()} />
-    </I18nextProvider>
-  );
-}
-
 function setOnline(online: boolean) {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: online });
 }
 
-function switchState(name: string) {
-  const element = screen.getByRole('switch', { name });
-  return {
-    checked: element.getAttribute('aria-checked'),
-    disabled: element.getAttribute('aria-disabled')
-  };
+const toggle = (name: string) => screen.getByRole('switch', { name });
+const checked = (name: string) => toggle(name).getAttribute('aria-checked');
+const sent = () => mocks.save.mock.calls.map(([input]) => input.data);
+const announced = () => screen.getAllByRole('status').map((node) => node.textContent);
+
+/** Holds each save until the test settles it, in call order. */
+function holdSaves() {
+  const held: { resolve: () => void; reject: () => void }[] = [];
+  mocks.save.mockImplementation(
+    () =>
+      new Promise((resolve, reject) => {
+        held.push({
+          resolve: () => resolve(fullRow),
+          reject: () => reject(new Error('save failed'))
+        });
+      })
+  );
+  return held;
 }
 
 beforeEach(() => {
   mocks.get.mockReset();
-  mocks.save.mockReset();
+  mocks.save.mockReset().mockResolvedValue(fullRow);
   mocks.invalidate.mockReset().mockResolvedValue(undefined);
-  mocks.save.mockResolvedValue(fullRow);
   setOnline(true);
 });
 afterEach(cleanup);
 
-describe('notification preferences page', () => {
-  it('renders the full grouped structure with localized copy after the rework', () => {
-    mount(fullRow);
+describe('notification settings page', () => {
+  it('groups the switches like the inbox, each with a name and description', () => {
+    mount();
 
-    expect(screen.getByRole('heading', { name: copy.title })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeTruthy();
     expect(screen.getByRole('link', { name: copy.back }).getAttribute('href')).toBe(
       '/notifications'
     );
-    expect(screen.getByText(copy.context)).toBeTruthy();
-    // The obsolete future-intent-only notice is gone; the device panel replaces it.
-    expect(screen.getByRole('region', { name: en.push.title })).toBeTruthy();
-
-    const group = screen.getByText(copy.pushTitle).closest('fieldset');
-    if (!(group instanceof HTMLFieldSetElement)) throw new Error('push group is not a fieldset');
-    expect(within(group).getByText(copy.pushHelper)).toBeTruthy();
-    expect(within(group).getByRole('switch', { name: copy.pushTitle })).toBeTruthy();
-    for (const key of ['community', 'matches', 'results', 'rankings', 'leagues'] as const) {
-      const control = screen.getByRole('switch', { name: copy.categories[key] });
-      const hintId = control.getAttribute('aria-describedby');
-      expect(document.getElementById(hintId ?? '')?.textContent).toBe(copy.categoryHelp[key]);
+    const groups = [
+      [copy.needsYou, ['results', 'requests']],
+      [copy.goodToKnow, ['matches', 'community', 'leagues', 'rankings']]
+    ] as const;
+    for (const [title, keys] of groups) {
+      const region = screen.getByRole('region', { name: title });
+      expect(
+        within(region)
+          .getAllByRole('switch')
+          .map((node) => node.getAttribute('aria-labelledby'))
+          .map((id) => document.getElementById(id ?? '')?.textContent)
+      ).toEqual(keys.map((key) => names[key]));
+      for (const key of keys) {
+        const hint = toggle(names[key]).getAttribute('aria-describedby');
+        expect(document.getElementById(hint ?? '')?.textContent).toBe(copy.categoryHelp[key]);
+      }
     }
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
-
-    const critical = screen.getByRole('region', { name: copy.criticalTitle });
-    expect(within(critical).getByText(copy.criticalHelper)).toBeTruthy();
-    expect(within(critical).getByText(copy.alwaysOn)).toBeTruthy();
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
+    expect(screen.getByText(copy.footer)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('loads server values into every switch and falls back to defaults without a row', () => {
-    const loaded = {
-      ...fullRow,
-      push_enabled: true,
-      push_community: false,
-      push_matches: true,
-      push_results: false,
-      push_rankings: true,
-      push_leagues: false
-    };
-    mount(loaded);
-    expect(switchState(copy.pushTitle).checked).toBe('true');
-    expect(switchState(categoryNames[0]).checked).toBe('false');
-    expect(switchState(categoryNames[1]).checked).toBe('true');
-    expect(switchState(categoryNames[2]).checked).toBe('false');
-    expect(switchState(categoryNames[3]).checked).toBe('true');
-    expect(switchState(categoryNames[4]).checked).toBe('false');
+  it('shows stored values, and the defaults without a row', () => {
+    mount({ ...fullRow, push_requests: false, push_leagues: false });
+    expect(checked(names.requests)).toBe('false');
+    expect(checked(names.leagues)).toBe('false');
+    expect(checked(names.matches)).toBe('true');
     cleanup();
 
     mount(null);
-    expect(switchState(copy.pushTitle).checked).toBe('false');
-    for (const name of categoryNames) {
-      expect(switchState(name).checked).toBe('true');
-    }
+    for (const name of Object.values(names)) expect(checked(name)).toBe('true');
+    // Categories stay usable while push is off, and say when they apply.
+    expect(toggle(names.results).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.getByText(copy.appliesWhenOn)).toBeTruthy();
   });
 
-  it('shows critical notifications as static always-on copy without any off affordance', () => {
-    mount();
-    const panel = screen.getByRole('region', { name: copy.criticalTitle });
-    expect(within(panel).getByText(copy.alwaysOn)).toBeTruthy();
-    expect(within(panel).queryByRole('switch')).toBeNull();
-    expect(within(panel).queryByRole('checkbox')).toBeNull();
-    expect(within(panel).queryByRole('button')).toBeNull();
-    expect(within(panel).queryByRole('radio')).toBeNull();
-    expect(within(panel).queryAllByRole('textbox')).toHaveLength(0);
-  });
-
-  it('round-trips exactly the six push booleans through save', async () => {
+  it('saves a change at once by keyboard, showing saving and then announcing it once', async () => {
+    const held = holdSaves();
     const user = userEvent.setup();
-    const loaded = {
-      ...fullRow,
-      push_enabled: true,
-      push_community: false,
-      push_matches: true,
-      push_results: false,
-      push_rankings: true,
-      push_leagues: false
-    };
-    mount(loaded);
+    mount();
 
-    await user.click(screen.getByRole('switch', { name: categoryNames[0] }));
-    await user.click(screen.getByRole('switch', { name: categoryNames[2] }));
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    await user.click(screen.getByRole('button', { name: copy.save }));
+    toggle(names.requests).focus();
+    await user.keyboard(' ');
+    expect(sent()).toEqual([{ ...defaults, push_requests: false }]);
+    expect(toggle(names.requests).getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(toggle(names.requests));
+    expect(announced()).not.toContain(copy.saved);
 
-    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
-    const call = mocks.save.mock.calls[0]?.[0];
-    if (!call) throw new Error('Expected a saved preferences payload');
-    expect(Object.keys(call.data).sort()).toEqual(
-      [
-        'push_enabled',
-        'push_community',
-        'push_matches',
-        'push_results',
-        'push_rankings',
-        'push_leagues'
-      ].sort()
-    );
-    expect(call.data).toEqual({
-      push_enabled: false,
-      push_community: true,
-      push_matches: true,
-      push_results: true,
-      push_rankings: true,
-      push_leagues: false
+    await act(async () => held[0]?.resolve());
+    expect(toggle(names.requests).getAttribute('aria-busy')).toBeNull();
+    expect(announced().filter((text) => text === copy.saved)).toHaveLength(1);
+    expect(document.activeElement).toBe(toggle(names.requests));
+  });
+
+  it('sends one request at a time with the latest values, so quick changes both persist', async () => {
+    const held = holdSaves();
+    const user = userEvent.setup();
+    mount();
+
+    await user.click(toggle(names.requests));
+    await user.click(toggle(names.matches));
+    await user.click(toggle(names.community));
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+
+    await act(async () => held[0]?.resolve());
+    expect(sent()[1]).toEqual({
+      ...defaults,
+      push_requests: false,
+      push_matches: false,
+      push_community: false
     });
-    expect(await screen.findByText(copy.saved)).toBeTruthy();
+    expect(announced()).not.toContain(copy.saved);
+    await act(async () => held[1]?.resolve());
+    expect(mocks.save).toHaveBeenCalledTimes(2);
+    expect(announced()).toContain(copy.saved);
   });
 
-  it('retains category values while the master switch is off', async () => {
+  it('returns every unsaved switch to the stored value and retries the same changes', async () => {
+    const held = holdSaves();
     const user = userEvent.setup();
     mount();
 
-    // Categories start disabled with retained values when push is off.
-    expect(switchState(categoryNames[0]).disabled).toBe('true');
-    expect(switchState(categoryNames[0]).checked).toBe('true');
+    await user.click(toggle(names.results));
+    await act(async () => held[0]?.resolve());
+    await user.click(toggle(names.requests));
+    await user.click(toggle(names.rankings));
+    await act(async () => held[1]?.reject());
 
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    await user.click(screen.getByRole('switch', { name: categoryNames[0] }));
-    expect(switchState(categoryNames[0]).checked).toBe('false');
+    // The first change was stored; the two after it were not.
+    expect(checked(names.results)).toBe('false');
+    expect(checked(names.requests)).toBe('true');
+    expect(checked(names.rankings)).toBe('true');
+    expect(screen.getByRole('alert').textContent).toContain(copy.error);
+    expect(announced()).not.toContain(copy.saved);
 
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    expect(switchState(copy.pushTitle).checked).toBe('false');
-    expect(switchState(categoryNames[0]).disabled).toBe('true');
-    expect(switchState(categoryNames[0]).checked).toBe('false');
-    expect(switchState(categoryNames[1]).checked).toBe('true');
-
-    // Re-enabling must not reset the retained category values.
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    expect(switchState(categoryNames[0]).checked).toBe('false');
-
-    await user.click(screen.getByRole('button', { name: copy.save }));
-    await waitFor(() =>
-      expect(mocks.save).toHaveBeenCalledWith({
-        data: { ...defaults, push_enabled: true, push_community: false }
-      })
-    );
-  });
-
-  it('renders the save-in-progress label while a save is pending', async () => {
-    let resolveSave!: (value: unknown) => void;
-    mocks.save.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)));
-    const user = userEvent.setup();
-    mount();
-
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    await user.click(screen.getByRole('button', { name: copy.save }));
-    expect(await screen.findByRole('button', { name: copy.saving })).toHaveProperty(
-      'disabled',
-      true
-    );
-    resolveSave(fullRow);
-    expect(await screen.findByRole('button', { name: copy.save })).toHaveProperty(
-      'disabled',
-      false
-    );
-  });
-
-  it('announces save success politely without an alert role', async () => {
-    const user = userEvent.setup();
-    mount();
-    await user.click(screen.getByRole('button', { name: copy.save }));
-    const saved = await screen.findByText(copy.saved);
-    expect(saved.getAttribute('aria-live')).toBe('polite');
-    expect(saved.getAttribute('role')).toBeNull();
+    await user.click(screen.getByRole('button', { name: copy.retry }));
+    expect(sent().at(-1)).toEqual({
+      ...defaults,
+      push_results: false,
+      push_requests: false,
+      push_rankings: false
+    });
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(toggle(names.requests));
+    await act(async () => held.at(-1)?.resolve());
+    expect(checked(names.requests)).toBe('false');
+    expect(announced()).toContain(copy.saved);
   });
 
-  it('retains edits after a save failure and retry re-invokes save', async () => {
-    mocks.save.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(fullRow);
-    const user = userEvent.setup();
-    mount();
-
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    await user.click(screen.getByRole('switch', { name: categoryNames[4] }));
-    await user.click(screen.getByRole('button', { name: copy.save }));
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(copy.error);
-    expect(alert.getAttribute('aria-live')).toBe('assertive');
-    expect(switchState(copy.pushTitle).checked).toBe('true');
-    expect(switchState(categoryNames[4]).checked).toBe('false');
-
-    await user.click(screen.getByRole('button', { name: copy.save }));
-    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
-    const firstSave = mocks.save.mock.calls[0]?.[0];
-    const retrySave = mocks.save.mock.calls[1]?.[0];
-    if (!firstSave || !retrySave) throw new Error('Expected two save calls');
-    expect(retrySave).toEqual(firstSave);
-    expect(await screen.findByText(copy.saved)).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('disables save with localized copy while offline and recovers on reconnect', async () => {
+  it('disables the switches with a notice while offline and recovers on reconnect', async () => {
     setOnline(false);
     mount();
 
-    const saveButton = screen.getByRole('button', { name: copy.save });
-    expect(saveButton).toHaveProperty('disabled', true);
     expect(screen.getByText(copy.offline)).toBeTruthy();
-    await userEvent.setup().click(saveButton);
+    for (const node of screen.getAllByRole('switch'))
+      expect(node.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.setup().click(toggle(names.matches));
     expect(mocks.save).not.toHaveBeenCalled();
 
     setOnline(true);
-    window.dispatchEvent(new Event('online'));
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: copy.save })).toHaveProperty('disabled', false)
-    );
-    expect(screen.queryByText(copy.offline)).toBeNull();
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText(copy.offline)).toBeNull());
+    expect(toggle(names.matches).getAttribute('aria-disabled')).toBeNull();
   });
 
   it('load errors report a load failure with retry that refetches the loader, never a save failure', async () => {
-    const user = userEvent.setup();
-    mountErrorState();
+    const ErrorState = routeErrorComponent(NotificationPreferencesRoute);
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <ErrorState error={new Error('load failed')} reset={vi.fn<() => void>()} />
+      </I18nextProvider>
+    );
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toBe(loadCopy.error);
-    expect(alert.textContent).not.toBe(copy.error);
     expect(screen.getByRole('link', { name: copy.back }).getAttribute('href')).toBe(
       '/notifications'
     );
-
-    await user.click(screen.getByRole('button', { name: loadCopy.retry }));
+    await userEvent.setup().click(screen.getByRole('button', { name: loadCopy.retry }));
     await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledTimes(1));
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.get).not.toHaveBeenCalled();
-  });
-
-  it('never requests browser notification permission or a push subscription', async () => {
-    const requestPermission = vi.fn<() => Promise<PermissionState>>();
-    const subscribe = vi.fn<() => Promise<unknown>>();
-    Object.defineProperty(window, 'Notification', {
-      configurable: true,
-      value: { requestPermission }
-    });
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true,
-      value: { ready: Promise.resolve({ pushManager: { subscribe } }) }
-    });
-    const user = userEvent.setup();
-    mount();
-    await user.click(screen.getByRole('switch', { name: copy.pushTitle }));
-    await user.click(screen.getByRole('button', { name: copy.save }));
-    await screen.findByText(copy.saved);
-    expect(requestPermission).not.toHaveBeenCalled();
-    expect(subscribe).not.toHaveBeenCalled();
   });
 });

@@ -194,7 +194,7 @@ describe('PwaInstallPanel', () => {
       window.dispatchEvent(event);
     });
     await userEvent.click(screen.getByRole('button', { name: copy.action }));
-    expect((await screen.findByRole('alert')).textContent).toBe(copy.unavailable);
+    expect((await screen.findByRole('alert')).textContent).toContain(copy.unavailable);
   });
 
   it('switches to installed on appinstalled', () => {

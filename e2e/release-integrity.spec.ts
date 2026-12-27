@@ -293,11 +293,12 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   await badge.click();
   await expect(recipientPage).toHaveURL(/\/notifications$/);
   await waitForHydratedPage(recipientPage);
-  const notice = recipientPage.getByRole('listitem').filter({
-    has: recipientPage.getByRole('heading', { name: en.notifications.kinds.result_confirmed })
+  // The row's title is its link to the result.
+  const notice = recipientPage.getByRole('link', {
+    name: en.notifications.kinds.result_confirmed
   });
   await expect(notice).toHaveCount(1);
-  await notice.getByRole('link', { name: en.notifications.result.openResult, exact: true }).click();
+  await notice.click();
   await expect(recipientPage).toHaveURL(new RegExp(`/matches/${eventId}.*#result-group-2$`));
 
   // 8. Exactly the right recipients: each group's four players and the organizer; nobody else.

@@ -80,6 +80,10 @@ export function validateReconcilePushDevices(value: unknown) {
   };
 }
 
+export function validateSendTestPush(value: unknown) {
+  return { endpoint: parseEndpoint(object(value, ['endpoint']).endpoint) };
+}
+
 export function validateRetirePushSubscription(value: unknown) {
   const input = object(value, ['endpoint', 'reason']);
   const reason = clientRetireReasons.find((candidate) => candidate === input.reason);

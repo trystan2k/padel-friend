@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeReturnPath } from '../src/features/auth/return-path';
 import {
+  validateListMyNotificationAttention,
   validateListMyNotifications,
   validateMarkAllNotificationsRead,
   validateNotificationId
@@ -53,6 +54,11 @@ describe('notification validators', () => {
       { cursor: { sequence: 1, createdAt: `${'2'.repeat(40)}garbage`, id } }
     ])
       expect(() => validateListMyNotifications(input)).toThrow('INVALID_COMMUNITY_INPUT');
+  });
+  it('bounds the attention read to its categories and twenty rows', () => {
+    expect(validateListMyNotificationAttention({})).toEqual({ category: 'all', limit: 20 });
+    for (const input of [{ category: 'leagues' }, { limit: 0 }, { limit: 21 }, { cursor: 1 }])
+      expect(() => validateListMyNotificationAttention(input)).toThrow('INVALID_COMMUNITY_INPUT');
   });
   it('validates IDs and timestamps', () => {
     expect(() => validateNotificationId({ notificationId: 'bad' })).toThrow(

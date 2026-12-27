@@ -202,9 +202,9 @@ test('result alerts lead through review, correction, fresh deadline and schedule
     has: reviewerPage.locator(`a[href="${activeV1Href}"]`)
   });
   await expect(reviewerNotice).toHaveCount(1);
-  await expect(reviewerNotice).toContainText(fill(pt.notifications.result.group, { number: 1 }));
+  // The pending result waits in "Needs you" with its own button.
   await reviewerNotice
-    .getByRole('link', { name: pt.notifications.result.openResult, exact: true })
+    .getByRole('link', { name: pt.notifications.actions.reviewResult, exact: true })
     .click();
   await expect(reviewerPage).toHaveURL(
     new RegExp(`/matches/${eventId}\\?result_group=1&result_proposal=${versionOne.proposal_id}`)
@@ -229,7 +229,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   });
   await expect(secondNotice).toHaveCount(1);
   await secondNotice
-    .getByRole('link', { name: copies.en.notifications.result.openResult, exact: true })
+    .getByRole('link', { name: copies.en.notifications.actions.reviewResult, exact: true })
     .click();
   await expect(rejectionPage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(rejectionPage);
@@ -311,18 +311,15 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   const stalePage = await f.page(staleWitness, 'es', 1280, 'dark', 800);
   await stalePage.goto('/notifications');
   await waitForHydratedPage(stalePage);
+  // The replaced version no longer needs an answer: a plain row that still opens its group.
   const staleCard = stalePage.locator('main li').filter({
-    has: stalePage.getByRole('heading', {
-      name: spanish.notifications.kinds.result_review_needed,
-      exact: true
-    }),
-    hasText: fill(spanish.notifications.result.historicalVersion, { version: 1 })
+    has: stalePage.locator(
+      `a[href*="result_proposal=${versionOne.proposal_id}&result_version=1#"]`
+    ),
+    hasText: spanish.notifications.kinds.result_review_needed
   });
   await expect(staleCard).toHaveCount(1);
-  const staleLink = staleCard.getByRole('link', {
-    name: spanish.notifications.result.reviewCurrent,
-    exact: true
-  });
+  const staleLink = staleCard.getByRole('link');
   await expect(staleLink).toHaveAttribute(
     'href',
     `/matches/${eventId}?result_group=1&result_proposal=${versionOne.proposal_id}&result_version=1#result-group-1`
@@ -333,9 +330,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
     .eq('id', staleNotice.id)
     .single();
   expect(staleRead.data?.read_at).toBeNull();
-  await staleCard
-    .getByRole('button', { name: spanish.notifications.markRead, exact: true })
-    .click();
+  await staleLink.click();
   await expect
     .poll(async () => {
       const row = await staleWitness.client
@@ -346,8 +341,6 @@ test('result alerts lead through review, correction, fresh deadline and schedule
       return row.data?.read_at;
     })
     .toBeTruthy();
-  await expect(staleLink).toBeVisible();
-  await staleLink.click();
   await expect(stalePage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(stalePage);
   const currentCard = stalePage.locator('article[data-result-status="pending"]');
@@ -402,16 +395,9 @@ test('result alerts lead through review, correction, fresh deadline and schedule
     .filter({
       has: confirmedPage.locator(`a[href="${activeV2Href}"]`)
     })
-    .filter({
-      has: confirmedPage.getByRole('heading', {
-        name: pt.notifications.kinds.result_confirmed,
-        exact: true
-      })
-    });
+    .filter({ hasText: pt.notifications.kinds.result_confirmed });
   await expect(confirmedNotice).toHaveCount(1);
-  await confirmedNotice
-    .getByRole('link', { name: pt.notifications.result.openResult, exact: true })
-    .click();
+  await confirmedNotice.getByRole('link').click();
   const confirmedCard = confirmedPage.locator('article[data-result-status="confirmed"]');
   await expect(confirmedCard).toContainText(pt.matches.results.confirmation.auto);
   await expect(confirmedPage).toHaveURL(/result_version=2#result-group-1$/);

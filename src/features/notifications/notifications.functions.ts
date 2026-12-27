@@ -1,16 +1,69 @@
 import { createServerFn } from '@tanstack/react-start';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '../../lib/supabase/database.types';
 import { toClientError } from '../../lib/client-error.server';
 import { requireAuthenticatedClient } from '../auth/auth.server';
 import {
+  validateListMyNotificationAttention,
   validateListMyNotifications,
   validateMarkAllNotificationsRead,
   validateNotificationId,
   validateNotificationPreferences
 } from './notifications.validators';
 import { toNotificationDto } from './notification-model';
-import { decodeNotificationTarget, decodeResultNotificationContext } from './notification-target';
+import {
+  decodeMatchNotificationContext,
+  decodeNotificationTarget,
+  decodeResultNotificationContext
+} from './notification-target';
 const columns =
   'id,kind,category,target_type,target_id,community_id,sequence,created_at,read_at' as const;
+
+type FeedRow = Pick<
+  Database['public']['Tables']['notifications']['Row'],
+  'id' | 'kind' | 'category' | 'target_type' | 'created_at' | 'read_at'
+>;
+
+/** Adds the match and result context to at most 50 feed rows, one call per context. */
+async function withContexts(client: SupabaseClient<Database>, rows: FeedRow[]) {
+  const matchIds = rows
+    .filter((row) => row.target_type === 'match_event' && row.kind !== 'result_entry_ready')
+    .map((row) => row.id);
+  const resultIds = rows
+    .filter((row) => row.target_type === 'result_available' || row.kind === 'result_entry_ready')
+    .map((row) => row.id);
+  const [matchContextResult, resultContextResult] = await Promise.all([
+    matchIds.length
+      ? client.rpc('get_my_match_notification_contexts', { p_notification_ids: matchIds })
+      : Promise.resolve({ data: [], error: null }),
+    resultIds.length
+      ? client.rpc('get_my_result_notification_contexts', { p_notification_ids: resultIds })
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (matchContextResult.error) throw toClientError(matchContextResult.error);
+  if (resultContextResult.error) throw toClientError(resultContextResult.error);
+  const matchContexts = new Map(
+    (matchContextResult.data ?? []).map((context) => [
+      context.notification_id,
+      decodeMatchNotificationContext(context)
+    ])
+  );
+  const resultContexts = new Map(
+    (resultContextResult.data ?? []).map((context) => [
+      context.notification_id,
+      decodeResultNotificationContext(context)
+    ])
+  );
+  return rows.map((row) => {
+    const matchContext = matchContexts.get(row.id);
+    const resultContext = resultContexts.get(row.id);
+    return {
+      ...toNotificationDto(row),
+      ...(matchContext ? { matchContext } : {}),
+      ...(resultContext ? { resultContext } : {})
+    };
+  });
+}
 export const listMyNotifications = createServerFn({ method: 'GET' })
   .validator(validateListMyNotifications)
   .handler(async ({ data }) => {
@@ -44,47 +97,32 @@ export const listMyNotifications = createServerFn({ method: 'GET' })
     const hasMore = page.length > data.limit;
     const items = page.slice(0, data.limit);
     const last = items.at(-1);
-    const matchIds = items
-      .filter((row) => row.target_type === 'match_event' && row.kind !== 'result_entry_ready')
-      .map((row) => row.id);
-    const resultIds = items
-      .filter((row) => row.target_type === 'result_available' || row.kind === 'result_entry_ready')
-      .map((row) => row.id);
-    const [matchContextResult, resultContextResult] = await Promise.all([
-      matchIds.length
-        ? client.rpc('get_my_match_notification_contexts', { p_notification_ids: matchIds })
-        : Promise.resolve({ data: [], error: null }),
-      resultIds.length
-        ? client.rpc('get_my_result_notification_contexts', { p_notification_ids: resultIds })
-        : Promise.resolve({ data: [], error: null })
-    ]);
-    if (matchContextResult.error) throw toClientError(matchContextResult.error);
-    if (resultContextResult.error) throw toClientError(resultContextResult.error);
-    const matchContexts = new Map(
-      (matchContextResult.data ?? []).map((context) => [context.notification_id, context])
-    );
-    const resultContexts = new Map(
-      (resultContextResult.data ?? []).map((context) => [
-        context.notification_id,
-        decodeResultNotificationContext(context)
-      ])
-    );
     return {
-      items: items.map((row) => {
-        const matchContext = matchContexts.get(row.id);
-        const resultContext = resultContexts.get(row.id);
-        return {
-          ...toNotificationDto(row),
-          ...(matchContext ? { matchContext } : {}),
-          ...(resultContext ? { resultContext } : {})
-        };
-      }),
+      items: await withContexts(client, items),
       nextCursor:
         hasMore && last
           ? { sequence: last.sequence, createdAt: last.created_at, id: last.id }
           : null,
       unreadCount: count ?? 0,
       asOf
+    };
+  });
+/** The notices that still need an answer. A separate read: the feed is paginated. */
+export const listMyNotificationAttention = createServerFn({ method: 'GET' })
+  .validator(validateListMyNotificationAttention)
+  .handler(async ({ data }) => {
+    const { client } = await requireAuthenticatedClient();
+    const { data: rows, error } = await client.rpc('get_my_notification_attention', {
+      ...(data.category === 'all' ? {} : { p_category: data.category }),
+      p_limit: data.limit
+    });
+    if (error) throw toClientError(error);
+    const attention = rows ?? [];
+    const deadlines = new Map(attention.map((row) => [row.id, row.deadline_at]));
+    const items = await withContexts(client, attention);
+    return {
+      items: items.map((item) => ({ ...item, deadlineAt: deadlines.get(item.id) ?? null })),
+      total: attention[0]?.total_count ?? 0
     };
   });
 export const getMyUnreadNotificationCount = createServerFn({ method: 'GET' }).handler(async () => {
@@ -118,7 +156,7 @@ export const getMyNotificationPreferences = createServerFn({ method: 'GET' }).ha
   const { data, error } = await client
     .from('notification_preferences')
     .select(
-      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,critical_in_app_enabled,updated_at'
+      'push_enabled,push_community,push_matches,push_results,push_rankings,push_leagues,push_requests,critical_in_app_enabled,updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
@@ -130,15 +168,18 @@ export const saveMyNotificationPreferences = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { client } = await requireAuthenticatedClient();
     const { data: result, error } = await client.rpc('set_my_notification_preferences', {
-      p_push_enabled: data.push_enabled ?? false,
-      p_push_community: data.push_community ?? true,
-      p_push_matches: data.push_matches ?? true,
-      p_push_results: data.push_results ?? true,
-      p_push_rankings: data.push_rankings ?? true,
-      p_push_leagues: data.push_leagues ?? true
+      p_push_enabled: data.push_enabled,
+      p_push_community: data.push_community,
+      p_push_matches: data.push_matches,
+      p_push_results: data.push_results,
+      p_push_rankings: data.push_rankings,
+      p_push_leagues: data.push_leagues,
+      p_push_requests: data.push_requests
     });
     if (error) throw toClientError(error);
-    return result;
+    // The RPC returns the whole row; the times of the test pushes stay on the server.
+    const { push_test_sent_at: _serverOnly, ...preferences } = result;
+    return preferences;
   });
 export const getMyNotificationTarget = createServerFn({ method: 'GET' })
   .validator(validateNotificationId)
@@ -168,7 +209,8 @@ export const getMyMatchNotificationContext = createServerFn({ method: 'GET' })
       p_notification_ids: [data.notificationId]
     });
     if (error) throw toClientError(error);
-    return contexts?.[0] ?? null;
+    const context = contexts?.[0];
+    return context ? decodeMatchNotificationContext(context) : null;
   });
 export const acceptMyNotificationInvitation = createServerFn({ method: 'POST' })
   .validator(validateNotificationId)
