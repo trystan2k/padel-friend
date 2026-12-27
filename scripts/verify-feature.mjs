@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as nativeFS from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
@@ -11,6 +12,7 @@ import { ENVIRONMENT } from './preview-report.mjs';
 import { TEST_ENV_NAMES, TestStackEnvError, resolveTestStackEnv } from './test-stack-env.mjs';
 import { StackLockError, acquireStackLocks } from './test-stack-lock.mjs';
 import { sanitize } from './test-stack.mjs';
+import { ReportError, startReport } from './verify-report.mjs';
 import { runWithTestStack } from './with-test-stack.mjs';
 
 // Deterministic half of `/verify-feature` (PAF-408). The only hosted database it may write to is the
@@ -30,6 +32,8 @@ const BASE_SEED = path.join(repoRoot, 'supabase', SEED_FILE);
 const ACTOR_EMAIL = /^verify\.[a-z0-9._+-]+@example\.com$/;
 const ERROR_CODE = /^[A-Z0-9_]{1,40}$/;
 const USAGE = 'usage: pnpm verify:feature <local|preview> <ID> [--slow-mo=<ms>]';
+const REPORT_USAGE = 'usage: pnpm verify:feature report <ID> [--local] [--port=<n>]';
+const PORT = /^--port=(\d{1,5})$/;
 const TARGETS = ['local', 'preview'];
 // The ID becomes a path under .verify/.
 const ISSUE_ID = /^[A-Z]+-\d+$/;
@@ -60,6 +64,21 @@ export function parseArgs(argv) {
   if (rest.length > 0 || (option !== undefined && slowMo === undefined)) fail(USAGE);
   if (!TARGETS.includes(target) || !ISSUE_ID.test(id ?? '')) fail(USAGE);
   return { target, id, slowMo: slowMo === undefined ? DEFAULT_SLOW_MO : Number(slowMo) };
+}
+
+/** Arguments after `report`, which only reads .verify/<ID>/. The network is served by default. */
+export function parseReportArgs(argv) {
+  const [id, ...options] = argv;
+  let local = false;
+  let port = 0;
+  if (!ISSUE_ID.test(id ?? '')) fail(REPORT_USAGE);
+  for (const option of options) {
+    const requested = Number(PORT.exec(option)?.[1]);
+    if (option === '--local') local = true;
+    else if (requested > 0 && requested <= 65535) port = requested;
+    else fail(REPORT_USAGE);
+  }
+  return { id, local, port };
 }
 
 /** Preview credentials come from their own file only; the process environment is never consulted. */
@@ -493,6 +512,13 @@ async function runPreview(options, io) {
 /** Exit codes: 0 passed, 1 failed or skipped, 2 refused or setup error, 3 preview replaced. */
 export async function main(argv, io) {
   try {
+    // Viewing needs no target, credentials, database or lock. The server keeps the process alive.
+    if (argv[0] === 'report') {
+      const options = parseReportArgs(argv.slice(1));
+      const dir = path.join(repoRoot, '.verify', options.id);
+      await startReport({ ...options, dir }, { out: io.out, interfaces: networkInterfaces });
+      return 0;
+    }
     const { target, id, slowMo } = parseArgs(argv);
     const dir = path.join(repoRoot, '.verify', id);
     const specs = async (folder) =>
@@ -506,7 +532,7 @@ export async function main(argv, io) {
     return await (target === 'local' ? runLocal : runPreview)(options, io);
   } catch (error) {
     // These carry fixed or sanitized reasons; anything else could quote a secret.
-    const safe = [VerifyError, StackLockError, TestStackEnvError].some(
+    const safe = [VerifyError, ReportError, StackLockError, TestStackEnvError].some(
       (type) => error instanceof type
     );
     io.err.write('[verify-feature] ' + (safe ? error.message : 'operation failed') + '\n');

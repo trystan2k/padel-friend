@@ -52,6 +52,14 @@ Design (approved, not reopened here): `docs/verify-feature-design.md`.
 | App | `free-port.mjs 4173`, then the config's `webServer` (`pnpm build && pnpm preview --port 4173`) | No `webServer`: no build, no `.dev.vars.e2e`, port untouched |
 | Playwright | Through `runWithTestStack` (reuses the lock, replaces inherited dev values) | Spawned directly |
 
+### Viewing runs (owner addition)
+
+`pnpm verify:feature report <ID> [--local] [--port=<n>]` (`scripts/verify-report.mjs`, `node:http`, no dependency; `/verify-report <ID>`). No DB, credentials, lock or preview guard.
+
+- Binds the local network by default (owner decision); `--local` binds 127.0.0.1. Every URL sits under a random per-start path; anything else is 404.
+- GET and HEAD only, byte ranges for video. Serves html, css, png, jpg, webm and zip inside `.verify/<ID>/` after following links; no dot entry, so no `.env*`.
+- An index lists the report and each run's videos, screenshots and traces. Traces open in the installed playwright-core's viewer on 127.0.0.1; a plain-HTTP network address offers the download, because the viewer's service worker needs a secure context. A self-only content security policy keeps trace data on this server.
+
 ### How SQL reaches each database
 
 One function, `applySql(connection, files)`, using a `pg` `Client` for both targets. Each file is sent as one simple query, so it is atomic. Only the connection differs:

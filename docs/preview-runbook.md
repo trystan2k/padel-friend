@@ -121,6 +121,8 @@ GitHub does not show a secret again: copy the values from where you keep them, o
 
 The command writes only to the project that matches the GitHub `preview` variables, never to production. Recordings, traces (which can hold sessions) and the report stay in the git-ignored `.verify/`. Every preview run needs its own `/deploy-preview` first.
 
+To view a run, `/verify-report <ID>` (or `pnpm verify:feature report <ID>`) serves the report, videos, screenshots and traces until you stop it, and needs no credentials. It listens on the **local network** and prints both URLs; `--local` restricts it to this machine, `--port=<n>` fixes the port. Each start has a new secret path, but the connection is plain HTTP and traces hold the test password and sessions: use `--local` on a network you do not trust. The trace viewer needs the `127.0.0.1` URL; on a network URL, download the trace.
+
 ## Troubleshooting
 
 The failure comment carries the reason and links the run. The run log shows only that line, never the CLI or SQL output (it could hold private values). For a migration or seed failure, reproduce it locally: `pnpm db:reset` on the PR branch, and `pnpm test:integration test/preview-seed.integration.test.ts` for the seed. If the comment says the database was already reset, the live preview may be broken: fix the cause and deploy again.

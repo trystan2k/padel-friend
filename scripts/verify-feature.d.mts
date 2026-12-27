@@ -97,6 +97,7 @@ export function seed(
   io: { fs: SeedFS; connect: SqlIO['connect'] }
 ): Promise<void>;
 export function parseArgs(argv: string[]): { target: VerifyTarget; id: string; slowMo: number };
+export function parseReportArgs(argv: string[]): { id: string; local: boolean; port: number };
 export function readCredentials(fs: VerifyFS): Promise<Credentials>;
 export function assertPreviewTarget(
   values: Credentials,

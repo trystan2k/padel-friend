@@ -27,7 +27,8 @@ A `/verify-feature <Linear ID>` command that runs a delivered feature's scenario
 
 - Command and docs: `.opencode/commands/verify-feature.md`, `.opencode/skills/design-system/visual-check.md`, `docs/verify-feature-design.md`, `docs/preview-runbook.md`, plan and findings under `docs/plan/`
 - Script and run: `scripts/verify-feature.mjs`, `.d.mts`, `scripts/supabase-root-2021-ca.crt`, `playwright.verify.config.ts`, `e2e/verify-fixture.ts`
-- Tests: `test/verify-feature.test.ts`, `test/verify-fixture.test.ts`, `test/test-stack-call-sites.test.ts`
+- Report viewer: `scripts/verify-report.mjs`, `.d.mts`, `.opencode/commands/verify-report.md`
+- Tests: `test/verify-feature.test.ts`, `test/verify-report.test.ts`, `test/verify-fixture.test.ts`, `test/test-stack-call-sites.test.ts`
 - Config: `package.json`, `.gitignore`, `.oxlintrc.json`, `.oxfmtrc.json`, `knip.json`
 
 ## Key decisions
@@ -48,7 +49,16 @@ A `/verify-feature <Linear ID>` command that runs a delivered feature's scenario
 - `pnpm complete-check`: see the PR.
 - End-to-end manual test on PAF-5 (`189c5bd8`): preview 7 of 7 passed, local 6 of 6 passed, report generated.
 
+## Report viewer (owner addition)
+
+- `pnpm verify:feature report <ID> [--local] [--port=<n>]` (`scripts/verify-report.mjs`) and `/verify-report <ID>`.
+- Owner decision: serves the local network by default, traces included; `--local` opts out.
+- Smoke test on `.verify/PAF-5` (read-only, `--local`): index, report, video seeking in Chromium and playback in WebKit, trace viewer with snapshots, no external host, no file changed. A non-localhost HTTP address (simulated by host mapping) has no secure context, so it offers downloads.
+- Not tried: a second device on the network, and Safari itself.
+
 ## Risks and follow-ups
+
+- On the network, traces (test password and sessions) travel over plain HTTP behind a random path.
 
 - Passing assertions did not catch app defects visible in the screenshots (wrong "more needed" count, singular plurals in es and pt-BR, "Invited by" on non-invitation notifications, reserve player told the place is confirmed, duration without unit). Pre-existing, not fixed here.
 - Design comparison was not exercised: match detail is due to be rebuilt (PAF-291).

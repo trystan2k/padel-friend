@@ -74,7 +74,7 @@ Scenarios run at a **390 px wide** viewport, on both targets; videos and screens
 - Before any write on preview, apply the existing guard (`validatePreviewTarget` in `scripts/preview-deploy-guard.mjs`), which refuses the production project.
 - Preview credentials come from their own git-ignored file, `.env.operator.verify.local`, using the `PREVIEW_*` names the guard expects: app origin, project ref, URL, publishable key, service key, database password, test user password. The owner creates it once. The existing `.env.operator.preview.local` is left alone. Values never reach the report, logs, Linear or GitHub.
 - The guard rejects production but accepts any other hosted project. So the command also requires the project ref, URL and origin to equal the GitHub `preview` environment variables (`gh variable list --env preview`).
-- Traces and saved sessions can hold tokens: they stay local.
+- Traces and saved sessions can hold tokens: they are never uploaded or sent to an external host. The owner can view them with `pnpm verify:feature report`, which serves the local network by default (`--local`: this machine only) under a random path (owner decision).
 - Local runs take the test stack lock like every other DB-touching command.
 
 ## Parts
@@ -85,6 +85,7 @@ Scenarios run at a **390 px wide** viewport, on both targets; videos and screens
 | `scripts/verify-feature.mjs`           | Deterministic work: target guard, credentials, base and scenario data, app startup, Playwright run                   |
 | Verify Playwright config               | Headed, 390 px viewport width, slow motion (default about 500 ms, adjustable), video, trace, screenshots, one worker |
 | `.verify/<ID>/` (git-ignored)          | Scenarios, seed SQL, videos, screenshots, traces, report                                                             |
+| `scripts/verify-report.mjs`            | Read-only server over `.verify/<ID>/` with a local trace viewer (`/verify-report <ID>`)                              |
 
 Scripts get unit tests; the target guard and credential handling in particular. Static gates must ignore `.verify/`.
 

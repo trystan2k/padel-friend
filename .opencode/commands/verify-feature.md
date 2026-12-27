@@ -116,8 +116,8 @@ Judge from `results.json` (errors and attachment paths), the screenshots and, fo
 trace: `pnpm exec playwright trace open <trace.zip>`, then `actions`, `errors`, `console`,
 `requests`, and always `close` when done. Videos are for the owner.
 
-Traces hold the typed password and live sessions. They stay on this machine: quote none of their
-content anywhere.
+Traces hold the typed password and live sessions. Quote none of their content anywhere; only the
+owner views them, from this machine or through `/verify-report`.
 
 Design: follow `.opencode/skills/design-system/visual-check.md`. Compare `<name>-390-light.png` and
 `<name>-390-dark.png` with each frame, and use 360 and 414 for layout. Note a frame of another width.
@@ -187,4 +187,5 @@ differences), one video per actor (`video-<email local part>.webm`), screenshots
 and their fixes, `not covered`, `blocked`, deployed SHA.
 
 The report holds no credential or trace content, and nothing is uploaded. Open it with
-`open .verify/<ID>/report.html` and ask the owner to validate.
+`open .verify/<ID>/report.html` and ask the owner to validate. `/verify-report <ID>` serves it, with
+videos, screenshots and traces, to their browser, also from another device.
