@@ -489,7 +489,7 @@ test.describe.serial('public community_open lifecycle', () => {
       .filter({ hasText: en.notifications.kinds.match_event_published });
     await expect(cards).toHaveCount(1);
     await expect(cards.getByText(venue)).toBeVisible();
-    await cards.getByRole('link', { name: en.notifications.match.openEvent }).click();
+    await cards.getByRole('link', { name: en.notifications.kinds.match_event_published }).click();
     await expect(memberPage).toHaveURL(new RegExp(`/matches/${eventId}$`));
     await expect(
       memberPage.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })

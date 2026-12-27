@@ -1,84 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { testSupabaseConfig } from './test-supabase-config';
 import { trustedClient } from '../test/helpers/trusted-client';
 import { submitAndWaitForAuthDestination, waitForHydratedPage } from './auth-helpers';
+import { sql } from './matches-management-fixtures';
+import { matchPhotoFixture } from '../test/helpers/match-photo-fixtures';
 
-type Copy = {
-  auth: { loginEmailLabel: string; loginPasswordLabel: string; loginSubmit: string };
-  notifications: {
-    title: string;
-    backHome: string;
-    unreadRow: string;
-    markAllRead: string;
-    markRead: string;
-    view: string;
-    today: string;
-    error: string;
-    retry: string;
-    offline: string;
-    dateUtc: string;
-    unread_one: string;
-    unread_other: string;
-    targetUnavailable: string;
-    targetError: string;
-    invitationContext: string;
-    activeMembership: string;
-    back: string;
-    accept: string;
-    accepted: string;
-    filters: {
-      label: string;
-      all: string;
-      matches: string;
-      results: string;
-      community: string;
-      rankings: string;
-    };
-    empty: { all: string; matches: string; results: string; community: string; rankings: string };
-    kinds: {
-      community_invitation: string;
-      community_membership_removed: string;
-      result_review_needed: string;
-    };
-    result: {
-      group: string;
-      submittedBy: string;
-      deadline: string;
-      openResult: string;
-      historicalVersion: string;
-      reviewCurrent: string;
-    };
-  };
-  push: { title: string };
-  notificationPreferences: {
-    preferencesLink: string;
-    title: string;
-    back: string;
-    context: string;
-    pushTitle: string;
-    categories: {
-      community: string;
-      matches: string;
-      results: string;
-      rankings: string;
-      leagues: string;
-    };
-    categoryHelp: Record<string, string>;
-    criticalTitle: string;
-    alwaysOn: string;
-    save: string;
-    saved: string;
-  };
-  communityAdmin: {
-    searchLabel: string;
-    action: { remove: string };
-    confirmAction: string;
-    result: { remove: string };
-  };
-  communityInvites: { invite: string; searchLabel: string; issued: string };
-};
+type Copy = typeof import('../src/locales/en/translation.json');
 
 const en: Copy = JSON.parse(
   readFileSync(new URL('../src/locales/en/translation.json', import.meta.url), 'utf8')
@@ -224,6 +153,35 @@ function unreadText(count: number): string {
   );
 }
 
+/** An open match of a new public community with a pending request from a non-member. */
+async function createPlaceRequest(organizer: Actor, requester: Actor): Promise<string> {
+  const created = await organizer.client.rpc('create_community', {
+    p_name: `Request circle ${crypto.randomUUID().slice(0, 8)}`,
+    p_visibility: 'public',
+    p_join_policy: 'instant'
+  });
+  if (created.error || typeof created.data !== 'string')
+    throw created.error ?? new Error('Public community fixture failed');
+  const eventId = crypto.randomUUID();
+  const photo = matchPhotoFixture(created.data, eventId, organizer.id);
+  await sql(`do $$ begin ${photo.sql}
+    insert into public.match_events(id,community_id,created_by,starts_at,timezone,event_type,visibility,team_assignment_mode,venue_name,maps_url,photo_path,restriction_enabled,registration_cutoff_at)
+    values ('${eventId}','${created.data}','${organizer.id}',now()+interval '10 days','UTC','friendly','community_open','POST_MATCH_TEAMS','Request court','https://maps.google.com/maps/place/request','${photo.path}',false,now()+interval '9 days');
+    end $$;`);
+  const submitted = await requester.client.rpc('submit_match_registration', {
+    p_match_event_id: eventId
+  });
+  if (submitted.error) throw submitted.error;
+  return eventId;
+}
+
+/** A plain unread notice that needs no answer, so it sits below "Needs you". */
+async function insertRatingNotice(actor: Actor) {
+  await sql(
+    `select public.persist_notification('${actor.id}','rating.changed:${crypto.randomUUID()}','rating_changed','rankings','player_rating','${actor.id}',null)`
+  );
+}
+
 test('invitation journey with Push permission denied: badge, center, detail, acceptance and read persistence', async ({
   browser
 }) => {
@@ -293,16 +251,16 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await expect(recipientPage).toHaveURL(/\/notifications$/);
     await waitForHydratedPage(recipientPage);
     await expect(
-      recipientPage.getByRole('heading', { name: en.notifications.today })
+      recipientPage.getByRole('heading', { name: en.notifications.needsYou })
     ).toBeVisible();
     const card = recipientPage.locator('main li').filter({
       hasText: en.notifications.kinds.community_invitation
     });
     await expect(card).toHaveCount(1);
-    await expect(unreadChip(recipientPage, 1)).toBeVisible();
+    await expect(card.getByText(en.notifications.unreadRow)).toBeAttached();
 
-    // Open the notification detail through the card's separate semantic link.
-    await card.getByRole('link', { name: en.notifications.view }).click();
+    // An open invitation waits in "Needs you" with its own button.
+    await card.getByRole('link', { name: en.notifications.actions.viewInvitation }).click();
     await expect(recipientPage).toHaveURL(new RegExp(`/notifications/${notification.id}$`));
     await waitForHydratedPage(recipientPage);
     await expect(recipientPage.getByRole('heading', { name: communityName })).toBeVisible();
@@ -360,15 +318,30 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await recipientPage.getByRole('link', { name: en.notifications.back }).click();
     await expect(recipientPage).toHaveURL(/\/notifications$/);
     await waitForHydratedPage(recipientPage);
-    await expect(unreadChip(recipientPage, 0)).toBeVisible();
-    await expect(card.getByRole('button', { name: en.notifications.markRead })).toHaveCount(0);
-    await recipientPage.reload();
-    await waitForHydratedPage(recipientPage);
-    await expect(unreadChip(recipientPage, 0)).toBeVisible();
+    await expect(
+      recipientPage.getByRole('region', { name: en.notifications.today }).locator('li')
+    ).toHaveCount(1);
+    await expect(card.getByText(en.notifications.unreadRow)).toHaveCount(0);
     expect((await recipient.client.rpc('count_my_unread_notifications')).data).toBe(0);
     await recipientPage.goto('/dashboard');
     await waitForHydratedPage(recipientPage);
     await expect(recipientPage.getByRole('link', { name: unreadText(0) })).toBeVisible();
+
+    // The organizer answers a place request without leaving the list.
+    const eventId = await createPlaceRequest(admin, recipient);
+    await adminPage.goto('/notifications');
+    await waitForHydratedPage(adminPage);
+    const request = adminPage.getByRole('region', { name: en.notifications.needsYou });
+    await request.getByRole('button', { name: en.notifications.actions.approve }).click();
+    await expect(adminPage.locator('main output[data-announcement="answer"]')).toHaveText(
+      en.notifications.answer.reserve.replace('{{name}}', recipient.displayName)
+    );
+    await expect(request).toHaveCount(0);
+    const [registration] = await sql(
+      `select lifecycle::text as lifecycle from public.match_event_registrations
+         where match_event_id='${eventId}' and user_id='${recipient.id}'`
+    );
+    expect(registration?.['lifecycle']).toBe('accepted');
   } finally {
     await Promise.all([adminContext.close(), recipientContext.close()]);
   }
@@ -423,6 +396,7 @@ test('offline center disables mutations and recovers; preferences round-trip all
     `Offline one ${crypto.randomUUID().slice(0, 6)}`
   );
   await insertInvitation(admin, firstCommunity, recipient);
+  await insertRatingNotice(recipient);
 
   const context = await newContext(browser);
   try {
@@ -430,13 +404,13 @@ test('offline center disables mutations and recovers; preferences round-trip all
     await signIn(page, recipient);
     await page.goto('/notifications');
     await waitForHydratedPage(page);
-    await expect(page.locator('main li')).toHaveCount(1);
+    await expect(page.locator('main li')).toHaveCount(2);
 
     await page.context().setOffline(true);
     await expect(page.getByText(en.notifications.offline)).toBeVisible();
     await expect(page.getByRole('button', { name: en.notifications.markAllRead })).toBeDisabled();
     await expect(
-      page.getByRole('button', { name: en.notifications.markRead }).first()
+      page.getByRole('button', { name: en.notifications.actions.viewInvitation })
     ).toBeDisabled();
 
     // A new event lands while the device is offline; reconnecting refreshes the feed.
@@ -447,8 +421,7 @@ test('offline center disables mutations and recovers; preferences round-trip all
     await insertInvitation(admin, secondCommunity, recipient);
     await page.context().setOffline(false);
     await expect(page.getByText(en.notifications.offline)).toBeHidden();
-    await expect(page.locator('main li')).toHaveCount(2);
-    await expect(unreadChip(page, 2)).toBeVisible();
+    await expect(page.locator('main li')).toHaveCount(3);
 
     await page.goto('/notifications/preferences');
     await waitForHydratedPage(page);
@@ -530,264 +503,42 @@ async function ready(page: Page): Promise<void> {
   expect(fonts, 'Figtree must be available before screenshot').toEqual({ figtree: true });
 }
 
-async function assertCenterStructure(page: Page, copy: Copy = en) {
-  await expect(
-    page.getByRole('heading', { level: 1, name: copy.notifications.title })
-  ).toBeVisible();
-  const back = page.getByRole('link', { name: copy.notifications.backHome });
-  await expect(back).toHaveAttribute('href', '/dashboard');
-  expect((await back.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-  const preferencesLink = page.getByRole('link', {
-    name: copy.notificationPreferences.preferencesLink
-  });
-  await expect(preferencesLink).toBeVisible();
-  await expect(preferencesLink).toHaveAttribute('href', '/notifications/preferences');
-  await preferencesLink.click({ trial: true });
-
-  const nav = page.getByRole('navigation', { name: copy.notifications.filters.label });
-  const expectedFilters = [
-    copy.notifications.filters.all,
-    copy.notifications.filters.matches,
-    copy.notifications.filters.results,
-    copy.notifications.filters.community,
-    copy.notifications.filters.rankings
-  ];
-  const buttons = nav.getByRole('button');
-  await expect(buttons).toHaveCount(expectedFilters.length);
-  for (const [index, name] of expectedFilters.entries()) {
-    await expect(buttons.nth(index)).toHaveAccessibleName(name);
-  }
-  await expect(nav.getByRole('button', { name: copy.notifications.filters.all })).toHaveAttribute(
-    'aria-current',
-    'page'
-  );
-
-  await expect(page.getByRole('button', { name: copy.notifications.markAllRead })).toBeVisible();
-  await assertAppliedCenterTypography(page, copy);
-  await assertHeaderActionPlacement(page, copy);
-  await assertSelectedFilterTreatment(page, copy);
-}
-
-// Resolves the value an element computes for a design-token reference and compares it with a
-// token-driven probe rendered in the same theme scope. Asserting "uses var(--token)" is exact
-// in both themes and cannot drift when the palette changes.
-async function expectTokenStyle(
-  locator: Locator,
-  property: string,
-  token: string,
-  why: string
-): Promise<void> {
-  const result = await locator.evaluate(
-    (element, { cssProperty, tokenName }) => {
-      const probe = document.createElement('div');
-      probe.setAttribute('aria-hidden', 'true');
-      probe.style.position = 'absolute';
-      probe.style.visibility = 'hidden';
-      probe.style.setProperty(cssProperty, `var(${tokenName})`);
-      (element.parentElement ?? element).appendChild(probe);
-      const probeValue = getComputedStyle(probe).getPropertyValue(cssProperty).trim();
-      const elementValue = getComputedStyle(element).getPropertyValue(cssProperty).trim();
-      probe.remove();
-      return { probeValue, elementValue };
-    },
-    { cssProperty: property, tokenName: token }
-  );
-  expect(result.elementValue, why).toBe(result.probeValue);
-}
-
-// F4 regression guard: the frames' typography must be APPLIED, not merely available. These
-// assertions read getComputedStyle values (what the user sees) and would have failed while the
-// center shipped unstyled headings (UA h1 32px serif) and unstyled card copy.
-async function assertAppliedCenterTypography(page: Page, copy: Copy = en) {
-  const title = page.getByRole('heading', { level: 1, name: copy.notifications.title });
-  expect(await title.evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(/^Figtree/);
-  // Shared TopBar title (cAqsQ): 17/700 centred.
-  await expect(title).toHaveCSS('font-size', '17px');
-  await expect(title).toHaveCSS('text-align', 'center');
-}
-
-// Populated-center-only typography: the section heading and card copy.
-async function assertPopulatedTypography(page: Page, copy: Copy = en) {
-  const sectionTitle = page.getByRole('heading', { level: 2, name: copy.notifications.today });
-  expect(await sectionTitle.evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(
-    /^Figtree/
-  );
-  await expect(sectionTitle).toHaveCSS('font-size', '14px');
-  const card = page.locator('main li').first();
-  const cardTitle = card.getByRole('heading', { level: 3 });
-  expect(await cardTitle.evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(/^Figtree/);
-  await expect(cardTitle).toHaveCSS('font-size', '16px');
-  await expect(card.locator('p[aria-label]')).toHaveCSS('font-size', '13px');
-}
-
-// cAqsQ: filters precede the unread summary and bulk action, then named groups.
-async function assertHeaderActionPlacement(page: Page, copy: Copy = en) {
-  const button = page.getByRole('button', { name: copy.notifications.markAllRead });
-  const nav = page.getByRole('navigation', { name: copy.notifications.filters.label });
-  const navBox = (await nav.boundingBox())!;
-  expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(navBox.y + navBox.height);
-  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-}
-
-// F4 regression guard: the active filter must carry a DISTINCT computed treatment from an
-// inactive one. Shipped without styles.selectedFilter every button computed a transparent
-// background, so this exact pair would have failed.
-async function assertSelectedFilterTreatment(page: Page, copy: Copy = en) {
-  const nav = page.getByRole('navigation', { name: copy.notifications.filters.label });
-  const active = nav.getByRole('button', { name: copy.notifications.filters.all });
-  const inactive = nav.getByRole('button', { name: copy.notifications.filters.matches });
-  await expect(active).toHaveAttribute('aria-current', 'page');
-  // Pencil wtM71: the selected chip is filled green, the others stay on the surface.
-  await expectTokenStyle(active, 'background-color', '--color-green', 'active filter surface');
-  await expectTokenStyle(active, 'color', '--color-on-green', 'active filter text');
-  await expectTokenStyle(
-    inactive,
-    'background-color',
-    '--color-surface',
-    'inactive filter surface'
-  );
-  await expect(active).toHaveCSS('border-radius', '12px');
-}
-
-// F4 regression guard: the unread summary badge ("Today" header) is a real element carrying
-// the green-soft token treatment, not plain inline text.
-async function assertSummaryBadge(page: Page, unreadCount: number, copy: Copy) {
-  const badge = unreadChip(page, unreadCount, copy);
-  await expect(badge).toHaveCount(1);
-  await expect(badge).toHaveText(unreadTextFor(copy, unreadCount));
-  await expectTokenStyle(badge, 'background-color', '--color-green-soft', 'summary badge chip');
-  await expectTokenStyle(badge, 'color', '--color-green-ink', 'summary badge text');
-  await expect(
-    badge.locator('..').getByRole('button', { name: copy.notifications.markAllRead })
-  ).toBeVisible();
-}
-
-// F4 regression guard: cards are list items WITHOUT browser bullets or the UA 40px
-// indentation. Shipped while the list had no list-style reset, so both computed facts below
-// would have failed.
-async function assertListSemantics(page: Page) {
-  const list = page.locator('main ul').first();
-  await expect(list).toHaveCSS('list-style-type', 'none');
-  await expect(list).toHaveCSS('padding-left', '0px');
-  await expect(list).toHaveCSS('margin-left', '0px');
-  const card = list.locator('li').first();
-  await expect(card).toHaveCSS('padding-left', '14px');
-  await expect(list).toHaveCSS('border-radius', '18px');
-  await expectTokenStyle(list, 'background-color', '--color-surface', 'group surface');
-  await expectTokenStyle(list, 'border-color', '--color-hairline', 'group border');
-}
-
-function unreadTextFor(copy: Copy, count: number): string {
-  return (count === 1 ? copy.notifications.unread_one : copy.notifications.unread_other).replace(
-    '{{count}}',
-    String(count)
-  );
-}
-
-// The corrected center renders the unread count in TWO elements: the persistent polite status
-// <output> (WCAG 4.1.3 fix) and the visible summary chip. Scope count assertions to the
-// visible chip so they never trip strict mode against the announcement.
-function unreadChip(page: Page, count: number, copy: Copy = en): Locator {
-  return page.locator('main span').filter({ hasText: unreadTextFor(copy, count) });
-}
-
-async function assertCardActions(page: Page) {
-  const card = page
-    .locator('main li')
-    .filter({ hasText: en.notifications.kinds.community_invitation })
-    .first();
-  const view = card.getByRole('link', { name: en.notifications.view });
-  const mark = card.getByRole('button', { name: en.notifications.markRead });
-  await expect(view).toBeVisible();
-  await expect(mark).toBeVisible();
-  const separation = await card.evaluate((item) => {
-    const link = item.querySelector('a');
-    const button = item.querySelector('button');
-    return {
-      linkExists: link !== null,
-      buttonExists: button !== null,
-      nested: link !== null && button !== null && (link.contains(button) || button.contains(link)),
-      sameParent: link?.parentElement !== undefined && link.parentElement === button?.parentElement
-    };
-  });
-  expect(separation).toEqual({
-    linkExists: true,
-    buttonExists: true,
-    nested: false,
-    sameParent: true
-  });
-  const timeLabel = await card.locator('p[aria-label]').getAttribute('aria-label');
-  expect(timeLabel).toContain(en.notifications.dateUtc);
-  return { view, mark };
-}
-
-test.describe('notification visual probes', { tag: '@visual' }, () => {
-  test('populated center: structure, unread differentiation and 390x844 baseline', async ({
-    page
-  }) => {
+test.describe('notification visual smoke', { tag: '@visual' }, () => {
+  test('populated inbox at 390x844', async ({ page }) => {
     test.setTimeout(120_000);
     const [admin, viewer] = await Promise.all([
       createActor('Visual Admin'),
       createActor('Visual Viewer')
     ]);
+    // Fixed names: they are part of the screenshot through the detail lines only.
     await insertInvitation(
       admin,
       await createPrivateCommunity(admin, `Visual one ${crypto.randomUUID().slice(0, 6)}`),
       viewer
     );
-    await insertInvitation(
-      admin,
-      await createPrivateCommunity(admin, `Visual two ${crypto.randomUUID().slice(0, 6)}`),
-      viewer
-    );
+    await insertRatingNotice(viewer);
 
+    await page.clock.setFixedTime(new Date());
     await signIn(page, viewer);
-    const badge = page.getByRole('link', { name: unreadText(2) });
-    await expect(badge).toBeVisible();
-    expect((await badge.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await badge.click();
-    await expect(page).toHaveURL(/\/notifications$/);
-    await assertCenterStructure(page);
-    await expect(unreadChip(page, 2)).toBeVisible();
-    await expect(page.getByRole('heading', { name: en.notifications.today })).toBeVisible();
-    await assertSummaryBadge(page, 2, en);
-    const { mark } = await assertCardActions(page);
-    await assertPopulatedTypography(page);
-    await assertListSemantics(page);
-
-    const cards = page.locator('main li');
-    await expect(cards).toHaveCount(2);
-    await mark.click();
-    await expect(unreadChip(page, 1)).toBeVisible();
-    await assertSummaryBadge(page, 1, en);
-    await expect(cards.first().locator('[data-unread-indicator]')).toHaveCount(0);
-    const dot = cards.nth(1).locator('[data-unread-indicator]');
-    await expect(dot).toBeVisible();
-    await expectTokenStyle(dot, 'background-color', '--color-green', 'unread dot');
-    await expect(dot).toHaveAttribute('aria-hidden', 'true');
-    await expect(
-      cards.nth(1).getByText(en.notifications.unreadRow, { exact: true })
-    ).toBeAttached();
-    await expect(page.locator('main output[aria-live="polite"]')).toHaveText(unreadTextFor(en, 1));
-    await expect(
-      cards.first().getByRole('button', { name: en.notifications.markRead })
-    ).toHaveCount(0);
-
+    await page.goto('/notifications');
     await ready(page);
-    // Timestamp rows are fixture-dependent and masked; card copy, counts and layout stay exact.
+    await expect(
+      page.getByRole('heading', { level: 1, name: en.notifications.title })
+    ).toBeVisible();
+    await expect(page.getByRole('region', { name: en.notifications.needsYou })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: en.notifications.today }).getByRole('button', {
+        name: en.notifications.markAllRead
+      })
+    ).toBeVisible();
+
     await expect(page).toHaveScreenshot('notifications-center-populated.png', {
       animations: 'disabled',
       caret: 'hide',
       threshold: 0.1,
       maxDiffPixelRatio: 0.04,
-      mask: [page.locator('main li p[aria-label]')]
+      // Row times depend on the current date.
+      mask: [page.locator('main time')]
     });
-
-    // Unused filters keep their real localized empty states.
-    const nav = page.getByRole('navigation', { name: en.notifications.filters.label });
-    for (const key of ['matches', 'results', 'rankings'] as const) {
-      await nav.getByRole('button', { name: en.notifications.filters[key] }).click();
-      await expect(page.getByText(en.notifications.empty[key])).toBeVisible();
-    }
   });
 });

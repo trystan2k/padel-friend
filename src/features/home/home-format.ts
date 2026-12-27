@@ -13,7 +13,7 @@ function format(instant: string, locale: string, options: Intl.DateTimeFormatOpt
 }
 
 /** Days since the epoch of the instant's calendar day in a zone. */
-function dayNumber(instant: string, timeZone: string): number {
+export function dayNumber(instant: string, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en', {
     timeZone,
     year: 'numeric',

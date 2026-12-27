@@ -224,6 +224,21 @@ async function readTimezone(client: PlayerClient, communityId: string): Promise<
   }
 }
 
+/** The zone of Home's default community; a failure is an unknown zone, not an error. */
+export async function readSelectedTimezone(
+  client: PlayerClient,
+  userId: string
+): Promise<string | null> {
+  try {
+    const communities = await readMemberships(client, userId, new Date().toISOString());
+    const { selectedId } = resolveSelection(communities, null);
+    return selectedId === null ? null : await readTimezone(client, selectedId);
+  } catch (error) {
+    if (isSessionLoss(error)) throw toClientError(error);
+    return null;
+  }
+}
+
 /** Public communities only: a private one has no row, so its member count stays unknown. */
 async function readMemberCount(client: PlayerClient, communityId: string): Promise<number | null> {
   const { data, error } = await client

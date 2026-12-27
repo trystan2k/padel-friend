@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { notificationGlyph } from '../src/features/notifications/notification-presentation';
+import {
+  NOTIFICATION_PRESENTATION,
+  notificationPresentation
+} from '../src/features/notifications/notification-presentation';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import ptBr from '../src/locales/pt-BR/translation.json';
@@ -26,15 +29,19 @@ describe('notification Clubhouse references', () => {
 });
 
 describe('notification presentation', () => {
-  it.each([
-    ['match_registration_requested', 'matches', '?', 'neutral'],
-    ['match_registration_rejected', 'matches', '×', 'danger'],
-    ['match_registration_quartet_complete', 'matches', '✓', 'positive'],
-    ['match_registration_promoted', 'matches', '↑', 'positive'],
-    ['result_review_needed', 'results', '◷', 'warning'],
-    ['future_kind', 'rankings', '#', 'neutral']
-  ])('maps %s to a decorative glyph', (kind, category, symbol, tone) => {
-    expect(notificationGlyph(kind, category)).toEqual({ symbol, tone });
+  it.each(Object.keys(en.notifications.kinds))('gives %s an icon and readable text', (kind) => {
+    expect(Object.hasOwn(NOTIFICATION_PRESENTATION, kind)).toBe(true);
+    for (const copy of [en, es, ptBr])
+      expect(Reflect.get(copy.notifications.kinds, kind)).toMatch(/^\p{Lu}/u);
+  });
+
+  it('turns an open invitation amber and falls back for a new kind', () => {
+    expect(notificationPresentation('community_invitation').tone).toBe('neutral');
+    expect(notificationPresentation('community_invitation', true).tone).toBe('amber');
+    expect(notificationPresentation('future_kind')).toMatchObject({
+      icon: 'bell',
+      tone: 'neutral'
+    });
   });
 
   it.each([

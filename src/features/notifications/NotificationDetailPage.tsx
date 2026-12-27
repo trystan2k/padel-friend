@@ -16,7 +16,7 @@ import {
 } from './notification-target';
 import { NotificationDetailMeta, NotificationDetailRow } from './NotificationDetailChrome';
 import { NotificationLevelReviewOutcome } from './NotificationLevelReviewOutcome';
-import { notificationGlyph } from './notification-presentation';
+import { notificationPresentation } from './notification-presentation';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
 import {
   acceptMyNotificationInvitation,
@@ -612,17 +612,10 @@ export function NotificationDetailPage({
       </main>
     );
 
-  const glyph = notificationGlyph(
+  const glyph = notificationPresentation(
     target.level_review_context
       ? `level_review_${target.level_review_context.outcome}`
-      : (target.result_context?.notification_kind ?? target.kind ?? ''),
-    target.target_status === 'result_available'
-      ? 'results'
-      : target.target_status === 'match_available'
-        ? 'matches'
-        : target.target_status === 'level_review_available'
-          ? 'rankings'
-          : 'community'
+      : (target.result_context?.notification_kind ?? target.kind ?? '')
   );
   const feedback = (
     <>
@@ -654,7 +647,8 @@ export function NotificationDetailPage({
       {unconfirmedAlert}
       <section {...stylex.props(detail.content)}>
         <NotificationDetailMeta
-          symbol={glyph.symbol}
+          icon={glyph.icon}
+          tone={glyph.tone}
           receivedAt={formatReceived(target.created_at, i18n.language, t('notifications.utc'))}
           read={read}
         />

@@ -32,20 +32,6 @@ export const detailStyles = stylex.create({
     gap: 'var(--space-12)',
     minWidth: 0
   },
-  tile: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    width: 'calc(var(--space-40) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
   received: {
     flex: '1 1 calc(var(--space-40) * 2)',
     minWidth: 0,
