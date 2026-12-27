@@ -31,6 +31,7 @@ Design (approved, not reopened here): `docs/verify-feature-design.md`.
   actors.json                     optional: ["verify.owner@example.com", ...]
   seed/NN-slug.sql                one DO statement each
   scenarios/NN-slug.spec.ts
+  preview-only/NN-slug.{spec.ts,sql} optional: needs the preview (scheduled jobs)
   runs/<target>-<n>/run.json      target, sha, startedAt, deployment (preview)
   runs/<target>-<n>/results.json  Playwright JSON reporter
   runs/<target>-<n>/artifacts/    videos, screenshots, traces
@@ -39,7 +40,7 @@ Design (approved, not reopened here): `docs/verify-feature-design.md`.
 
 ### Script
 
-`pnpm verify:feature <local|preview> <ID> [--slow-mo=<ms>]` runs `scripts/verify-feature.mjs`. ID must match `^[A-Z]+-\d+$` (it becomes a path). No other target or option exists. A run always executes every scenario, so a partial run cannot pass for a full one.
+`pnpm verify:feature <local|preview> <ID> [--slow-mo=<ms>]` runs `scripts/verify-feature.mjs`. ID must match `^[A-Z]+-\d+$` (it becomes a path). No other target or option exists. A run always executes every scenario of its target, so a partial run cannot pass for a full one. `preview-only/` is neither collected nor seeded by `local` (no skip); the local output and `run.json` (`notRunLocally`) list its specs. `preview` applies its SQL after `seed/`.
 
 | | `local` | `preview` |
 | -- | ------- | --------- |
@@ -77,7 +78,7 @@ Local actors use a fixed password constant that meets the stack's policy, so a l
 - **Before seeding**: refuse if a non-skipped run is not completed, the deployment is not `success`, its SHA differs from local `HEAD`, or an earlier `run.json` of this ID already used that deployment (its data is dirty: redeploy).
 - **After the run**: if the deployment or the newest run changed, or one is active, exit 3 "preview replaced during the run: result invalid". The result is not used.
 
-### Scenarios that run on both targets
+### Scenarios that run on both targets (`scenarios/`)
 
 They import one fixture, use relative URLs, find data by the unique names their seed wrote, and never read the target:
 
@@ -99,7 +100,7 @@ test('AC1: a player joins an open match', async ({ actor, shot }) => {
 - `allowBrowserError(pattern)`: for a scenario that expects a failure, for example a refused request.
 - Teardown per actor: drain errors, close context, save `video-<actor>.webm`, add files to `testInfo.attachments`, then assert that no unexpected console, page or HTTP ≥ 400 error remains.
 
-`playwright.verify.config.ts` (root): `testDir` from `VERIFY_DIR`, `respectGitIgnore: false`, `outputDir` in the run directory, one worker, `retries: 0`, `forbidOnly: true`, 5 min test timeout, 15 s expect timeout, reporters `list` and `json`. `use`: `headless: false`, viewport 390×844, `deviceScaleFactor: 2`, `locale: 'en-US'`, `trace: 'on'`, `launchOptions: { slowMo, args: ['--hide-scrollbars'] }`. It adds `webServer` with `e2eBuildEnv(ensureTestStackEnv(process.env, undefined, { stack: 'a' }))` for `local` only, and throws if `VERIFY_*` is missing. It does not import `playwright.config.ts`, because that resolves stack A on load.
+`playwright.verify.config.ts` (root): one project per spec folder under `VERIFY_DIR` (the issue directory): `scenarios/`, plus `preview-only/` for `preview`, `respectGitIgnore: false`, `outputDir` in the run directory, one worker, `retries: 0`, `forbidOnly: true`, 5 min test timeout, 15 s expect timeout, reporters `list` and `json`. `use`: `headless: false`, viewport 390×844, `deviceScaleFactor: 2`, `locale: 'en-US'`, `trace: 'on'`, `launchOptions: { slowMo, args: ['--hide-scrollbars'] }`. It adds `webServer` with `e2eBuildEnv(ensureTestStackEnv(process.env, undefined, { stack: 'a' }))` for `local` only, and throws if `VERIFY_*` is missing. It does not import `playwright.config.ts`, because that resolves stack A on load.
 
 After Playwright, the script reads `results.json` and fails when `stats.skipped > 0` or `stats.expected === 0`. Exit codes: 0 passed, 1 scenarios failed or skipped, 2 refused or setup error, 3 preview replaced.
 

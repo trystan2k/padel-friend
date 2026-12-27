@@ -22,6 +22,9 @@ export const CREDENTIALS_FILE = path.join(repoRoot, '.env.operator.verify.local'
 export const CA_FILE = path.join(repoRoot, 'scripts', 'supabase-root-2021-ca.crt');
 // Every account on the local test stack gets this; it meets the stack's password policy.
 export const LOCAL_PASSWORD = 'Verify-Local-Only-1!';
+// Specs and SQL that need the preview, for example its scheduled jobs: `local` never sees them.
+// playwright.verify.config.ts names the same folder.
+const PREVIEW_ONLY = 'preview-only';
 const BASE_SEED = path.join(repoRoot, 'supabase', SEED_FILE);
 // Lower case, as Auth stores it. Cannot match a sample account or a real address.
 const ACTOR_EMAIL = /^verify\.[a-z0-9._+-]+@example\.com$/;
@@ -139,6 +142,16 @@ async function optional(read, fallback, reason) {
   }
 }
 
+/** Paths of `<dir>/<folder>/*<suffix>` in name order; an absent folder is empty. */
+async function filesIn(fs, dir, folder, suffix) {
+  const full = path.join(dir, folder);
+  const names = await optional(() => fs.list(full), [], folder + ' directory unreadable');
+  return names
+    .filter((name) => name.endsWith(suffix))
+    .sort()
+    .map((name) => path.join(full, name));
+}
+
 /** Extra accounts listed in `<dir>/actors.json`. */
 export async function readActors(fs, dir) {
   const emails = await optional(
@@ -222,12 +235,8 @@ export async function applySql(connection, files, { fs, connect }) {
  */
 export async function seed({ target, dir, password, admin, connection }, { fs, connect }) {
   const actors = await readActors(fs, dir);
-  const seedDir = path.join(dir, 'seed');
-  const names = await optional(() => fs.list(seedDir), [], 'seed directory unreadable');
-  const files = names
-    .filter((name) => name.endsWith('.sql'))
-    .sort()
-    .map((name) => path.join(seedDir, name));
+  const files = await filesIn(fs, dir, 'seed', '.sql');
+  if (target === 'preview') files.push(...(await filesIn(fs, dir, PREVIEW_ONLY, '.sql')));
   if (target === 'local') {
     await createActors(admin, SAMPLE_EMAILS, password);
     await applySql(connection, [BASE_SEED], { fs, connect });
@@ -306,7 +315,7 @@ function playwrightEnv(env, verify) {
 
 const verifyEnv = ({ dir, slowMo }, target, runDir, password, baseUrl) => ({
   VERIFY_TARGET: target,
-  VERIFY_DIR: path.join(dir, 'scenarios'),
+  VERIFY_DIR: dir,
   VERIFY_RUN_DIR: runDir,
   VERIFY_SLOW_MO: String(slowMo),
   VERIFY_BASE_URL: baseUrl,
@@ -356,7 +365,11 @@ async function runLocal(options, io) {
     runNode(io, reset, env, 'test stack reset failed');
     // The guard for this target: loopback hosts and stack A's fixed ports only.
     const tuple = io.resolveEnv();
-    const runDir = await startRun(io, options.dir, { target: 'local' });
+    const skippedHere = options.previewOnly;
+    const runDir = await startRun(io, options.dir, {
+      target: 'local',
+      ...(skippedHere.length > 0 ? { notRunLocally: skippedHere } : {})
+    });
     await seed(
       {
         target: 'local',
@@ -375,6 +388,8 @@ async function runLocal(options, io) {
       run: (file, args, spawnOptions) => io.run(file, args, { ...spawnOptions, cwd: repoRoot }),
       acquireLocks: io.acquireLocks
     });
+    if (skippedHere.length > 0)
+      io.out.write('Not run locally (preview only): ' + skippedHere.join(', ') + '\n');
     return await conclude(io, runDir, status);
   } finally {
     locks.release();
@@ -430,14 +445,14 @@ export async function main(argv, io) {
   try {
     const { target, id, slowMo } = parseArgs(argv);
     const dir = path.join(repoRoot, '.verify', id);
-    const scenarios = await optional(
-      () => io.fs.list(path.join(dir, 'scenarios')),
-      [],
-      'scenarios directory unreadable'
-    );
-    if (!scenarios.some((name) => name.endsWith('.spec.ts')))
-      fail('no *.spec.ts in .verify/' + id + '/scenarios');
-    return await (target === 'local' ? runLocal : runPreview)({ id, dir, slowMo }, io);
+    const specs = async (folder) =>
+      (await filesIn(io.fs, dir, folder, '.spec.ts')).map((file) => path.relative(dir, file));
+    const common = await specs('scenarios');
+    const previewOnly = await specs(PREVIEW_ONLY);
+    if (common.length === 0 && (target === 'local' || previewOnly.length === 0))
+      fail('no *.spec.ts to run in .verify/' + id + '/scenarios');
+    const options = { id, dir, slowMo, previewOnly };
+    return await (target === 'local' ? runLocal : runPreview)(options, io);
   } catch (error) {
     // These carry fixed or sanitized reasons; anything else could quote a secret.
     const safe = [VerifyError, StackLockError, TestStackEnvError].some(

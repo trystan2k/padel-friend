@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { e2eBuildEnv } from './scripts/e2e-build-env.mjs';
@@ -5,7 +6,7 @@ import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 
 // `/verify-feature` scenarios (PAF-408): disposable specs under .verify/<ID>/, run only through
 // `pnpm verify:feature`, headed, slowed and recorded at a mobile viewport. The app is mobile only,
-// so there is no desktop project. Not derived from playwright.config.ts, which resolves stack A on
+// so no project sets a device or viewport of its own. Not derived from playwright.config.ts, which resolves stack A on
 // load: the preview target must not touch it.
 function required(name: string): string {
   const value = process.env[name];
@@ -18,9 +19,16 @@ if (target !== 'local' && target !== 'preview') throw new Error('VERIFY_TARGET i
 const runDir = required('VERIFY_RUN_DIR');
 const baseURL = required('VERIFY_BASE_URL');
 required('VERIFY_PASSWORD');
+const issueDir = required('VERIFY_DIR');
+// `preview-only/` is collected for the preview alone, so local never reports it as skipped. The
+// script refuses a run with nothing to collect.
+const folders = target === 'local' ? ['scenarios'] : ['scenarios', 'preview-only'];
 
 export default defineConfig({
-  testDir: required('VERIFY_DIR'),
+  testDir: path.join(issueDir, 'scenarios'),
+  projects: folders
+    .map((name) => ({ name, testDir: path.join(issueDir, name) }))
+    .filter(({ testDir }) => existsSync(testDir)),
   // Scenarios are git-ignored on purpose.
   respectGitIgnore: false,
   outputDir: path.join(runDir, 'artifacts'),

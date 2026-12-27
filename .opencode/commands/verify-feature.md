@@ -19,8 +19,8 @@ Everything lives in the git-ignored `.verify/<ID>/`:
 | `scenarios.md`                             | approved proposal, `not covered` list, fix-round and repeat-error log |
 | `actors.json`                              | optional extra accounts: `["verify.owner@example.com"]`               |
 | `seed/NN-slug.sql`                         | scenario data, applied in name order                                  |
-| `scenarios/NN-slug.spec.ts`                | the scenarios; every run executes all of them                         |
-| `preview-only/`                            | specs and SQL that need a scheduled job (step 2)                      |
+| `scenarios/NN-slug.spec.ts`                | scenarios for both targets; every run executes all of them            |
+| `preview-only/NN-slug.{spec.ts,sql}`       | scenarios and data for the preview run only (step 2)                  |
 | `runs/<local or preview>-<n>/`             | written by the script: `run.json`, `results.json`, `artifacts/`       |
 | `report.html`                              | your report                                                           |
 
@@ -69,8 +69,7 @@ Fixture:
 Rules:
 
 - Every expected result has an `expect`.
-- The same specs run on both targets: relative URLs, data found by the names your seed wrote, no
-  branch on the target.
+- Specs never branch on the target: relative URLs, data found by the names your seed wrote.
 - Accounts: `preview.player1@example.com` … `player4` are onboarded on both targets with the data of
   `supabase/preview-seed.sql` (read it; player1 administers its community). Extra accounts must be
   lowercase `verify.*@example.com` in `actors.json`; they have no profile, so they land on
@@ -81,9 +80,10 @@ Rules:
 - Each scenario owns its data, under unique names, and depends on no other scenario.
 - Scheduled `pg_cron` jobs stay as each environment has them. Keep cutoffs, deadlines and league
   dates well outside the run, so no job changes a scenario's state mid-run.
-- A criterion that **depends** on a job is preview only, and the report says so. The script runs
-  whatever is in `scenarios/` and `seed/`, so keep its files in `preview-only/`, move them into those
-  folders for the preview run, and move them back afterwards (they count as approved scenarios).
+- A criterion that **depends** on a job is preview only: put its spec and SQL in `preview-only/`
+  (same import path; mark it in `scenarios.md`). `local` never collects or seeds them, and lists the
+  specs as `Not run locally` in its output and in `run.json` `notRunLocally`. `preview` applies their
+  SQL after `seed/` and runs them with the rest.
 
 ## 3. Local round
 
@@ -120,8 +120,8 @@ in place: that is an artifact, not a design difference.
 
 Pencil unreachable is `blocked`. A frame state no scenario reaches is `not covered`.
 
-Done when every scenario has a result and every planned screen has a light and a dark verdict,
-`blocked` or `not covered`.
+Done when every scenario this target ran has a result and each of its planned screens has a light
+and a dark verdict, `blocked` or `not covered`.
 
 ## 5. Triage and fix
 
@@ -171,7 +171,8 @@ Overall result, first on the page, followed by the gaps:
 - **OK with gaps**: nothing failed or is blocked, but something is `not covered`.
 - **All OK**: everything was checked and passed.
 
-Then per scenario: criterion, local result, preview result, design table (frame, light, dark,
+Then per scenario: criterion, local result (`preview only` for those in `preview-only/`, which is
+not a gap once the preview run passed them), preview result, design table (frame, light, dark,
 differences), one video per actor (`video-<email local part>.webm`), screenshots. Then: sub-issues
 and their fixes, `not covered`, `blocked`, deployed SHA.
 

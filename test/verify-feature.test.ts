@@ -1,8 +1,9 @@
 import { X509Certificate } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { inspect } from 'node:util';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PROJECT_REF } from '../scripts/preview-deploy-guard.mjs';
 import {
   CA_FILE,
@@ -610,6 +611,11 @@ function runs() {
   };
 }
 
+function addPreviewOnly(r: ReturnType<typeof runs>) {
+  r.contents.set(path.join(ISSUE, 'preview-only', '02-job.spec.ts'), '');
+  r.contents.set(path.join(ISSUE, 'preview-only', '02-job.sql'), 'select job;');
+}
+
 const PLAYWRIGHT = 'pnpm exec playwright test --config playwright.verify.config.ts';
 
 describe('verify-feature local run', () => {
@@ -637,7 +643,7 @@ describe('verify-feature local run', () => {
       TEST_STACK: 'a',
       TEST_STACK_LOCK_OWNER: 'me',
       VERIFY_TARGET: 'local',
-      VERIFY_DIR: path.join(ISSUE, 'scenarios'),
+      VERIFY_DIR: ISSUE,
       VERIFY_RUN_DIR: path.join(ISSUE, 'runs', 'local-1'),
       VERIFY_SLOW_MO: '900',
       VERIFY_BASE_URL: 'http://127.0.0.1:4173'
@@ -676,6 +682,27 @@ describe('verify-feature local run', () => {
     expect(r.run).not.toHaveBeenCalled();
     expect(r.admin).not.toHaveBeenCalled();
     expect(r.printed.join('')).toContain('in use');
+  });
+
+  it('leaves preview-only files out and says which scenarios did not run', async () => {
+    const r = runs();
+    addPreviewOnly(r);
+    await expect(r.start('local')).resolves.toBe(0);
+    expect(r.trace).not.toContain('select job;');
+    expect(r.record('local-1')).toMatchObject({
+      notRunLocally: ['preview-only/02-job.spec.ts']
+    });
+    expect(r.printed.join('')).toContain(
+      'Not run locally (preview only): preview-only/02-job.spec.ts'
+    );
+  });
+
+  it('refuses an issue with only preview-only scenarios', async () => {
+    const r = runs();
+    addPreviewOnly(r);
+    r.contents.delete(path.join(ISSUE, 'scenarios', '01-join.spec.ts'));
+    await expect(r.start('local')).resolves.toBe(2);
+    r.untouched();
   });
 
   it('refuses an issue without scenarios before anything happens', async () => {
@@ -730,6 +757,27 @@ describe('verify-feature preview run', () => {
     expect(env.VERIFY_BASE_URL).toBe(VALUES.PREVIEW_APP_ORIGIN);
     expect(env.VERIFY_PASSWORD).toBe(VALUES.PREVIEW_TEST_USER_PASSWORD);
     expect(r.record('preview-1')).toMatchObject({ target: 'preview', sha: HEAD, deployment: 7 });
+  });
+
+  it('adds the preview-only seed after the common one and collects the whole issue', async () => {
+    const r = runs();
+    addPreviewOnly(r);
+    await expect(r.start('preview')).resolves.toBe(0);
+    expect(r.trace).toEqual([
+      ...users([ACTORS[0]!]),
+      'select scenario;',
+      'select job;',
+      PLAYWRIGHT
+    ]);
+    expect(r.spawned[0]!.env.VERIFY_DIR).toBe(ISSUE);
+    expect(r.record('preview-1')).not.toHaveProperty('notRunLocally');
+  });
+
+  it('runs an issue whose scenarios are all preview only', async () => {
+    const r = runs();
+    addPreviewOnly(r);
+    r.contents.delete(path.join(ISSUE, 'scenarios', '01-join.spec.ts'));
+    await expect(r.start('preview')).resolves.toBe(0);
   });
 
   it('creates no client and spawns nothing for a refused target', async () => {
@@ -790,11 +838,21 @@ describe('verify-feature preview run', () => {
 });
 
 describe('verify-feature Playwright config', () => {
-  const load = async (target: VerifyTarget) => {
+  const dirs: string[] = [];
+  const issue = (...folders: string[]) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'verify-config-'));
+    dirs.push(dir);
+    for (const folder of folders) mkdirSync(path.join(dir, folder));
+    return dir;
+  };
+  afterAll(() => dirs.forEach((dir) => rmSync(dir, { recursive: true })));
+  const collected = async (target: VerifyTarget, dir: string) =>
+    (await load(target, dir)).projects?.map((entry) => entry.testDir);
+  const load = async (target: VerifyTarget, dir = ISSUE) => {
     vi.resetModules();
     for (const [name, value] of Object.entries({
       VERIFY_TARGET: target,
-      VERIFY_DIR: path.join(ISSUE, 'scenarios'),
+      VERIFY_DIR: dir,
       VERIFY_RUN_DIR: path.join(ISSUE, 'runs', target + '-1'),
       VERIFY_SLOW_MO: '500',
       VERIFY_BASE_URL: 'https://app.test',
@@ -815,7 +873,27 @@ describe('verify-feature Playwright config', () => {
       launchOptions: { slowMo: 500 }
     });
     expect(config).toMatchObject({ workers: 1, retries: 0, respectGitIgnore: false });
-    expect(config.projects).toBeUndefined();
+  });
+
+  it('never collects preview-only scenarios for local, and never adds a desktop project', async () => {
+    const dir = issue('scenarios', 'preview-only');
+    const scenarios = path.join(dir, 'scenarios');
+    const previewOnly = path.join(dir, 'preview-only');
+    vi.doMock('../scripts/test-stack-env.mjs', async (original) => ({
+      ...(await original()),
+      ensureTestStackEnv: () => TUPLE
+    }));
+    await expect(collected('local', dir)).resolves.toEqual([scenarios]);
+    await expect(collected('preview', dir)).resolves.toEqual([scenarios, previewOnly]);
+    for (const entry of (await load('preview', dir)).projects!)
+      expect(entry).not.toHaveProperty('use');
+  });
+
+  it('collects only the folders that exist', async () => {
+    const common = issue('scenarios');
+    await expect(collected('preview', common)).resolves.toEqual([path.join(common, 'scenarios')]);
+    const only = issue('preview-only');
+    await expect(collected('preview', only)).resolves.toEqual([path.join(only, 'preview-only')]);
   });
 
   it('builds and serves the app on stack A for local', async () => {
