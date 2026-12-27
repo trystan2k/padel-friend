@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/trystan2k/padel-friend/compare/v0.19.0...v0.20.0) (2026-12-27)
+
+
+### Features
+
+* redesign home with line-up data and planned pairs ([#123](https://github.com/trystan2k/padel-friend/issues/123)) ([98b7790](https://github.com/trystan2k/padel-friend/commit/98b7790ce70c59d763e6f3075a943585b2fb2221))
+
 ## [0.19.0](https://github.com/trystan2k/padel-friend/compare/v0.18.2...v0.19.0) (2026-12-27)
 
 
