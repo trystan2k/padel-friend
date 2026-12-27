@@ -12,7 +12,7 @@ permalink: docs/development-logs/task-paf-277-redesign-notifications
 - Date (UTC): 2026-12-27
 - Project: padel-friend
 - Branch: feature/PAF-277-redesign-notifications
-- Commits: de677f0e, fe3b2726, 4a8b5bf9, 91fa4ea0, d3d37716, f17a46df, 93bb9f3e, c804f0ae, f2efb4aa, b75c14ff
+- Commits: de677f0e, fe3b2726, 4a8b5bf9, 91fa4ea0, d3d37716, f17a46df, 93bb9f3e, c804f0ae, f2efb4aa, b75c14ff, fadeccd6, 180db1be, 534b3991, dcf23f38, ee9b7611, cdc212d5, d91c4319
 
 ## Objective
 
@@ -27,6 +27,9 @@ permalink: docs/development-logs/task-paf-277-redesign-notifications
 - PAF-282: grouped settings that save at once; `push_requests` preference.
 - PAF-283: push setup and blocked screens, per-kind push titles, test push with a server limit.
 - Review round: stale preloaded settings, setup lost update, 200% text reflow and smaller UX fixes.
+- Install panel rebuilt from `Card`, `GlyphTile`, `Button` and `Notice` (owner); frame `nFLou`.
+- Needs-you read no longer joins back to all of a recipient's notices; it grew quadratically and timed out.
+- Unrelated owner request: `/verify-feature` inputs tracked in `verify/<ID>/` (PAF-272 added), and it asks before opening the report.
 
 ## Files Changed
 
@@ -50,8 +53,8 @@ permalink: docs/development-logs/task-paf-277-redesign-notifications
 ## Validation Performed
 
 - Typecheck, lint, format and `db:types:check` green; affected unit, integration and E2E runs per unit.
-- Code review and UX review against Pencil; 15 findings fixed (`docs/plan/PAF-277-findings.md`).
-- Final `pnpm complete-check`: recorded in the PR.
+- Code review and UX review against Pencil; all findings fixed (`docs/plan/PAF-277-findings.md`).
+- Final `pnpm complete-check`: all stages passed on d91c4319.
 
 ## Risks and Follow-ups
 
