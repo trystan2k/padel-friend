@@ -53,3 +53,5 @@ on" proves the screens and not the registration.
 - Preview, Web Push off: 07 and 09 now stub the server's push config response, and 07 also the
   refused registration and its device check.
 - local-5: 10/10, dirty tree (inputs not yet committed).
+
+- Preview run 1 (`b127fecd`): 06 failed once on a scenario error. With push off the device row also shows "Try again"; the locator is now scoped to the "Needs you" group. Assertion unchanged.

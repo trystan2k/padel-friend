@@ -40,7 +40,8 @@ test('282: settings save at once', async ({ actor, shot, allowBrowserError }) =>
     })
   ).toBeVisible();
   await expect(setting('Place requests')).toBeChecked();
-  await expect(main.getByRole('button', { name: 'Try again' })).toBeVisible();
+  // Beside the switch that failed: with push off, the device row has its own retry.
+  await expect(needsYou.getByRole('button', { name: 'Try again' })).toBeVisible();
   await shot(player, 'save-failed');
   await player.unroute('**/_serverFn/**');
 
