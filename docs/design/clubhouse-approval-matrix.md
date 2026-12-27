@@ -86,7 +86,7 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | Route | URL | Component | Class | Frame(s) | Precedence / notes | Status | Unit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `_protected.matches` | `/matches` | Outlet | layout | none | Nav destination owner = U4 | n/a | U4 |
-| `_protected.matches.index` | `/matches` | MatchesPage (available) | page | `ENn8Q` list · `kYI9H` empty | Filter chips drawn have no contract (D6) | mapped* | U11 |
+| `_protected.matches.index` | `/matches` | MatchesPage (available) | page | `ENn8Q` list · `kYI9H` empty | Filters My level, Today, Competitive and Friendly run in `list_match_events`; community and filters live in the URL | mapped | U11 |
 | `_protected.matches.my` | `/matches/my` | MatchesPage (my) | page | `uePpj` | Route-specific | mapped | U11 |
 | `_protected.matches.past` | `/matches/past` | MatchesPage + MatchHistory | page | `w25dY` | `BcpYH` is "Match history detail" (group detail), not the list | mapped | U11 |
 | `_protected.matches.create` | `/matches/create` | CreateMatchPage (4 steps, state not URL) | page | `wHaAb` when and where · `vAxZh` kind of match · `YpGDu` kind of match, unranked · `b5RR4` fill the court · `RDV2r` review · `U6o4D` published. Sheets: `SZU5Q` choose a venue · `B90DTR` another venue · `HLVvJ` optional details · `HxfZI` choose a league. Problems: `ZbhXu` details to fix · `ZHLbY` couldn't confirm · `rR2kM` no community | Redrawn in the Create Match Section (`Pm4XR`). Step is component state. Match type moved from step 1 to step 2 (leagues depend on the date); invitations moved from step 2 to step 3. Each step is checked on Continue. No source yet (D6): pair places in `b5RR4`, the approval option in `vAxZh`, the suggested player list with levels in `b5RR4` | mapped* | U13 |
@@ -233,7 +233,7 @@ See section 6 for source evidence per promise. **Question.** For each design pro
 
 1. Home "↑ 0.08" next to level (no defined period) · "4 matches to 100%" reliability hint · Me "↑ 0.31 this season" (no season delta source).
 2. Community "18 active this week", "3 people want to join" (admin-only count), "Madrid" and "Public" (available: `city_label`, `visibility`).
-3. Available-matches filter chips "This week / Competitive / Friendly / My level" (`list_match_events` takes no filter arguments).
+3. Available-matches filter chips: built, with "Today" instead of "This week" (`list_match_events` filter arguments).
 4. Create match "Predefined teams — Pair 1 / Pair 2 / Open spot" selectors (only `team_assignment_mode` radios exist; no pair fields).
 5. Level review: single level "4.1" (code stores min/max range), "#LR-2048" request id, "Usually 2–3 days", "Member 2024 · 18 competitive games" on the admin card.
 6. Community statistics "Avg. level", "Most active venue", "Competitive share" (matches.competitive/played exist; no level or venue aggregate in the contract).
@@ -313,7 +313,7 @@ Design-only or no-route state frames (implementation blocked or record-only unti
 | "3 people want to join" (`Ex7RD`) | community access-request list is admin-only; `HomeAction` count covers match registrations | no member-visible source |
 | Next match, attention list (`hKncV`) | `HomeData.matches.next`, `HomeData.actions` | available |
 | Notification unread badge | `HomeData.unread` | available |
-| Available matches filters (`ENn8Q`) | `list_match_events` args: community, cursor, entry, limit, as_of; no filter UI in MatchesPage | no source (D6) |
+| Available matches filters (`ENn8Q`) | `list_match_events` args `p_my_level`, `p_today`, `p_event_type` (Available only) | sourced |
 | Statistics filters (`m8Loju`, `RN0yw`) | URL filters via `parseFilterSearch` / `statistics-search` | available; period options to verify in U20 |
 | Predefined teams (`b5RR4`) | `team_assignment_mode` PREDEFINED_TEAMS / POST_MATCH_TEAMS radios | mode available; pair pickers no source |
 | Auto-confirm deadline (`JXjNs`, `alZmm`) | match result model deadline fields | relative label derivable |

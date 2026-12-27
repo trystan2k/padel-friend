@@ -1313,15 +1313,10 @@
     "offline": "Você está sem conexão. Reconecte-se para mudar os ajustes."
   },
   "matches": {
-    "new": "Nova",
     "emptyHint": {
       "available": "Crie a partida que você quer ou volte em breve.",
       "my": "As partidas em que você entra ou organiza aparecem aqui.",
       "past": "As partidas que você jogou aparecem aqui."
-    },
-    "group": {
-      "count_one": "{{count}} partida",
-      "count_other": "{{count}} partidas"
     },
     "competition": {
       "ranked": "Ranqueada",
@@ -2050,7 +2045,18 @@
     "empty": {
       "available": "Nenhuma partida disponível ainda.",
       "my": "Nenhuma partida futura ainda.",
-      "past": "Nenhuma partida anterior ainda."
+      "past": "Nenhuma partida anterior ainda.",
+      "filtered": {
+        "today": "Nenhuma partida hoje",
+        "friendly": "Nenhuma partida amistosa",
+        "other": "Nenhuma partida atende a esses filtros",
+        "level": "Nada no seu nível, {{level}}. Limpe os filtros para ver mais ou crie sua própria partida.",
+        "levelToday": "Nada no seu nível, {{level}}. Limpe os filtros para ver todos os dias ou crie sua própria partida.",
+        "body": "Nenhuma partida aberta atende à sua escolha. Limpe os filtros para ver mais ou crie sua própria partida.",
+        "bodyToday": "Nada aberto para hoje. Limpe os filtros para ver todos os dias ou crie sua própria partida.",
+        "competitive": "Nenhuma partida competitiva"
+      },
+      "clear": "Limpar filtros"
     },
     "type": {
       "competitive": "Competitiva",
@@ -2065,7 +2071,6 @@
       "POST_MATCH_TEAMS": "Times após a partida"
     },
     "badges": {
-      "playing": "Jogando",
       "reserve": "Reserva",
       "reserve_not_playing": "Sem jogar",
       "invited": "Convidado",
@@ -2089,8 +2094,6 @@
       "maximum": "Máximo",
       "notes": "Inclui observações",
       "pricePerPlayer": "Preço por jogador",
-      "openMaps": "Abrir mapa de {{venue}}",
-      "map": "Mapa",
       "photoAlt": "Local da partida",
       "unlimited": "Ilimitado",
       "level": "Nível {{range}}",
@@ -2165,6 +2168,25 @@
       "invitedBy": "{{name}} convidou você",
       "organizer": "Organizador",
       "approval": "Aprovação"
+    },
+    "allCommunities": "Todas as comunidades",
+    "communityUnavailable": "Essa comunidade não está disponível para você. Mostrando todas as comunidades.",
+    "communitiesError": "Não foi possível carregar suas comunidades.",
+    "switcherLabel": "Trocar de comunidade",
+    "filters": {
+      "label": "Filtrar partidas",
+      "myLevel": "Meu nível",
+      "today": "Hoje"
+    },
+    "day": {
+      "today": "Hoje, {{date}}",
+      "tomorrow": "Amanhã, {{date}}"
+    },
+    "loaded_one": "{{count}} partida carregada",
+    "loaded_other": "{{count}} partidas carregadas",
+    "suggestions": {
+      "level": "Próximas no seu nível",
+      "comingUp": "Em breve"
     }
   },
   "matchCreate": {

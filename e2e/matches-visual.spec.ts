@@ -37,7 +37,7 @@ type Copy = {
     badges: { invited: string; reserve: string };
     invitations: { accept: string; decline: string };
     counts: Record<string, string>;
-    card: { pricePerPlayer: string; openMaps: string };
+    card: { pricePerPlayer: string };
     detail: {
       title: string;
       barTitle: string;
@@ -530,6 +530,8 @@ test('Available — populated listing stays inside the approved visual envelope'
   const page = await context.newPage();
   try {
     await signIn(page, member);
+    // Pinned like the wizard capture: nothing the client draws from its own clock may move.
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));
     await page.goto('/matches');
     await ready(page);
     await expect(page.getByRole('heading', { level: 1, name: en.matches.title })).toBeVisible();

@@ -48,6 +48,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Community card | `Ryxgx` | `CommunityCard` |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
+| Page head (`title: page`) | `X6LfW5` | `TabPageHead` (`community` variant not built) |
 | Match card | `vkFDr` | `src/features/matches/MatchCard.tsx` |
 | Court seats | `vz3pj` | `CourtSeats` (the label comes from `seatSummary`) |
 | Result row | `NFoIh` | `ResultRow` (inside a `ListCard`; `reviewed` not built) |

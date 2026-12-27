@@ -8,15 +8,15 @@ import { CourtSeats } from '../../components/ui/CourtSeats/CourtSeats';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { relativeStart, startTime } from '../home/home-format';
 import {
-  callerParticipation,
   matchNote,
   matchPills,
+  matchSeats,
+  seatLabel,
   type MatchCardContext,
   type MatchPill
 } from './match-card-model';
 import { styles as s } from './match-card.styles';
 import type { MatchEventCard } from './match-contracts';
-import { seatSummary, type SeatSummary } from './match-model';
 
 type MatchCardProps = {
   event: MatchEventCard;
@@ -53,15 +53,7 @@ export function MatchCard({
   const Heading = `h${headingLevel}` as const;
   const pills = matchPills(event, context, asOf);
   const note = matchNote(event, pills);
-  const seats = seatSummary({
-    cancelled: event.status === 'cancelled',
-    playing: event.playing_count,
-    reserve: event.reserve_count,
-    accepted: event.accepted_count,
-    maximum: event.maximum_registrations ?? null,
-    registrationOpen: event.registration_open,
-    participation: callerParticipation(event)
-  });
+  const seats = matchSeats(event);
   const buttons = Children.toArray(actions);
 
   const level = new Intl.NumberFormat(locale, {
@@ -82,19 +74,6 @@ export function MatchCard({
       ].filter(Boolean)
     : [];
   const countdown = next ? relativeStart(asOf, event.starts_at, locale, event.timezone) : undefined;
-
-  const seatLabel = ({ label }: SeatSummary) =>
-    'count' in label
-      ? t(label.kind === 'places_left' ? 'matches.seats.placesLeft' : 'matches.seats.moreToPlay', {
-          count: label.count
-        })
-      : t(
-          {
-            playing: 'matches.seats.playing',
-            full: 'matches.seats.full',
-            reserve_open: 'matches.seats.reserveOpen'
-          }[label.kind]
-        );
 
   const inviter = event.caller_invitation?.inviter_name;
   const pillLabels: Record<MatchPill['key'], () => string> = {
@@ -177,7 +156,7 @@ export function MatchCard({
           <div {...stylex.props(s.places)}>
             <CourtSeats taken={seats.taken} you={seats.you} />
             <span {...stylex.props(s.placesLabel, next && s.nextPlacesLabel)}>
-              {seatLabel(seats)}
+              {seatLabel(t, seats)}
             </span>
           </div>
         )}

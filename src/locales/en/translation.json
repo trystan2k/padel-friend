@@ -1313,15 +1313,10 @@
     "offline": "You are offline. Reconnect to change your settings."
   },
   "matches": {
-    "new": "New",
     "emptyHint": {
       "available": "Create the match you want, or check back soon.",
       "my": "Matches you join or organize show up here.",
       "past": "Matches you have played show up here."
-    },
-    "group": {
-      "count_one": "{{count}} match",
-      "count_other": "{{count}} matches"
     },
     "competition": {
       "ranked": "Ranked",
@@ -2050,7 +2045,18 @@
     "empty": {
       "available": "No available matches yet.",
       "my": "No upcoming matches yet.",
-      "past": "No past matches yet."
+      "past": "No past matches yet.",
+      "filtered": {
+        "today": "No matches today",
+        "friendly": "No friendly matches",
+        "other": "No matches fit these filters",
+        "level": "Nothing at your level, {{level}}. Clear the filters to see more, or set up your own match.",
+        "levelToday": "Nothing at your level, {{level}}. Clear the filters to see every day, or set up your own match.",
+        "body": "No open match fits your choice. Clear the filters to see more, or set up your own match.",
+        "bodyToday": "Nothing open for today. Clear the filters to see every day, or set up your own match.",
+        "competitive": "No competitive matches"
+      },
+      "clear": "Clear filters"
     },
     "type": {
       "competitive": "Competitive",
@@ -2065,7 +2071,6 @@
       "POST_MATCH_TEAMS": "Teams after match"
     },
     "badges": {
-      "playing": "Playing",
       "reserve": "Reserve",
       "reserve_not_playing": "Not playing",
       "invited": "Invited",
@@ -2089,8 +2094,6 @@
       "maximum": "Maximum",
       "notes": "Notes included",
       "pricePerPlayer": "Price per player",
-      "openMaps": "Open map for {{venue}}",
-      "map": "Map",
       "photoAlt": "Match venue",
       "unlimited": "Unlimited",
       "level": "Level {{range}}",
@@ -2165,6 +2168,25 @@
       "invitedBy": "{{name}} invited you",
       "organizer": "Organizer",
       "approval": "Approval"
+    },
+    "allCommunities": "All communities",
+    "communityUnavailable": "That community is not available to you. Showing all communities instead.",
+    "communitiesError": "Your communities could not be loaded.",
+    "switcherLabel": "Switch community",
+    "filters": {
+      "label": "Filter matches",
+      "myLevel": "My level",
+      "today": "Today"
+    },
+    "day": {
+      "today": "Today, {{date}}",
+      "tomorrow": "Tomorrow, {{date}}"
+    },
+    "loaded_one": "{{count}} match loaded",
+    "loaded_other": "{{count}} matches loaded",
+    "suggestions": {
+      "level": "Next at your level",
+      "comingUp": "Coming up"
     }
   },
   "matchCreate": {

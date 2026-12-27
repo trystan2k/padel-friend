@@ -1,5 +1,6 @@
 import { toClientError } from '../../lib/client-error.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
+import { readMemberships, readUnread } from '../community/memberships.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
 import { decodeLeagueStandings } from '../leagues/league-standings-decoders';
 import { decodeMatchCreationOptions, decodeMatchRpcListRows } from '../matches/match-decoders';
@@ -38,13 +39,10 @@ import {
   rankMovement,
   resolveSelection,
   skillRankOf,
-  sortCommunities,
   toMatchCard,
   toNextMatch
 } from './home-model';
 
-const MEMBERSHIP_PAGE = 50;
-const MEMBERSHIP_MAX_PAGES = 10;
 const LIST_LIMIT = 20;
 const EVENT_PAGE = 50;
 const EVENT_MAX_PAGES = 4;
@@ -60,45 +58,6 @@ async function guard<T>(read: () => Promise<HomeSection<T>>): Promise<HomeSectio
     if (isSessionLoss(error)) throw toClientError(error);
     return { status: 'error' };
   }
-}
-
-/** Every active membership, read in stable id-ordered pages; exceeding the page bound fails loudly. */
-async function readMembershipIds(client: PlayerClient, userId: string, asOf: string) {
-  const ids: string[] = [];
-  for (let page = 0; page < MEMBERSHIP_MAX_PAGES; page += 1) {
-    const from = page * MEMBERSHIP_PAGE;
-    const { data, error } = await client
-      .from('community_members')
-      .select('community_id')
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .is('valid_until', null)
-      .lte('valid_from', asOf)
-      .order('community_id')
-      .range(from, from + MEMBERSHIP_PAGE - 1);
-    assertSession(error);
-    if (error) throw new Error('HOME_MEMBERSHIPS_UNAVAILABLE');
-    const rows = data ?? [];
-    ids.push(...rows.map(({ community_id }) => community_id));
-    if (rows.length < MEMBERSHIP_PAGE) return ids;
-  }
-  throw new Error('HOME_MEMBERSHIPS_UNAVAILABLE');
-}
-
-async function readMemberships(client: PlayerClient, userId: string, asOf: string) {
-  const ids = await readMembershipIds(client, userId, asOf);
-  const chunks: string[][] = [];
-  for (let at = 0; at < ids.length; at += MEMBERSHIP_PAGE)
-    chunks.push(ids.slice(at, at + MEMBERSHIP_PAGE));
-  const found = await Promise.all(
-    chunks.map(async (chunk) => {
-      const { data, error } = await client.from('communities').select('id,name').in('id', chunk);
-      assertSession(error);
-      if (error) throw new Error('HOME_MEMBERSHIPS_UNAVAILABLE');
-      return data ?? [];
-    })
-  );
-  return sortCommunities(found.flat());
 }
 
 async function readEvents(
@@ -234,12 +193,6 @@ async function readMemberCount(client: PlayerClient, communityId: string): Promi
     .maybeSingle();
   assertSession(error);
   return error || typeof data?.member_count !== 'number' ? null : data.member_count;
-}
-
-async function readUnread(client: PlayerClient): Promise<number | null> {
-  const { data, error } = await client.rpc('count_my_unread_notifications');
-  assertSession(error);
-  return error || typeof data !== 'number' ? null : data;
 }
 
 async function readRatingActivity(client: PlayerClient) {

@@ -20,10 +20,11 @@ type Copy = {
     loading: string;
     loadMore: string;
     back: string;
+    pills: { invitedBy: string };
     empty: { available: string; past: string };
     badges: { invited: string; resultActionRequired: string };
     management: { actions: string; leave: string; edit: { title: string } };
-    card: { photoAlt: string; pricePerPlayer: string; openMaps: string };
+    card: { photoAlt: string; pricePerPlayer: string };
     detail: {
       title: string;
       barTitle: string;
@@ -504,6 +505,17 @@ test.describe.serial('public community_open lifecycle', () => {
     await memberPage.goto('/matches');
     await waitForHydratedPage(memberPage);
     await expect(memberPage.getByRole('link', { name: venue, exact: true })).toBeVisible();
+
+    // A filter runs in the database, and a reload keeps it.
+    const chip = (name: string) => memberPage.getByRole('checkbox', { name, exact: true });
+    await chip(en.matches.type.competitive).click();
+    await expect(memberPage.getByRole('link', { name: venue, exact: true })).toHaveCount(0);
+    await chip(en.matches.type.friendly).click();
+    await expect(chip(en.matches.type.competitive)).not.toBeChecked();
+    await memberPage.reload();
+    await waitForHydratedPage(memberPage);
+    await expect(chip(en.matches.type.friendly)).toBeChecked();
+    await expect(memberPage.getByRole('link', { name: venue, exact: true })).toBeVisible();
   });
 
   test('an authenticated nonmember discovers the public event and image but receives no broadcast', async () => {
@@ -613,7 +625,11 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     await waitForHydratedPage(inviteePage);
     const card = inviteePage.locator('main article').filter({ hasText: venue });
     await expect(card).toHaveCount(1);
-    await expect(card.getByText(en.matches.badges.invited, { exact: true })).toBeVisible();
+    await expect(
+      card.getByText(en.matches.pills.invitedBy.replace('{{name}}', host.displayName), {
+        exact: true
+      })
+    ).toBeVisible();
     await inviteePage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(inviteePage);
     await expect(

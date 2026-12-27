@@ -9,6 +9,8 @@ type SectionHeaderProps = {
   level: 2 | 3 | 4;
   /** On the heading, so the section can use `aria-labelledby`. */
   id?: string;
+  /** Lets code move focus to the heading. */
+  focusable?: boolean;
   /** Layout only: margins, grid placement. */
   xstyle?: StyleXStyles;
 } & (
@@ -24,7 +26,15 @@ type SectionHeaderProps = {
     }
 );
 
-export function SectionHeader({ title, level, id, link, tag, xstyle }: SectionHeaderProps) {
+export function SectionHeader({
+  title,
+  level,
+  id,
+  focusable,
+  link,
+  tag,
+  xstyle
+}: SectionHeaderProps) {
   const Heading = `h${level}` as const;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const linkRef = useRef<HTMLSpanElement>(null);
@@ -48,7 +58,12 @@ export function SectionHeader({ title, level, id, link, tag, xstyle }: SectionHe
 
   return (
     <div {...stylex.props(styles.row, xstyle)}>
-      <Heading ref={titleRef} id={id} {...stylex.props(styles.title)}>
+      <Heading
+        ref={titleRef}
+        id={id}
+        tabIndex={focusable ? -1 : undefined}
+        {...stylex.props(styles.title)}
+      >
         {title}
       </Heading>
       {link && (

@@ -1,6 +1,8 @@
+import type { TFunction } from 'i18next';
 import type { IconName } from '../../components/ui/Icon/Icon';
 import type { StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchCallerParticipation, MatchEventCard } from './match-contracts';
+import { seatSummary, type SeatSummary } from './match-model';
 
 /** Which list the card sits in: it decides which pills matter most. */
 export type MatchCardContext = 'available' | 'my';
@@ -38,6 +40,32 @@ export function callerParticipation(
     PARTICIPATIONS.find((participation) => participation === event.caller_badge) ??
     null
   );
+}
+
+export function matchSeats(event: MatchEventCard): SeatSummary | null {
+  return seatSummary({
+    cancelled: event.status === 'cancelled',
+    playing: event.playing_count,
+    reserve: event.reserve_count,
+    accepted: event.accepted_count,
+    maximum: event.maximum_registrations ?? null,
+    registrationOpen: event.registration_open,
+    participation: callerParticipation(event)
+  });
+}
+
+export function seatLabel(t: TFunction, { label }: SeatSummary): string {
+  return 'count' in label
+    ? t(label.kind === 'places_left' ? 'matches.seats.placesLeft' : 'matches.seats.moreToPlay', {
+        count: label.count
+      })
+    : t(
+        {
+          playing: 'matches.seats.playing',
+          full: 'matches.seats.full',
+          reserve_open: 'matches.seats.reserveOpen'
+        }[label.kind]
+      );
 }
 
 /** True only once the cutoff has passed: a full match also has `registration_open` false. */

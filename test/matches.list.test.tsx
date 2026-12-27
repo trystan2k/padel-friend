@@ -1,29 +1,38 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
-import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
 import type { Locale } from '../src/i18n/config';
 import en from '../src/locales/en/translation.json';
 import * as stylex from '@stylexjs/stylex';
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
-import { rootStyles } from '../src/root.styles';
 
+type Location = { search: object; loading: boolean };
 const mocks = vi.hoisted(() => ({
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  invalidate: vi.fn<() => Promise<void>>()
+  invalidate: vi.fn<() => Promise<void>>(),
+  navigate: vi.fn<(options: unknown) => Promise<void>>(),
+  location: { search: {}, loading: false } as Location
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: mocks.invalidate }),
+  useNavigate: () => mocks.navigate,
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select({ location: { search: mocks.location.search }, isLoading: mocks.location.loading }),
   Link: ({
     children,
     to,
+    search: _search,
+    params: _params,
+    activeOptions: _activeOptions,
     ...props
   }: {
-    children: import('react').ReactNode;
+    children?: import('react').ReactNode;
     to: string;
     [key: string]: unknown;
   }) => (
@@ -33,10 +42,19 @@ vi.mock('@tanstack/react-router', async (original) => ({
   )
 }));
 vi.mock('../src/features/matches/matches.functions', () => ({ listMatchEvents: mocks.list }));
+vi.mock('../src/features/matches/matches-chrome.functions', () => ({
+  getMatchesChrome: vi.fn<() => Promise<unknown>>()
+}));
+vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => {} }));
+vi.mock('../src/features/notifications/NotificationBadge', () => ({
+  NotificationBadge: () => null
+}));
 import { Button } from '../src/components/ui/Button/Button';
 import { MatchCard } from '../src/features/matches/MatchCard';
 import { MatchesPage } from '../src/features/matches/MatchesPage';
 import type { MatchEventListItem } from '../src/features/matches/match-model';
+import type { MatchesData } from '../src/features/matches/load-matches';
+import { searchOf, type MatchListFilters } from '../src/features/matches/matches-search';
 import { makeMatchCard, matchCountScenario } from './helpers/match-fixtures';
 
 const event = (
@@ -72,42 +90,80 @@ const event = (
 const copy = en.matches;
 const pillTexts = (card: HTMLElement) =>
   Array.from(card.querySelectorAll('li'), (pill) => pill.textContent);
-it.each(['en', 'pt-BR', 'es'] as const)(
-  'keeps the title and the New action on one header row in %s without a subtitle',
-  (locale) => {
-    const i18n = createI18n(locale);
-    const { container } = render(
-      <I18nextProvider i18n={i18n}>
-        <MatchesPage entry="available" />
-      </I18nextProvider>
-    );
-    const header = container.querySelector('main > header')!;
-    expect(header.querySelector('h1')?.textContent).toBe(i18n.t('matches.title'));
-    expect(header.querySelector('p')).toBeNull();
-    for (const className of stylex.props(rootStyles.pageHeader).className!.split(' '))
-      expect(header.classList.contains(className)).toBe(true);
-    const action = header.querySelector('a')!;
-    expect(action.getAttribute('href')).toBe('/matches/create');
-    expect(action.textContent).toBe(i18n.t('matches.new'));
-    cleanup();
-  }
-);
-function mount(props: Partial<ComponentProps<typeof MatchesPage>> = {}, locale: Locale = 'en') {
-  return render(
-    <I18nextProvider i18n={createI18n(locale)}>
-      <MatchesPage entry="available" {...props} />
-    </I18nextProvider>
-  );
+type PageProps = {
+  entry?: 'available' | 'my' | 'past';
+  items?: MatchEventListItem[];
+  cursor?: string | null;
+  asOf?: string | null;
+  failed?: boolean;
+  filters?: Partial<MatchListFilters>;
+  suggestions?: MatchEventListItem[];
+  chrome?: Partial<NonNullable<MatchesData['chrome']>>;
+};
+const clubId = '11111111-1111-4111-8111-111111111111';
+function pageData({
+  items = [],
+  cursor = null,
+  asOf = null,
+  failed = false,
+  filters = {},
+  suggestions = [],
+  chrome = {}
+}: PageProps): MatchesData {
+  const applied: MatchListFilters = {
+    community_id: null,
+    my_level: false,
+    today: false,
+    event_type: null,
+    ...filters
+  };
+  return {
+    chrome: {
+      communities: [{ id: clubId, name: 'Club Norte' }],
+      community_id: applied.community_id,
+      unavailable: false,
+      unread: 0,
+      level: 3.82,
+      ...chrome
+    },
+    list: {
+      requested: searchOf(applied),
+      filters: applied,
+      items,
+      cursor,
+      asOf,
+      failed,
+      suggestions
+    }
+  };
 }
+const page = (
+  data: MatchesData,
+  entry: PageProps['entry'] = 'available',
+  locale: Locale = 'en'
+) => (
+  <I18nextProvider i18n={createI18n(locale)}>
+    <MatchesPage entry={entry} data={data} />
+  </I18nextProvider>
+);
+function mount(props: PageProps = {}, locale: Locale = 'en') {
+  return render(page(pageData(props), props.entry, locale));
+}
+const online = (value: boolean) =>
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, value });
 afterEach(() => {
   cleanup();
   mocks.list.mockReset();
   mocks.invalidate.mockReset();
+  mocks.navigate.mockReset();
+  mocks.location.search = {};
+  mocks.location.loading = false;
+  online(true);
 });
 
 describe('match list surfaces', () => {
   it('offers Retry as a small button inside the error notice', () => {
-    mount({ initialError: true });
+    mount({ failed: true });
     const retry = screen.getByRole('button', { name: copy.retry });
     for (const className of stylex.props(buttonStyles.sm).className!.split(' '))
       expect(retry.classList.contains(className)).toBe(true);
@@ -116,7 +172,7 @@ describe('match list surfaces', () => {
   it('keeps a cancelled My Matches card without recruitment or invitation copy', () => {
     mount({
       entry: 'my',
-      initialItems: [
+      items: [
         {
           ...event(1, 0, 'invited'),
           status: 'cancelled',
@@ -132,7 +188,7 @@ describe('match list surfaces', () => {
   });
   it('renders the venue link, time, level, informational price and seats', () => {
     mount({
-      initialItems: [{ ...event(1, 1), restriction_enabled: true, min_level: 2.5, max_level: 5 }]
+      items: [{ ...event(1, 1), restriction_enabled: true, min_level: 2.5, max_level: 5 }]
     });
     const card = screen.getByRole('article', { name: 'Court Central' });
     expect(card.textContent).toContain('8:30 PM');
@@ -151,7 +207,7 @@ describe('match list surfaces', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Tue, Oct 20' })).toBeTruthy();
   });
   it('names the timezone only when the list has more than one', () => {
-    mount({ initialItems: [event(1, 1), { ...event(2, 1), timezone: 'Europe/Lisbon' }] });
+    mount({ items: [event(1, 1), { ...event(2, 1), timezone: 'Europe/Lisbon' }] });
     const [madrid, lisbon] = screen.getAllByRole('article');
     expect(madrid?.textContent).toContain('Europe/Madrid');
     expect(lisbon?.textContent).toContain('Europe/Lisbon');
@@ -161,7 +217,7 @@ describe('match list surfaces', () => {
     ['pt-BR', 3, 'Falta 1 para jogar'],
     ['es', 2, 'Faltan 2 para jugar']
   ] as const)('formats seat plurals in %s', (locale, count, expected) => {
-    mount({ initialItems: [event(2, count)] }, locale);
+    mount({ items: [event(2, count)] }, locale);
     expect(screen.getByRole('article').textContent).toContain(expected);
   });
   it.each([
@@ -174,14 +230,14 @@ describe('match list surfaces', () => {
   ] as const)('keeps a visible sign for badge %s', (badge, pills) => {
     mount({
       entry: 'my',
-      initialItems: [{ ...event(3, 4, badge), caller_is_invited: badge === 'invited' }]
+      items: [{ ...event(3, 4, badge), caller_is_invited: badge === 'invited' }]
     });
     expect(pillTexts(screen.getByRole('article'))).toEqual(pills);
   });
   it('uses the caller details when the list sends them', () => {
     mount({
       entry: 'my',
-      initialItems: [
+      items: [
         {
           ...event(4, 9, 'creator'),
           caller_participation: 'reserve',
@@ -203,7 +259,7 @@ describe('match list surfaces', () => {
     expect(pillTexts(invited!)).toEqual(['Pedro invited you', 'Competitive']);
   });
   it('sets current tab, has no unsupported controls, and only shows load more for a cursor', () => {
-    mount({ initialItems: [event(4, 4)], initialCursor: 'next' });
+    mount({ items: [event(4, 4)], cursor: 'next' });
     expect(
       screen.getByRole('link', { name: copy.tabs.available }).getAttribute('aria-current')
     ).toBe('page');
@@ -211,7 +267,7 @@ describe('match list surfaces', () => {
       screen.getByRole('link', { name: copy.tabs.my }).getAttribute('aria-current')
     ).toBeNull();
     expect(screen.getByRole('button', { name: copy.loadMore })).toBeTruthy();
-    expect(screen.queryByText(/Ranked|League|filter|pay|book/i)).toBeNull();
+    expect(screen.queryByText(/Ranked|League|pay|book/i)).toBeNull();
     cleanup();
     mount();
     expect(screen.queryByRole('button', { name: copy.loadMore })).toBeNull();
@@ -257,15 +313,15 @@ describe('match list surfaces', () => {
   ] as const)('limits and orders the %s pills %#', (entry, over, pills) => {
     mount({
       entry,
-      initialAsOf: '2026-10-19T12:00:00Z',
-      initialItems: [approval(10, over)]
+      asOf: '2026-10-19T12:00:00Z',
+      items: [approval(10, over)]
     });
     expect(pillTexts(screen.getByRole('article'))).toEqual(pills);
   });
   it('lets Organizer give way to the type on Available', () => {
     mount({
-      initialAsOf: '2026-10-19T12:00:00Z',
-      initialItems: [{ ...event(11, 4), ...ranked, ...closed, caller_badge: 'creator' as const }]
+      asOf: '2026-10-19T12:00:00Z',
+      items: [{ ...event(11, 4), ...ranked, ...closed, caller_badge: 'creator' as const }]
     });
     expect(pillTexts(screen.getByRole('article'))).toEqual([
       'Registration closed',
@@ -275,8 +331,8 @@ describe('match list surfaces', () => {
   });
   it('does not call a full match closed before its cutoff', () => {
     mount({
-      initialAsOf: '2026-10-19T12:00:00Z',
-      initialItems: [{ ...event(12, 4), maximum_registrations: 4, registration_open: false }]
+      asOf: '2026-10-19T12:00:00Z',
+      items: [{ ...event(12, 4), maximum_registrations: 4, registration_open: false }]
     });
     const card = screen.getByRole('article');
     expect(card.textContent).toContain('Full');
@@ -284,8 +340,8 @@ describe('match list surfaces', () => {
   });
   it('keeps the approval sentence as the note when its pill does not fit', () => {
     mount({
-      initialAsOf: '2026-10-19T12:00:00Z',
-      initialItems: [
+      asOf: '2026-10-19T12:00:00Z',
+      items: [
         approval(13, { ...ranked, ...closed }),
         approval(14, { caller_eligibility: 'nonmember' }),
         approval(15, { caller_eligibility: 'ranked_members_only', caller_requires_approval: false })
@@ -301,30 +357,34 @@ describe('match list surfaces', () => {
     mount();
     expect(screen.getByText(copy.empty.available)).toBeTruthy();
     cleanup();
-    mount({ initialError: true });
+    mount({ failed: true });
     expect(screen.getByRole('alert').textContent).toContain(copy.error);
     cleanup();
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
     mocks.list.mockRejectedValue(new Error('offline'));
-    mount({ initialItems: [event(5, 0)], initialCursor: 'cursor' });
+    mount({ items: [event(5, 0)], cursor: 'cursor' });
     await userEvent.setup().click(screen.getByRole('button', { name: copy.loadMore }));
     expect(await screen.findByText(copy.offline)).toBeTruthy();
   });
   it('replaces failed loader state when a retry returns events', () => {
-    const view = mount({ initialError: true });
-    view.rerender(
-      <I18nextProvider i18n={createI18n('en')}>
-        <MatchesPage entry="available" initialItems={[event(25, 1)]} initialError={false} />
-      </I18nextProvider>
-    );
+    const view = mount({ failed: true });
+    view.rerender(page(pageData({ items: [event(25, 1)] })));
     expect(screen.getByRole('article').textContent).toContain('Court Central');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('keeps the list when a re-read of the same choice fails, and says so', () => {
+    const view = mount({ items: [event(25, 1)] });
+    view.rerender(page(pageData({ failed: true })));
+    expect(screen.getByRole('article')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain(copy.error);
+    fireEvent.click(screen.getByRole('button', { name: copy.retry }));
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
   });
   it('recovers pagination when the browser reports reconnection', async () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
     mocks.list.mockRejectedValueOnce(new Error('offline'));
     const user = userEvent.setup();
-    mount({ initialItems: [event(26, 0)], initialCursor: 'cursor' });
+    mount({ items: [event(26, 0)], cursor: 'cursor' });
     await user.click(screen.getByRole('button', { name: copy.loadMore }));
     expect(await screen.findByText(copy.offline)).toBeTruthy();
     mocks.list.mockResolvedValueOnce({ items: [event(27, 1)], next_cursor: null });
@@ -342,7 +402,7 @@ describe('match list surfaces', () => {
     const snapshot = '2026-01-01T00:00:00.000Z';
     try {
       mocks.list.mockRejectedValueOnce(new Error('load failed'));
-      mount({ initialItems: [event(1, 4)], initialCursor: 'page-2', initialAsOf: snapshot });
+      mount({ items: [event(1, 4)], cursor: 'page-2', asOf: snapshot });
       fireEvent.click(screen.getByRole('button', { name: copy.loadMore }));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
@@ -383,9 +443,9 @@ describe('match list surfaces', () => {
     const staleSnapshot = '2026-01-01T00:00:00.000Z';
     const freshSnapshot = '2026-02-02T00:00:00.000Z';
     const view = mount({
-      initialItems: [event(1, 4)],
-      initialCursor: 'stale-page',
-      initialAsOf: staleSnapshot
+      items: [event(1, 4)],
+      cursor: 'stale-page',
+      asOf: staleSnapshot
     });
     fireEvent.click(screen.getByRole('button', { name: copy.loadMore }));
     expect(mocks.list).toHaveBeenCalledExactlyOnceWith({
@@ -394,14 +454,7 @@ describe('match list surfaces', () => {
 
     // Refresh with new loader data: items, cursor AND snapshot install together.
     view.rerender(
-      <I18nextProvider i18n={createI18n('en')}>
-        <MatchesPage
-          entry="available"
-          initialItems={[event(50, 8)]}
-          initialCursor="fresh-page"
-          initialAsOf={freshSnapshot}
-        />
-      </I18nextProvider>
+      page(pageData({ items: [event(50, 8)], cursor: 'fresh-page', asOf: freshSnapshot }))
     );
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('article').textContent).toContain('Reserve open');
@@ -438,7 +491,7 @@ describe('clubhouse match list structure', () => {
     starts_at: startsAt
   });
   it('orders card content time, venue, details, court, then pills', () => {
-    mount({ initialItems: [event(60, 2, 'reserve')] });
+    mount({ items: [event(60, 2, 'reserve')] });
     const card = screen.getByRole('article');
     const order = [
       card.querySelector('time')!,
@@ -452,35 +505,30 @@ describe('clubhouse match list structure', () => {
         order[index]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
   });
-  it('groups Available and My by event-local day, hiding the count of a day that may continue', () => {
+  it('groups by event-local day, naming today and tomorrow from the server snapshot', () => {
     const items = [
       at(70, '2026-10-20T08:30:00.000Z'),
       at(71, '2026-10-20T10:00:00.000Z'),
-      at(72, '2026-10-21T10:00:00.000Z')
+      at(72, '2026-10-21T10:00:00.000Z'),
+      at(73, '2026-10-23T10:00:00.000Z')
     ];
-    mount({ entry: 'my', initialItems: items });
-    const groups = within(screen.getByRole('region', { name: copy.tabs.my })).getAllByRole(
-      'region'
-    );
-    expect(groups).toHaveLength(2);
-    expect(within(groups[0]!).getAllByRole('article')).toHaveLength(2);
-    expect(within(groups[0]!).getByText('2 matches')).toBeTruthy();
-    expect(within(groups[1]!).getByText('1 match')).toBeTruthy();
-    cleanup();
-    mount({ entry: 'my', initialItems: items, initialCursor: 'more' });
-    const open = within(screen.getByRole('region', { name: copy.tabs.my })).getAllByRole('region');
-    expect(within(open[0]!).getByText('2 matches')).toBeTruthy();
-    expect(within(open[1]!).queryByText(/match/)).toBeNull();
+    mount({ items, asOf: '2026-10-20T06:00:00.000Z' });
+    const [today, tomorrow, later] = screen.getAllByRole('region');
+    expect(screen.getAllByRole('region')).toHaveLength(3);
+    expect(screen.getByRole('region', { name: 'Today, Tue, Oct 20' })).toBe(today);
+    expect(screen.getByRole('region', { name: 'Tomorrow, Wed, Oct 21' })).toBe(tomorrow);
+    expect(screen.getByRole('region', { name: 'Fri, Oct 23' })).toBe(later);
+    expect(within(today!).getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByText(/\d match/)).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
   it('keeps Past flat and ungrouped with level-2 venue headings', () => {
-    mount({ entry: 'past', initialItems: [{ ...event(73, 0), is_past: true }] });
-    expect(
-      within(screen.getByRole('region', { name: copy.tabs.past })).queryByRole('region')
-    ).toBeNull();
+    mount({ entry: 'past', items: [{ ...event(73, 0), is_past: true }] });
+    expect(screen.queryByRole('region', { name: /Oct/ })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Court Central' })).toBeTruthy();
   });
   it('shows the local date on ungrouped Past cards', () => {
-    mount({ entry: 'past', initialItems: [{ ...event(74, 0), is_past: true }] });
+    mount({ entry: 'past', items: [{ ...event(74, 0), is_past: true }] });
     expect(screen.getByRole('article').textContent).toContain('Oct 20, 8:30 PM');
   });
   it('keeps day-group heading ids unique when a local date repeats non-consecutively', () => {
@@ -491,7 +539,7 @@ describe('clubhouse match list structure', () => {
     });
     mount({
       entry: 'my',
-      initialItems: [
+      items: [
         atZone(75, '2026-10-20T10:00:00.000Z', 'Europe/Madrid'),
         atZone(76, '2026-10-20T12:00:00.000Z', 'Pacific/Auckland'),
         atZone(77, '2026-10-20T13:00:00.000Z', 'Europe/Madrid')
@@ -513,8 +561,8 @@ describe('clubhouse match list structure', () => {
     ]);
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null]);
     const user = userEvent.setup();
+    // The switcher ends the title row, so it comes before the page views.
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('link', { name: copy.new }));
     await user.tab();
     expect(document.activeElement).toBe(links[0]);
   });
@@ -527,23 +575,16 @@ describe('clubhouse match list structure', () => {
     ],
     ['es', 'Aún no hay partidos disponibles.', 'Crea el partido que quieras o vuelve pronto.']
   ] as const)(
-    'renders the honest empty state with one create action in %s',
+    'renders the empty state of all communities with one create action in %s',
     (locale, title, hint) => {
       mount({}, locale);
-      const empty = screen.getByText(title).closest('section')!;
+      const empty = screen.getByRole('heading', { level: 2, name: title }).parentElement!;
       expect(within(empty).getByText(hint)).toBeTruthy();
       expect(within(empty).getAllByRole('link')).toHaveLength(1);
       expect(within(empty).getByRole('link').getAttribute('href')).toBe('/matches/create');
-      expect(screen.queryByRole('button')).toBeNull();
+      expect(within(empty).queryByRole('button')).toBeNull();
     }
   );
-  it('draws no filter controls because the list contract has no filter arguments', () => {
-    mount({ initialItems: [event(74, 1)] });
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-  });
   it('lays the actions out as full-width siblings of the venue link', () => {
     render(
       <I18nextProvider i18n={createI18n('en')}>
@@ -575,10 +616,188 @@ describe('clubhouse match list structure', () => {
   });
   it('names the League for assistive technology on a Ranked pill', () => {
     mount({
-      initialItems: [
-        { ...event(75, 1), competition_status: 'ranked', league_name: 'Spring League' }
-      ]
+      items: [{ ...event(75, 1), competition_status: 'ranked', league_name: 'Spring League' }]
     });
     expect(pillTexts(screen.getByRole('article'))).toContain('Ranked, Spring League');
+  });
+});
+
+describe('available filters', () => {
+  const chip = (name: string) => screen.getByRole('checkbox', { name });
+  const lastNavigation = () => mocks.navigate.mock.lastCall![0];
+  const chips = () =>
+    within(screen.getByRole('group', { name: copy.filters.label })).getAllByRole('checkbox');
+
+  it('draws the four chips in order, only on Available', () => {
+    mount({ items: [event(1, 1)] });
+    expect(chips().map((item) => item.textContent)).toEqual([
+      'My level',
+      'Today',
+      'Competitive',
+      'Friendly'
+    ]);
+    cleanup();
+    mount({ entry: 'my', items: [event(1, 1)] });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+  it('hides My level for a player without a level', () => {
+    mount({ chrome: { level: null } });
+    expect(screen.queryByRole('checkbox', { name: 'My level' })).toBeNull();
+    expect(chips()).toHaveLength(3);
+  });
+  it('writes the choice to the URL in place, with one match type at a time', async () => {
+    mount({ items: [event(1, 1)], filters: { event_type: 'friendly', today: true } });
+    expect(chip('Friendly').getAttribute('aria-checked')).toBe('true');
+    const user = userEvent.setup();
+    await user.click(chip('Competitive'));
+    expect(lastNavigation()).toEqual({
+      to: '.',
+      search: { today: true, type: 'competitive' },
+      replace: true,
+      resetScroll: false
+    });
+    await user.click(chip('Today'));
+    expect(lastNavigation()).toMatchObject({ search: { today: undefined, type: 'friendly' } });
+  });
+  it('shows the new choice over the busy old list, then announces what arrived', () => {
+    const before = pageData({ items: [event(1, 1)] });
+    const view = render(page(before));
+    mocks.location.search = { today: true };
+    mocks.location.loading = true;
+    view.rerender(page(before));
+    expect(chip('Today').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('article')).toBeTruthy();
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
+    mocks.location.loading = false;
+    view.rerender(page(pageData({ items: [event(2, 1), event(3, 1)], filters: { today: true } })));
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(screen.getByText('2 matches loaded')).toBeTruthy();
+  });
+  it('sends the filters and community of the shown list on load more, never the URL', async () => {
+    mocks.list.mockResolvedValue({ items: [], next_cursor: null });
+    mocks.location.search = { type: 'friendly' };
+    mount({
+      items: [event(1, 1)],
+      cursor: 'next',
+      asOf: '2026-01-01T00:00:00.000Z',
+      filters: { community_id: clubId, my_level: true, today: true, event_type: 'competitive' }
+    });
+    await userEvent.setup().click(screen.getByRole('button', { name: copy.loadMore }));
+    expect(mocks.list).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        entry: 'available',
+        cursor: 'next',
+        limit: 20,
+        as_of: '2026-01-01T00:00:00.000Z',
+        community_id: clubId,
+        my_level: true,
+        today: true,
+        event_type: 'competitive'
+      }
+    });
+  });
+  it('stays on the old list and chips when offline', async () => {
+    mount({ items: [event(1, 1)] });
+    online(false);
+    await userEvent.setup().click(chip('Today'));
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(chip('Today').getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.getByRole('article')).toBeTruthy();
+  });
+  it('keeps the old list and restores the chip when the new one is lost offline', () => {
+    const view = mount({ items: [event(1, 1)] });
+    online(false);
+    view.rerender(page(pageData({ failed: true, filters: { today: true } })));
+    expect(screen.getByRole('article')).toBeTruthy();
+    expect(chip('Today').getAttribute('aria-checked')).toBe('false');
+  });
+  it('drops the old list when a new choice fails online: it would break the chips', () => {
+    const view = mount({ items: [event(1, 1)] });
+    view.rerender(page(pageData({ failed: true, filters: { today: true } })));
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain(copy.error);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+  it.each([
+    [{ today: true, my_level: true }, 'No matches today', 'Nothing at your level, 3.82.'],
+    [{ today: true }, 'No matches today', 'Nothing open for today.'],
+    [{ event_type: 'friendly' as const }, 'No friendly matches', 'No open match fits'],
+    [
+      { event_type: 'competitive' as const, my_level: true },
+      'No competitive matches',
+      'Nothing at your level, 3.82.'
+    ],
+    [{ my_level: true }, 'No matches fit these filters', 'Nothing at your level, 3.82.'],
+    [
+      { today: true, event_type: 'friendly' as const },
+      'No matches fit these filters',
+      'Nothing open for today.'
+    ]
+  ])('explains an empty filtered list %#', (filters, title, body) => {
+    mount({ filters });
+    expect(screen.getByRole('heading', { level: 2, name: title })).toBeTruthy();
+    expect(screen.getByText(body, { exact: false })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: copy.create })).toBeTruthy();
+  });
+  it('clears the filters, keeps the community and moves focus to the chips', async () => {
+    mount({ filters: { community_id: clubId, today: true } });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(lastNavigation()).toMatchObject({ search: { community: clubId }, replace: true });
+    expect(document.activeElement).toBe(chips()[0]);
+  });
+  it('moves focus to the first day once the full list arrives', async () => {
+    const view = mount({ filters: { today: true } });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
+    view.rerender(page(pageData({ items: [event(6, 1)] })));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /Oct 20/ }));
+  });
+  it.each(
+    (['en', 'es', 'pt-BR'] as const).flatMap((locale) =>
+      ['Europe/Madrid', 'Pacific/Auckland'].map((zone) => [locale, zone] as const)
+    )
+  )('hydrates without a mismatch in %s for %s', async (locale, zone) => {
+    const data = pageData({
+      items: [{ ...event(7, 1), timezone: zone }],
+      asOf: '2026-10-20T06:00:00.000Z'
+    });
+    const tree = page(data, 'available', locale);
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(tree);
+    const errors: unknown[] = [];
+    const root = await act(async () =>
+      hydrateRoot(container, tree, { onRecoverableError: (error) => errors.push(error) })
+    );
+    expect(errors).toEqual([]);
+    act(() => root.unmount());
+    container.remove();
+  });
+  it('offers all communities when one community has nothing', async () => {
+    mount({ filters: { community_id: clubId } });
+    await userEvent.setup().click(screen.getByRole('button', { name: copy.allCommunities }));
+    expect(lastNavigation()).toMatchObject({ search: {}, replace: false });
+  });
+  it.each([
+    [{ my_level: true, today: true }, 'Next at your level'],
+    [{ today: true }, 'Coming up']
+  ])('lists the suggestions of a wider choice %#', (filters, heading) => {
+    mount({ filters, suggestions: [event(5, 2)] });
+    const section = screen.getByRole('region', { name: heading });
+    const row = within(section).getByRole('link', { name: 'Court Central' });
+    expect(row.textContent).toContain('Tue, Oct 20, 8:30 PM · 2 more to play');
+  });
+  it('shows an unavailable community and failed memberships as notices', () => {
+    mount({ chrome: { unavailable: true } });
+    expect(screen.getByText(copy.communityUnavailable)).toBeTruthy();
+    cleanup();
+    mount({ chrome: { communities: null } });
+    expect(screen.getByRole('alert').textContent).toContain(copy.communitiesError);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+  it('hides the switcher for a player without a community', () => {
+    mount({ chrome: { communities: [] } });
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
