@@ -46050,6 +46050,422 @@
                 },
                 {
                   "type": "frame",
+                  "id": "nFLou",
+                  "name": "Notification preferences — install app",
+                  "context": "Settings when the browser can offer install (Android, desktop). Mirrors PwaInstallPanel in code; shown below the closing line. Not shown when installed, unsupported or on iOS.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "at8q9",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Notification settings"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "k9zlJ",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "YQ8Ha",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "This device",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "opuTc",
+                                  "type": "ref",
+                                  "ref": "Ib8eu",
+                                  "name": "Switch · Push on this device",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "on"
+                                  },
+                                  "descendants": {
+                                    "NuN02": {
+                                      "enabled": true
+                                    },
+                                    "NuN02/VGdBt": {
+                                      "icon": "bell-ring"
+                                    },
+                                    "ouHsV": {
+                                      "content": "Push on this device"
+                                    },
+                                    "m97hu": {
+                                      "content": "Even when the app is closed"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "oYBOJ",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "UMjsG",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Send a test",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$text",
+                                      "icon": "send"
+                                    },
+                                    "giG9N": {
+                                      "content": "Send a test"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Arrives in a few seconds"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "g03Xu",
+                          "name": "Group · Needs you",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "zkBZr",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Needs you"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "OmRlO",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Switch list",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "VnUYO",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Results & approvals",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Results & approvals"
+                                        },
+                                        "m97hu": {
+                                          "content": "Scores to review, disputes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "TPSUM",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "rsn13",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Place requests",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Place requests"
+                                        },
+                                        "m97hu": {
+                                          "content": "For matches you organize"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PjX6P",
+                          "name": "Group · Good to know",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "vmojn",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Good to know"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "iYSvo",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Switch list",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "k3qNQu",
+                                  "name": "Switches",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "rlaO6",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Match updates",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Match updates"
+                                        },
+                                        "m97hu": {
+                                          "content": "Moving up, changes, cancellations"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "q1XQx7",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "X8gFT3",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Community news",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "off"
+                                      },
+                                      "descendants": {
+                                        "NKq1x": {
+                                          "content": "Community news"
+                                        },
+                                        "wwtkq": {
+                                          "content": "Approvals and invites"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "TZ0Um",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "dWfKF",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Leagues & standings",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Leagues & standings"
+                                        },
+                                        "m97hu": {
+                                          "content": "League updates and standings"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "GVWgW",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "IlLD1",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Level & ranking",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Level & ranking"
+                                        },
+                                        "m97hu": {
+                                          "content": "When your level or position moves"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "Uli1I",
+                          "name": "Meta",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$font-family-body",
+                          "fontSize": "$font-size-14",
+                          "fontWeight": "$font-weight-regular",
+                          "lineHeight": "$line-height-comfortable",
+                          "content": "Turning push off never hides a notice. Everything stays in your notifications.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "zLgMT",
+                          "name": "Install panel",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": "$radius-16",
+                          "layout": "vertical",
+                          "gap": "$space-4",
+                          "padding": "$space-14",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "GTYOM",
+                              "name": "Install header",
+                              "width": "fill_container",
+                              "gap": "$space-12",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "x1p3AJ",
+                                  "name": "Install glyph tile",
+                                  "width": 40,
+                                  "height": 40,
+                                  "fill": "$greenSoft",
+                                  "cornerRadius": "$radius-12",
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "N2jIGy",
+                                      "name": "Install glyph",
+                                      "fill": "$greenInk",
+                                      "fontFamily": "$font-family-body",
+                                      "fontSize": "$font-size-16",
+                                      "fontWeight": "normal",
+                                      "lineHeight": "$line-height-snug",
+                                      "content": "↓"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "T5rvf7",
+                                  "name": "Install title",
+                                  "fill": "$text",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-16",
+                                  "fontWeight": "$font-weight-bold",
+                                  "lineHeight": "$line-height-comfortable",
+                                  "content": "Install Padel Friend"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "b7D2h",
+                              "type": "ref",
+                              "ref": "ideKA",
+                              "variant": {
+                                "style": "primary",
+                                "size": "lg"
+                              },
+                              "name": "Install button",
+                              "width": "fill_container",
+                              "descendants": {
+                                "xWUkK": {
+                                  "content": "Install app"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "nRn4M",
                   "name": "Web Push setup — permission and fallback",
                   "width": 390,
