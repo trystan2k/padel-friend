@@ -549,7 +549,11 @@ export function NotificationDetailPage({
   const status = (
     <>
       {liveRegion}
-      {unconfirmed && <p role="alert">{t('pwa.offline.unconfirmed')}</p>}
+      {unconfirmed && (
+        <Notice tone="warning" role="alert">
+          {t('pwa.offline.unconfirmed')}
+        </Notice>
+      )}
     </>
   );
   const kind = target.level_review_context

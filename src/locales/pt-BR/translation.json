@@ -910,7 +910,7 @@
     },
     "setup": {
       "title": "Saiba quando abrir uma vaga",
-      "body": "Receba um push assim que abrir uma vaga ou um resultado precisar de você. Você escolhe quais em Configurações.",
+      "body": "Receba um push assim que abrir uma vaga ou um resultado precisar de você. Você escolhe quais em Ajustes.",
       "preview": "Exemplos de notificações push",
       "previewTime": "10:34",
       "previewDate": "Sexta-feira, 27 de setembro",
@@ -921,7 +921,7 @@
       "offline": "Você está sem conexão. Reconecte-se para ativar o push.",
       "turnOn": "Ativar",
       "notNow": "Agora não",
-      "backToSettings": "Voltar às configurações",
+      "backToSettings": "Voltar aos ajustes",
       "working": "Ativando…",
       "done": "O push está ativo neste dispositivo."
     },
@@ -1283,7 +1283,7 @@
   },
   "notificationPreferences": {
     "preferencesLink": "Ajustes",
-    "title": "Configurações de notificações",
+    "title": "Ajustes de notificações",
     "back": "Voltar às notificações",
     "loading": "Carregando preferências de notificações…",
     "device": "Push neste dispositivo",
@@ -1310,7 +1310,7 @@
     "saved": "Salvo",
     "error": "Não foi possível salvar. O botão mostra sua última opção salva.",
     "retry": "Tentar novamente",
-    "offline": "Você está sem conexão. Reconecte-se para mudar as configurações."
+    "offline": "Você está sem conexão. Reconecte-se para mudar os ajustes."
   },
   "matches": {
     "new": "Nova",

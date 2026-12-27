@@ -28,9 +28,12 @@ export const styles = stylex.create({
     display: 'flex',
     minWidth: 0,
     maxWidth: '100%',
-    marginBlock: 'calc(-1 * var(--space-12))',
+    marginBlockStart: 'calc(-1 * var(--space-12))',
+    marginBlockEnd: 'calc(-1 * var(--space-12))',
     overflowWrap: 'anywhere'
   },
+  // On its own line it must not reach into what follows the header.
+  linkWrapped: { marginBlockEnd: 0 },
   tag: {
     flexShrink: 0,
     color: 'var(--color-muted)',

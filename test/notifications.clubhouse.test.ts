@@ -68,8 +68,16 @@ describe('notification copy', () => {
     expect(messages.notificationPreferences.needsYou).toBe(messages.notifications.needsYou);
   });
 
-  it('keeps the pt-BR settings link short enough for the top bar', () => {
+  // "Ajustes" is short enough for the top bar; the screen it opens uses the same word.
+  it('calls the notification settings "Ajustes" everywhere in pt-BR', () => {
     const messages = JSON.parse(readFileSync('src/locales/pt-BR/translation.json', 'utf8'));
     expect(messages.notificationPreferences.preferencesLink).toBe('Ajustes');
+    for (const text of [
+      messages.notificationPreferences.title,
+      messages.notificationPreferences.offline,
+      messages.push.setup.body,
+      messages.push.setup.backToSettings
+    ])
+      expect(text).toMatch(/ajustes/i);
   });
 });

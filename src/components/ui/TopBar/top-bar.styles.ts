@@ -8,7 +8,7 @@ const actionSlot = 'calc(var(--space-40) + var(--space-20) + var(--space-12))';
 // The bar owns the whole top chrome, so routes that use it also opt into data-route-chrome="navigation"
 // and the global language/theme chips step aside instead of being reserved for.
 // 200% text on a phone: the title needs the room more than it needs to be centred.
-const NARROW = '@media (max-width: 240px)';
+const NARROW = '@media (max-width: 280px)';
 
 export const topBarStyles = stylex.create({
   bar: {

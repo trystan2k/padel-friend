@@ -455,7 +455,11 @@ describe('notification detail page', () => {
     mocks.accept.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     mountPage(invited);
     await userEvent.click(screen.getByRole('button', { name: copy.accept }));
-    await screen.findByText(en.pwa.offline.unconfirmed);
+    const unconfirmed = await screen.findByText(en.pwa.offline.unconfirmed);
+    // Boxed as a warning, still announced.
+    expect(unconfirmed.closest('[role="alert"]')?.querySelector('[aria-hidden]')?.textContent).toBe(
+      '!'
+    );
     expect(isUpdateBlocked()).toBe(true);
     expect(screen.queryByText(copy.accepted)).toBeNull();
     await act(async () => {

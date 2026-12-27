@@ -2,8 +2,11 @@ import * as stylex from '@stylexjs/stylex';
 
 // Frame Gq9hw: green-deep card with hero tokens, so both themes match.
 // 200% text on a phone: the sets cannot sit beside the names, so they go under them.
-const NARROW = '@media (max-width: 240px)';
+const NARROW = '@media (max-width: 280px)';
 const pitch = 'calc(var(--space-24) + var(--space-12))';
+// Narrower still (a 160px viewport), three of those no longer fit on one line.
+const TINY = '@media (max-width: 180px)';
+const tinyPitch = 'var(--space-32)';
 
 export const styles = stylex.create({
   card: {
@@ -57,8 +60,8 @@ export const styles = stylex.create({
   pairColumn: { width: '100%', padding: 0, textAlign: 'start' },
   // The 8px gap is inside the width: the global box model is border-box.
   setColumn: {
-    width: pitch,
-    minWidth: pitch,
+    width: { default: pitch, [TINY]: tinyPitch },
+    minWidth: { default: pitch, [TINY]: tinyPitch },
     paddingBlock: 0,
     paddingInlineStart: 'var(--space-8)',
     paddingInlineEnd: 0,
