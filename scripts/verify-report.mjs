@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
 
-// `pnpm verify:feature report <ID>` (PAF-408): a read-only server over one `.verify/<ID>/` and the
+// `pnpm verify:feature report <ID>` (PAF-408): a read-only server over one `verify/<ID>/` and the
 // trace viewer of the installed playwright-core. Traces hold the test password and sessions, so
 // every URL sits under a random token, and nothing tells the browser to reach another host.
 
@@ -209,7 +209,7 @@ export async function startReport({ dir, id, local, port }, { out, interfaces })
     (info) => info.isDirectory(),
     () => false
   );
-  if (!isDirectory) throw new ReportError('nothing to view: .verify/' + id + ' does not exist');
+  if (!isDirectory) throw new ReportError('nothing to view: verify/' + id + ' does not exist');
   const token = randomBytes(16).toString('hex');
   const handle = handler({ dir, id, token, viewer: viewerDir() });
   const server = createServer((request, response) => {

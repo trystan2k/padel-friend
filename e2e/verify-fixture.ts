@@ -3,7 +3,7 @@ import { expect, test as base, type Page, type TestInfo } from '@playwright/test
 import { waitForHydratedPage } from './auth-helpers';
 import { watchBrowserErrors } from './browser-error-gate';
 
-// Fixture of the disposable `/verify-feature` scenarios (PAF-408), run by
+// Fixture of the `/verify-feature` scenarios (PAF-408), run by
 // playwright.verify.config.ts. Mobile only: no desktop viewport.
 const PHONE = { width: 390, height: 844 };
 // Layout check on the local build only; the videos and the Pencil comparison stay at 390.

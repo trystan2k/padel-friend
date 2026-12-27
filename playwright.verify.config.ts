@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 import { e2eBuildEnv } from './scripts/e2e-build-env.mjs';
 import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 
-// `/verify-feature` scenarios (PAF-408): disposable specs under .verify/<ID>/, run only through
+// `/verify-feature` scenarios (PAF-408): specs under verify/<ID>/, run only through
 // `pnpm verify:feature`, headed, slowed and recorded at a mobile viewport. The app is mobile only,
 // so no project sets a device or viewport of its own. Not derived from playwright.config.ts, which
 // resolves stack A on load: the preview target must not touch it.
@@ -29,8 +29,6 @@ export default defineConfig({
   projects: folders
     .map((name) => ({ name, testDir: path.join(issueDir, name) }))
     .filter(({ testDir }) => existsSync(testDir)),
-  // Scenarios are git-ignored on purpose.
-  respectGitIgnore: false,
   outputDir: path.join(runDir, 'artifacts'),
   workers: 1,
   retries: 0,

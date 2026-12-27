@@ -35,7 +35,7 @@ const USAGE = 'usage: pnpm verify:feature <local|preview> <ID> [--slow-mo=<ms>]'
 const REPORT_USAGE = 'usage: pnpm verify:feature report <ID> [--local] [--port=<n>]';
 const PORT = /^--port=(\d{1,5})$/;
 const TARGETS = ['local', 'preview'];
-// The ID becomes a path under .verify/.
+// The ID becomes a path under verify/.
 const ISSUE_ID = /^[A-Z]+-\d+$/;
 const SLOW_MO = /^--slow-mo=(\d{1,5})$/;
 const DEFAULT_SLOW_MO = 500;
@@ -66,7 +66,7 @@ export function parseArgs(argv) {
   return { target, id, slowMo: slowMo === undefined ? DEFAULT_SLOW_MO : Number(slowMo) };
 }
 
-/** Arguments after `report`, which only reads .verify/<ID>/. The network is served by default. */
+/** Arguments after `report`, which only reads verify/<ID>/. The network is served by default. */
 export function parseReportArgs(argv) {
   const [id, ...options] = argv;
   let local = false;
@@ -515,18 +515,18 @@ export async function main(argv, io) {
     // Viewing needs no target, credentials, database or lock. The server keeps the process alive.
     if (argv[0] === 'report') {
       const options = parseReportArgs(argv.slice(1));
-      const dir = path.join(repoRoot, '.verify', options.id);
+      const dir = path.join(repoRoot, 'verify', options.id);
       await startReport({ ...options, dir }, { out: io.out, interfaces: networkInterfaces });
       return 0;
     }
     const { target, id, slowMo } = parseArgs(argv);
-    const dir = path.join(repoRoot, '.verify', id);
+    const dir = path.join(repoRoot, 'verify', id);
     const specs = async (folder) =>
       (await filesIn(io.fs, dir, folder, '.spec.ts')).map((file) => path.relative(dir, file));
     const common = await specs('scenarios');
     const previewOnly = await specs(PREVIEW_ONLY);
     if (common.length === 0 && (target === 'local' || previewOnly.length === 0))
-      fail('no *.spec.ts to run in .verify/' + id + '/scenarios');
+      fail('no *.spec.ts to run in verify/' + id + '/scenarios');
     const collected = target === 'local' ? common : [...common, ...previewOnly];
     const options = { id, dir, slowMo, previewOnly, specs: collected };
     return await (target === 'local' ? runLocal : runPreview)(options, io);

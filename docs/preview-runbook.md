@@ -119,7 +119,7 @@ GitHub does not show a secret again: copy the values from where you keep them, o
 
 `sample account sign-in failed` means `PREVIEW_TEST_USER_PASSWORD` differs from the GitHub secret the deploy used, or the publishable key is wrong. The command stops before writing anything: fix the file and run it again. After changing the GitHub secret, deploy again.
 
-The command writes only to the project that matches the GitHub `preview` variables, never to production. Recordings, traces (which can hold sessions) and the report stay in the git-ignored `.verify/`. Every preview run needs its own `/deploy-preview` first.
+The command writes only to the project that matches the GitHub `preview` variables, never to production. Recordings, traces (which can hold sessions) and the report stay git-ignored under `verify/<ID>/`; the scenarios, seed and accounts there are committed, so a feature can be verified again. Every preview run needs its own `/deploy-preview` first.
 
 To view a run, `/verify-report <ID>` (or `pnpm verify:feature report <ID>`) serves the report, videos, screenshots and traces until you stop it, and needs no credentials. It listens on the **local network** and prints both URLs; `--local` restricts it to this machine, `--port=<n>` fixes the port. Each start has a new secret path, but the connection is plain HTTP and traces hold the test password and sessions: use `--local` on a network you do not trust. The trace viewer needs the `127.0.0.1` URL; on a network URL, download the trace.
 

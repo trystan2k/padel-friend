@@ -9,7 +9,7 @@
     "src/routeTree.gen.ts",
     "src/lib/supabase/database.types.ts",
     ".tanstack/**",
-    ".verify/**",
+    "verify/**",
     ".agents/**",
     "docs/design/**"
   ],

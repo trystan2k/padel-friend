@@ -34,7 +34,12 @@ src/routeTree.gen.ts
 docs/plan/*-bundle.md
 docs/plan/*.diff
 .opencode/state/
-# /verify-feature scenarios, recordings, traces and reports (traces can hold sessions)
+# /verify-feature: the inputs in verify/<ID>/ are tracked; recordings, traces (they can hold
+# sessions), reports and exported frames are not. `.verify/` is the former folder, which other
+# checkouts may still have.
+verify/*/runs/
+verify/*/report.html
+verify/*/frames/
 .verify/
 # `playwright trace open` extracts traces here
 .playwright-cli/

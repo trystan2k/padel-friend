@@ -14,6 +14,7 @@
   "ignore": [
     ".agents/**",
     "docs/design/**",
+    "verify/**",
     "scripts/test-populated-migration-up.d.mts",
     "scripts/privacy-operator.d.mts",
     "scripts/user-admin.d.mts",
