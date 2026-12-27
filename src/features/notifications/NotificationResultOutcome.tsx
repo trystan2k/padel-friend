@@ -23,11 +23,8 @@ function resultPill({ proposal_status, classification, caller_side }: ResultNoti
   if (classification === 'draw' || classification === 'incomplete')
     return { key: classification, tone: 'neutral' } satisfies Pill;
   if (classification === null) return null;
-  if (!caller_side)
-    return {
-      key: classification === 'team_a' ? 'teamA' : 'teamB',
-      tone: 'neutral'
-    } satisfies Pill;
+  // No pair is "A" or "B" on screen: the lit names show who won.
+  if (!caller_side) return { key: 'confirmed', tone: 'neutral' } satisfies Pill;
   return caller_side === classification
     ? ({ key: 'won', tone: 'highlight', icon: 'trophy' } satisfies Pill)
     : ({ key: 'lost', tone: 'neutral' } satisfies Pill);
@@ -47,12 +44,8 @@ export function NotificationResultOutcome({
   const { t, i18n } = useTranslation();
   if (context.entry_ready) return null;
   const pill = resultPill(context);
-  const when = dateTimeLabel(
-    context.starts_at,
-    i18n.language,
-    context.timezone,
-    Boolean(timeZone) && context.timezone !== timeZone
-  );
+  const showZone = Boolean(timeZone) && context.timezone !== timeZone;
+  const when = dateTimeLabel(context.starts_at, i18n.language, context.timezone, showZone);
   const group = t('notifications.result.group', { number: context.group_number });
   const { sets, team_a: teamA, team_b: teamB } = context;
   const players = (team: ResultNotificationPlayer[]) =>
@@ -124,8 +117,12 @@ export function NotificationResultOutcome({
         <p {...stylex.props(d.note)}>
           {t('notifications.result.deadline', {
             deadline: new Intl.DateTimeFormat(i18n.language, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              ...(showZone && { timeZoneName: 'short' }),
               timeZone: context.timezone
             }).format(new Date(context.review_deadline_at))
           })}

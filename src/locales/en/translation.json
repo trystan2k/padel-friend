@@ -1176,11 +1176,10 @@
         "lost": "You lost",
         "draw": "Draw",
         "incomplete": "Incomplete",
-        "teamA": "Team A won",
-        "teamB": "Team B won",
         "waiting": "Waiting for review",
         "disputed": "Disputed",
-        "superseded": "Replaced"
+        "superseded": "Replaced",
+        "confirmed": "Confirmed"
       },
       "scoreboard": {
         "table": "Score by set",

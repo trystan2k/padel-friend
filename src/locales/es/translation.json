@@ -1176,11 +1176,10 @@
         "lost": "Perdiste",
         "draw": "Empate",
         "incomplete": "Incompleto",
-        "teamA": "Ganó el equipo A",
-        "teamB": "Ganó el equipo B",
         "waiting": "Pendiente de revisión",
         "disputed": "En disputa",
-        "superseded": "Sustituido"
+        "superseded": "Sustituido",
+        "confirmed": "Confirmado"
       },
       "scoreboard": {
         "table": "Marcador por sets",
@@ -1288,7 +1287,7 @@
     "back": "Volver a notificaciones",
     "loading": "Cargando preferencias de notificaciones…",
     "device": "Push en este dispositivo",
-    "needsYou": "Necesitan tu respuesta",
+    "needsYou": "Requiere tu atención",
     "goodToKnow": "Para estar al día",
     "categories": {
       "results": "Resultados y aprobaciones",

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => {
       enable: vi.fn<() => Promise<void>>(),
       reconcile: vi.fn<() => Promise<void>>()
     },
+    get: vi.fn<() => Promise<unknown>>(),
     save: vi.fn<(input: { data: Record<string, boolean> }) => Promise<unknown>>(),
     navigate: vi.fn<(options: unknown) => Promise<void>>()
   };
@@ -42,6 +43,7 @@ vi.mock('../src/features/notifications/use-push-device', () => ({
   })
 }));
 vi.mock('../src/features/notifications/notifications.functions', () => ({
+  getMyNotificationPreferences: mocks.get,
   saveMyNotificationPreferences: mocks.save
 }));
 vi.mock('@tanstack/react-router', () => ({
@@ -54,7 +56,10 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 import { PushSetupPage } from '../src/features/notifications/PushSetupPage';
 import { blockedPlatform } from '../src/features/notifications/PushBlockedGuide';
-import { toPreferences } from '../src/features/notifications/use-preference-saves';
+import {
+  toPreferences,
+  usePreferenceSaves
+} from '../src/features/notifications/use-preference-saves';
 
 const copy = en.push;
 const SETTINGS = '/notifications/preferences';
@@ -70,7 +75,7 @@ function mount(status: PushStatus, language: 'en' | 'es' | 'pt-BR' = 'en') {
   mocks.store.snapshot = { status, pending: null, otherDevices: 0 };
   return render(
     <I18nextProvider i18n={createI18n(language)}>
-      <PushSetupPage preferences={{ ...toPreferences(null), push_rankings: false }} />
+      <PushSetupPage />
     </I18nextProvider>
   );
 }
@@ -90,6 +95,7 @@ beforeEach(() => {
   });
   mocks.controller.enable.mockReset().mockImplementation(reaches('enabled'));
   mocks.controller.reconcile.mockReset().mockResolvedValue(undefined);
+  mocks.get.mockReset().mockResolvedValue({ ...toPreferences(null), push_rankings: false });
   mocks.save.mockReset().mockResolvedValue({});
   mocks.navigate.mockReset().mockResolvedValue(undefined);
 });
@@ -186,6 +192,30 @@ describe('push setup screen', () => {
     expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith(saved);
   });
 
+  it('saves what is stored when push is turned on, not what was there on entry', async () => {
+    mount('permissionDefault');
+    mocks.get.mockResolvedValue({ ...toPreferences(null), push_leagues: false });
+    await click(copy.setup.turnOn);
+    expect(mocks.save).toHaveBeenCalledExactlyOnceWith({
+      data: { ...toPreferences(null), push_leagues: false, push_enabled: true }
+    });
+  });
+
+  it('waits for a settings change still being saved', async () => {
+    let finish: () => void = () => undefined;
+    mocks.save.mockImplementationOnce(
+      () => new Promise<void>((resolve) => void (finish = resolve))
+    );
+    const settings = renderHook(() => usePreferenceSaves(toPreferences(null)));
+    act(() => settings.result.current.change({ push_matches: false }));
+    settings.unmount();
+    mount('permissionDefault');
+    await click(copy.setup.turnOn);
+    expect(mocks.get).not.toHaveBeenCalled();
+    await act(async () => finish());
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(saved));
+  });
+
   it('shows progress and cannot be pressed twice', async () => {
     let finish: () => void = () => undefined;
     mocks.controller.enable.mockImplementation(
@@ -257,6 +287,17 @@ describe('blocked guide', () => {
     expect(screen.getByRole('alert').textContent).toContain(copy.blocked.still);
     expect(mocks.controller.reconcile).not.toHaveBeenCalled();
     expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('announces still blocked again on every Check again', async () => {
+    permission = 'denied';
+    mount('denied');
+    await click(copy.blocked.check);
+    const first = screen.getByRole('alert');
+    await click(copy.blocked.check);
+    // A new live region is what makes a screen reader speak the same words again.
+    expect(screen.getByRole('alert')).not.toBe(first);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 
   it('completes setup on Check again once the browser allows notifications', async () => {

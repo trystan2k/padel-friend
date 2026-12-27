@@ -74,7 +74,10 @@ export function NotificationPreferencesPage({
   const [arrival, setArrival] = useState(false);
   const test = useTestPush(controller);
   const page = useRef<HTMLElement>(null);
-  const device = deviceRow(snapshot.status, values.push_enabled);
+  const [lastChecked, setLastChecked] = useState(false);
+  const device = deviceRow(snapshot.status, values.push_enabled, lastChecked);
+  if (snapshot.status !== 'loading' && device.checked !== lastChecked)
+    setLastChecked(device.checked);
   const busy = snapshot.pending !== null;
 
   // Announced after mount: a live region only speaks what changes inside it.

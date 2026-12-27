@@ -48,7 +48,9 @@ export const centerStyles = stylex.create({
     backgroundColor: 'transparent',
     cursor: 'pointer',
     justifyContent: 'flex-end',
-    ':disabled': { cursor: 'not-allowed', opacity: 0.6 }
+    textAlign: 'start',
+    // Stays focusable while disabled, so the state is the ARIA attribute.
+    '[aria-disabled="true"]': { cursor: 'not-allowed', opacity: 0.6 }
   },
   // The row draws its own inset; a message under it lines up with that inset.
   rowMessage: {

@@ -8,6 +8,7 @@ export const styles = stylex.create({
   row: {
     boxSizing: 'border-box',
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 'var(--space-12)',
     width: '100%',
@@ -24,7 +25,9 @@ export const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-2)',
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 2)',
     minWidth: 0,
     overflowWrap: 'anywhere'
   },
@@ -42,6 +45,8 @@ export const styles = stylex.create({
     boxSizing: 'border-box',
     display: 'flex',
     flexShrink: 0,
+    // Stays at the end also on a line of its own.
+    marginInlineStart: 'auto',
     width: 'calc(var(--space-40) + var(--space-8))',
     height: 'calc(var(--space-24) + var(--space-4))',
     padding: 'var(--space-4)',

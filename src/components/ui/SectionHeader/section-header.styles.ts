@@ -4,12 +4,15 @@ import * as stylex from '@stylexjs/stylex';
 export const styles = stylex.create({
   row: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 'var(--space-12)'
   },
   title: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 2)',
     minWidth: 0,
     margin: 0,
     color: 'var(--color-text)',
@@ -20,7 +23,14 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere'
   },
   // The link keeps its 44px touch height; the negative margin keeps the row as low as the frame's.
-  link: { display: 'flex', flexShrink: 0, marginBlock: 'calc(-1 * var(--space-12))' },
+  // Wraps under a title it cannot sit beside, and wraps its own text before leaving the row.
+  link: {
+    display: 'flex',
+    minWidth: 0,
+    maxWidth: '100%',
+    marginBlock: 'calc(-1 * var(--space-12))',
+    overflowWrap: 'anywhere'
+  },
   tag: {
     flexShrink: 0,
     color: 'var(--color-muted)',

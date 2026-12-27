@@ -37,7 +37,11 @@ export const setupStyles = stylex.create({
   time: {
     margin: 0,
     color: 'var(--color-on-hero)',
-    fontSize: 'var(--font-size-52)',
+    // The sample clock must not break between its digits at 200% text.
+    fontSize: {
+      default: 'var(--font-size-52)',
+      '@media (max-width: 240px)': 'var(--font-size-28)'
+    },
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-tight)'
   },

@@ -61,3 +61,15 @@ describe('notification presentation', () => {
     }
   });
 });
+
+describe('notification copy', () => {
+  it.each(['en', 'es', 'pt-BR'])('says "Needs you" one way in %s', (locale) => {
+    const messages = JSON.parse(readFileSync(`src/locales/${locale}/translation.json`, 'utf8'));
+    expect(messages.notificationPreferences.needsYou).toBe(messages.notifications.needsYou);
+  });
+
+  it('keeps the pt-BR settings link short enough for the top bar', () => {
+    const messages = JSON.parse(readFileSync('src/locales/pt-BR/translation.json', 'utf8'));
+    expect(messages.notificationPreferences.preferencesLink).toBe('Ajustes');
+  });
+});

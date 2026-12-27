@@ -1176,11 +1176,10 @@
         "lost": "Você perdeu",
         "draw": "Empate",
         "incomplete": "Incompleta",
-        "teamA": "Equipe A venceu",
-        "teamB": "Equipe B venceu",
         "waiting": "Aguardando revisão",
         "disputed": "Em disputa",
-        "superseded": "Substituído"
+        "superseded": "Substituído",
+        "confirmed": "Confirmado"
       },
       "scoreboard": {
         "table": "Placar por set",
@@ -1283,12 +1282,12 @@
     }
   },
   "notificationPreferences": {
-    "preferencesLink": "Configurações",
+    "preferencesLink": "Ajustes",
     "title": "Configurações de notificações",
     "back": "Voltar às notificações",
     "loading": "Carregando preferências de notificações…",
     "device": "Push neste dispositivo",
-    "needsYou": "Precisam de você",
+    "needsYou": "Precisa de você",
     "goodToKnow": "Para ficar por dentro",
     "categories": {
       "results": "Resultados e aprovações",

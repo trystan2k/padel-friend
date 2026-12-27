@@ -1,6 +1,7 @@
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonAnchor, ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -207,14 +208,19 @@ function formatMatchTime(
 function formatStart(
   value: string | null | undefined,
   timeZone: string,
-  locale: string
+  locale: string,
+  showZone: boolean
 ): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    ...(showZone && { timeZoneName: 'short' }),
     timeZone
   }).format(date);
 }
@@ -531,11 +537,13 @@ export function NotificationDetailPage({
   const matchBody = currentMatchContext ? matchBodyText(currentMatchContext) : null;
   const liveRegion = (
     <output aria-live="polite">
-      {isOnline === false
-        ? t('notifications.offline')
-        : announcement
-          ? t(`notifications.${announcement}`)
-          : ''}
+      {isOnline === false ? (
+        <Notice tone="warning">{t('notifications.offline')}</Notice>
+      ) : announcement ? (
+        t(`notifications.${announcement}`)
+      ) : (
+        ''
+      )}
     </output>
   );
   const status = (
@@ -724,7 +732,8 @@ export function NotificationDetailPage({
               value={formatStart(
                 currentMatchContext.scheduled_at,
                 currentMatchContext.timezone,
-                i18n.language
+                i18n.language,
+                Boolean(timeZone) && currentMatchContext.timezone !== timeZone
               )}
             />
           </Card>

@@ -223,6 +223,14 @@ describe('device switch', () => {
     expect(document.activeElement).toBe(device());
   });
 
+  it('keeps the last known value, disabled, when the device goes offline', () => {
+    mount('enabled');
+    act(() => mocks.store.publish({ status: 'offline' }));
+    expect(meta()).toBe(state.offline);
+    expect(device().getAttribute('aria-checked')).toBe('true');
+    expect(device().getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('follows a permission revoked while the page is open', () => {
     mount('enabled');
     act(() => mocks.store.publish({ status: 'denied' }));

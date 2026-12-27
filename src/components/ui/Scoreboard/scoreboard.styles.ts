@@ -1,6 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Frame Gq9hw: green-deep card with hero tokens, so both themes match.
+// 200% text on a phone: the sets cannot sit beside the names, so they go under them.
+const NARROW = '@media (max-width: 240px)';
+const pitch = 'calc(var(--space-24) + var(--space-12))';
+
 export const styles = stylex.create({
   card: {
     boxSizing: 'border-box',
@@ -8,7 +12,7 @@ export const styles = stylex.create({
     flexDirection: 'column',
     gap: 'var(--space-16)',
     minWidth: 0,
-    padding: 'var(--space-20)',
+    padding: { default: 'var(--space-20)', [NARROW]: 'var(--space-12)' },
     borderRadius: 'var(--radius-20)',
     backgroundColor: 'var(--color-green-deep)',
     color: 'var(--color-on-hero)',
@@ -44,12 +48,17 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)'
   },
   table: { width: '100%', borderCollapse: 'collapse' },
+  tableRow: {
+    display: { default: null, [NARROW]: 'flex' },
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end'
+  },
   // Takes what the three set columns leave.
   pairColumn: { width: '100%', padding: 0, textAlign: 'start' },
+  // The 8px gap is inside the width: the global box model is border-box.
   setColumn: {
-    boxSizing: 'content-box',
-    width: 'calc(var(--space-24) + var(--space-4))',
-    minWidth: 'calc(var(--space-24) + var(--space-4))',
+    width: pitch,
+    minWidth: pitch,
     paddingBlock: 0,
     paddingInlineStart: 'var(--space-8)',
     paddingInlineEnd: 0,
@@ -70,6 +79,8 @@ export const styles = stylex.create({
     borderBlockStartStyle: 'solid',
     borderBlockStartColor: 'var(--color-hero-muted)'
   },
+  // Wrapped under the names, the sets need no second net.
+  secondRowSet: { borderBlockStartStyle: { default: 'solid', [NARROW]: 'none' } },
   // Names drop under the avatars when the column is too narrow for both.
   pair: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-12)' },
   avatars: { display: 'flex', gap: 'var(--space-4)' },

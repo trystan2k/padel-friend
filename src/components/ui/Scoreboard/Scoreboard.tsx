@@ -75,7 +75,7 @@ export function Scoreboard({
       <table {...stylex.props(styles.table)}>
         <caption {...stylex.props(accessibilityStyles.visuallyHidden)}>{labels.table}</caption>
         <thead>
-          <tr>
+          <tr {...stylex.props(styles.tableRow)}>
             <th scope="col" {...stylex.props(styles.pairColumn)}>
               <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{labels.pairs}</span>
             </th>
@@ -94,7 +94,7 @@ export function Scoreboard({
             const rowStyle = row === 0 ? styles.firstRow : styles.secondRow;
             const lit = confirmed && winner === side;
             return (
-              <tr key={side}>
+              <tr key={side} {...stylex.props(styles.tableRow)}>
                 <th scope="row" {...stylex.props(styles.pairColumn, rowStyle)}>
                   <div {...stylex.props(styles.pair)}>
                     <span {...stylex.props(styles.avatars)}>
@@ -120,7 +120,13 @@ export function Scoreboard({
                   return (
                     <td
                       key={number}
-                      {...stylex.props(styles.setColumn, rowStyle, styles.games, won && styles.won)}
+                      {...stylex.props(
+                        styles.setColumn,
+                        rowStyle,
+                        row === 1 && styles.secondRowSet,
+                        styles.games,
+                        won && styles.won
+                      )}
                     >
                       {set ? (
                         <>

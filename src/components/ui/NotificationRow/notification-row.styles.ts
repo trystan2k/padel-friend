@@ -7,6 +7,8 @@ export const styles = stylex.create({
     position: 'relative',
     boxSizing: 'border-box',
     display: 'flex',
+    // At 200% text the content goes under the tile and takes the whole row.
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: 'var(--space-12)',
     width: '100%',
@@ -34,13 +36,23 @@ export const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-2)',
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 3)',
     minWidth: 0,
     overflowWrap: 'anywhere'
   },
-  titleLine: { display: 'flex', alignItems: 'flex-start', gap: 'var(--space-8)' },
+  // The time drops under the title when the title would get too narrow beside it.
+  titleLine: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: 'var(--space-8)'
+  },
   title: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 2)',
     minWidth: 0,
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-semibold)',

@@ -323,7 +323,7 @@ describe('result notification blocks', () => {
     [
       'match the caller did not play',
       { caller_side: null },
-      'teamA',
+      'confirmed',
       [
         ['6', '7', '–'],
         ['4', '5', '–']
@@ -384,6 +384,38 @@ describe('result notification blocks', () => {
     expect(screen.getByRole('link', { name: copy.result.openRepairs }).getAttribute('href')).toBe(
       `/community/${communityId}/repairs`
     );
+  });
+});
+
+describe('match times', () => {
+  const matchTarget: NotificationTarget = {
+    ...resultTarget,
+    target_status: 'match_available',
+    result_context: null,
+    kind: 'match_event_updated'
+  };
+  const view = (target: NotificationTarget, timeZone: string) =>
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <NotificationDetailPage
+          notificationId={notificationId}
+          target={target}
+          matchContext={target.result_context ? null : matchContext('Central Court')}
+          timeZone={timeZone}
+        />
+      </I18nextProvider>
+    );
+
+  it.each([
+    ['a match start', matchTarget, copy.match.startsAt],
+    ['a review deadline', resultTarget, 'Review by']
+  ])('names the zone of %s only when it differs from the viewer’s', (_name, target, label) => {
+    const line = () => screen.getByText(new RegExp(label)).closest('p')!.textContent;
+    view(target, 'Europe/Madrid');
+    expect(line()).toContain('UTC');
+    cleanup();
+    view(target, 'UTC');
+    expect(line()).not.toContain('UTC');
   });
 });
 
@@ -486,7 +518,7 @@ describe('notification detail page', () => {
   it('names a confirmed outcome without "you" when the teams are unknown', async () => {
     mountPage(confirmed({ sets: null, team_a: null, team_b: null, caller_side: null }));
 
-    expect(await screen.findByText(copy.result.pill.teamA)).toBeTruthy();
+    expect(await screen.findByText(copy.result.pill.confirmed)).toBeTruthy();
     expect(screen.queryByText(copy.result.pill.won)).toBeNull();
   });
   it('renders the localized unavailable state with a back link to the notification center', async () => {
@@ -561,7 +593,9 @@ describe('notification detail page', () => {
     mocks.targetV3.mockResolvedValue(invited);
     mountPage(invited);
 
-    expect(await screen.findByText(copy.offline)).toBeTruthy();
+    const offline = await screen.findByText(copy.offline);
+    // Boxed as a warning, inside the live region.
+    expect(offline.closest('output')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
     expect(mocks.markRead).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: copy.accept })).toHaveProperty('disabled', true);
 

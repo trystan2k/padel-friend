@@ -39,8 +39,16 @@ const ROWS: Record<PushStatus, DeviceRow> = {
   deviceDisabled: off('deviceDisabled')
 };
 
-/** The switch is on only when this device is registered and the account wants push. */
-export function deviceRow(status: PushStatus, pushEnabled: boolean): DeviceRow {
+/**
+ * The switch is on only when this device is registered and the account wants push. Offline cannot
+ * check that, so it keeps showing `lastChecked`, the last value this screen knew.
+ */
+export function deviceRow(
+  status: PushStatus,
+  pushEnabled: boolean,
+  lastChecked = false
+): DeviceRow {
   const row = ROWS[status];
+  if (status === 'offline') return { ...row, checked: lastChecked };
   return status === 'enabled' ? { ...row, checked: pushEnabled } : row;
 }

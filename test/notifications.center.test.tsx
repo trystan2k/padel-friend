@@ -6,6 +6,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n, supportedLocales, type Locale } from '../src/i18n/config';
+import en from '../src/locales/en/translation.json';
 import type {
   NotificationDto,
   NotificationPage
@@ -337,6 +338,29 @@ describe('notification inbox states', () => {
     expect(screen.getByText('You are offline. Actions are unavailable.')).toBeTruthy();
     expect(button('Approve').hasAttribute('data-disabled')).toBe(true);
     expect(button('Mark all read').hasAttribute('data-disabled')).toBe(true);
+    expect(button('Mark all read').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('says when marking read failed and keeps the row unread', async () => {
+    mocks.markOne.mockRejectedValue(new Error('down'));
+    open(feed([], { unreadCount: 1 }), waiting([{ ...request(1), matchContext: undefined }]));
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: /New place request/ })));
+    expect(screen.getByRole('alert').textContent).toContain(en.notifications.mutationError);
+    expect(screen.getByRole('link', { name: /New place request.*Unread/ })).toBeTruthy();
+  });
+
+  it('keeps the rows with a stale notice when a refresh fails, and recovers', async () => {
+    const page = feed([notice(1)]);
+    mocks.list.mockRejectedValue(new Error('down'));
+    mocks.attention.mockResolvedValue(waiting([]));
+    renderPage({ initial: page, attention: waiting([]), timezone: 'UTC' });
+    expect((await screen.findByRole('alert')).textContent).toContain(en.notifications.stale);
+    expect(within(region('Today')).getAllByRole('listitem')).toHaveLength(1);
+
+    mocks.list.mockResolvedValue(page);
+    await act(async () => fireEvent.click(button('Try again')));
+    await waitFor(() => expect(screen.queryByText(en.notifications.stale)).toBeNull());
+    expect(within(region('Today')).getAllByRole('listitem')).toHaveLength(1);
   });
 });
 

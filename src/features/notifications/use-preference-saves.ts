@@ -40,6 +40,13 @@ export function toPreferences(row: Preferences | null): Preferences {
   return preferences;
 }
 
+let queued: Promise<unknown> = Promise.resolve();
+
+/** Resolves once no save is in flight, also one started by a screen that has been left. */
+export function preferenceSavesSettled(): Promise<unknown> {
+  return queued;
+}
+
 type SaveState = {
   values: Preferences;
   saving: PreferenceKey[];
@@ -90,7 +97,7 @@ export function usePreferenceSaves(initial: Preferences) {
       failed: {},
       saved: false
     }));
-    if (!running.current) void flush();
+    if (!running.current) queued = Promise.all([queued, flush()]);
   }
 
   return { ...state, change, retry: () => change(state.failed) };

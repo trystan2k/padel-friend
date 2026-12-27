@@ -12,11 +12,14 @@ import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { StatusIntro } from '../../components/ui/StatusIntro/StatusIntro';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { saveMyNotificationPreferences } from './notifications.functions';
+import {
+  getMyNotificationPreferences,
+  saveMyNotificationPreferences
+} from './notifications.functions';
 import { blockedPlatform, PushBlockedGuide } from './PushBlockedGuide';
 import type { PushStatus } from './push-controller';
 import { setupStyles as styles } from './push-setup.styles';
-import type { Preferences } from './use-preference-saves';
+import { preferenceSavesSettled, toPreferences } from './use-preference-saves';
 import { usePushDevice } from './use-push-device';
 
 declare module '@tanstack/react-router' {
@@ -58,7 +61,7 @@ const PREVIEWS = [
 ] as const;
 const INSTALL_STEPS = ['1', '2', '3'] as const;
 
-export function PushSetupPage({ preferences }: { preferences: Preferences }) {
+export function PushSetupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { controller, snapshot } = usePushDevice();
@@ -66,7 +69,8 @@ export function PushSetupPage({ preferences }: { preferences: Preferences }) {
   const [working, setWorking] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
-  const [stillBlocked, setStillBlocked] = useState(false);
+  // Counts "Check again" presses that found push still blocked, so each one announces again.
+  const [stillBlocked, setStillBlocked] = useState(0);
   const running = useRef(false);
   const wasBlocked = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -80,12 +84,15 @@ export function PushSetupPage({ preferences }: { preferences: Preferences }) {
     running.current = true;
     setWorking(true);
     setDismissed(false);
-    setStillBlocked(false);
+    setStillBlocked(0);
     try {
       if (controller.getSnapshot().status !== 'enabled') await controller.enable();
       const reached = controller.getSnapshot().status;
       if (reached === 'enabled') {
-        await saveMyNotificationPreferences({ data: { ...preferences, push_enabled: true } });
+        // Saving sends every switch, so it starts from what is stored now.
+        await preferenceSavesSettled();
+        const stored = toPreferences(await getMyNotificationPreferences());
+        await saveMyNotificationPreferences({ data: { ...stored, push_enabled: true } });
         await navigate({
           to: '/notifications/preferences',
           replace: true,
@@ -105,9 +112,11 @@ export function PushSetupPage({ preferences }: { preferences: Preferences }) {
 
   // Reading the permission never asks for it.
   async function checkAgain() {
-    setStillBlocked(false);
-    if (Notification.permission === 'denied') setStillBlocked(true);
-    else await controller.reconcile();
+    if (Notification.permission === 'denied') setStillBlocked((count) => count + 1);
+    else {
+      setStillBlocked(0);
+      await controller.reconcile();
+    }
   }
 
   // Follows the device: the player may unblock push elsewhere and come back.
@@ -152,8 +161,8 @@ export function PushSetupPage({ preferences }: { preferences: Preferences }) {
     content = (
       <>
         <PushBlockedGuide platform={blockedPlatform()} headingRef={heading} />
-        {stillBlocked && (
-          <Notice tone="warning" role="alert">
+        {stillBlocked > 0 && (
+          <Notice key={stillBlocked} tone="warning" role="alert">
             {t('push.blocked.still')}
           </Notice>
         )}
