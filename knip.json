@@ -54,6 +54,7 @@
     "scripts/preview-database.d.mts",
     "scripts/preview-report.d.mts",
     "scripts/preview-order.d.mts",
+    "scripts/verify-feature.d.mts",
     "scripts/verify-test-stack-isolation.d.mts",
     "scripts/isolation-proof-product-fixtures.d.mts"
   ],

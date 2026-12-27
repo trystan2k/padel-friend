@@ -34,3 +34,5 @@ src/routeTree.gen.ts
 docs/plan/*-bundle.md
 docs/plan/*.diff
 .opencode/state/
+# /verify-feature scenarios, recordings, traces and reports (traces can hold sessions)
+.verify/
