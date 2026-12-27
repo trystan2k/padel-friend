@@ -34,6 +34,21 @@ describe('NotificationRow', () => {
     expect(description).toEqual(['Northside Padel', '4 min']);
   });
 
+  it('replaces whatever content the caller gave the link', () => {
+    render(
+      <NotificationRow
+        icon="check"
+        title="Result added"
+        time={time}
+        unread
+        unreadLabel="Unread"
+        render={createElement('a', { href: '/n/1' }, 'Caller content')}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Result added Unread' })).toBeTruthy();
+    expect(screen.queryByText('Caller content')).toBeNull();
+  });
+
   it('says nothing about a read row', () => {
     render(
       <NotificationRow

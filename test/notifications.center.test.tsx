@@ -72,6 +72,30 @@ const matchContext: MatchNotificationContext = {
   currency: null
 };
 
+const reviewContext: NonNullable<NotificationDto['resultContext']> = {
+  notification_id: id(1),
+  notification_kind: 'result_review_needed',
+  match_event_id: id(900),
+  community_id: id(901),
+  proposal_id: id(902),
+  proposal_version: 1,
+  group_number: 1,
+  proposal_status: 'pending',
+  current_version: 1,
+  current_status: 'pending',
+  is_current: true,
+  classification: 'team_a',
+  winner_sets: 2,
+  loser_sets: 0,
+  score: '6–4, 6–2',
+  submitted_by_name: 'Pedro',
+  review_deadline_at: '2026-10-18T10:30:00.000Z',
+  venue: 'Padel Arena',
+  starts_at: '2026-10-14T09:00:00.000Z',
+  timezone: 'UTC',
+  entry_ready: false
+};
+
 function notice(n: number, extra: Partial<NotificationDto> = {}): NotificationDto {
   return {
     id: id(n),
@@ -212,29 +236,7 @@ describe('notification inbox groups', () => {
       ...notice(1, {
         kind: 'result_review_needed',
         category: 'results',
-        resultContext: {
-          notification_id: id(1),
-          notification_kind: 'result_review_needed',
-          match_event_id: id(900),
-          community_id: id(901),
-          proposal_id: id(902),
-          proposal_version: 1,
-          group_number: 1,
-          proposal_status: 'pending',
-          current_version: 1,
-          current_status: 'pending',
-          is_current: true,
-          classification: 'team_a',
-          winner_sets: 2,
-          loser_sets: 0,
-          score: '6–4, 6–2',
-          submitted_by_name: 'Pedro',
-          review_deadline_at: '2026-10-18T10:30:00.000Z',
-          venue: 'Padel Arena',
-          starts_at: '2026-10-14T09:00:00.000Z',
-          timezone: 'UTC',
-          entry_ready: false
-        }
+        resultContext: reviewContext
       }),
       deadlineAt: '2026-10-18T10:30:00.000Z'
     };
@@ -339,6 +341,22 @@ describe('notification inbox states', () => {
     expect(button('Approve').hasAttribute('data-disabled')).toBe(true);
     expect(button('Mark all read').hasAttribute('data-disabled')).toBe(true);
     expect(button('Mark all read').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it.each([
+    ['match', { matchContext }, `/matches/${id(900)}`],
+    [
+      'result',
+      {
+        category: 'results' as const,
+        resultContext: reviewContext
+      },
+      `/matches/${id(900)}`
+    ]
+  ])('says Unread on a row that links to a %s', (_name, extra, path) => {
+    open(feed([notice(1, extra)]));
+    const link = within(region('Today')).getByRole('link', { name: /Unread$/ });
+    expect(link.getAttribute('href')).toContain(path);
   });
 
   it('says when marking read failed and keeps the row unread', async () => {
@@ -491,6 +509,17 @@ describe('answering a place request', () => {
     expect(screen.getByRole('alert').textContent).toContain(message);
     expect(answerStatus()!.textContent).toBe('');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull());
+  });
+
+  it('says an outdated answer once while the list is still being read again', async () => {
+    open(feed([pending]), waiting([pending]));
+    mocks.decide.mockImplementation(async () => {
+      mocks.attention.mockReturnValue(new Promise(() => undefined));
+      return { status: 'error', code: 'already_resolved' };
+    });
+    await act(async () => fireEvent.click(button('Approve')));
+    expect(screen.getByRole('alert').textContent).toContain('This request was already answered.');
+    expect(button('Approve').hasAttribute('data-disabled')).toBe(true);
   });
 
   it.each([

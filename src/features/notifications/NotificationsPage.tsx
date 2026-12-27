@@ -295,7 +295,12 @@ export function NotificationsPage({
                             online: feed.online,
                             busy: request.pendingId === item.id,
                             error:
-                              requestFailure?.id === item.id && !declining ? requestFailure : null,
+                              requestFailure?.id === item.id && !declining
+                                ? {
+                                    message: outdated ? null : requestFailure.message,
+                                    canApprove: requestFailure.canApprove
+                                  }
+                                : null,
                             onApprove: () => void approve(item, index),
                             onDecline: (trigger) => {
                               request.clearFailure();

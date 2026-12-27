@@ -25,7 +25,8 @@ type NotificationInboxRowProps = {
     /** Its answer is being saved. */
     busy: boolean;
     /** Why the answer did not go through, and whether approving is still possible. */
-    error: { message: string; canApprove: boolean } | null;
+    /** No `message` when the page already says it above the groups. */
+    error: { message: string | null; canApprove: boolean } | null;
     onApprove: () => void;
     onDecline: (trigger: HTMLElement) => void;
   };
@@ -56,7 +57,7 @@ export function NotificationInboxRow({
         onClick={onOpen}
       />
     ) : (
-      // The row replaces the content; the title here keeps the anchor named on its own.
+      // The row replaces the content; this only names the anchor for the linter.
       <a href={href} onClick={onOpen}>
         {title}
       </a>
@@ -133,7 +134,7 @@ export function NotificationInboxRow({
           ? { avatar: { name: match.requester_display_name ?? null } }
           : { icon, tone })}
       />
-      {waiting?.error && (
+      {waiting?.error?.message && (
         <div {...stylex.props(styles.rowMessage)}>
           <Notice tone="error" role="alert">
             {waiting.error.message}

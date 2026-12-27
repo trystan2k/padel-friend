@@ -25,7 +25,7 @@ type NotificationRowProps = {
   unread?: boolean;
   /** Says "Unread" to assistive technology; weight and dot are not enough. */
   unreadLabel: string;
-  /** The router `Link`, without children or styles. Without it the row is static. */
+  /** The router `Link` or an anchor, without styles. Without it the row is static. */
   render?: ReactElement<Record<string, unknown>>;
   /** One or two `Button` or `ButtonLink` elements, secondary first. */
   actions?: RowAction | (RowAction | false | null | undefined)[];
@@ -67,12 +67,12 @@ export function NotificationRow({
   );
   const link = useRender({
     defaultTagName: 'a',
-    render,
+    // The element's own children would win over the row's, and drop the "Unread" label.
+    render: render && cloneElement(render, { children: titleContent }),
     enabled: render !== undefined,
     props: {
       ...stylex.props(styles.link, stylex.defaultMarker()),
-      'aria-describedby': meta ? `${metaId} ${timeId}` : timeId,
-      children: titleContent
+      'aria-describedby': meta ? `${metaId} ${timeId}` : timeId
     }
   });
   const buttons = Children.toArray(actions).filter((action): action is RowAction =>
