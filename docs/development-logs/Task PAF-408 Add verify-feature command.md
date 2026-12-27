@@ -1,0 +1,50 @@
+---
+title: Task PAF-408 Add verify-feature command
+type: development-log
+permalink: development-logs/task-paf-408-add-verify-feature-command
+---
+
+## Metadata
+
+- Task ID: PAF-408
+- Date: 2026-12-27
+- Project: PadelFriend
+- Branch: feature/PAF-408-verify-feature-command
+- Commits: aa71f294, f46f338c, 69b49283, 15436804, b340e401, 1a8396d5, d5ad2594
+
+## Objective
+
+A `/verify-feature <Linear ID>` command that runs a delivered feature's scenarios in a headed, recorded browser on the local test stack and then on the PR preview, so the owner only validates the result.
+
+## Implementation summary
+
+- `scripts/verify-feature.mjs` (`pnpm verify:feature <local|preview> <ID>`): preview target guard, credentials, data seeding, local and preview runs, preview freshness checks, result checks.
+- `playwright.verify.config.ts` and `e2e/verify-fixture.ts`: 390 px, slowed, traced, one video per actor, light and dark screenshots.
+- `.opencode/commands/verify-feature.md`: the agent workflow. `docs/preview-runbook.md`: credentials setup.
+- Visual check now mobile only (360×800 and 414×896, no desktop).
+
+## Files changed
+
+- Command and docs: `.opencode/commands/verify-feature.md`, `.opencode/skills/design-system/visual-check.md`, `docs/verify-feature-design.md`, `docs/preview-runbook.md`, plan and findings under `docs/plan/`
+- Script and run: `scripts/verify-feature.mjs`, `.d.mts`, `scripts/supabase-root-2021-ca.crt`, `playwright.verify.config.ts`, `e2e/verify-fixture.ts`
+- Tests: `test/verify-feature.test.ts`, `test/test-stack-call-sites.test.ts`
+- Config: `package.json`, `.gitignore`, `.oxlintrc.json`, `.oxfmtrc.json`, `knip.json`
+
+## Key decisions
+
+- Loop locally, sign off on preview (owner). Mobile only (owner).
+- Preview SQL goes through the session pooler with a pinned CA, because the direct database host is IPv6 only. This adds `PREVIEW_SUPABASE_POOLER_HOST` to `.env.operator.verify.local`.
+- Preview target must equal the GitHub `preview` environment variables, not merely differ from production.
+- Scenarios in `preview-only/` are never collected locally.
+
+## Validation performed
+
+- Fast gate and unit tests after each step.
+- Local headed smoke check on stack A (two actors, seed, deliberate console error, skip and failed sign-in). Run before the preview-only and review-fix commits.
+- Independent code review: four minor findings and one nit, all fixed.
+- `pnpm complete-check`: see the PR.
+
+## Risks and follow-ups
+
+- The preview target has only run against fakes.
+- The end-to-end manual test of the command is pending: it needs the owner to choose a feature and approve scenarios; the preview half also needs the credentials file and a PR.
