@@ -11,6 +11,19 @@ describe('GlyphTile', () => {
     expect(screen.getByText('P').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('gives the xl size and the red tone their own styles', () => {
+    const { container } = render(
+      <>
+        <GlyphTile icon="bell-off" />
+        <GlyphTile size="xl" icon="bell-off" />
+        <GlyphTile tone="red" icon="bell-off" />
+      </>
+    );
+    const [base, xl, red] = [...container.children].map((node) => node.className);
+    expect(xl).not.toBe(base);
+    expect(red).not.toBe(base);
+  });
+
   it('draws a named icon inside the hidden tile', () => {
     const { container } = render(<GlyphTile size="lg" tone="green" icon="trophy" />);
     expect(container.querySelector('svg')?.closest('span[aria-hidden="true"]')).not.toBeNull();

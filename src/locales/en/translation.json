@@ -3904,5 +3904,10 @@
       "operator": "Padel Friend is run by Thiago Mendonça, an individual operator based in Spain.",
       "audience": "For players aged 16 and over."
     }
+  },
+  "loadError": {
+    "title": "This didn't load",
+    "body": "Nothing was lost. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

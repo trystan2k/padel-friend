@@ -16,6 +16,13 @@ export const styles = stylex.create({
     width: 'calc(var(--space-40) + var(--space-4))',
     height: 'calc(var(--space-40) + var(--space-4))'
   },
+  xl: {
+    width: 'calc(var(--space-40) + var(--space-16))',
+    height: 'calc(var(--space-40) + var(--space-16))',
+    borderRadius: 'var(--radius-16)',
+    fontSize: 'var(--font-size-22)'
+  },
+  red: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
   green: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
   amber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
   neutral: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-text)' },
@@ -23,5 +30,9 @@ export const styles = stylex.create({
   iconLg: {
     width: 'calc(var(--space-20) + var(--space-2))',
     height: 'calc(var(--space-20) + var(--space-2))'
+  },
+  iconXl: {
+    width: 'calc(var(--space-24) + var(--space-2))',
+    height: 'calc(var(--space-24) + var(--space-2))'
   }
 });

@@ -109,7 +109,10 @@ describe('Clubhouse colour roles', () => {
 // F31 --color-amber-ink). Only variables injected at runtime by a vendor are allowlisted, by exact name.
 const VENDOR_VARIABLES: Record<string, string> = {
   // Base UI sets the trigger width on the popup (Positioner) at runtime.
-  '--anchor-width': 'Base UI popup positioner'
+  '--anchor-width': 'Base UI popup positioner',
+  // Base UI Drawer sets these on the popup while the keyboard is open or the sheet is dragged.
+  '--drawer-keyboard-inset': 'Base UI drawer popup',
+  '--drawer-swipe-movement-y': 'Base UI drawer popup'
 };
 const definedTokens = new Set(Object.keys(declarations(css)));
 

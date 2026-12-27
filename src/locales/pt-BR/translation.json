@@ -3904,5 +3904,10 @@
       "operator": "O Padel Friend é operado por Thiago Mendonça, operador individual com sede na Espanha.",
       "audience": "Para jogadores a partir de 16 anos."
     }
+  },
+  "loadError": {
+    "title": "Não foi possível carregar",
+    "body": "Nada foi perdido. Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente"
   }
 }

@@ -3904,5 +3904,10 @@
       "operator": "Padel Friend lo gestiona Thiago Mendonça, operador individual con sede en España.",
       "audience": "Para jugadores a partir de 16 años."
     }
+  },
+  "loadError": {
+    "title": "No se ha podido cargar",
+    "body": "No se ha perdido nada. Comprueba tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar"
   }
 }

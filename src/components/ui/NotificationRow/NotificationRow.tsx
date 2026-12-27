@@ -1,0 +1,108 @@
+import { useRender } from '@base-ui/react/use-render';
+import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactElement,
+  type ReactNode
+} from 'react';
+import { accessibilityStyles } from '../../accessibility.styles';
+import { Avatar } from '../Avatar/Avatar';
+import { GlyphTile, type GlyphTileTone } from '../GlyphTile/GlyphTile';
+import type { IconName } from '../Icon/Icon';
+import { styles } from './notification-row.styles';
+
+type RowAction = ReactElement<{ size?: 'sm'; xstyle?: StyleXStyles }>;
+
+type NotificationRowProps = {
+  title: string;
+  meta?: ReactNode;
+  /** A short time, usually a `<time>` element. */
+  time: ReactNode;
+  unread?: boolean;
+  /** Says "Unread" to assistive technology; weight and dot are not enough. */
+  unreadLabel: string;
+  /** The router `Link`, without children or styles. Without it the row is static. */
+  render?: ReactElement<Record<string, unknown>>;
+  /** One or two `Button` or `ButtonLink` elements, secondary first. */
+  actions?: RowAction | (RowAction | false | null | undefined)[];
+  xstyle?: StyleXStyles;
+} & (
+  | { avatar: { name: string | null }; icon?: never; tone?: never }
+  | { avatar?: never; icon: IconName; tone?: GlyphTileTone }
+);
+
+/** Frame nRDvo. The title is the link and covers the row; the buttons sit above it. */
+export function NotificationRow({
+  title,
+  meta,
+  time,
+  unread = false,
+  unreadLabel,
+  render,
+  actions,
+  avatar,
+  icon,
+  tone = 'neutral',
+  xstyle
+}: NotificationRowProps) {
+  const timeId = useId();
+  const metaId = useId();
+  const titleContent = (
+    <>
+      {title}
+      {unread && (
+        <>
+          {' '}
+          <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{unreadLabel}</span>
+        </>
+      )}
+    </>
+  );
+  const link = useRender({
+    defaultTagName: 'a',
+    render,
+    enabled: render !== undefined,
+    props: {
+      ...stylex.props(styles.link, stylex.defaultMarker()),
+      'aria-describedby': meta ? `${metaId} ${timeId}` : timeId,
+      children: titleContent
+    }
+  });
+  const buttons = Children.toArray(actions).filter((action): action is RowAction =>
+    isValidElement(action)
+  );
+  return (
+    <div {...stylex.props(styles.row, xstyle)}>
+      <span {...stylex.props(styles.slot)}>
+        {avatar ? <Avatar name={avatar.name} /> : <GlyphTile tone={tone} icon={icon} />}
+      </span>
+      <div {...stylex.props(styles.text)}>
+        <div {...stylex.props(styles.titleLine)}>
+          <span {...stylex.props(styles.title, unread && styles.unreadTitle)}>
+            {render ? link : titleContent}
+          </span>
+          <span {...stylex.props(styles.state)}>
+            <span id={timeId} {...stylex.props(styles.time)}>
+              {time}
+            </span>
+            {unread && <span aria-hidden="true" {...stylex.props(styles.dot)} />}
+          </span>
+        </div>
+        {meta && (
+          <span id={metaId} {...stylex.props(styles.meta)}>
+            {meta}
+          </span>
+        )}
+        {buttons.length > 0 && (
+          <div {...stylex.props(styles.actions)}>
+            {buttons.map((button) => cloneElement(button, { size: 'sm', xstyle: styles.action }))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

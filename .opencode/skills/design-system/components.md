@@ -32,6 +32,15 @@ Folders are in `src/components/ui/` unless a path is given.
 | Card | `RMese` | `Card` |
 | Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
 | Bottom sheet | `DTXlk` | `BottomSheet` |
+| Switch row | `Ib8eu` | `SwitchRow` |
+| Notification row | `nRDvo` | `NotificationRow` |
+| Scoreboard | `Gq9hw` | `Scoreboard` |
+| Level change | `kRqAz` | `LevelChange` |
+| List card, Row divider | `sq1zf`, `tXXtl` | `ListCard` (draws `RowDivider` itself) |
+| Empty state | `e05Nm` | `EmptyState` |
+| Load error | `koEMK` | `LoadError` |
+| Page intro | `kiJQa` | `PageHeading` |
+| Status intro | `HrGs7` | `StatusIntro` |
 | Match hero, pairs panel only | `o6etVb` | `src/features/matches/PairedCourt.tsx` (`CourtLineup` + balance line; `MatchPairsSection` on match detail) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
