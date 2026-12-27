@@ -87,6 +87,7 @@ function send(response, status, body = '', headers = {}) {
 }
 
 function sendFile(request, response, { file, type, size }) {
+  if (response.destroyed) return;
   const range = request.method === 'GET' ? byteRange(request.headers.range, size) : undefined;
   if (range === null) {
     send(response, 416, '', { 'Content-Range': 'bytes */' + size });
@@ -99,9 +100,15 @@ function sendFile(request, response, { file, type, size }) {
     'Content-Length': range ? range.end - range.start + 1 : size,
     ...(range ? { 'Content-Range': `bytes ${range.start}-${range.end}/${size}` } : {})
   });
-  // A browser drops video requests as it seeks; pipeline closes the file either way.
-  if (request.method === 'HEAD') response.end();
-  else pipeline(createReadStream(file, range ?? {}), response, () => {});
+  if (request.method === 'HEAD') {
+    response.end();
+    return;
+  }
+  // A browser drops video requests as it seeks; pipeline closes the file either way. It can throw
+  // before it listens for errors, so the stream gets its own listener first.
+  const stream = createReadStream(file, range ?? {});
+  stream.on('error', () => response.destroy());
+  pipeline(stream, response, () => {});
 }
 
 /** Relative `/` paths of the regular files below `dir`; links and dot entries are left out. */

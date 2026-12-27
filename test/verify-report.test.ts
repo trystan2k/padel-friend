@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -240,6 +240,26 @@ describe('verify-feature report server', () => {
       expect(reply).toMatchObject({ status: 200, body: '0123456789' });
     }
   );
+
+  it('survives a client that leaves before a file that cannot be opened', async () => {
+    const server = await start();
+    const { port } = boundTo(server);
+    const token = /\/([0-9a-f]{32})\//.exec(printed.join(''))![1]!;
+    put('PAF-1/locked.png');
+    chmodSync(path.join(dir, 'locked.png'), 0o000);
+    // Runs before the handler: the response is already gone when the file is about to be sent.
+    server.prependOnceListener('request', (_, response) => response.destroy());
+    const left = new Promise((resolve) => {
+      request({ host: '127.0.0.1', port, path: `/${token}/locked.png` })
+        .on('error', resolve)
+        .end();
+    });
+    await left;
+    // The open fails a moment later; an unhandled stream error would fail this run.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const next = await fetch(`http://127.0.0.1:${port}/${token}/report.html`);
+    expect(next.status).toBe(200);
+  });
 
   it('indexes the report, videos, screenshots and traces', async () => {
     const { status, body } = await file('');
