@@ -87,6 +87,9 @@ Rules:
 
 ## 3. Local round
 
+When every scenario is in `preview-only/`, there is no local round (`local` refuses with exit 2):
+commit, then go to step 6.
+
 A local run touches the database: get clearance first. It resets test stack A, kills whatever
 listens on port 4173, builds the app and opens headed browser windows. Start the stack with
 `pnpm test:stack:up` if it is down. A busy stack lock means waiting for its holder.
@@ -95,12 +98,15 @@ listens on port 4173, builds the app and opens headed browser windows. Start the
 pnpm verify:feature local <ID>          # --slow-mo=<ms>, default 500
 ```
 
+The **final** local run is on a clean tree: commit everything first. A run with uncommitted changes
+prints so and records `dirty: true` in `run.json`; it serves fix rounds, never the report.
+
 Use a shell timeout of 3600000 ms. Exit codes, for both targets:
 
 | Exit | Meaning                                                                         | Next                                           |
 | ---- | ------------------------------------------------------------------------------- | ---------------------------------------------- |
 | 0    | every scenario passed                                                           | analyse; a pass is not yet a design check      |
-| 1    | a scenario failed or was skipped, none ran, or Playwright reported an error     | triage                                         |
+| 1    | a scenario failed, was skipped or uses `test.fail`, a spec file has no result, none ran, or Playwright reported an error | triage |
 | 2    | refused or setup error; the `[verify-feature]` line or output above says why    | fix the cause                                  |
 | 3    | preview only: the preview was replaced during the run, so the result is invalid | redeploy and rerun                             |
 
@@ -140,7 +146,7 @@ times**. At a limit, stop and report what still fails.
 
 ## 6. Preview sign-off
 
-Start when the local round passes on committed code and a PR exists (if none, ask; see
+Start when the local round passes on a clean tree (or there is none, step 3) and a PR exists (if none, ask; see
 `delivery-workflow`).
 
 1. The owner needs `.env.operator.verify.local` (`docs/preview-runbook.md` → Feature verification).
@@ -163,7 +169,8 @@ Repeat the 390 light and dark comparison on the preview screenshots.
 ## 7. Report
 
 Write `report.html`: plain HTML, `<video controls>` and `<img>` with paths relative to
-`.verify/<ID>/`, from the latest run of each target (their `run.json` `sha` is the code verified).
+`.verify/<ID>/`, from the latest run of each target (their `run.json` `sha` is the code verified,
+and the local one has no `dirty`).
 
 Overall result, first on the page, followed by the gaps:
 

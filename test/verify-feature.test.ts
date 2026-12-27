@@ -465,6 +465,19 @@ const TUPLE = {
   MAILPIT_URL: 'http://127.0.0.1:55424'
 };
 const PASSED = { stats: { expected: 2, unexpected: 0, skipped: 0, flaky: 0 }, errors: [] };
+const ROOT_DIR = path.join(ISSUE, 'scenarios');
+const RAN = { expectedStatus: 'passed', results: [{ status: 'passed' }] };
+
+/** The JSON reporter's shape: one suite per file, paths relative to the top-level `testDir`. */
+const report = (specs: string[], test: object = RAN) => ({
+  ...PASSED,
+  config: { rootDir: ROOT_DIR },
+  suites: specs.map((file) => {
+    const relative = path.relative(ROOT_DIR, path.join(ISSUE, file));
+    // Nested as under `test.describe`.
+    return { suites: [{ specs: [{ file: relative, tests: [test] }] }] };
+  })
+});
 
 /** Everything `main` touches, with one trace of the steps that have effects. */
 function runs() {
@@ -480,7 +493,9 @@ function runs() {
   const state = {
     status: 0,
     resetStatus: 0,
-    results: PASSED as unknown,
+    // 'all' is every spec the target collects, passed.
+    results: 'all' as unknown,
+    dirty: false,
     deployment: { id: 7, sha: HEAD } as { id: number; sha: string } | undefined,
     deployStatus: 'success',
     runs: [{ databaseId: 100, status: 'completed', conclusion: 'success' }],
@@ -494,6 +509,8 @@ function runs() {
     },
     read: async (file) => {
       const content = contents.get(file);
+      if (content === undefined && contents.has(path.dirname(file)))
+        throw Object.assign(new Error('not a directory'), { code: 'ENOTDIR' });
       if (content === undefined) throw missing();
       return content;
     },
@@ -518,8 +535,13 @@ function runs() {
     if (!command.includes('playwright')) return { status: 0 };
     state.during();
     const runDir = options.env.VERIFY_RUN_DIR!;
-    if (state.results)
-      contents.set(path.join(runDir, 'results.json'), JSON.stringify(state.results));
+    const folders =
+      options.env.VERIFY_TARGET === 'local' ? ['scenarios'] : ['scenarios', 'preview-only'];
+    const collected = [...contents.keys()]
+      .map((key) => path.relative(ISSUE, key))
+      .filter((key) => folders.includes(path.dirname(key)) && key.endsWith('.spec.ts'));
+    const results = state.results === 'all' ? report(collected) : state.results;
+    if (results) contents.set(path.join(runDir, 'results.json'), JSON.stringify(results));
     return { status: state.status };
   });
   const gh = vi.fn<Gh>((args) => {
@@ -567,6 +589,7 @@ function runs() {
     fs,
     gh,
     head: () => HEAD,
+    dirty: () => state.dirty,
     now: () => new Date('2026-12-27T10:00:00Z'),
     run,
     acquireLocks,
@@ -732,8 +755,49 @@ describe('verify-feature local run', () => {
   });
 
   it('accepts results with only passed scenarios', () => {
-    expect(checkResults(PASSED)).toBeUndefined();
-    expect(checkResults({})).toBe('no scenario ran');
+    const specs = ['scenarios/01-a.spec.ts'];
+    expect(checkResults(report(specs), { dir: ISSUE, specs })).toBeUndefined();
+    expect(checkResults({}, { dir: ISSUE, specs })).toBe('no scenario ran');
+  });
+
+  it('does not pass a test that expects to fail', async () => {
+    const r = runs();
+    r.state.results = report(['scenarios/01-join.spec.ts'], { ...RAN, expectedStatus: 'failed' });
+    await expect(r.start('local')).resolves.toBe(1);
+    expect(r.printed.join('')).toContain('expected to fail');
+  });
+
+  it.each<[string, object]>([
+    ['has no test', report(['scenarios/01-join.spec.ts'])],
+    [
+      'never ran',
+      {
+        ...report(['scenarios/01-join.spec.ts']),
+        suites: [
+          ...report(['scenarios/01-join.spec.ts']).suites,
+          ...report(['scenarios/02-empty.spec.ts'], { ...RAN, results: [] }).suites
+        ]
+      }
+    ]
+  ])('does not pass when a spec file %s', async (_label, results) => {
+    const r = runs();
+    r.contents.set(path.join(ISSUE, 'scenarios', '02-empty.spec.ts'), '');
+    r.state.results = results;
+    await expect(r.start('local')).resolves.toBe(1);
+    expect(r.printed.join('')).toContain('no result for scenarios/02-empty.spec.ts');
+  });
+
+  it.each([true, false])('records and prints uncommitted changes: %s', async (dirty) => {
+    const r = runs();
+    r.state.dirty = dirty;
+    await expect(r.start('local')).resolves.toBe(0);
+    expect(r.record('local-1')).toEqual({
+      target: 'local',
+      sha: HEAD,
+      startedAt: '2026-12-27T10:00:00.000Z',
+      ...(dirty ? { dirty } : {})
+    });
+    expect(r.printed.join('').includes('uncommitted changes')).toBe(dirty);
   });
 });
 
@@ -757,6 +821,21 @@ describe('verify-feature preview run', () => {
     expect(env.VERIFY_BASE_URL).toBe(VALUES.PREVIEW_APP_ORIGIN);
     expect(env.VERIFY_PASSWORD).toBe(VALUES.PREVIEW_TEST_USER_PASSWORD);
     expect(r.record('preview-1')).toMatchObject({ target: 'preview', sha: HEAD, deployment: 7 });
+  });
+
+  it('does not pass when a preview-only spec has no result', async () => {
+    const r = runs();
+    addPreviewOnly(r);
+    r.state.results = report(['scenarios/01-join.spec.ts']);
+    await expect(r.start('preview')).resolves.toBe(1);
+    expect(r.printed.join('')).toContain('no result for preview-only/02-job.spec.ts');
+  });
+
+  it('ignores stray entries in the runs folder', async () => {
+    const r = runs();
+    for (const name of ['.DS_Store', 'preview-1.bak'])
+      r.contents.set(path.join(ISSUE, 'runs', name), 'x');
+    await expect(r.start('preview')).resolves.toBe(0);
   });
 
   it('adds the preview-only seed after the common one and collects the whole issue', async () => {
@@ -903,11 +982,17 @@ describe('verify-feature Playwright config', () => {
       ensureTestStackEnv
     }));
     const config = await load('local');
-    expect(config.webServer).toMatchObject({
-      command: 'pnpm build && pnpm preview --port 4173',
-      reuseExistingServer: false,
-      env: { E2E_BUILD: 'true', VITE_SUPABASE_URL: TUPLE.VITE_SUPABASE_URL }
-    });
+    // The array form is what keeps the server's env out of results.json.
+    expect(config.webServer).toEqual([
+      expect.objectContaining({
+        command: 'pnpm build && pnpm preview --port 4173',
+        reuseExistingServer: false,
+        env: expect.objectContaining({
+          E2E_BUILD: 'true',
+          VITE_SUPABASE_URL: TUPLE.VITE_SUPABASE_URL
+        })
+      })
+    ]);
     expect(ensureTestStackEnv).toHaveBeenCalledWith(process.env, undefined, { stack: 'a' });
   });
 

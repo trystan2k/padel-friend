@@ -52,6 +52,7 @@ export interface VerifyIO {
     };
   gh: Gh;
   head: () => string;
+  dirty: () => boolean;
   now: () => Date;
   run: (
     file: string,
@@ -69,7 +70,10 @@ export interface VerifyIO {
   err: { write(text: string): unknown };
 }
 
-export function checkResults(results: unknown): string | undefined;
+export function checkResults(
+  results: unknown,
+  run: { dir: string; specs: string[] }
+): string | undefined;
 export function main(argv: string[], io: VerifyIO): Promise<number>;
 export const CA_FILE: string;
 export const LOCAL_PASSWORD: string;

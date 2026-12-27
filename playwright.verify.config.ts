@@ -6,8 +6,8 @@ import { ensureTestStackEnv } from './scripts/test-stack-env.mjs';
 
 // `/verify-feature` scenarios (PAF-408): disposable specs under .verify/<ID>/, run only through
 // `pnpm verify:feature`, headed, slowed and recorded at a mobile viewport. The app is mobile only,
-// so no project sets a device or viewport of its own. Not derived from playwright.config.ts, which resolves stack A on
-// load: the preview target must not touch it.
+// so no project sets a device or viewport of its own. Not derived from playwright.config.ts, which
+// resolves stack A on load: the preview target must not touch it.
 function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(name + ' is missing: run pnpm verify:feature');
@@ -49,15 +49,19 @@ export default defineConfig({
     launchOptions: { slowMo: Number(required('VERIFY_SLOW_MO')), args: ['--hide-scrollbars'] }
   },
   // The preview is already deployed: no build, and nothing is started or written locally.
+  // Keep the array form: the JSON reporter writes a single `webServer` object, with its env and so
+  // the service-role key, into results.json.
   ...(target === 'local'
     ? {
-        webServer: {
-          command: 'pnpm build && pnpm preview --port 4173',
-          url: baseURL,
-          reuseExistingServer: false,
-          timeout: 180_000,
-          env: e2eBuildEnv(ensureTestStackEnv(process.env, undefined, { stack: 'a' }))
-        }
+        webServer: [
+          {
+            command: 'pnpm build && pnpm preview --port 4173',
+            url: baseURL,
+            reuseExistingServer: false,
+            timeout: 180_000,
+            env: e2eBuildEnv(ensureTestStackEnv(process.env, undefined, { stack: 'a' }))
+          }
+        ]
       }
     : {})
 });

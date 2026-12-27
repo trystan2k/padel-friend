@@ -277,7 +277,9 @@ async function previewState(gh) {
 /** A seeded deployment holds that run's data, so it cannot be seeded again. */
 async function assertUnused(fs, runsDir, deployment) {
   const reason = 'earlier run record unreadable';
-  for (const name of await optional(() => fs.list(runsDir), [], reason)) {
+  const listed = await optional(() => fs.list(runsDir), [], reason);
+  // Only preview run folders hold a deployment; anything else in here is not a record.
+  for (const name of listed.filter((entry) => /^preview-\d+$/.test(entry))) {
     const record = await optional(
       async () => JSON.parse(String(await fs.read(path.join(runsDir, name, 'run.json')))),
       {},
@@ -322,24 +324,42 @@ const verifyEnv = ({ dir, slowMo }, target, runDir, password, baseUrl) => ({
   VERIFY_PASSWORD: password
 });
 
-/** Why the run cannot count as passed, or undefined. */
-export function checkResults(results) {
+function* specsIn(suites = []) {
+  for (const suite of suites) {
+    yield* suite.specs ?? [];
+    yield* specsIn(suite.suites);
+  }
+}
+
+/**
+ * Why the run cannot count as passed, or undefined. `specs` are the files under `dir` that this
+ * target had to run. The totals alone hide a `test.fail` and a file without tests.
+ */
+export function checkResults(results, { dir, specs }) {
   const { expected, unexpected, skipped, flaky } = results?.stats ?? {};
   if (skipped > 0) return skipped + ' scenario(s) skipped';
   if (unexpected > 0 || flaky > 0) return 'scenario(s) failed';
   if (results?.errors?.length > 0) return 'Playwright reported errors';
   if (!(expected > 0)) return 'no scenario ran';
-  return undefined;
+  const ran = new Set();
+  for (const spec of specsIn(results.suites))
+    for (const test of spec.tests) {
+      if (test.expectedStatus !== 'passed') return 'scenario(s) expected to fail (test.fail)';
+      if (test.results.length > 0)
+        ran.add(path.relative(dir, path.resolve(results.config.rootDir, spec.file)));
+    }
+  const missing = specs.filter((file) => !ran.has(file));
+  return missing.length > 0 ? 'no result for ' + missing.join(', ') : undefined;
 }
 
-async function conclude({ fs, out }, runDir, status) {
+async function conclude({ fs, out }, options, runDir, status) {
   let results;
   try {
     results = JSON.parse(String(await fs.read(path.join(runDir, 'results.json'))));
   } catch {
     fail('no results.json: Playwright did not complete, see its output above');
   }
-  const reason = checkResults(results) ?? (status === 0 ? undefined : 'Playwright failed');
+  const reason = checkResults(results, options) ?? (status === 0 ? undefined : 'Playwright failed');
   out.write('Result: ' + (reason ? 'FAILED, ' + reason : 'passed') + '\n');
   return reason ? 1 : 0;
 }
@@ -366,8 +386,12 @@ async function runLocal(options, io) {
     // The guard for this target: loopback hosts and stack A's fixed ports only.
     const tuple = io.resolveEnv();
     const skippedHere = options.previewOnly;
+    // Local builds the working tree, so `sha` alone would not identify the code verified.
+    const dirty = io.dirty();
+    if (dirty) io.out.write('Working tree has uncommitted changes: run.json records dirty\n');
     const runDir = await startRun(io, options.dir, {
       target: 'local',
+      ...(dirty ? { dirty } : {}),
       ...(skippedHere.length > 0 ? { notRunLocally: skippedHere } : {})
     });
     await seed(
@@ -390,7 +414,7 @@ async function runLocal(options, io) {
     });
     if (skippedHere.length > 0)
       io.out.write('Not run locally (preview only): ' + skippedHere.join(', ') + '\n');
-    return await conclude(io, runDir, status);
+    return await conclude(io, options, runDir, status);
   } finally {
     locks.release();
   }
@@ -437,7 +461,7 @@ async function runPreview(options, io) {
     io.err.write('[verify-feature] preview replaced during the run: result invalid\n');
     return 3;
   }
-  return conclude(io, runDir, status);
+  return conclude(io, options, runDir, status);
 }
 
 /** Exit codes: 0 passed, 1 failed or skipped, 2 refused or setup error, 3 preview replaced. */
@@ -451,7 +475,8 @@ export async function main(argv, io) {
     const previewOnly = await specs(PREVIEW_ONLY);
     if (common.length === 0 && (target === 'local' || previewOnly.length === 0))
       fail('no *.spec.ts to run in .verify/' + id + '/scenarios');
-    const options = { id, dir, slowMo, previewOnly };
+    const collected = target === 'local' ? common : [...common, ...previewOnly];
+    const options = { id, dir, slowMo, previewOnly, specs: collected };
     return await (target === 'local' ? runLocal : runPreview)(options, io);
   } catch (error) {
     // These carry fixed or sanitized reasons; anything else could quote a secret.
@@ -483,6 +508,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
     gh: (args) => read('gh', args),
     head: () => read('git', ['rev-parse', 'HEAD']).trim(),
+    dirty: () => read('git', ['status', '--porcelain']).trim() !== '',
     now: () => new Date(),
     run: spawnSync,
     acquireLocks: acquireStackLocks,
