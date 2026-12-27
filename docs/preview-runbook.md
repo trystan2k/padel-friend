@@ -95,6 +95,34 @@ If you created a Cloudflare token or an environment entry for the former release
 - Emails (password reset, invitations) use the built-in Supabase mail: only organization team members receive them, at a low rate.
 - A Free project pauses after about a week without use: **Restore project** in the dashboard, wait until healthy, comment again.
 
+## Feature verification
+
+`/verify-feature <Linear ID>` runs a feature's scenarios on the local test stack, then on the preview. For the preview half, the owner creates this file once, in the repository root:
+
+1. Create `.env.operator.verify.local` (git-ignored), then `chmod 600 .env.operator.verify.local`: the command refuses a file that group or others can read.
+2. Add these eight lines, as `NAME='value'`:
+
+   | Name                                | Value                                                                                                  |
+   | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+   | `PREVIEW_APP_ORIGIN`                | step 1.2; must equal the GitHub variable                                                               |
+   | `PREVIEW_SUPABASE_PROJECT_REF`      | step 2.2; must equal the GitHub variable                                                               |
+   | `PREVIEW_SUPABASE_URL`              | step 2.2; must equal the GitHub variable                                                               |
+   | `PREVIEW_SUPABASE_PUBLISHABLE_KEY`  | step 2.3                                                                                               |
+   | `PREVIEW_SUPABASE_SERVICE_ROLE_KEY` | step 2.3                                                                                               |
+   | `PREVIEW_SUPABASE_DB_PASSWORD`      | step 2.1                                                                                               |
+   | `PREVIEW_TEST_USER_PASSWORD`        | the same value as the GitHub secret: the sample accounts use it                                        |
+   | `PREVIEW_SUPABASE_POOLER_HOST`      | Supabase dashboard → **Connect** → **Session pooler**: the host only, ending in `.pooler.supabase.com` |
+
+3. Sign in to the GitHub CLI (`gh auth status`): the command compares the target with the `preview` environment and reads the deploy state.
+
+GitHub does not show a secret again: copy the values from where you keep them, or rotate them in Supabase and update GitHub too. Never paste the file or a value into a chat, issue or report.
+
+`sample account sign-in failed` means `PREVIEW_TEST_USER_PASSWORD` differs from the GitHub secret the deploy used, or the publishable key is wrong. The command stops before writing anything: fix the file and run it again. After changing the GitHub secret, deploy again.
+
+The command writes only to the project that matches the GitHub `preview` variables, never to production. Recordings, traces (which can hold sessions) and the report stay in the git-ignored `.verify/`. Every preview run needs its own `/deploy-preview` first.
+
+To view a run, `/verify-report <ID>` (or `pnpm verify:feature report <ID>`) serves the report, videos, screenshots and traces until you stop it, and needs no credentials. It listens on the **local network** and prints both URLs; `--local` restricts it to this machine, `--port=<n>` fixes the port. Each start has a new secret path, but the connection is plain HTTP and traces hold the test password and sessions: use `--local` on a network you do not trust. The trace viewer needs the `127.0.0.1` URL; on a network URL, download the trace.
+
 ## Troubleshooting
 
 The failure comment carries the reason and links the run. The run log shows only that line, never the CLI or SQL output (it could hold private values). For a migration or seed failure, reproduce it locally: `pnpm db:reset` on the PR branch, and `pnpm test:integration test/preview-seed.integration.test.ts` for the seed. If the comment says the database was already reset, the live preview may be broken: fix the cause and deploy again.

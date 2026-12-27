@@ -54,13 +54,21 @@
     "scripts/preview-database.d.mts",
     "scripts/preview-report.d.mts",
     "scripts/preview-order.d.mts",
+    "scripts/verify-feature.d.mts",
+    "scripts/verify-report.d.mts",
     "scripts/verify-test-stack-isolation.d.mts",
     "scripts/isolation-proof-product-fixtures.d.mts"
   ],
   "vitest": false,
   "playwright": {
     "config": [],
-    "entry": ["playwright.config.ts", "e2e/**/*.{spec,test}.ts", "e2e/global-setup.ts"]
+    "entry": [
+      "playwright.config.ts",
+      "playwright.verify.config.ts",
+      "e2e/**/*.{spec,test}.ts",
+      "e2e/global-setup.ts",
+      "e2e/verify-fixture.ts"
+    ]
   },
   "ignoreIssues": {
     "src/routes/**/*.{ts,tsx}": ["exports"],

@@ -21,6 +21,7 @@ const CALL_SITES: Array<{ file: string; routedThrough: RegExp }> = [
   { file: 'scripts/e2e-build-env.mjs', routedThrough: /resolveTestStackEnv/ },
   { file: 'scripts/with-test-stack.mjs', routedThrough: /resolveTestStackEnv/ },
   { file: 'scripts/complete-check.mjs', routedThrough: /resolveTestBuildEnv/ },
+  { file: 'scripts/verify-feature.mjs', routedThrough: /resolveTestStackEnv/ },
   {
     file: 'test/helpers/sql-transport.ts',
     routedThrough: /discoverTestDatabaseUrl[\s\S]*testQueryCommand/
