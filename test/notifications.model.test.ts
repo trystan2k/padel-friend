@@ -4,6 +4,8 @@ import {
   notificationBadge
 } from '../src/features/notifications/notification-model';
 import {
+  decodeLevelReviewNotificationContext,
+  decodeMatchNotificationContext,
   decodeNotificationTarget,
   decodeResultNotificationContext,
   notificationRepairDiagnosticsHref,
@@ -339,5 +341,114 @@ describe('repair failure notice diagnostics link', () => {
     expect(
       notificationRepairDiagnosticsHref(decodeResultNotificationContext(validResultContext))
     ).toBeNull();
+  });
+});
+
+describe('teams, sets and levels on a result notification', () => {
+  const details = {
+    sets: [{ position: 1, team_a_games: 6, team_b_games: 4, completed: true }],
+    team_a: [
+      { display_name: 'Ari', is_self: true },
+      { display_name: null, is_self: false }
+    ],
+    team_b: [
+      { display_name: 'Bo', is_self: false },
+      { display_name: 'Cy', is_self: false }
+    ],
+    caller_side: 'team_a',
+    level_before: 3.76,
+    level_after: 3.82,
+    rating_pending: false
+  };
+  const confirmed = { ...validResultContext, notification_kind: 'result_confirmed', ...details };
+
+  it('reads every field, and null when an older database omits them', () => {
+    expect(decodeResultNotificationContext(confirmed)).toMatchObject(details);
+    expect(decodeResultNotificationContext(validResultContext)).toMatchObject({
+      sets: null,
+      team_a: null,
+      team_b: null,
+      caller_side: null,
+      level_before: null,
+      level_after: null,
+      rating_pending: false
+    });
+  });
+
+  it('drops anything but the name and self flag of a player', () => {
+    const context = decodeResultNotificationContext({
+      ...confirmed,
+      team_a: [{ ...details.team_a[0], user_id: eventId }, details.team_a[1]]
+    });
+    expect(JSON.stringify(context.team_a)).not.toContain(eventId);
+  });
+
+  it.each([
+    { sets: [] },
+    { sets: [{ position: 2, team_a_games: 6, team_b_games: 4, completed: true }] },
+    { team_a: [details.team_a[0]] },
+    { team_b: null },
+    { caller_side: 'team_c' },
+    { level_before: null },
+    { level_after: 8 },
+    { rating_pending: true },
+    { notification_kind: 'result_added' }
+  ])('rejects a malformed value: %o', (overrides) => {
+    expect(() => decodeResultNotificationContext({ ...confirmed, ...overrides })).toThrow(
+      'INVALID_NOTIFICATION_RESULT_CONTEXT'
+    );
+  });
+
+  it('reads the previous level of an approved review only', () => {
+    const review = {
+      request_id: eventId,
+      outcome: 'approved',
+      requested_min_level: 4,
+      requested_max_level: 4,
+      approved_level: 4,
+      decided_at: '2026-10-29T12:00:00.000Z',
+      decision_note: 'Checked.',
+      adjustment_id: proposalId
+    };
+    expect(decodeLevelReviewNotificationContext(review).previous_level).toBeNull();
+    expect(
+      decodeLevelReviewNotificationContext({ ...review, previous_level: 3.5 }).previous_level
+    ).toBe(3.5);
+    expect(() =>
+      decodeLevelReviewNotificationContext({ ...review, previous_level: '3.5' })
+    ).toThrow('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
+    expect(() =>
+      decodeLevelReviewNotificationContext({
+        ...review,
+        outcome: 'rejected',
+        approved_level: null,
+        adjustment_id: null,
+        previous_level: 3.5
+      })
+    ).toThrow('INVALID_NOTIFICATION_LEVEL_REVIEW_CONTEXT');
+  });
+
+  it('checks the fields that let an organizer answer a place request', () => {
+    const answer = {
+      registration_attempt_id: eventId,
+      registration_status: 'pending',
+      can_decide: true
+    };
+    expect(decodeMatchNotificationContext(answer)).toEqual(answer);
+    expect(decodeMatchNotificationContext({ venue: 'Central' })).toEqual({
+      venue: 'Central',
+      registration_attempt_id: null,
+      registration_status: null,
+      can_decide: null
+    });
+    for (const overrides of [
+      { registration_status: 'open' },
+      { registration_status: 'closed' },
+      { can_decide: 'yes' },
+      { registration_attempt_id: null }
+    ])
+      expect(() => decodeMatchNotificationContext({ ...answer, ...overrides })).toThrow(
+        'INVALID_NOTIFICATION_MATCH_CONTEXT'
+      );
   });
 });

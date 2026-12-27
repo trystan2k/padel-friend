@@ -5410,6 +5410,7 @@ export type Database = {
           caller_accepted_order: number
           caller_participation: Database["public"]["Enums"]["match_registration_participation"]
           caller_roster_position: number
+          can_decide: boolean
           creator_display_name: string
           currency: string
           event_status: string
@@ -5419,6 +5420,8 @@ export type Database = {
           playing_count: number
           price_minor: number
           reconfirmation_required_count: number
+          registration_attempt_id: string
+          registration_status: string
           requester_display_name: string
           reserve_count: number
           reserve_not_playing_count: number
@@ -5428,6 +5431,22 @@ export type Database = {
         }[]
       }
       get_my_match_registration: { Args: { p_match_event_id: string }; Returns: Json }
+      get_my_notification_attention: {
+        Args: { p_category?: string; p_limit?: number }
+        Returns: {
+          category: string
+          community_id: string
+          created_at: string
+          deadline_at: string
+          id: string
+          kind: string
+          read_at: string
+          sequence: number
+          target_id: string
+          target_type: string
+          total_count: number
+        }[]
+      }
       get_my_notification_target: {
         Args: { p_notification_id: string }
         Returns: {
@@ -5498,6 +5517,7 @@ export type Database = {
       get_my_result_notification_contexts: {
         Args: { p_notification_ids: string[] }
         Returns: {
+          caller_side: string
           classification: string
           community_id: string
           current_status: string
@@ -5505,6 +5525,8 @@ export type Database = {
           entry_ready: boolean
           group_number: number
           is_current: boolean
+          level_after: number
+          level_before: number
           loser_sets: number
           match_event_id: string
           notification_id: string
@@ -5512,10 +5534,14 @@ export type Database = {
           proposal_id: string
           proposal_status: string
           proposal_version: number
+          rating_pending: boolean
           review_deadline_at: string
           score: string
+          sets: Json
           starts_at: string
           submitted_by_name: string
+          team_a: Json
+          team_b: Json
           timezone: string
           venue: string
           winner_sets: number

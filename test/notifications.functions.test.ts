@@ -28,6 +28,7 @@ import {
   getMyNotificationTarget,
   getMyNotificationTargetV3,
   getMyUnreadNotificationCount,
+  listMyNotificationAttention,
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -35,6 +36,55 @@ import {
 } from '../src/features/notifications/notifications.functions';
 const id = '123e4567-e89b-12d3-a456-426614174000';
 describe('notification server functions', () => {
+  it('lists what needs an answer with its context, deadline and total', async () => {
+    const row = {
+      id,
+      kind: 'match_registration_requested',
+      category: 'matches',
+      target_type: 'match_event',
+      created_at: '2026-10-16T12:00:00+00:00',
+      read_at: null,
+      deadline_at: '2026-10-20T12:00:00+00:00',
+      total_count: 3
+    };
+    const rpc = vi
+      .fn<(...args: unknown[]) => Promise<{ data: unknown; error: null }>>()
+      .mockImplementation(async (name) => ({
+        data:
+          name === 'get_my_notification_attention'
+            ? [row]
+            : [{ notification_id: id, venue: 'Central' }],
+        error: null
+      }));
+    mocks.client = { rpc };
+
+    const result = await listMyNotificationAttention({ data: { category: 'all' } });
+
+    expect(rpc).toHaveBeenNthCalledWith(1, 'get_my_notification_attention', { p_limit: 20 });
+    expect(rpc).toHaveBeenNthCalledWith(2, 'get_my_match_notification_contexts', {
+      p_notification_ids: [id]
+    });
+    expect(result).toMatchObject({
+      total: 3,
+      items: [{ id, deadlineAt: row.deadline_at, matchContext: { can_decide: null } }]
+    });
+
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(await listMyNotificationAttention({ data: { category: 'results', limit: 5 } })).toEqual({
+      items: [],
+      total: 0
+    });
+    expect(rpc).toHaveBeenLastCalledWith('get_my_notification_attention', {
+      p_category: 'results',
+      p_limit: 5
+    });
+  });
+  it('fails safely when the database has no attention read yet', async () => {
+    mocks.client = {
+      rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'no function' } })
+    };
+    await expect(listMyNotificationAttention({ data: {} })).rejects.toThrow('OPERATION_FAILED');
+  });
   it('distinguishes definite invitation rejection from ambiguous transport failure', async () => {
     const single = vi
       .fn<() => Promise<unknown>>()
@@ -333,9 +383,20 @@ describe('notification server functions', () => {
     const rpc = vi.fn<(...args: unknown[]) => { single: typeof single }>(() => ({ single }));
     mocks.client = { rpc };
 
-    await expect(getMyNotificationTargetV3({ data: { notificationId: id } })).resolves.toEqual(
-      target
-    );
+    // An older database omits the newer fields; the decoder reads them as null.
+    await expect(getMyNotificationTargetV3({ data: { notificationId: id } })).resolves.toEqual({
+      ...target,
+      result_context: {
+        ...target.result_context,
+        sets: null,
+        team_a: null,
+        team_b: null,
+        caller_side: null,
+        level_before: null,
+        level_after: null,
+        rating_pending: false
+      }
+    });
     expect(rpc).toHaveBeenCalledWith('get_my_notification_target_v4', {
       p_notification_id: id
     });

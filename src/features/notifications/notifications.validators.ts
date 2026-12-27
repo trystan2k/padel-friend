@@ -85,6 +85,21 @@ export function validateListMyNotifications(value: unknown) {
   }
   return { category, limit, cursor };
 }
+export function validateListMyNotificationAttention(value: unknown) {
+  const input = object(value, ['category', 'limit']);
+  const category = input.category ?? 'all';
+  const limit = input.limit ?? 20;
+  if (
+    !isCategory(category) ||
+    category === 'leagues' ||
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 20
+  )
+    throw new Error('INVALID_COMMUNITY_INPUT');
+  return { category, limit };
+}
 export function validateNotificationId(value: unknown) {
   return { notificationId: uuid(object(value, ['notificationId']).notificationId) };
 }

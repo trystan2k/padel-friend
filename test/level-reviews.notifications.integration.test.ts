@@ -129,6 +129,14 @@ describe('level review resolution notifications', { timeout: 300_000 }, () => {
         .single();
       expect(target.error).toBeNull();
       const decoded = decodeNotificationTarget(target.data!);
+      const [adjustment] = (
+        await queryTrustedSql(
+          `select before_display_level::float8 as level from public.player_rating_admin_adjustments
+            where id = $1`,
+          { values: [approved.adjustment!.id] }
+        )
+      ).rows;
+      expect(decoded.level_review_context!.previous_level).toBe(adjustment!['level']);
       expect(decoded).toMatchObject({
         target_status: 'level_review_available',
         kind: 'level_review_approved',
@@ -172,6 +180,7 @@ describe('level review resolution notifications', { timeout: 300_000 }, () => {
           outcome: 'rejected',
           approved_level: null,
           adjustment_id: null,
+          previous_level: null,
           decision_note: 'Please play more rated games first.'
         }
       });
