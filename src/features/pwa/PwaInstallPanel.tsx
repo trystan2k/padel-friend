@@ -1,4 +1,7 @@
 import { Button } from '../../components/ui/Button/Button';
+import { Card } from '../../components/ui/Card/Card';
+import { GlyphTile } from '../../components/ui/GlyphTile/GlyphTile';
+import { Notice } from '../../components/ui/Notice/Notice';
 import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,11 +25,9 @@ export function PwaInstallPanel() {
         ? 'pwa.install.iosInstructions'
         : 'pwa.install.browserInstructions';
   return (
-    <section aria-labelledby="pwa-install-title" {...stylex.props(styles.install)}>
+    <Card render={<section aria-labelledby="pwa-install-title" />}>
       <div {...stylex.props(styles.installHeader)}>
-        <span aria-hidden="true" {...stylex.props(styles.installGlyph)}>
-          {state.installed ? '✓' : '↓'}
-        </span>
+        <GlyphTile tone="green" icon={state.installed ? 'check' : 'download'} />
         <h2
           id="pwa-install-title"
           ref={titleRef}
@@ -38,14 +39,13 @@ export function PwaInstallPanel() {
       </div>
       {!state.canPrompt && <p {...stylex.props(styles.copy)}>{t(message)}</p>}
       {failed && (
-        <p role="alert" {...stylex.props(styles.copy, styles.alert)}>
+        <Notice tone="error" role="alert">
           {t('pwa.install.unavailable')}
-        </p>
+        </Notice>
       )}
       {state.canPrompt && (
         <Button
           type="button"
-          xstyle={styles.action}
           disabled={prompting}
           focusableWhenDisabled
           onClick={(event) => {
@@ -68,6 +68,6 @@ export function PwaInstallPanel() {
           {t('pwa.install.action')}
         </Button>
       )}
-    </section>
+    </Card>
   );
 }

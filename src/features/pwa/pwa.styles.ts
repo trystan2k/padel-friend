@@ -1,30 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const pwaStyles = stylex.create({
-  install: {
-    boxSizing: 'border-box',
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 'var(--space-4)',
-    padding: 'var(--space-14)',
-    borderRadius: 'var(--radius-16)',
-    backgroundColor: 'var(--color-surface)',
-    fontFamily: 'var(--font-family-body)'
-  },
+  // Frame nFLou: a Card holding a GlyphTile header and a Button.
   installHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)' },
-  installGlyph: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 'var(--space-40)',
-    height: 'var(--space-40)',
-    flexShrink: 0,
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)'
+  installTitle: {
+    margin: 0,
+    fontSize: 'var(--font-size-18)',
+    fontWeight: 'var(--font-weight-bold)',
+    lineHeight: 'var(--font-line-height-tight)',
+    overflowWrap: 'anywhere'
   },
-  installTitle: { margin: 0, fontSize: 'var(--font-size-16)' },
   installedTitle: { color: 'var(--color-green-ink)' },
   copy: {
     margin: 0,
@@ -33,8 +18,6 @@ export const pwaStyles = stylex.create({
     lineHeight: 'var(--font-line-height-body)',
     overflowWrap: 'anywhere'
   },
-  alert: { color: 'var(--color-red)' },
-  action: { alignSelf: 'stretch' },
   banner: {
     position: 'fixed',
     insetInline: 'var(--space-16)',
