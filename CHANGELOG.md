@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/trystan2k/padel-friend/compare/v0.18.2...v0.19.0) (2026-12-27)
+
+
+### Features
+
+* add verify-feature command for recorded mobile verification ([#124](https://github.com/trystan2k/padel-friend/issues/124)) ([cf9944f](https://github.com/trystan2k/padel-friend/commit/cf9944f5eacc0998187ebdd306735e7f08f93678))
+
 ## [0.18.2](https://github.com/trystan2k/padel-friend/compare/v0.18.1...v0.18.2) (2026-12-26)
 
 
