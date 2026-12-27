@@ -188,4 +188,5 @@ and their fixes, `not covered`, `blocked`, deployed SHA.
 
 The report holds no credential or trace content, and nothing is uploaded. Open it with
 `open .verify/<ID>/report.html` and ask the owner to validate. `/verify-report <ID>` serves it, with
-videos, screenshots and traces, to their browser, also from another device.
+videos, screenshots and traces, to their browser, also from another device. Whenever you start that
+server, put every URL it prints in your chat reply once it is up.
