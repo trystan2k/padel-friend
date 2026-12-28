@@ -12,6 +12,7 @@ import {
 } from 'pg';
 import { discoverTestDatabaseUrl } from '../../scripts/integration-db-url.mjs';
 import { TEST_CLI_OPTIONS, testQueryCommand } from '../../scripts/test-stack-env.mjs';
+import { waitForBaseline } from './wait-for-baseline';
 
 export type SqlRow = Record<string, unknown>;
 export type SqlError = { code: string | null; message: string; detail: string | null };
@@ -643,11 +644,7 @@ export async function assertSqlTransportBackendsReturnedToBaseline(baseline = 0)
   if (!Number.isSafeInteger(baseline) || baseline < 0)
     throw new Error('SQL transport backend baseline must be a non-negative integer');
   await closeSqlTransport();
-  const liveBackends = await countSqlTransportBackends();
-  if (liveBackends !== baseline)
-    throw new Error(
-      `Trusted SQL transport backend count ${liveBackends} did not return to baseline ${baseline}`
-    );
+  await waitForBaseline(countSqlTransportBackends, baseline);
 }
 
 afterAll(async () => {
