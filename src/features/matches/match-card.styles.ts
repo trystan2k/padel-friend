@@ -44,7 +44,8 @@ export const styles = stylex.create({
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: '10em',
-    minWidth: 0
+    // Never narrower than the clock, which does not wrap: the court moves under instead.
+    minWidth: 'min-content'
   },
   countdown: {
     margin: 0,
@@ -99,9 +100,10 @@ export const styles = stylex.create({
     flexDirection: 'column',
     alignItems: 'center',
     gap: 'var(--space-6)',
-    // The court's 88px, wider once the label's longest words need it.
-    fontSize: 'var(--font-size-13)',
-    width: 'max(calc(var(--space-40) + var(--space-40) + var(--space-8)), 6.5em)'
+    // The court's 88px, wider once the label's longest word needs it. Sized by the content, because
+    // browser text scaling enlarges text without changing `em`.
+    width: 'min-content',
+    overflowWrap: 'normal'
   },
   placesLabel: {
     color: 'var(--color-green-ink)',

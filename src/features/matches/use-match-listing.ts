@@ -97,6 +97,8 @@ export function useMatchListing(
     if (typeof window === 'undefined') return undefined;
     window.addEventListener('online', online);
     window.addEventListener('offline', offlineEvent);
+    // The connection can drop before this listens: the event is then never heard.
+    if (isOffline()) offlineEvent();
     return () => {
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offlineEvent);

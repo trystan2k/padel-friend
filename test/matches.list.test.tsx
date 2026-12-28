@@ -407,10 +407,11 @@ describe('match list surfaces', () => {
     expect(mocks.invalidate).toHaveBeenCalledOnce();
   });
   it('recovers pagination when the browser reports reconnection', async () => {
-    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
     mocks.list.mockRejectedValueOnce(new Error('offline'));
     const user = userEvent.setup();
     mount({ items: [event(26, 0)], cursor: 'cursor' });
+    // No event yet: the failed page is what reports it.
+    online(false);
     await user.click(screen.getByRole('button', { name: copy.loadMore }));
     expect(await screen.findByText(copy.offline)).toBeTruthy();
     mocks.list.mockResolvedValueOnce({ items: [event(27, 1)], next_cursor: null });
@@ -875,6 +876,11 @@ describe('available filters', () => {
     view.rerender(page(current));
     expect(screen.queryByText(copy.stale)).toBeNull();
     expect(screen.queryByText(copy.offline)).toBeNull();
+  });
+  it('says it is offline when the connection dropped before the page listened', () => {
+    online(false);
+    mount({ items: [event(1, 1)] });
+    expect(screen.getByText(copy.offline)).toBeTruthy();
   });
   it('keeps the old list and restores the chip when the new one is lost offline', () => {
     const view = mount({ items: [event(1, 1)] });

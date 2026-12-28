@@ -21,7 +21,13 @@ describe('large text layouts', () => {
   it('moves the court under the text by text size', () => {
     const styles = read('features/matches/match-card.styles.ts');
     expect(styles).toContain("flexBasis: '10em'");
-    expect(styles).toContain('6.5em');
+  });
+  // Browser text scaling doubles the text without changing `em`, so neither column may rely on it.
+  it('never breaks a seat label inside a word or lets the clock reach the court', () => {
+    const styles = read('features/matches/match-card.styles.ts');
+    expect(rule(styles, 'places')).toContain("width: 'min-content'");
+    expect(rule(styles, 'places')).toContain("overflowWrap: 'normal'");
+    expect(rule(styles, 'text')).toContain("minWidth: 'min-content'");
   });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
