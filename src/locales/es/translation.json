@@ -695,6 +695,7 @@
       "playing_other": "{{count}} jugadores confirmados",
       "notPlaying": "Sin jugar",
       "reserve": "Estás en la lista de reservas, puesto {{position}}",
+      "filling": "Tu grupo se está formando",
       "players": "Jugadores de tu grupo",
       "you": "Tú",
       "free": "Libre",
@@ -721,7 +722,8 @@
       "reconfirmation": "Reconfirma tu plaza",
       "organizerRequests_one": "{{count}} jugador quiere una plaza",
       "organizerRequests_other": "{{count}} jugadores quieren una plaza",
-      "reserveStandby": "Estás en la lista de reservas"
+      "reserveStandby": "Estás en la lista de reservas",
+      "groupFilling": "Tu grupo se está formando"
     },
     "ranking": {
       "title": "Clasificación",
@@ -777,7 +779,9 @@
     "places": {
       "title": "Plazas para tu nivel",
       "left_one": "queda {{count}} plaza",
-      "left_other": "quedan {{count}} plazas"
+      "left_other": "quedan {{count}} plazas",
+      "moreToPlay_one": "falta {{count}} para jugar",
+      "moreToPlay_other": "faltan {{count}} para jugar"
     },
     "level": {
       "change": "{{delta}} último partido",
@@ -2152,7 +2156,8 @@
         "reserveQueueNote": "Por orden de llegada",
         "shareHeader": "Compartir"
       },
-      "reserveNotice": "Te avisaremos si queda una plaza libre."
+      "reserveNotice": "Te avisaremos si queda una plaza libre.",
+      "fillingNotice": "Te avisaremos cuando tu grupo esté completo."
     },
     "seats": {
       "playing": "4/4 jugando",
@@ -2167,6 +2172,7 @@
       "reconfirm": "Reconfirmar",
       "youreIn": "Estás dentro",
       "reservePlace": "Reserva n.º {{position}}",
+      "groupFilling": "Grupo en formación",
       "invitedBy": "{{name}} te ha invitado",
       "organizer": "Organizador",
       "approval": "Aprobación"
@@ -2225,7 +2231,8 @@
       "declined": "Invitación rechazada",
       "sent": "Enviado al organizador",
       "reserve": "Estás en la lista de reserva",
-      "reservePlace": "Estás en la lista de reserva, puesto {{position}}"
+      "reservePlace": "Estás en la lista de reserva, puesto {{position}}",
+      "filling": "Tu grupo se está formando"
     }
   },
   "matchCreate": {

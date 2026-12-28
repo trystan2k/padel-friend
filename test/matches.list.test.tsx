@@ -224,7 +224,7 @@ describe('match list surfaces', () => {
   it.each([
     ['creator', ['Organizer', 'Competitive']],
     ['playing', ["You're in", 'Competitive']],
-    ['reserve', ['Reserve', 'Competitive']],
+    ['reserve', ['Group filling', 'Competitive']],
     ['reserve_not_playing', ['Not playing', 'Competitive']],
     ['reconfirmation_required', ['Reconfirm', 'Competitive']],
     ['invited', ["You're invited", 'Competitive']]
@@ -241,6 +241,7 @@ describe('match list surfaces', () => {
       items: [
         {
           ...event(4, 9, 'creator'),
+          maximum_registrations: 10,
           caller_participation: 'reserve',
           caller_reserve_position: 3
         },
@@ -260,6 +261,29 @@ describe('match list surfaces', () => {
     expect(pillTexts(reserve!)).toEqual(['Reserve #3', 'Organizer', 'Competitive']);
     expect(pillTexts(invited!)).toEqual(['Pedro invited you', 'Competitive']);
   });
+  it.each([
+    [null, 'Group filling', copy.detail.fillingNotice, '3 more to play'],
+    [7, 'Reserve #1', copy.detail.reserveNotice, 'Reserve open']
+  ])(
+    'tells a waiting player what they wait for with a maximum of %s',
+    (maximum, pill, note, seats) => {
+      mount({
+        entry: 'my',
+        items: [
+          {
+            ...event(6, 5),
+            maximum_registrations: maximum,
+            caller_participation: 'reserve',
+            caller_reserve_position: 1
+          }
+        ]
+      });
+      const card = screen.getByRole('article');
+      expect(pillTexts(card)).toContain(pill);
+      expect(card.textContent).toContain(note);
+      expect(card.textContent).toContain(seats);
+    }
+  );
   it('sets current tab, has no unsupported controls, and only shows load more for a cursor', () => {
     mount({ items: [event(4, 4)], cursor: 'next' });
     expect(
@@ -459,7 +483,7 @@ describe('match list surfaces', () => {
     view.rerender(
       page(
         pageData({
-          items: [event(50, 8)],
+          items: [{ ...event(50, 8), maximum_registrations: 10 }],
           cursor: 'fresh-page',
           asOf: freshSnapshot,
           filters: { today: true }

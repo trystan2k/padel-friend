@@ -695,6 +695,7 @@
       "playing_other": "{{count}} players confirmed",
       "notPlaying": "Not playing",
       "reserve": "You're on the reserve list, place {{position}}",
+      "filling": "Your group is filling",
       "players": "Players in your group",
       "you": "You",
       "free": "Free",
@@ -721,7 +722,8 @@
       "reconfirmation": "Reconfirm your place",
       "organizerRequests_one": "{{count}} player wants a place",
       "organizerRequests_other": "{{count}} players want a place",
-      "reserveStandby": "You're on the reserve list"
+      "reserveStandby": "You're on the reserve list",
+      "groupFilling": "Your group is filling"
     },
     "ranking": {
       "title": "Ranking",
@@ -777,7 +779,9 @@
     "places": {
       "title": "Places at your level",
       "left_one": "{{count}} place left",
-      "left_other": "{{count}} places left"
+      "left_other": "{{count}} places left",
+      "moreToPlay_one": "{{count}} more to play",
+      "moreToPlay_other": "{{count}} more to play"
     },
     "level": {
       "change": "{{delta}} last match",
@@ -2152,7 +2156,8 @@
         "reserveQueueNote": "First come, first in",
         "shareHeader": "Share"
       },
-      "reserveNotice": "We'll notify you if a place opens."
+      "reserveNotice": "We'll notify you if a place opens.",
+      "fillingNotice": "We'll notify you when your group is complete."
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2167,6 +2172,7 @@
       "reconfirm": "Reconfirm",
       "youreIn": "You're in",
       "reservePlace": "Reserve #{{position}}",
+      "groupFilling": "Group filling",
       "invitedBy": "{{name}} invited you",
       "organizer": "Organizer",
       "approval": "Approval"
@@ -2225,7 +2231,8 @@
       "declined": "Invitation declined",
       "sent": "Sent to the organizer",
       "reserve": "You're on the reserve list",
-      "reservePlace": "You're on the reserve list, place {{position}}"
+      "reservePlace": "You're on the reserve list, place {{position}}",
+      "filling": "Your group is filling"
     }
   },
   "matchCreate": {

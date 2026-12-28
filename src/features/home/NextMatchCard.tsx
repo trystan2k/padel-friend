@@ -7,6 +7,7 @@ import { CourtLineup, type CourtPlace } from '../../components/ui/CourtLineup/Co
 import { Icon } from '../../components/ui/Icon/Icon';
 import { IconButtonAnchor } from '../../components/ui/IconButton/IconButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { waitingFor } from '../matches/match-model';
 import { shortNames } from '../matches/match-pairs';
 import { courtPairs, PairedCourt } from '../matches/PairedCourt';
 import { formatDisplayLevel } from '../player/rating-config';
@@ -73,7 +74,10 @@ function LineUp({ event }: { event: HomeNextMatch }) {
   if (lineUp.status === 'reserve')
     return (
       <p {...stylex.props(s.reserve)}>
-        {t('home.nextMatch.reserve', { position: lineUp.position })}
+        {waitingFor({ playing: event.playing_count, maximum: event.maximum_registrations }) ===
+        'group'
+          ? t('home.nextMatch.filling')
+          : t('home.nextMatch.reserve', { position: lineUp.position })}
       </p>
     );
   if (lineUp.status === 'not_playing')

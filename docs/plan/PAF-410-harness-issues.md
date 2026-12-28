@@ -1,1 +1,2 @@
 - Test stacks keep data between runs: an old overdue proposal on stack B failed two global-count tests in `matches.results.auto-confirm`, and `preview.player*` accounts on stack A (created 2026-12-28 15:10) fail `preview-seed` with a duplicate email. Neither is reset by a run.
+- `pnpm exec vitest related --run`, as `AGENTS.md` suggests for iterating, also picks integration tests, which fail without a test entrypoint; `--exclude '**/*.integration.test.ts'` avoids it.

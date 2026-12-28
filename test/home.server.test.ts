@@ -596,7 +596,12 @@ describe('readHome', () => {
     });
 
     it('counts every open match with a free place, not only the listed two', async () => {
-      const full = open(1, { playing_count: 4, reserve_count: 0 });
+      const full = open(1, {
+        accepted_count: 4,
+        playing_count: 4,
+        reserve_count: 0,
+        maximum_registrations: 4
+      });
       const rows = [full, ...Array.from({ length: 24 }, (_, i) => open(i + 2))];
       const { home, pages } = await readWith(rows);
       expect(home.places.status === 'ok' && home.places.value).toHaveLength(2);
@@ -612,8 +617,18 @@ describe('readHome', () => {
       const { home } = await readWith(rows);
       expect(home.places).toMatchObject({
         status: 'ok',
-        value: [{ event_id: rows[3]!.event_id }, { event_id: rows[0]!.event_id, places_left: null }]
+        value: [{ event_id: rows[3]!.event_id }, { event_id: rows[0]!.event_id, seats: null }]
       });
+    });
+
+    it('promotes a match whose next group is still open', async () => {
+      const nextGroup = open(1, { accepted_count: 4, playing_count: 4, reserve_count: 0 });
+      const { home } = await readWith([nextGroup]);
+      expect(home.places).toMatchObject({
+        status: 'ok',
+        value: [{ seats: { kind: 'more_to_play', count: 4 } }]
+      });
+      expect(home.open_matches).toEqual({ count: 1, exact: true });
     });
 
     it('marks the count inexact when the bounded search stops early', async () => {

@@ -96,6 +96,7 @@ export function MatchCard({
     closed: () => t('matches.detail.registrationClosed'),
     reconfirm: () => t('matches.pills.reconfirm'),
     playing: () => t('matches.pills.youreIn'),
+    filling: () => t('matches.pills.groupFilling'),
     reserve: () =>
       event.caller_reserve_position
         ? t('matches.pills.reservePlace', { position: event.caller_reserve_position })

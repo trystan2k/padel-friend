@@ -9,7 +9,7 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import type { MatchesData } from './load-matches';
-import { callerParticipation } from './match-card-model';
+import { callerParticipation, eventWaitingFor } from './match-card-model';
 import type { MatchEventListItem } from './match-contracts';
 import {
   MATCH_INVITATION_ERROR_COPY,
@@ -120,7 +120,7 @@ export function MyMatches({
     if (outcome === 'offline') setFailed({ eventId, code: 'unavailable' });
   }
 
-  /** "You're in" only for a confirmed place; the reserve place comes from the refreshed row. */
+  /** "You're in" only for a confirmed place; what a waiting player waits for needs the row. */
   function answerText(value: Answer & { eventId: string }): string {
     if (value.kind === 'declined') return t('matches.reply.declined');
     if (value.kind === 'error') return t(MATCH_INVITATION_ERROR_COPY[value.code]);
@@ -129,8 +129,9 @@ export function MyMatches({
     const row = all.find((event) => event.event_id === value.eventId);
     const participation = (row && callerParticipation(row)) ?? registration.participation;
     if (participation === 'playing') return t('matches.pills.youreIn');
-    if (participation !== 'reserve') return t('matches.reply.accepted');
-    return row?.caller_reserve_position
+    if (participation !== 'reserve' || !row) return t('matches.reply.accepted');
+    if (eventWaitingFor(row) === 'group') return t('matches.reply.filling');
+    return row.caller_reserve_position
       ? t('matches.reply.reservePlace', { position: row.caller_reserve_position })
       : t('matches.reply.reserve');
   }

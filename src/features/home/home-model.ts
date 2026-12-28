@@ -1,5 +1,5 @@
 import type { MatchEventRpcListRow } from '../matches/match-contracts';
-import { fillingGroup, isResultReviewCandidate } from '../matches/match-model';
+import { isResultReviewCandidate, seatSummary, waitingFor } from '../matches/match-model';
 import type { MatchRosterEntry, MyMatchRegistration } from '../matches/match-registration-model';
 import type { ResultProposal } from '../matches/match-result-model';
 import type { RatingHistoryItem } from '../player/rating-contracts';
@@ -138,19 +138,24 @@ export function openPlacesOf(rows: MatchEventRpcListRow[]): HomePlace[] {
         !row.caller_requires_approval &&
         !row.caller_badge
     )
-    .map((row) => ({
-      event_id: row.event_id,
-      venue_name: row.venue_name,
-      starts_at: row.starts_at,
-      timezone: row.timezone,
-      places_left:
-        fillingGroup({
-          playing: row.playing_count,
-          reserve: row.reserve_count,
-          maximum: row.maximum_registrations,
-          registrationOpen: row.registration_open
-        })?.placesLeft ?? null
-    }));
+    .map((row) => {
+      const label = seatSummary({
+        cancelled: false,
+        playing: row.playing_count,
+        reserve: row.reserve_count,
+        accepted: row.accepted_count,
+        maximum: row.maximum_registrations,
+        registrationOpen: row.registration_open,
+        participation: null
+      })?.label;
+      return {
+        event_id: row.event_id,
+        venue_name: row.venue_name,
+        starts_at: row.starts_at,
+        timezone: row.timezone,
+        seats: label && 'count' in label ? label : null
+      };
+    });
 }
 
 /** Null when the rating read failed, so no trend is ever invented. */
@@ -222,6 +227,8 @@ type ActionRow = Pick<
   | 'caller_badge'
   | 'result_summary'
   | 'status'
+  | 'playing_count'
+  | 'maximum_registrations'
 >;
 
 type ReviewableProposal = Pick<ResultProposal, 'sets' | 'submitted_by_name' | 'review_deadline_at'>;
@@ -253,6 +260,15 @@ function action(row: ActionRow, kind: HomeAction['kind'], count: number | null):
   };
 }
 
+/** A waiting player ranks the same, whatever they wait for. */
+const URGENCY: Record<HomeAction['kind'], number> = {
+  result_review: 0,
+  reconfirmation: 1,
+  organizer_requests: 2,
+  group_filling: 3,
+  reserve_standby: 3
+};
+
 /**
  * Actionable items from authoritative statuses only. Upcoming rows yield reconfirmation, Reserve
  * standby and organizer requests; past rows yield result review only for groups the caller may
@@ -276,14 +292,19 @@ export function deriveActions(
     if (row.caller_badge === 'reconfirmation_required')
       items.push(action(row, 'reconfirmation', null));
     // `reserve_not_playing` is after the cutoff: nothing is queued any more.
-    else if (row.caller_badge === 'reserve') items.push(action(row, 'reserve_standby', null));
+    else if (row.caller_badge === 'reserve') {
+      const waiting = waitingFor({
+        playing: row.playing_count,
+        maximum: row.maximum_registrations
+      });
+      items.push(action(row, waiting === 'group' ? 'group_filling' : 'reserve_standby', null));
+    }
     const requests = requestCounts.get(row.event_id) ?? 0;
     if (requests > 0) items.push(action(row, 'organizer_requests', requests));
   }
-  const order = ['result_review', 'reconfirmation', 'organizer_requests', 'reserve_standby'];
   return items.sort(
     (a, b) =>
-      order.indexOf(a.kind) - order.indexOf(b.kind) ||
+      URGENCY[a.kind] - URGENCY[b.kind] ||
       Date.parse(a.starts_at) - Date.parse(b.starts_at) ||
       compareText(a.event_id, b.event_id)
   );

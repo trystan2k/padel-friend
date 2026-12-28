@@ -56,18 +56,26 @@ export function isResultReviewCandidate(
   return row.status === 'open' && participant && row.result_summary.pending_group_count > 0;
 }
 
+/** Places in groups that can be completed: a maximum of 7 has four. */
+const playableSeats = (maximum: number | null) =>
+  maximum === null ? Infinity : Math.floor(maximum / 4) * 4;
+
+/** What a player with participation `reserve` waits for. */
+export function waitingFor(input: { playing: number; maximum: number | null }): 'group' | 'queue' {
+  return input.playing < playableSeats(input.maximum) ? 'group' : 'queue';
+}
+
 /** The group still filling, or null when nobody can complete another group. */
 export function fillingGroup(input: {
   playing: number;
   reserve: number;
+  /** Includes players who must reconfirm: they hold a place without being drawn. */
+  accepted: number;
   maximum: number | null;
   registrationOpen: boolean;
 }): { group: number; taken: number; placesLeft: number } | null {
-  const { playing, reserve, maximum, registrationOpen } = input;
-  if (!registrationOpen) return null;
-  if (maximum !== null && playing + 4 > maximum) return null;
-  // Every group is full. With nobody registered the first group is still to be filled.
-  if (reserve === 0 && playing > 0) return null;
+  const { playing, reserve, accepted, maximum, registrationOpen } = input;
+  if (!registrationOpen || accepted >= playableSeats(maximum)) return null;
   return { group: playing / 4 + 1, taken: reserve, placesLeft: 4 - reserve };
 }
 
@@ -104,7 +112,7 @@ export function seatSummary({
   // A cancelled match has zero counts in the database, which would draw a free court.
   if (cancelled) return null;
   if (participation === 'playing') return { taken: 4, you: true, label: { kind: 'playing' } };
-  if (participation === 'reserve' && (maximum === null || playing + 4 <= maximum))
+  if (participation === 'reserve' && waitingFor({ playing, maximum }) === 'group')
     return {
       taken: seats(reserve),
       you: true,
@@ -112,15 +120,15 @@ export function seatSummary({
     };
   if (maximum !== null && accepted >= maximum)
     return { taken: 4, you: false, label: { kind: 'full' } };
-  const filling = fillingGroup({ playing, reserve, maximum, registrationOpen });
+  const filling = fillingGroup({ playing, reserve, accepted, maximum, registrationOpen });
   // Includes a last group that can never reach four under the maximum: that is a reserve queue.
-  if (registrationOpen && playing >= 4 && filling === null)
+  if (registrationOpen && filling === null && playableSeats(maximum) > 0)
     return { taken: 4, you: false, label: { kind: 'reserve_open' } };
   if (filling !== null) {
     const taken = seats(filling.taken);
     const free = 4 - taken;
     // Equality, not "at most": players who must reconfirm are accepted but hold no seat.
-    const last = maximum !== null && Math.floor(maximum / 4) * 4 - accepted === free;
+    const last = playableSeats(maximum) - accepted === free;
     return {
       taken,
       you: false,
