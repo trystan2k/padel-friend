@@ -31,14 +31,16 @@ export const zonesOf = (items: MatchEventListItem[]) =>
 export function MatchDays({
   items,
   asOf,
-  context
+  context,
+  showZone = zonesOf(items)
 }: {
   items: MatchEventListItem[];
   asOf: string;
   context: MatchCardContext;
+  /** When the page shows more matches than the days. */
+  showZone?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const showZone = zonesOf(items);
   const days = groupByDay(items, (event) => {
     const date = new Intl.DateTimeFormat(i18n.language, {
       weekday: 'short',

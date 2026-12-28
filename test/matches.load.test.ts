@@ -3,8 +3,10 @@ import { makeMatchCard } from './helpers/match-fixtures';
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn<(input: { data: Record<string, unknown> }) => Promise<unknown>>(),
-  chrome: vi.fn<(input: unknown) => Promise<unknown>>()
+  chrome: vi.fn<(input: unknown) => Promise<unknown>>(),
+  mine: vi.fn<(input: unknown) => Promise<unknown>>()
 }));
+vi.mock('../src/features/matches/my-matches.functions', () => ({ getMyMatches: mocks.mine }));
 vi.mock('../src/features/matches/matches.functions', () => ({ listMatchEvents: mocks.list }));
 vi.mock('../src/features/matches/matches-chrome.functions', () => ({
   getMatchesChrome: mocks.chrome
@@ -43,6 +45,16 @@ describe('matches page data', () => {
     const past = await loadMatches('past', search);
     expect(asked()).toEqual([{ entry: 'past', limit: 20, community_id: community }]);
     expect(past.list.requested).toEqual(search);
+  });
+  it('reads My matches with its first sections, for the chosen community only', async () => {
+    const reply = [makeMatchCard()];
+    mocks.mine.mockReset().mockResolvedValue({ ...found, reply, next: null });
+    const data = await loadMatches('my', { community, today: true });
+    expect(mocks.mine).toHaveBeenCalledExactlyOnceWith({ data: { community_id: community } });
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(data.list).toMatchObject({ items: found.items, lead: { reply, next: null } });
+    mocks.mine.mockRejectedValue(new Error('down'));
+    expect((await loadMatches('my', {})).list).toMatchObject({ failed: true, items: [] });
   });
   it('reads all communities again when the requested one is not available', async () => {
     mocks.chrome.mockResolvedValue({ ...chrome, unavailable: true });

@@ -40,6 +40,8 @@ export const matchListStyles = stylex.create({
   },
   // 8px of the chip row's padding and these 16px draw the frame's 24px.
   afterFilters: { paddingBlockStart: 'var(--space-16)' },
+  // The live region around a `Notice`.
+  status: { display: 'grid' },
   group: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
   // `MatchCompetitionBadge`.
   chips: {

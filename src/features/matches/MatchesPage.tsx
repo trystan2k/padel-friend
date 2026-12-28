@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
@@ -12,6 +12,7 @@ import { AvailableMatches } from './AvailableMatches';
 import type { MatchEntry, MatchesData } from './load-matches';
 import { MatchList } from './MatchList';
 import { matchListStyles as s } from './match-list.styles';
+import { MyMatches } from './MyMatches';
 import { searchKey } from './matches-search';
 import { useMatchesLocation } from './use-matches-location';
 
@@ -29,6 +30,7 @@ export function MatchesPage({
 }) {
   const { t } = useTranslation();
   const location = useMatchesLocation();
+  const title = useRef<HTMLHeadingElement>(null);
   const { chrome, list } = data;
   const communities = chrome?.communities ?? [];
   const busy = location.loading && searchKey(location.search) !== searchKey(list.requested);
@@ -56,6 +58,7 @@ export function MatchesPage({
       />
       <TabPageHead
         title={t('matches.title')}
+        titleRef={title}
         switcher={
           communities.length > 0 && (
             <CommunitySwitcher
@@ -84,8 +87,10 @@ export function MatchesPage({
       </TabPageHead>
       {entry === 'available' ? (
         <AvailableMatches data={data} notices={notices} />
+      ) : entry === 'my' ? (
+        <MyMatches data={data} notices={notices} titleRef={title} />
       ) : (
-        <MatchList key={entry} entry={entry} data={data} notices={notices} history={history} />
+        <MatchList data={data} notices={notices} history={history} />
       )}
     </main>
   );

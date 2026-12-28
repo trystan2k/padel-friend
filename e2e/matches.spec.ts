@@ -21,6 +21,7 @@ type Copy = {
     loadMore: string;
     back: string;
     pills: { invitedBy: string };
+    reply: { title: string; acceptName: string; reservePlace: string };
     empty: { available: string; past: string };
     badges: { invited: string; resultActionRequired: string };
     management: { actions: string; leave: string; edit: { title: string } };
@@ -31,6 +32,7 @@ type Copy = {
       visibility: { community_open: string; invite_only: string };
       creatorAccepted: string;
       invitationInfo: string;
+      reserveNotice: string;
       share: string;
       shareUrl: string;
       viewCourtLocationFor: string;
@@ -509,7 +511,8 @@ test.describe.serial('public community_open lifecycle', () => {
     // A filter runs in the database, and a reload keeps it.
     const chip = (name: string) => memberPage.getByRole('checkbox', { name, exact: true });
     await chip(en.matches.type.competitive).click();
-    await expect(memberPage.getByRole('link', { name: venue, exact: true })).toHaveCount(0);
+    // The card goes; an empty result may still suggest the match in a row.
+    await expect(memberPage.getByRole('article').filter({ hasText: venue })).toHaveCount(0);
     await chip(en.matches.type.friendly).click();
     await expect(chip(en.matches.type.competitive)).not.toBeChecked();
     await memberPage.reload();
@@ -672,6 +675,22 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
       .select('user_id')
       .eq('match_event_id', eventId);
     expect(registrationsAfter.data).toEqual([{ user_id: host.id }]);
+
+    // Accepting from the list says what really happened: with two players, a reserve place.
+    await inviteePage.goto('/matches/my');
+    await waitForHydratedPage(inviteePage);
+    await inviteePage
+      .getByRole('button', { name: en.matches.reply.acceptName.replace('{{venue}}', venue) })
+      .click();
+    await expect(
+      inviteePage.getByText(en.matches.reply.reservePlace.replace('{{position}}', '2'), {
+        exact: true
+      })
+    ).toBeVisible();
+    await expect(card.getByText(en.matches.detail.reserveNotice)).toBeVisible();
+    // The reply section is gone, so the page title takes the focus.
+    await expect(inviteePage.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(inviteePage.getByRole('region', { name: en.matches.reply.title })).toHaveCount(0);
   } finally {
     await Promise.all([
       hostContext.close(),

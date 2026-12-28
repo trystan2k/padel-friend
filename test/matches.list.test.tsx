@@ -226,7 +226,7 @@ describe('match list surfaces', () => {
     ['reserve', ['Reserve', 'Competitive']],
     ['reserve_not_playing', ['Not playing', 'Competitive']],
     ['reconfirmation_required', ['Reconfirm', 'Competitive']],
-    ['invited', ['Invited', 'Competitive']]
+    ['invited', ["You're invited", 'Competitive']]
   ] as const)('keeps a visible sign for badge %s', (badge, pills) => {
     mount({
       entry: 'my',
@@ -254,7 +254,8 @@ describe('match list surfaces', () => {
         }
       ]
     });
-    const [reserve, invited] = screen.getAllByRole('article');
+    // The invitation waits for a reply, so it comes first.
+    const [invited, reserve] = screen.getAllByRole('article');
     expect(pillTexts(reserve!)).toEqual(['Reserve #3', 'Organizer', 'Competitive']);
     expect(pillTexts(invited!)).toEqual(['Pedro invited you', 'Competitive']);
   });
@@ -765,6 +766,28 @@ describe('available filters', () => {
     const tree = page(data, 'available', locale);
     const container = document.body.appendChild(document.createElement('div'));
     container.innerHTML = renderToString(tree);
+    const errors: unknown[] = [];
+    const root = await act(async () =>
+      hydrateRoot(container, tree, { onRecoverableError: (error) => errors.push(error) })
+    );
+    expect(errors).toEqual([]);
+    act(() => root.unmount());
+    container.remove();
+  });
+  it.each(
+    (['en', 'es', 'pt-BR'] as const).flatMap((locale) =>
+      ['Europe/Madrid', 'Pacific/Auckland'].map((zone) => [locale, zone] as const)
+    )
+  )('hydrates My matches without a mismatch in %s for %s', async (locale, zone) => {
+    const data = pageData({ asOf: '2026-10-20T06:00:00.000Z' });
+    data.list.lead = {
+      reply: [{ ...event(8, 1, 'reconfirmation_required'), timezone: zone }],
+      next: { ...event(9, 4, 'playing'), timezone: zone, court_notes: 'Court 3' }
+    };
+    const tree = page(data, 'my', locale);
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(tree);
+    expect(container.querySelectorAll('article')).toHaveLength(2);
     const errors: unknown[] = [];
     const root = await act(async () =>
       hydrateRoot(container, tree, { onRecoverableError: (error) => errors.push(error) })

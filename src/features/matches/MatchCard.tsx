@@ -33,6 +33,8 @@ type MatchCardProps = {
   headingLevel?: 2 | 3;
   /** Up to two `Button` or `ButtonLink` elements with `size="sm"`, secondary first. They fill the row. */
   actions?: ReactNode;
+  /** What went wrong with an action, announced above the buttons. */
+  message?: string;
 };
 
 /** One match in a list (frame vkFDr). The venue links to the match and covers the card. */
@@ -44,7 +46,8 @@ export function MatchCard({
   dateInTime = false,
   showZone = false,
   headingLevel = 3,
-  actions
+  actions,
+  message
 }: MatchCardProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -67,13 +70,13 @@ export function MatchCard({
         )
       : null;
   // The next match says where to go, when that is known; other cards say level and price.
-  const where = next
-    ? [
-        event.court_notes?.trim(),
-        event.caller_group_number && t('matches.card.group', { number: event.caller_group_number })
-      ].filter(Boolean)
-    : [];
-  const countdown = next ? relativeStart(asOf, event.starts_at, locale, event.timezone) : undefined;
+  const courtNote = next ? event.court_notes?.trim() : undefined;
+  const group =
+    next && event.caller_group_number
+      ? t('matches.card.group', { number: event.caller_group_number })
+      : undefined;
+  const countdown =
+    next && asOf ? relativeStart(asOf, event.starts_at, locale, event.timezone) : undefined;
 
   const inviter = event.caller_invitation?.inviter_name;
   const pillLabels: Record<MatchPill['key'], () => string> = {
@@ -130,8 +133,16 @@ export function MatchCard({
             </Link>
           </Heading>
           <p {...stylex.props(s.details, next && s.heroCopy)}>
-            {where.length > 0 ? (
-              where.join(' · ')
+            {courtNote || group ? (
+              <span {...stylex.props(s.where)}>
+                {courtNote && <span {...stylex.props(s.courtNote)}>{courtNote}</span>}
+                {group && (
+                  <span {...stylex.props(s.group)}>
+                    {courtNote && ' · '}
+                    {group}
+                  </span>
+                )}
+              </span>
             ) : (
               <>
                 {event.restriction_enabled && event.min_level !== null && event.max_level !== null
@@ -180,6 +191,11 @@ export function MatchCard({
         </ul>
       )}
       {note && <p {...stylex.props(s.note, next && s.heroCopy)}>{t(`matches.detail.${note}`)}</p>}
+      {message && (
+        <p role="alert" {...stylex.props(s.note, next && s.heroCopy)}>
+          {message}
+        </p>
+      )}
       {buttons.length > 0 && (
         <div {...stylex.props(s.actions)}>
           {buttons.map((button, index) => (

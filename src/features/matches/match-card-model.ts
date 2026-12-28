@@ -144,13 +144,16 @@ export function matchPills(
 }
 
 export type MatchNote =
+  | 'reserveNotice'
   | 'rankedMembersOnly'
   | 'guestApprovalRequired'
   | 'outOfRangeApprovalRequired';
 
 /** The sentence under the pills. An approval pill that did not fit leaves its sentence here. */
 export function matchNote(event: MatchEventCard, pills: readonly MatchPill[]): MatchNote | null {
-  if (event.status === 'cancelled' || callerParticipation(event) !== null) return null;
+  if (event.status === 'cancelled') return null;
+  const participation = callerParticipation(event);
+  if (participation !== null) return participation === 'reserve' ? 'reserveNotice' : null;
   if (event.caller_eligibility === 'ranked_members_only') return 'rankedMembersOnly';
   if (!needsApproval(event) || pills.some((pill) => pill.key === 'approval')) return null;
   return event.caller_eligibility === 'out_of_range'

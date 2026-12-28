@@ -81,6 +81,15 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
+  // The court note is free text: it takes one line and gives way to the group.
+  where: { display: 'flex', minWidth: 0 },
+  courtNote: {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap'
+  },
+  group: { flexShrink: 0, whiteSpace: 'pre' },
   heroCopy: { color: 'var(--color-hero-copy)' },
   places: {
     display: 'flex',

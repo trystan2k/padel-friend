@@ -2056,7 +2056,8 @@
         "bodyToday": "No hay partidos abiertos para hoy. Quita los filtros para ver todos los días o crea tu propio partido.",
         "competitive": "No hay partidos competitivos"
       },
-      "clear": "Quitar filtros"
+      "clear": "Quitar filtros",
+      "find": "Buscar partido"
     },
     "type": {
       "competitive": "Competitivo",
@@ -2073,7 +2074,7 @@
     "badges": {
       "reserve": "Reserva",
       "reserve_not_playing": "Sin jugar",
-      "invited": "Invitado",
+      "invited": "Te han invitado",
       "resultActionRequired": "Acción de resultado requerida"
     },
     "counts": {
@@ -2150,7 +2151,8 @@
         "reserveQueue": "Cola de reserva",
         "reserveQueueNote": "Por orden de llegada",
         "shareHeader": "Compartir"
-      }
+      },
+      "reserveNotice": "Te avisaremos si queda una plaza libre."
     },
     "seats": {
       "playing": "4/4 jugando",
@@ -2187,6 +2189,21 @@
     "suggestions": {
       "level": "Próximos de tu nivel",
       "comingUp": "Próximamente"
+    },
+    "nextMatch": "Próximo partido",
+    "reply": {
+      "title": "Esperan tu respuesta",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "check": "Ver cambios",
+      "acceptName": "Aceptar invitación a {{venue}}",
+      "declineName": "Rechazar invitación a {{venue}}",
+      "checkName": "Ver cambios de {{venue}}",
+      "accepted": "Invitación aceptada",
+      "declined": "Invitación rechazada",
+      "sent": "Enviado al organizador",
+      "reserve": "Estás en la lista de reserva",
+      "reservePlace": "Estás en la lista de reserva, puesto {{position}}"
     }
   },
   "matchCreate": {

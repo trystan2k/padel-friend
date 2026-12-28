@@ -2056,7 +2056,8 @@
         "bodyToday": "Nothing open for today. Clear the filters to see every day, or set up your own match.",
         "competitive": "No competitive matches"
       },
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "find": "Find a match"
     },
     "type": {
       "competitive": "Competitive",
@@ -2073,7 +2074,7 @@
     "badges": {
       "reserve": "Reserve",
       "reserve_not_playing": "Not playing",
-      "invited": "Invited",
+      "invited": "You're invited",
       "resultActionRequired": "Result action required"
     },
     "counts": {
@@ -2150,7 +2151,8 @@
         "reserveQueue": "Reserve queue",
         "reserveQueueNote": "First come, first in",
         "shareHeader": "Share"
-      }
+      },
+      "reserveNotice": "We'll notify you if a place opens."
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2187,6 +2189,21 @@
     "suggestions": {
       "level": "Next at your level",
       "comingUp": "Coming up"
+    },
+    "nextMatch": "Next match",
+    "reply": {
+      "title": "Needs your reply",
+      "accept": "Accept",
+      "decline": "Decline",
+      "check": "Check changes",
+      "acceptName": "Accept invitation to {{venue}}",
+      "declineName": "Decline invitation to {{venue}}",
+      "checkName": "Check changes to {{venue}}",
+      "accepted": "Invitation accepted",
+      "declined": "Invitation declined",
+      "sent": "Sent to the organizer",
+      "reserve": "You're on the reserve list",
+      "reservePlace": "You're on the reserve list, place {{position}}"
     }
   },
   "matchCreate": {

@@ -1,7 +1,9 @@
-import type { MatchEventListItem } from './match-contracts';
+import type { MatchEventListItem, MatchEventListResult } from './match-contracts';
 import { getMatchesChrome } from './matches-chrome.functions';
 import type { MatchesChrome } from './matches-chrome.server';
 import { listMatchEvents } from './matches.functions';
+import type { MyMatchesLead } from './my-matches-model';
+import { getMyMatches } from './my-matches.functions';
 import { filtersOf, searchOf, type MatchListFilters, type MatchesSearch } from './matches-search';
 
 export type MatchEntry = 'available' | 'my' | 'past';
@@ -20,6 +22,8 @@ export type MatchListData = {
   failed: boolean;
   /** Offered when a filtered Available list is empty. */
   suggestions: MatchEventListItem[];
+  /** My matches only: what comes first, also from later pages. */
+  lead?: MyMatchesLead;
 };
 
 export type MatchesData = { chrome: MatchesChrome | null; list: MatchListData };
@@ -53,11 +57,23 @@ async function readSuggestions(filters: MatchListFilters): Promise<MatchEventLis
   return [];
 }
 
+/** My matches reads further than one page, so that its first sections are complete. */
+async function readFirst(
+  entry: MatchEntry,
+  filters: MatchListFilters
+): Promise<MatchEventListResult & { lead?: MyMatchesLead }> {
+  if (entry !== 'my') return read(entry, filters, PAGE);
+  const { reply, next, ...page } = await getMyMatches({
+    data: filters.community_id ? { community_id: filters.community_id } : {}
+  });
+  return { ...page, lead: { reply, next } };
+}
+
 /** Chrome and first page of one tab, read in parallel. */
 export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Promise<MatchesData> {
   // Only Available has filters.
   const asked = filtersOf(entry === 'available' ? search : { community: search.community });
-  const list = (filters: MatchListFilters) => read(entry, filters, PAGE).catch(() => null);
+  const list = (filters: MatchListFilters) => readFirst(entry, filters).catch(() => null);
   const [chrome, first] = await Promise.all([
     getMatchesChrome({ data: { community_id: asked.community_id } }).catch(() => null),
     list(asked)
@@ -81,6 +97,7 @@ export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Pro
       cursor: page?.next_cursor ?? null,
       asOf: page?.as_of ?? null,
       failed: !page,
+      ...(page?.lead ? { lead: page.lead } : {}),
       suggestions:
         entry === 'available' && page && items.length === 0 ? await readSuggestions(filters) : []
     }
