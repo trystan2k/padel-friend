@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { decideMatchRegistration } from '../matches/match-registration.functions';
+import { waitingFor } from '../matches/match-model';
 import type { MatchRegistrationDecision } from '../matches/match-registration.validators';
 import type { AttentionItem } from './use-notification-attention';
 
@@ -47,13 +48,19 @@ export function useAnswerPlaceRequest({
       });
       if (result.status !== 'error') {
         const name = item.matchContext?.requester_display_name;
+        // Read with the list; approving a waiting player leaves `playing_count` unchanged.
+        const { playing_count: playing, maximum_registrations: maximum } = item.matchContext!;
+        const waiting =
+          maximum !== undefined && waitingFor({ playing, maximum }) === 'group'
+            ? 'filling'
+            : 'reserve';
         const outcome =
           result.status === 'rejected'
             ? 'declined'
             : result.registration.participation === 'playing'
               ? 'playing'
               : result.registration.participation === 'reserve'
-                ? 'reserve'
+                ? waiting
                 : 'approved';
         setAnnouncement(
           t(`notifications.answer.${outcome}`, {

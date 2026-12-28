@@ -166,6 +166,18 @@ describe('match registration FIFO notifications integration', () => {
         'match_registration_reserve'
       ]);
       expect(await inboxOf(actors.creator!, eventKey)).toEqual([]);
+      // The reserve notice context carries the maximum (none here), which picks its wording.
+      const waitingContext = await actors.m1!.client.rpc('get_my_match_notification_contexts', {
+        p_notification_ids: (await inboxOf(actors.m1!, eventKey)).map((row) => String(row['id']))
+      });
+      expect(waitingContext.error).toBeNull();
+      expect(waitingContext.data).toEqual([
+        expect.objectContaining({
+          caller_participation: 'reserve',
+          playing_count: 0,
+          maximum_registrations: null
+        })
+      ]);
 
       // rev2: m2 accepted at N=3 -> Reserve only.
       await accept('m2');

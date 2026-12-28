@@ -45139,6 +45139,41 @@
                                           "content": "You are now reserve #1"
                                         }
                                       }
+                                    },
+                                    {
+                                      "id": "FP0K0",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "S0rJXX",
+                                      "type": "ref",
+                                      "ref": "nRDvo",
+                                      "variant": {
+                                        "state": "read"
+                                      },
+                                      "name": "Notification · Your group is filling",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "rJHzx": {
+                                          "fill": "$surface2"
+                                        },
+                                        "rJHzx/VGdBt": {
+                                          "icon": "hourglass",
+                                          "fill": "$text"
+                                        },
+                                        "MC7TV": {
+                                          "content": "Your group is filling"
+                                        },
+                                        "AGAj6": {
+                                          "content": "2 hr"
+                                        },
+                                        "IaOTZ": {
+                                          "content": "Group filling · Sat 28 Sep, 10:30"
+                                        }
+                                      }
                                     }
                                   ]
                                 }
@@ -46784,7 +46819,7 @@
                               "id": "isbIF",
                               "type": "ref",
                               "ref": "sq1zf",
-                              "name": "Push preview · A place opened for you",
+                              "name": "Push preview · You moved up to playing",
                               "width": "fill_container",
                               "descendants": {
                                 "msxwG": {
@@ -46812,7 +46847,7 @@
                                           "enabled": false
                                         },
                                         "MC7TV": {
-                                          "content": "A place opened for you"
+                                          "content": "You moved up to playing"
                                         },
                                         "AGAj6": {
                                           "content": "Now"

@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
+  notificationDisplayKind,
   notificationRepairDiagnosticsHref,
   notificationResultHref,
-  notificationRosterPosition
+  notificationRosterPosition,
+  waitsForGroup
 } from './notification-target';
 import { NotificationDetailRow, NotificationDetailShell } from './NotificationDetailChrome';
 import { NotificationHeading } from './NotificationHeading';
@@ -170,6 +172,8 @@ type ReserveBody = { key: string; values: Record<string, unknown> };
 // come from the existing context fields, never invented data.
 function reserveBody(context: MatchNotificationContext): ReserveBody {
   const event = context.venue;
+  if (waitsForGroup(context))
+    return { key: 'notifications.match.registrationFillingBody', values: {} };
   if (context.caller_participation === 'reserve') {
     const position = matchRegistrationReservePosition(
       notificationRosterPosition(context),
@@ -470,6 +474,11 @@ export function NotificationDetailPage({
           event: context.venue
         });
       case 'match_registration_approved':
+        if (waitsForGroup(context) && approvedAt)
+          return t('notifications.match.registrationApprovedFillingBody', {
+            event: context.venue,
+            time: approvedAt
+          });
         if (!approvedVariant || !approvedAt) return null;
         return approvedVariant.participation === 'playing'
           ? t('notifications.match.registrationApprovedPlayingBody', {
@@ -559,8 +568,9 @@ export function NotificationDetailPage({
   const kind = target.level_review_context
     ? `level_review_${target.level_review_context.outcome}`
     : (target.result_context?.notification_kind ?? target.kind ?? '');
+  const displayKind = notificationDisplayKind(kind, currentMatchContext);
   const glyph = notificationPresentation(
-    invitationState ? 'community_invitation' : kind,
+    invitationState ? 'community_invitation' : displayKind,
     invitationState === 'available'
   );
   const heading = (title: string | null, body?: string | null) => (
@@ -722,7 +732,9 @@ export function NotificationDetailPage({
         }
       >
         {heading(
-          registrationHeading(t, registrationKind, target.kind, fifoGroup),
+          displayKind === kind
+            ? registrationHeading(t, registrationKind, target.kind, fifoGroup)
+            : t(`notifications.kinds.${displayKind}`),
           currentMatchContext ? matchBody : t('notifications.match.unavailable')
         )}
         {currentMatchContext && (

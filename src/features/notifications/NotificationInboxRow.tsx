@@ -11,7 +11,7 @@ import { centerStyles as styles } from './notification-center.styles';
 import type { NotificationDto } from './notification-model';
 import { notificationPresentation } from './notification-presentation';
 import { notificationRowText } from './notification-row-text';
-import { notificationResultHref } from './notification-target';
+import { notificationDisplayKind, notificationResultHref } from './notification-target';
 import { fullTime, shortTime } from './notification-time';
 
 type NotificationInboxRowProps = {
@@ -41,7 +41,10 @@ export function NotificationInboxRow({
 }: NotificationInboxRowProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const { icon, tone, action } = notificationPresentation(item.kind, waiting !== undefined);
+  const { icon, tone, action } = notificationPresentation(
+    notificationDisplayKind(item.kind, item.matchContext),
+    waiting !== undefined
+  );
   const { title, meta } = notificationRowText(item, { t, locale, timeZone });
   const match = item.matchContext;
   const href = item.resultContext

@@ -334,7 +334,7 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     const request = adminPage.getByRole('region', { name: en.notifications.needsYou });
     await request.getByRole('button', { name: en.notifications.actions.approve }).click();
     await expect(adminPage.locator('main output[data-announcement="answer"]')).toHaveText(
-      en.notifications.answer.reserve.replace('{{name}}', recipient.displayName)
+      en.notifications.answer.filling.replace('{{name}}', recipient.displayName)
     );
     await expect(request).toHaveCount(0);
     const [registration] = await sql(

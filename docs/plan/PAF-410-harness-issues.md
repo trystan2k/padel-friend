@@ -1,3 +1,4 @@
 - Test stacks keep data between runs: an old overdue proposal on stack B failed two global-count tests in `matches.results.auto-confirm`, and `preview.player*` accounts on stack A (created 2026-12-28 15:10) fail `preview-seed` with a duplicate email. Neither is reset by a run.
 - `pnpm exec vitest related --run`, as `AGENTS.md` suggests for iterating, also picks integration tests, which fail without a test entrypoint; `--exclude '**/*.integration.test.ts'` avoids it.
 - `matches.results.page` "disables submission during flight and shows a pending receipt" failed once on focus (`body` instead of the heading) in a filtered run, then passed alone and in two full unit runs. Not touched by PAF-410.
+- One full `pnpm test:integration` run failed one test each in `player.rating.races`, `matches.add-player` and `release-integrity`; all passed on rerun. Not touched by PAF-410, cause not identified.

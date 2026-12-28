@@ -1,3 +1,4 @@
+import { waitingFor } from '../matches/match-model';
 import { validateMatchUuid } from '../matches/matches.validators';
 
 export type ResultNotificationKind =
@@ -525,6 +526,8 @@ export type MatchNotificationContext = {
   caller_participation?: MatchNotificationParticipation | null;
   caller_accepted_order?: number | null;
   caller_roster_position?: number | null;
+  /** Null means no maximum; absent in older contexts, which keep the reserve wording. */
+  maximum_registrations?: number | null;
   // Only the current organizer gets these, and only for a place request.
   registration_attempt_id?: string | null;
   registration_status?: MatchNotificationRegistrationStatus | null;
@@ -541,6 +544,27 @@ type MatchNotificationAnswer = {
 
 function isRegistrationStatus(value: unknown): value is MatchNotificationRegistrationStatus {
   return value === 'pending' || value === 'accepted' || value === 'rejected' || value === 'closed';
+}
+
+/** The caller is on reserve, but their group can still be completed. */
+export function waitsForGroup(context: MatchNotificationContext): boolean {
+  return (
+    context.event_status !== 'cancelled' &&
+    context.caller_participation === 'reserve' &&
+    context.maximum_registrations !== undefined &&
+    waitingFor({ playing: context.playing_count, maximum: context.maximum_registrations }) ===
+      'group'
+  );
+}
+
+/** The kind to show: a reserve notice reads as "group filling" while that is true. */
+export function notificationDisplayKind(
+  kind: string,
+  context: MatchNotificationContext | null | undefined
+): string {
+  return kind === 'match_registration_reserve' && context && waitsForGroup(context)
+    ? 'match_registration_filling'
+    : kind;
 }
 
 /** Checks the fields that can turn into an action; the rest passes through unchanged. */
