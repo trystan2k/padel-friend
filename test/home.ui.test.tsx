@@ -311,7 +311,9 @@ describe('Home dashboard', () => {
     expect(within(article).getByText('Today, in 13 hours')).toBeTruthy();
     expect(article.querySelector('time')?.textContent).toBe('10:30 PM');
     expect(within(article).getByText('GMT-3')).toBeTruthy();
-    expect(within(article).getByText('Court 3 · 6 players confirmed')).toBeTruthy();
+    // The count is a unit of its own, so it moves to the next line whole.
+    const count = within(article).getByText('6 players confirmed');
+    expect(count.parentElement?.textContent).toBe('Court 3\u00a0· 6 players confirmed');
     expect(within(article).getByRole('link', { name: 'Open match' }).getAttribute('href')).toBe(
       `/matches/${EVENT}`
     );
@@ -363,7 +365,9 @@ describe('Home dashboard', () => {
         .map((item) => item.textContent)
     ).toEqual(['Pedro Lima, level 3.55', 'Carlos Diaz, level 4.05']);
     expect(within(nextCard()).getByText('Even match: both pairs average 3.80')).toBeTruthy();
-    expect(within(nextCard()).getByText('Group 1 · 4/4 playing')).toBeTruthy();
+    const groupUnit = within(nextCard()).getByText('Group 1');
+    expect(groupUnit.parentElement?.textContent).toBe('Group 1\u00a0· 4/4 playing');
+    expect(within(nextCard()).getByText('4/4 playing').tagName).toBe('SPAN');
   });
 
   it('states both averages for uneven pairs and no balance with a missing level', () => {

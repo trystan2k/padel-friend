@@ -12,6 +12,18 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F6 | nit | optional | src/features/matches/match-card.styles.ts `inviter` | A long inviter name is cut at 320px with 200% text ("Bruno Tel…"), and at 195px | observed | – | 1 | Intended ellipsis (PAF-284). The full name stays in the accessibility tree |
 | F7 | nit | optional | TabBar | At 200% text the tab bar scrolls sideways; "Me" or "Home" starts out of view | observed | – | 1 | Accepted in the plan's risks. Active tab in view, no overlap, focus scrolls the others in |
 | F8 | nit | optional | Past history rows | A long word wraps mid-word at 320px with 200% text (es "confirmació/n") | observed | – | 1 | The word is wider than its column; all text stays readable and on screen |
+| F9 | minor | required | src/features/matches/use-match-listing.ts `stale` | Offline line hidden when the first read is lost and no stale notice shows | fixed | implementer | 2 | Code review |
+| F10 | nit | required | src/features/notifications/use-answer-place-request.ts | Unexplained non-null assertion after a saved decision | fixed | implementer | 2 | Code review |
+| F11 | minor | required | src/features/matches/match-registration.styles.ts `playerRow` | Roster rows lose vertical padding when the filling label wraps | fixed | implementer | 2 | UX review |
+| F12 | minor | required | src/features/matches/MatchCard.tsx, src/features/home/NextMatchCard.tsx | "Group 1" splits across lines after the court note | fixed | implementer | 2 | UX review |
+| F13 | nit | related | Pencil `xC04T` `r55Xm` | Copied layer names do not match the players shown | fixed | implementer | 2 | UX review |
+| F14 | nit | optional | src/features/home/HomeSections.tsx | Filling group uses `calendar` on Home, `hourglass` elsewhere | observed | – | 2 | Same icon as the reserve row on Home; amber `hourglass` already means reconfirm |
+| F15 | nit | optional | supabase/migrations/20261229090000_notification_group_filling.sql | A delayed reserve push ignores the recipient's current place | observed | – | 2 | Stale reserve pushes were possible before; skipping or rewording them is a product choice |
+| F16 | nit | optional | notification texts | A notice stored as "reserve" keeps its old title after the player is promoted | observed | – | 2 | Stored notification, read with today's numbers only while the player waits |
+| F17 | nit | optional | `matchRegistration` approval texts | Some texts still speak of a "queue position" set at approval time | observed | – | 2 | About join order, not the reserve wording |
+| F18 | nit | unrelated | integration suite | `player.rating.races`, `matches.add-player` and `release-integrity` failed once in a full run and passed on rerun | observed | – | 2 | Cause not identified |
+| F19 | nit | optional | Home next match clock | At doubled font size on 360px the time breaks ("22:0 / 0") | observed | – | 2 | Home, not the Matches tabs; this change does not touch the clock |
+| F20 | nit | unrelated | match detail roster, pt-BR | Level shows "3.2" while Home shows "3,20" | observed | – | 2 | Existing number formatting, not changed here |
 
 ## Checked with nothing to fix
 

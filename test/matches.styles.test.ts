@@ -19,7 +19,7 @@ describe('match styles', () => {
     expect(readFileSync('src/features/matches/MatchRosterCard.tsx', 'utf8')).toContain(
       '!participants && s.passivePlayerRow'
     );
-    expect(registration).toMatch(/playerRow: \{[^}]*paddingBlock: 0/);
+    expect(registration).toMatch(/playerRow: \{[^}]*paddingBlock: 'var\(--space-6\)'/);
     expect(registration).toMatch(/rosterSection: \{[^}]*gap: 'var\(--space-8\)'/);
     expect(registration).toMatch(/roster: \{[^}]*gap: 'var\(--space-4\)'/);
     expect(registration).toMatch(

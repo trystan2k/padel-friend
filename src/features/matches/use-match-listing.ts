@@ -153,7 +153,7 @@ export function useMatchListing(
     loading,
     offline,
     /** The last read got no response, so the page says that it shows saved results. */
-    stale: listing.latest.lost === true,
+    stale: listing.latest !== listing.source,
     /** True when the tap cannot reach the server; the offline notice then shows. */
     blocked: () => {
       const now = isOffline();

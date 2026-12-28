@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../components/ui/Avatar/Avatar';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -122,9 +122,7 @@ function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { varian
     fullGroup
       ? t('home.nextMatch.fullGroup')
       : t('home.nextMatch.playing', { count: event.playing_count + event.reserve_count })
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  ].filter((detail) => typeof detail === 'string');
   const courtNotes = event.court_notes?.trim();
 
   return (
@@ -151,7 +149,15 @@ function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { varian
         <h3 id={headingId} {...stylex.props(s.venue)}>
           {event.venue_name}
         </h3>
-        <p {...stylex.props(s.details)}>{[courtNotes, details].filter(Boolean).join(' · ')}</p>
+        <p {...stylex.props(s.details)}>
+          {courtNotes}
+          {details.map((detail, index) => (
+            <Fragment key={detail}>
+              {(index > 0 || courtNotes) && '\u00a0· '}
+              <span {...stylex.props(s.unit)}>{detail}</span>
+            </Fragment>
+          ))}
+        </p>
       </div>
       <LineUp event={event} />
       <div {...stylex.props(s.actions)}>

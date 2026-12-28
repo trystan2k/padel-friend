@@ -54,7 +54,7 @@ export const matchRegistrationStyles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-10)',
     minHeight: control,
-    paddingBlock: 0,
+    paddingBlock: 'var(--space-6)',
     paddingInline: 'var(--space-12)',
     borderRadius: 'var(--radius-14)',
     backgroundColor: 'var(--color-surface-2)'

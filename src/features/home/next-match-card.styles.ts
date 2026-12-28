@@ -63,6 +63,8 @@ export const nextMatchStyles = stylex.create({
     lineHeight: 'var(--font-line-height-body)',
     color: 'var(--color-hero-copy)'
   },
+  // Moves to the next line whole, and still wraps when it alone is wider than the card.
+  unit: { display: 'inline-block' },
   reserve: {
     margin: 0,
     fontSize: 'var(--font-size-15)',

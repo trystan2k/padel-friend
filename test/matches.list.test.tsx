@@ -757,7 +757,10 @@ describe('clubhouse match list structure', () => {
     const card = screen.getByRole('article');
     expect(card.textContent).toContain('Today, in 10 hours');
     expect(card.textContent).toContain('Tue, Oct 20, 8:30 PM');
-    expect(card.textContent).toContain('Court 3 · Group 1');
+    // The group is a unit of its own, so it never splits after the court note.
+    expect(within(card).getByText('Group 1').parentElement?.textContent).toBe(
+      'Court 3\u00a0· Group 1'
+    );
     expect(card.textContent).toContain('4/4 playing');
     expect(card.querySelectorAll('[data-seat="self"]')).toHaveLength(1);
     const buttons = within(card).getAllByRole('button');
@@ -881,6 +884,17 @@ describe('available filters', () => {
     online(false);
     mount({ items: [event(1, 1)] });
     expect(screen.getByText(copy.offline)).toBeTruthy();
+  });
+  it.each([
+    ['the first read', true],
+    ['only the chrome read', false]
+  ])('says it is offline when a mounted tab loses %s', (_, failed) => {
+    online(false);
+    const lost = pageData(failed ? { failed } : { items: [event(1, 1)] });
+    lost.list.lost = true;
+    render(page(lost));
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
   });
   it('keeps the old list and restores the chip when the new one is lost offline', () => {
     const view = mount({ items: [event(1, 1)] });

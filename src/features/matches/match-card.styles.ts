@@ -85,6 +85,8 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
+  // Moves to the next line whole, and still wraps when it alone is wider than the card.
+  unit: { display: 'inline-block' },
   inviter: {
     display: 'inline-block',
     // Against the card, not the pill: a percentage would not limit the pill's own width.
