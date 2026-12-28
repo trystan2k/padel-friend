@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.0](https://github.com/trystan2k/padel-friend/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+
+### Features
+
+* redesign Matches with filters, clearer match cards and one history ([#130](https://github.com/trystan2k/padel-friend/issues/130)) ([7e207f9](https://github.com/trystan2k/padel-friend/commit/7e207f94fb6e5fcf270a8755deb9bc7f1856ab2e))
+* redesign notifications with a Needs you inbox, result scoreboard and push setup ([#128](https://github.com/trystan2k/padel-friend/issues/128)) ([f364a52](https://github.com/trystan2k/padel-friend/commit/f364a52b07efaffbf0fe7cbeef03a7bd1518d63f))
+
 ## [0.20.0](https://github.com/trystan2k/padel-friend/compare/v0.19.0...v0.20.0) (2026-12-27)
 
 
