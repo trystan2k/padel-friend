@@ -127,11 +127,16 @@ export function MatchHistory({
   }
 
   const restart = !read || error === 'STATISTICS_STALE_REVISION' || cursor === null;
+  // A cancelled match is history from its start time; until then My matches shows it. Filtered
+  // here, after paging: a page can show fewer rows than it holds, or none.
+  const past = items.filter(
+    (item) => item.status !== 'canceled' || Date.parse(item.sort_at) <= Date.parse(now)
+  );
   return (
     <>
       {error && <StatisticsError code={error} onRetry={() => void load(restart ? null : cursor)} />}
-      {!error && read && items.length === 0 && !cursor && empty}
-      {groupByMonth(items, now, i18n.language).map((month, index) => {
+      {!error && read && past.length === 0 && !cursor && empty}
+      {groupByMonth(past, now, i18n.language).map((month, index) => {
         const id = `matches-month-${month.key}`;
         return (
           <section key={month.key} aria-labelledby={id} {...stylex.props(s.month)}>

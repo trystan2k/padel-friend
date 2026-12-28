@@ -25,6 +25,17 @@ beforeEach(() => {
 });
 
 describe('matches page data', () => {
+  it('marks a read that got no response, and no other failure', async () => {
+    mocks.list.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect((await loadMatches('available', {})).list).toMatchObject({ failed: true, lost: true });
+    mocks.list.mockResolvedValue(found);
+    mocks.chrome.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect((await loadMatches('available', {})).list.lost).toBe(true);
+    mocks.chrome.mockResolvedValue(chrome);
+    mocks.list.mockRejectedValue(new Error('OPERATION_FAILED'));
+    expect((await loadMatches('available', {})).list.lost).toBeUndefined();
+  });
+
   it('reads all matches with no filter on a first visit', async () => {
     const data = await loadMatches('available', {});
     expect(asked()).toEqual([{ entry: 'available', limit: 20 }]);

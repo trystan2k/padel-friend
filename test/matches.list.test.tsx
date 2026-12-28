@@ -545,6 +545,25 @@ describe('background re-reads and pages', () => {
     expect(mocks.invalidate).toHaveBeenCalledOnce();
     expect(mocks.list).not.toHaveBeenCalled();
   });
+  it('keeps the list, chips and community when the new read gets no response', () => {
+    const view = mount({ items: [event(1, 1)] });
+    const lost = pageData({ failed: true, filters: { today: true, community_id: clubId } });
+    lost.list.lost = true;
+    lost.chrome = null;
+    view.rerender(page(lost));
+    expect(screen.getByRole('article')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Today' }).getAttribute('aria-checked')).toBe(
+      'false'
+    );
+    expect(screen.getByRole('combobox').textContent).toContain(copy.allCommunities);
+    expect(screen.getByRole('alert').textContent).toContain(copy.stale);
+    expect(screen.queryByText(copy.communitiesError)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: copy.retry }));
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
+    view.rerender(page(pageData({ items: [event(2, 1), event(3, 1)], filters: { today: true } })));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
   it.each(['my', 'past'] as const)('signals a community switch on the %s tab', (entry) => {
     const before = pageData({ items: [event(1, 1)] });
     const tree = () => page(before, entry);
@@ -555,6 +574,14 @@ describe('background re-reads and pages', () => {
     view.rerender(tree());
     expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
     expect(screen.getByText(copy.loading)).toBeTruthy();
+  });
+  it('capitalizes the date in a card time line in Spanish', () => {
+    render(
+      <I18nextProvider i18n={createI18n('es')}>
+        <MatchCard event={event(1, 1)} asOf="2026-10-18T06:00:00.000Z" dateInTime />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole('article').querySelector('time')?.textContent).toMatch(/^Mar, /);
   });
   it('capitalizes day headings in Spanish', () => {
     mount({ items: [event(1, 1)] }, 'es');

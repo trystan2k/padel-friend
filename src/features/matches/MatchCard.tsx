@@ -120,12 +120,15 @@ export function MatchCard({
           <span>
             <time dateTime={event.starts_at} {...stylex.props(s.time, next && s.nextTime)}>
               {dateInTime &&
-                `${new Intl.DateTimeFormat(locale, {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                  timeZone: event.timezone
-                }).format(new Date(event.starts_at))}, `}
+                `${capitalizeFirst(
+                  new Intl.DateTimeFormat(locale, {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    timeZone: event.timezone
+                  }).format(new Date(event.starts_at)),
+                  locale
+                )}, `}
               <span {...stylex.props(s.clock)}>
                 {startTime(event.starts_at, locale, event.timezone)}
               </span>

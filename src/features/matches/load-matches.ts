@@ -1,3 +1,4 @@
+import { isTransportFailure } from '../../lib/connectivity';
 import type { MatchEventListItem, MatchEventListResult } from './match-contracts';
 import { getMatchesChrome } from './matches-chrome.functions';
 import type { MatchesChrome } from './matches-chrome.server';
@@ -20,6 +21,8 @@ export type MatchListData = {
   cursor: string | null;
   asOf: string | null;
   failed: boolean;
+  /** A read got no response: the page keeps what it showed before. */
+  lost?: boolean;
   /** Offered when a filtered Available list is empty. */
   suggestions: MatchEventListItem[];
   /** My matches only: what comes first, also from later pages. */
@@ -74,9 +77,14 @@ async function readFirst(
 export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Promise<MatchesData> {
   // Only Available has filters.
   const asked = filtersOf(entry === 'available' ? search : { community: search.community });
-  const list = (filters: MatchListFilters) => readFirst(entry, filters).catch(() => null);
+  let lost = false;
+  const missed = (error: unknown) => {
+    lost ||= isTransportFailure(error);
+    return null;
+  };
+  const list = (filters: MatchListFilters) => readFirst(entry, filters).catch(missed);
   const [chrome, first] = await Promise.all([
-    getMatchesChrome({ data: { community_id: asked.community_id } }).catch(() => null),
+    getMatchesChrome({ data: { community_id: asked.community_id } }).catch(missed),
     list(asked)
   ]);
   const filters: MatchListFilters = {
@@ -98,6 +106,7 @@ export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Pro
       cursor: page?.next_cursor ?? null,
       asOf: page?.as_of ?? null,
       failed: !page,
+      ...(lost ? { lost } : {}),
       ...(page?.lead ? { lead: page.lead } : {}),
       suggestions:
         entry === 'available' && page && items.length === 0 ? await readSuggestions(filters) : []

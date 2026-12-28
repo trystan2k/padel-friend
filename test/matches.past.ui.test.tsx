@@ -15,7 +15,8 @@ import { makeMatchCard } from './helpers/match-fixtures';
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  invalidate: vi.fn<() => Promise<void>>()
+  invalidate: vi.fn<() => Promise<void>>(),
+  history: vi.fn<() => Promise<unknown>>()
 }));
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: mocks.invalidate }),
@@ -48,7 +49,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('../src/features/matches/matches.functions', () => ({ listMatchEvents: mocks.list }));
 vi.mock('../src/features/statistics/statistics-history.functions', () => ({
-  getStatisticsHistory: vi.fn<() => Promise<unknown>>()
+  getStatisticsHistory: mocks.history
 }));
 vi.mock('../src/features/notifications/NotificationBadge', () => ({
   NotificationBadge: () => null
@@ -197,6 +198,46 @@ describe('Past tab', () => {
     mount({ items: [played] });
     expect(screen.queryByRole('region', { name: 'Needs your review' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Won with Ana' })).toBeTruthy();
+  });
+
+  const cancelled = (key: string, sort_at: string): HistoryItem => ({
+    ...played,
+    key,
+    status: 'canceled',
+    sort_at,
+    played_at: null,
+    sets: null,
+    outcome: null,
+    rating_delta: null
+  });
+  const upcoming = cancelled('e:future', '2026-10-02T18:00:00Z');
+
+  it('leaves a cancelled match out until its start time', () => {
+    mount({ items: [upcoming, played, cancelled('e:past', '2026-09-20T18:00:00Z')] });
+    const rows = screen.getAllByRole('link', { name: /Cancelled|Won with Ana/ });
+    expect(rows.map((row) => row.textContent)).toHaveLength(2);
+    expect(screen.queryByRole('heading', { name: 'October' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'September' })).toBeTruthy();
+  });
+
+  it('is empty when the only history is a cancelled match still ahead', () => {
+    mount({ items: [upcoming] });
+    expect(screen.getByRole('heading', { name: 'No past matches yet.' })).toBeTruthy();
+  });
+
+  it('does not call a hidden page empty while more pages exist', async () => {
+    mocks.history.mockResolvedValue(history([played]));
+    mount({
+      past: {
+        history: {
+          status: 'ok',
+          value: { items: [upcoming], next_cursor: 'more', statistics_revision: 1, limit: 20 }
+        }
+      }
+    });
+    expect(screen.queryByRole('heading', { name: 'No past matches yet.' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByRole('link', { name: 'Won with Ana' })).toBeTruthy();
   });
 
   it('keeps history and organized events when the review read fails', () => {

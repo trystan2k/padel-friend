@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
-import { useRef } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
+import { Button } from '../../components/ui/Button/Button';
 import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
@@ -22,8 +23,8 @@ const TAB_PATHS = { available: '/matches', my: '/matches/my', past: '/matches/pa
 /** The frame shared by the three tabs: header, title with community switcher, and page views. */
 export function MatchesPage({
   entry,
-  data,
-  past
+  data: read,
+  past: readPast
 }: {
   entry: MatchEntry;
   data: MatchesData;
@@ -31,14 +32,32 @@ export function MatchesPage({
   past?: PastData;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const location = useMatchesLocation();
   const title = useRef<HTMLHeadingElement>(null);
+  // The last read that arrived: a later one that got no response leaves it on the screen.
+  const [arrived, setArrived] = useState({ data: read, past: readPast });
+  if (!read.list.lost && arrived.data !== read) setArrived({ data: read, past: readPast });
+  const { data, past } = read.list.lost ? arrived : { data: read, past: readPast };
   const { chrome, list } = data;
   const communities = chrome?.communities ?? [];
-  const busy = location.loading && searchKey(location.search) !== searchKey(list.requested);
+  const busy = location.loading && searchKey(location.search) !== searchKey(read.list.requested);
   const selected = busy ? (location.search.community ?? null) : list.filters.community_id;
   const notices = (
     <>
+      {data !== read && (
+        <Notice
+          tone="warning"
+          role="alert"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
+              {t('matches.retry')}
+            </Button>
+          }
+        >
+          {t('matches.stale')}
+        </Notice>
+      )}
       {(chrome === null || chrome.communities === null) && (
         <Notice tone="error" role="alert">
           {t('matches.communitiesError')}
