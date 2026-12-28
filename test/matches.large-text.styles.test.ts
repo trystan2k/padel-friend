@@ -18,11 +18,20 @@ describe('large text layouts', () => {
     expect(rule(styles, 'body')).toContain("containerType: 'inline-size'");
     expect(styles).toContain("'@container (max-width: 13em)': 'column'");
   });
-  it('moves the court under the text by text size and lets the court note wrap', () => {
+  it('moves the court under the text by text size', () => {
     const styles = read('features/matches/match-card.styles.ts');
     expect(styles).toContain("flexBasis: '10em'");
-    expect(styles).toContain("'@container (max-width: 15em)': 'normal'");
     expect(styles).toContain('6.5em');
+  });
+  it('never cuts the court note on a match card or on Home', () => {
+    const card = read('features/matches/match-card.styles.ts');
+    expect(rule(card, 'details')).toContain('fontSize');
+    expect(rule(card, 'details')).not.toMatch(/nowrap|ellipsis/);
+    expect(card).not.toMatch(/\b(where|courtNote):/);
+    const home = read('features/home/next-match-card.styles.ts');
+    expect(rule(home, 'details')).toContain('fontSize');
+    expect(rule(home, 'details')).not.toMatch(/nowrap|ellipsis/);
+    expect(home).not.toContain('courtNotes:');
   });
   it('never makes a tab narrower than its label or the clearance shorter than the bar', () => {
     const styles = read('components/ui/TabBar/tab-bar.styles.ts');

@@ -148,15 +148,7 @@ export function MatchCard({
           </Heading>
           <p {...stylex.props(s.details, next && s.heroCopy)}>
             {courtNote || group ? (
-              <span {...stylex.props(s.where)}>
-                {courtNote && <span {...stylex.props(s.courtNote)}>{courtNote}</span>}
-                {group && (
-                  <span {...stylex.props(s.group)}>
-                    {courtNote && ' · '}
-                    {group}
-                  </span>
-                )}
-              </span>
+              [courtNote, group].filter(Boolean).join(' · ')
             ) : (
               <>
                 {event.restriction_enabled && event.min_level !== null && event.max_level !== null

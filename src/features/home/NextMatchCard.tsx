@@ -147,10 +147,7 @@ function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { varian
         <h3 id={headingId} {...stylex.props(s.venue)}>
           {event.venue_name}
         </h3>
-        <p {...stylex.props(s.details)}>
-          {courtNotes && <span {...stylex.props(s.courtNotes)}>{courtNotes}</span>}
-          <span>{courtNotes ? `· ${details}` : details}</span>
-        </p>
+        <p {...stylex.props(s.details)}>{[courtNotes, details].filter(Boolean).join(' · ')}</p>
       </div>
       <LineUp event={event} />
       <div {...stylex.props(s.actions)}>

@@ -15,10 +15,11 @@ export function MatchListStatus({
   message?: string;
 }) {
   const { t } = useTranslation();
-  const { failed, loadError, offline } = listing;
+  const { failed, loadError, offline, stale } = listing;
   return (
     <>
-      {offline && <output {...stylex.props(s.meta)}>{t('matches.offline')}</output>}
+      {/* One offline message at a time: the page's stale notice also offers Retry. */}
+      {offline && !stale && <output {...stylex.props(s.meta)}>{t('matches.offline')}</output>}
       {(failed || (loadError && !offline)) && (
         <Notice
           tone="error"

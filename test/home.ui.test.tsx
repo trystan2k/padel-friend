@@ -306,8 +306,7 @@ describe('Home dashboard', () => {
     expect(within(article).getByText('Today, in 13 hours')).toBeTruthy();
     expect(article.querySelector('time')?.textContent).toBe('10:30 PM');
     expect(within(article).getByText('GMT-3')).toBeTruthy();
-    expect(within(article).getByText('Court 3')).toBeTruthy();
-    expect(within(article).getByText('· 6 players confirmed')).toBeTruthy();
+    expect(within(article).getByText('Court 3 · 6 players confirmed')).toBeTruthy();
     expect(within(article).getByRole('link', { name: 'Open match' }).getAttribute('href')).toBe(
       `/matches/${EVENT}`
     );

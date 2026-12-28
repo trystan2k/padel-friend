@@ -830,6 +830,28 @@ describe('available filters', () => {
     expect(screen.getByText(copy.offline)).toBeTruthy();
     expect(screen.getByRole('article')).toBeTruthy();
   });
+  it('says one thing about being offline at a time', () => {
+    const connect = (value: boolean) => {
+      online(value);
+      fireEvent(window, new Event(value ? 'online' : 'offline'));
+    };
+    const current = pageData({ items: [event(1, 1)] });
+    const view = mount({ items: [event(1, 1)] });
+    // The list is current: only the offline line.
+    connect(false);
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    // A lost read: only the stale notice.
+    const lost = pageData({ failed: true });
+    lost.list.lost = true;
+    view.rerender(page(lost));
+    expect(screen.getByText(copy.stale)).toBeTruthy();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+    connect(true);
+    view.rerender(page(current));
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+  });
   it('keeps the old list and restores the chip when the new one is lost offline', () => {
     const view = mount({ items: [event(1, 1)] });
     online(false);

@@ -58,20 +58,10 @@ export const nextMatchStyles = stylex.create({
     color: 'var(--color-hero-copy)'
   },
   details: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    columnGap: 'var(--space-4)',
     margin: 0,
     fontSize: 'var(--font-size-15)',
     lineHeight: 'var(--font-line-height-body)',
     color: 'var(--color-hero-copy)'
-  },
-  // One shortened line; the group and player count move below when both do not fit.
-  courtNotes: {
-    maxWidth: '100%',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap'
   },
   reserve: {
     margin: 0,

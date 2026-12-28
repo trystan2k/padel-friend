@@ -84,19 +84,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  // The court note is free text: it takes one line and gives way to the group. With large text
-  // or a very narrow card it wraps instead of being cut.
-  where: {
-    display: 'flex',
-    flexWrap: { default: 'nowrap', '@container (max-width: 15em)': 'wrap' },
-    minWidth: 0
-  },
-  courtNote: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: { default: 'nowrap', '@container (max-width: 15em)': 'normal' }
-  },
   inviter: {
     display: 'inline-block',
     // Against the card, not the pill: a percentage would not limit the pill's own width.
@@ -106,7 +93,6 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     verticalAlign: 'bottom'
   },
-  group: { flexShrink: 0, whiteSpace: 'pre' },
   heroCopy: { color: 'var(--color-hero-copy)' },
   places: {
     display: 'flex',

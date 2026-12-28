@@ -407,6 +407,29 @@ describe('answering an invitation from the list', () => {
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
 
+  it('says one thing about being offline at a time', () => {
+    const connect = (value: boolean) => {
+      online(value);
+      fireEvent(window, new Event(value ? 'online' : 'offline'));
+    };
+    const view = mount(list(two));
+    // The list is current: only the offline line.
+    connect(false);
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    // A lost read: only the stale notice.
+    const unanswered = data({});
+    unanswered.list.failed = true;
+    unanswered.list.lost = true;
+    view.rerender(page(unanswered));
+    expect(screen.getByText(copy.stale)).toBeTruthy();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+    connect(true);
+    view.rerender(page(data(list(two))));
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+  });
+
   it('sends nothing offline and says it could not save', async () => {
     mount(list(two));
     online(false);
