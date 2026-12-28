@@ -36,16 +36,19 @@ type Answer =
 /** The My matches tab (frames uePpj and ylbEe): what needs a reply, the next match, then days. */
 export function MyMatches({
   data,
+  latest,
   notices,
   titleRef
 }: {
   data: MatchesData;
-  notices: ReactNode;
+  /** The route's last read; `data` stays behind it when it got no response. */
+  latest: MatchesData['list'];
+  notices: (reread: () => Promise<boolean>) => ReactNode;
   /** The page's `h1`, for when the reply section is gone. */
   titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
-  const listing = useMatchListing('my', data.list);
+  const listing = useMatchListing('my', data.list, latest);
   const { busy, respond } = useInvitationResponse();
   const [answer, setAnswer] = useState<(Answer & { eventId: string }) | null>(null);
   const [failed, setFailed] = useState<{ eventId: string; code: InvitationErrorCode } | null>(null);
@@ -54,7 +57,7 @@ export function MyMatches({
   const [focusAfter, setFocusAfter] = useState<{
     /** The reply that followed the answered one. */
     eventId: string | null;
-    /** The data still to be replaced by the re-read; null when the re-read failed. */
+    /** The read still to be followed by the re-read; null when the re-read failed. */
     stale: MatchesData['list'] | null;
   } | null>(null);
   const focused = useRef<typeof focusAfter>(null);
@@ -76,13 +79,13 @@ export function MyMatches({
 
   // The router can commit the re-read after `invalidate` resolves.
   useEffect(() => {
-    if (!focusAfter || focused.current === focusAfter || focusAfter.stale === data.list) return;
+    if (!focusAfter || focused.current === focusAfter || focusAfter.stale === latest) return;
     focused.current = focusAfter;
     const following =
       focusAfter.eventId &&
       document.querySelector<HTMLElement>(`[data-reply="${focusAfter.eventId}"] h3 a`);
     (following || document.getElementById(HEADING) || titleRef.current)?.focus();
-  }, [focusAfter, data.list, titleRef]);
+  }, [focusAfter, latest, titleRef]);
 
   async function send(event: MatchEventListItem, response: 'accept' | 'decline') {
     const invitation = event.caller_invitation;
@@ -111,7 +114,7 @@ export function MyMatches({
                   code: result.status === 'error' ? result.code : 'expired'
                 }
         );
-        setFocusAfter({ eventId: following, stale: reread ? data.list : null });
+        setFocusAfter({ eventId: following, stale: reread ? latest : null });
       }
     );
     if (outcome === 'offline') setFailed({ eventId, code: 'unavailable' });
@@ -165,7 +168,7 @@ export function MyMatches({
 
   return (
     <div {...stylex.props(s.content, s.headGap)}>
-      {notices}
+      {notices(listing.reread)}
       <MatchListStatus listing={listing} />
       <output {...stylex.props(answer ? s.status : accessibilityStyles.visuallyHidden)}>
         {answer && (

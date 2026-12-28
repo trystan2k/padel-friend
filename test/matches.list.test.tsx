@@ -878,6 +878,15 @@ describe('available filters', () => {
     view.rerender(page(pageData({ items: [event(6, 1)] })));
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /Oct 20/ }));
   });
+  it('drops the pending focus move when the full list gets no response', async () => {
+    const view = mount({ filters: { today: true } });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
+    const lost = pageData({ failed: true });
+    lost.list.lost = true;
+    view.rerender(page(lost));
+    view.rerender(page(pageData({ items: [event(6, 1)] })));
+    expect(document.activeElement).toBe(chips()[0]);
+  });
   it('drops the pending focus move when Clear filters could not navigate', async () => {
     const view = mount({ filters: { today: true } });
     const user = userEvent.setup();

@@ -6,6 +6,8 @@ import { searchKey } from './matches-search';
 
 type Listing = {
   source: MatchListData;
+  /** The last read of the route, also one that got no response and left `source` in place. */
+  latest: MatchListData;
   shown: MatchListData;
   generation: number;
   /** Pages added with "Load more". */
@@ -22,8 +24,9 @@ type Listing = {
 
 const isOffline = () => typeof navigator !== 'undefined' && !navigator.onLine;
 
-const seed = (source: MatchListData): Listing => ({
+const seed = (source: MatchListData, latest: MatchListData): Listing => ({
   source,
+  latest,
   shown: source,
   generation: 0,
   extraPages: 0,
@@ -44,6 +47,7 @@ function receive(previous: Listing, source: MatchListData): Listing {
     return { ...previous, source, rereading: false, loadError: isOffline() ? null : 'refresh' };
   return {
     source,
+    latest: previous.latest,
     shown: source,
     generation: previous.generation + 1,
     extraPages: 0,
@@ -54,13 +58,21 @@ function receive(previous: Listing, source: MatchListData): Listing {
   };
 }
 
+/** A read that got no response ends a deliberate re-read: nothing more is coming from it. */
+function finish(previous: Listing, latest: MatchListData): Listing {
+  if (previous.latest === latest) return previous;
+  return { ...previous, latest, rereading: previous.rereading && !latest.lost };
+}
+
 /** One list with its pages: one `as_of` for all of them, stale pages dropped. */
 export function useMatchListing(
   entry: Exclude<MatchEntry, 'past'> | 'organized_past',
-  source: MatchListData
+  source: MatchListData,
+  latest: MatchListData
 ) {
-  const [stored, setListing] = useState(() => seed(source));
-  const listing = stored.source === source ? stored : receive(stored, source);
+  const [stored, setListing] = useState(() => seed(source, latest));
+  const received = stored.source === source ? stored : receive(stored, source);
+  const listing = finish(received, latest);
   if (listing !== stored) setListing(listing);
   const { shown, loading } = listing;
   const router = useRouter();

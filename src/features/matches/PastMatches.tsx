@@ -115,15 +115,18 @@ const stateOf = (event: MatchEventListItem): EventState =>
  */
 export function PastMatches({
   data,
+  latest,
   past,
   notices
 }: {
   data: MatchesData;
+  /** The route's last read; `data` stays behind it when it got no response. */
+  latest: MatchesData['list'];
   past: PastData;
-  notices: ReactNode;
+  notices: (reread: () => Promise<boolean>) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const organized = useMatchListing('organized_past', data.list);
+  const organized = useMatchListing('organized_past', data.list, latest);
   const { filters, history, reviews, now, playerId } = past;
   const { items } = organized;
   // The empty state is a statement about everything: a failed read is never "nothing".
@@ -137,7 +140,7 @@ export function PastMatches({
 
   return (
     <div {...stylex.props(s.content, s.headGap)}>
-      {notices}
+      {notices(organized.reread)}
       <ReviewSection reviews={reviews} now={now} />
       <MatchHistory
         key={filters.communityId}

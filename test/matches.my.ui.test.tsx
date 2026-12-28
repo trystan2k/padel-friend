@@ -338,6 +338,54 @@ describe('answering an invitation from the list', () => {
     expect(venues()).toEqual(['Venue 2']);
   });
 
+  /** A re-read that got no response. */
+  function lost(): MatchesData {
+    const value = data({});
+    value.list.failed = true;
+    value.list.lost = true;
+    return value;
+  }
+
+  it('moves focus at once when the re-read gets no response, and not again later', async () => {
+    mocks.respond.mockResolvedValue({ status: 'declined', registration: null });
+    const view = mount(list(two));
+    mocks.invalidate.mockImplementation(async () => view.rerender(page(lost())));
+    await userEvent.setup().click(button('decline', 1));
+    await said(copy.reply.declined);
+    expect(focused()).toBe('Venue 2');
+    const tab = screen.getByRole('link', { name: copy.tabs.past });
+    tab.focus();
+    view.rerender(page(data(list([invited(2)]))));
+    expect(document.activeElement).toBe(tab);
+  });
+
+  it('keeps added pages on a later read once a lost re-read has ended', async () => {
+    mocks.respond.mockResolvedValue(accepted('playing'));
+    mocks.list.mockResolvedValue({ items: [match(3)], next_cursor: null });
+    const view = mount(list(two, { cursor: 'next' }));
+    mocks.invalidate.mockImplementation(async () => view.rerender(page(lost())));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: copy.loadMore }));
+    await user.click(button('accept', 1));
+    await said(copy.pills.youreIn);
+    view.rerender(page(data(list(two, { cursor: 'next' }))));
+    expect(venues()).toEqual(['Venue 1', 'Venue 2', 'Venue 3']);
+  });
+
+  it('replaces added pages on Retry after the answer re-read got no response', async () => {
+    mocks.respond.mockResolvedValue(accepted('playing'));
+    mocks.list.mockResolvedValue({ items: [match(3)], next_cursor: null });
+    const view = mount(list(two, { cursor: 'next' }));
+    mocks.invalidate.mockImplementationOnce(async () => view.rerender(page(lost())));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: copy.loadMore }));
+    await user.click(button('accept', 1));
+    await said(copy.pills.youreIn);
+    mocks.invalidate.mockImplementation(async () => view.rerender(page(data(list([invited(2)])))));
+    await user.click(screen.getByRole('button', { name: copy.retry }));
+    expect(venues()).toEqual(['Venue 2']);
+  });
+
   it('refreshes an expired invitation', async () => {
     mocks.respond.mockResolvedValue({ status: 'expired', registration: null });
     mount(list(two), list([invited(2)]));

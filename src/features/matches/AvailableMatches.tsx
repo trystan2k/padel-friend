@@ -17,9 +17,18 @@ import { useMatchesLocation } from './use-matches-location';
 const REFRESH_MS = 30_000;
 
 /** The Available tab (frames ENn8Q and kYI9H): filters, then matches by day. */
-export function AvailableMatches({ data, notices }: { data: MatchesData; notices: ReactNode }) {
+export function AvailableMatches({
+  data,
+  latest,
+  notices
+}: {
+  data: MatchesData;
+  /** The route's last read; `data` stays behind it when it got no response. */
+  latest: MatchesData['list'];
+  notices: (reread: () => Promise<boolean>) => ReactNode;
+}) {
   const { t } = useTranslation();
-  const listing = useMatchListing('available', data.list);
+  const listing = useMatchListing('available', data.list, latest);
   const location = useMatchesLocation();
   const chips = useRef<HTMLElement>(null);
   /** The choice whose list should take the focus when it arrives. */
@@ -30,6 +39,10 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
     awaited.current = null;
     document.getElementById('matches-day-0')?.focus();
   }, [listing.filters]);
+  // That list is not coming: a later one must not move the focus.
+  useEffect(() => {
+    if (latest.lost) awaited.current = null;
+  }, [latest]);
   // Re-reading would drop the pages added with "Load more".
   useRouteRefresh({
     scope: 'matches:available',
@@ -96,7 +109,7 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
         {!busy && listing.announce !== null && t('matches.loaded', { count: listing.announce })}
       </output>
       <div {...stylex.props(s.content, s.afterFilters)}>
-        {notices}
+        {notices(listing.reread)}
         <MatchListStatus listing={listing} />
         {!listing.failed && listing.items.length === 0 && (
           <AvailableEmpty list={listing} level={level} onChoose={chooseFromCard} />

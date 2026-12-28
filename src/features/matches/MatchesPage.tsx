@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
@@ -32,7 +32,6 @@ export function MatchesPage({
   past?: PastData;
 }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const location = useMatchesLocation();
   const title = useRef<HTMLHeadingElement>(null);
   // The last read that arrived: a later one that got no response leaves it on the screen.
@@ -43,14 +42,15 @@ export function MatchesPage({
   const communities = chrome?.communities ?? [];
   const busy = location.loading && searchKey(location.search) !== searchKey(read.list.requested);
   const selected = busy ? (location.search.community ?? null) : list.filters.community_id;
-  const notices = (
+  /** `reread` is the tab's own: Retry is asked for on purpose, so it replaces added pages. */
+  const notices = (reread: () => Promise<boolean>) => (
     <>
       {data !== read && (
         <Notice
           tone="warning"
           role="alert"
           action={
-            <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
+            <Button variant="secondary" size="sm" onClick={() => void reread()}>
               {t('matches.retry')}
             </Button>
           }
@@ -112,11 +112,11 @@ export function MatchesPage({
       </div>
       <div aria-busy={busy || undefined}>
         {entry === 'available' ? (
-          <AvailableMatches data={data} notices={notices} />
+          <AvailableMatches data={data} latest={read.list} notices={notices} />
         ) : entry === 'my' ? (
-          <MyMatches data={data} notices={notices} titleRef={title} />
+          <MyMatches data={data} latest={read.list} notices={notices} titleRef={title} />
         ) : (
-          past && <PastMatches data={data} past={past} notices={notices} />
+          past && <PastMatches data={data} latest={read.list} past={past} notices={notices} />
         )}
       </div>
     </main>
