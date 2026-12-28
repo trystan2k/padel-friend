@@ -18,8 +18,8 @@ begin
   end if;
   if not has_function_privilege('authenticated','public.get_match_event(uuid)','execute')
     or has_function_privilege('anon','public.get_match_event(uuid)','execute')
-    or not has_function_privilege('authenticated','public.list_match_events(text,uuid,text,integer,timestamp with time zone)','execute')
-    or has_function_privilege('anon','public.list_match_events(text,uuid,text,integer,timestamp with time zone)','execute') then
+    or not has_function_privilege('authenticated','public.list_match_events(text,uuid,text,integer,timestamp with time zone,boolean,boolean,public.match_event_type)','execute')
+    or has_function_privilege('anon','public.list_match_events(text,uuid,text,integer,timestamp with time zone,boolean,boolean,public.match_event_type)','execute') then
     raise exception 'read RPC browser grants incorrect';
   end if;
   if not (select relrowsecurity from pg_catalog.pg_class where oid='public.match_event_registration_state'::regclass)

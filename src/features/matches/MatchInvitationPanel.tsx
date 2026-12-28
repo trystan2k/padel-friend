@@ -1,4 +1,3 @@
-import { useUpdateGuard } from '../pwa/update-guard';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import * as stylex from '@stylexjs/stylex';
@@ -6,7 +5,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { respondMatchEventInvitation } from './match-invitation.functions';
+import { useInvitationResponse } from './use-invitation-response';
 import {
   MATCH_INVITATION_ERROR_COPY,
   type InvitationResult,
@@ -36,10 +35,9 @@ export function MatchInvitationPanel({
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const { busy, respond: send } = useInvitationResponse();
   const [offline, setOffline] = useState(false);
   const [result, setResult] = useState<InvitationResult | null>(null);
-  useUpdateGuard(busy || (result?.status === 'error' && result.code === 'unavailable'));
   const current =
     invitation.status === 'pending' && result && result.status !== 'error'
       ? result.status
@@ -66,24 +64,15 @@ export function MatchInvitationPanel({
       ? result.code
       : null;
   async function respond(response: 'accept' | 'decline') {
-    if (busy) return;
-    if (!navigator.onLine) {
-      setOffline(true);
-      return;
-    }
-    setOffline(false);
-    setBusy(true);
-    try {
-      const next = await respondMatchEventInvitation({
-        data: { event_id: eventId, invitation_id: invitation.invitation_id, response }
-      });
-      setResult(next);
-      await router.invalidate().catch(() => undefined);
-    } catch {
-      setResult({ status: 'error', code: 'unavailable' });
-    } finally {
-      setBusy(false);
-    }
+    const outcome = await send(
+      { event_id: eventId, invitation_id: invitation.invitation_id, response },
+      async (next, reached) => {
+        setOffline(false);
+        setResult(next);
+        if (reached) await router.invalidate().catch(() => undefined);
+      }
+    );
+    if (outcome === 'offline') setOffline(true);
   }
   if (unavailable) {
     if (unavailable !== 'forbidden') return <MatchStatusBanner variant={unavailable} />;

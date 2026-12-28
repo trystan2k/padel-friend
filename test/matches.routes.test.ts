@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { parseMatchesSearch } from '../src/features/matches/matches-search';
 
 describe('match route precedence and scope', () => {
   it('declares static paths separately from UUID detail path', () => {
@@ -12,24 +13,40 @@ describe('match route precedence and scope', () => {
       "'/_protected/matches/$eventId'"
     );
   });
-  it('does not introduce unsupported filtering, booking or payment UI', () => {
+  it('does not introduce booking or payment UI', () => {
     const files = [
       'src/features/matches/MatchesPage.tsx',
+      'src/features/matches/AvailableMatches.tsx',
       'src/features/matches/MatchCard.tsx',
       'src/features/matches/MatchDetailPage.tsx'
     ];
     const source = files.map((file) => readFileSync(file, 'utf8')).join('\n');
-    // Array.filter is ordinary rendering logic, not a product filtering UI. Ranked/League status
-    // badges are in scope since PAF-11; the matches feature still ships no filter/booking/payment UI.
-    expect(source.replaceAll(/\.filter\s*\(/g, '.arrayPredicate(')).not.toMatch(
-      /filter|booking|payment action/i
-    );
+    expect(source).not.toMatch(/booking|payment action/i);
   });
-  it('threads the loader snapshot into every matches page as initialAsOf', () => {
+  it('keeps the URL state on all three tabs', () => {
     for (const name of ['index', 'my', 'past']) {
       const source = readFileSync(`src/routes/_protected.matches.${name}.tsx`, 'utf8');
-      const snapshot = name === 'past' ? 'events' : 'data';
-      expect(source).toContain(`initialAsOf={${snapshot}?.as_of ?? null}`);
+      expect(source).toContain('validateSearch: parseMatchesSearch');
+      expect(source).toContain('loaderDeps: ({ search }) => search');
     }
+  });
+  it('reads a first visit with no filter and keeps only known values', () => {
+    expect(parseMatchesSearch({})).toEqual({});
+    expect(
+      parseMatchesSearch({
+        community: '11111111-1111-4111-8111-11111111111A',
+        level: true,
+        today: true,
+        type: 'friendly'
+      })
+    ).toEqual({
+      community: '11111111-1111-4111-8111-11111111111a',
+      level: true,
+      today: true,
+      type: 'friendly'
+    });
+    expect(
+      parseMatchesSearch({ community: 'x', level: false, today: 'yes', type: 'other', extra: 1 })
+    ).toEqual({});
   });
 });

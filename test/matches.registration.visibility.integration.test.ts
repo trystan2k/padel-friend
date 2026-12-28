@@ -1,9 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../src/lib/supabase/database.types';
+import {
+  createMatchManagementFixtures,
+  type ManagementActor
+} from './helpers/match-management-fixtures';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
-import { sqlRows } from './helpers/match-registration-sql';
+import { asRecord as rowOf, sqlRows } from './helpers/match-registration-sql';
 import { executeTrustedSql } from './helpers/sql-transport';
 
 const environment = localSupabaseEnv();
@@ -508,5 +512,88 @@ describe('match registration visibility integration', () => {
       );
     },
     120000
+  );
+});
+
+describe('caller details on the match list (PAF-286)', { timeout: 120_000 }, () => {
+  it.skipIf(!environment.env)(
+    'agrees with Match detail for group and reserve place, also after a player leaves',
+    async () => {
+      const f = await createMatchManagementFixtures(environment.env!);
+      try {
+        const players = [f.creator];
+        for (let index = 0; index < 5; index++) players.push(await f.member());
+        const names = players.map((_, index) => `Caller Detail ${index}`);
+        for (const [index, player] of players.entries())
+          expect(
+            (
+              await player.client.rpc('onboard_player', {
+                p_display_name: names[index]!,
+                p_preferred_side: 'EITHER',
+                p_initial_level: 3.2
+              })
+            ).error
+          ).toBeNull();
+        // The organizer holds the first place; the rest join in order.
+        const event = await f.event({ accepted: players.slice(1) });
+
+        const listRow = async (player: ManagementActor) => {
+          const result = await player.client.rpc('list_match_events', {
+            p_entry: 'my',
+            p_community_id: f.communityId
+          });
+          expect(result.error).toBeNull();
+          const rows: unknown = result.data;
+          return (Array.isArray(rows) ? rows.map(rowOf) : []).find(
+            (row) => row['event_id'] === event.id
+          );
+        };
+        const agree = async (staying: ManagementActor[]) => {
+          const detail = await f.creator.client.rpc('list_match_event_registrations', {
+            p_match_event_id: event.id
+          });
+          expect(detail.error).toBeNull();
+          const data: unknown = detail.data;
+          const registrations = Array.isArray(data) ? data.map(rowOf) : [];
+          for (const player of staying) {
+            const registration = registrations.find(
+              (entry) => entry['display_name'] === names[players.indexOf(player)]
+            )!;
+            expect(await listRow(player)).toMatchObject({
+              caller_participation: registration['participation'],
+              caller_group_number: registration['group_number'],
+              caller_reserve_position: registration['reserve_position']
+            });
+          }
+        };
+
+        expect(await listRow(f.creator)).toMatchObject({
+          caller_badge: 'creator',
+          caller_participation: 'playing',
+          caller_group_number: 1,
+          caller_reserve_position: null,
+          caller_invitation: null
+        });
+        expect(await listRow(players[5]!)).toMatchObject({
+          caller_badge: 'reserve',
+          caller_participation: 'reserve',
+          caller_group_number: null,
+          caller_reserve_position: 2
+        });
+        await agree(players);
+
+        const leaver = players[1]!;
+        const left = await leaver.client.rpc('withdraw_match_registration', {
+          p_match_event_id: event.id,
+          p_attempt_id: (await f.latestAttemptId(event.id, leaver.id))!,
+          p_request_id: crypto.randomUUID()
+        });
+        expect(left.error).toBeNull();
+        expect(await listRow(players[5]!)).toMatchObject({ caller_reserve_position: 1 });
+        await agree(players.filter((player) => player !== leaver));
+      } finally {
+        await f.cleanup();
+      }
+    }
   );
 });

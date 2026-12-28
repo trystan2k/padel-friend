@@ -283,6 +283,35 @@ describe('readHome', () => {
       return { home, calls };
     };
 
+    it('searches the 50 newest past events, as Past does', async () => {
+      const { calls } = await readWith({});
+      expect(
+        calls
+          .filter(({ name, args }) => name === 'list_match_events' && args.p_entry === 'past')
+          .map(({ args }) => args.p_limit)
+      ).toEqual([50]);
+    });
+
+    it('turns the score around for a caller on team B', async () => {
+      const [first, second] = resultProposal.teams.team_b;
+      const { home } = await readWith({
+        [EVENT_1]: [
+          {
+            ...resultProposal,
+            can_approve: true,
+            teams: {
+              ...resultProposal.teams,
+              team_b: [{ ...first!, user_id: USER }, second!]
+            }
+          }
+        ]
+      });
+      const items = home.actions.status === 'ok' ? home.actions.value.items : [];
+      expect(items[0]?.review?.sets).toEqual([
+        { position: 1, team_a_games: 4, team_b_games: 6, completed: true }
+      ]);
+    });
+
     it('shows the action only for events where the caller can approve or reject', async () => {
       const { home } = await readWith({
         [EVENT_1]: [{ ...resultProposal, can_approve: true, can_reject: true }],

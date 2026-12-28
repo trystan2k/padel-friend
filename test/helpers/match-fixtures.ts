@@ -107,6 +107,10 @@ const projection = {
   caller_is_invited: false,
   caller_eligibility: 'creator',
   caller_requires_approval: false,
+  caller_participation: null,
+  caller_group_number: null,
+  caller_reserve_position: null,
+  caller_invitation: null,
   is_past: false,
   registration_open: true,
   result_summary: {

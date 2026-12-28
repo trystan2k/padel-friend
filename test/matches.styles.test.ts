@@ -63,9 +63,9 @@ describe('match styles', () => {
     expect(root).toMatch(
       /pageHeader: \{[^]*?paddingInlineEnd: \{[^}]*\},\s*overflowWrap: 'anywhere'/
     );
-    // The global language/theme chips still float top-right, so the Clubhouse header reserves them.
+    // The tab roots hide the floating chips, so they reserve nothing.
     expect(readFileSync('src/features/matches/MatchesPage.tsx', 'utf8')).toContain(
-      's.header, rootStyles.pageHeader'
+      'data-route-chrome="navigation"'
     );
     expect(readFileSync('src/features/matches/MatchDetailPage.tsx', 'utf8')).not.toContain(
       'rootStyles.pageHeader'
@@ -171,17 +171,19 @@ describe('match styles', () => {
   it('matches the measured match surfaces, rhythm, tab treatment, and card radius', () => {
     const list = readFileSync('src/features/matches/match-list.styles.ts', 'utf8');
     const createStyles = readFileSync('src/features/matches/create-match.styles.ts', 'utf8');
-    // Clubhouse lists (ENn8Q/uePpj/w25dY): 20px safe-area gutter, 12px rhythm, 56px segment track
-    // on surface-2 holding surface pills (shared SegmentedNav), 18px cards.
-    expect(list).toContain("paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))'");
-    expect(list).toContain("gap: 'var(--space-12)',\n    width: '100%'");
+    // Clubhouse lists (ENn8Q/uePpj/w25dY): 24px safe-area gutter, 24px between groups, 56px segment track
+    // on surface-2 holding surface pills (shared SegmentedNav), 20px cards.
+    expect(list).toContain("'max(var(--space-24), env(safe-area-inset-left, 0px))'");
+    expect(list).toMatch(/content: \{[^}]*gap: 'var\(--space-24\)'/);
+    expect(list).toMatch(/group: \{[^}]*gap: 'var\(--space-12\)'/);
     const segmented = readFileSync(
       'src/components/ui/SegmentedControl/segmented-control.styles.ts',
       'utf8'
     );
     expect(segmented).toMatch(/track: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
     expect(segmented).toMatch(/'\[aria-current="page"\]': 'var\(--color-surface\)'/);
-    expect(list).toMatch(/card: \{[^}]*borderRadius: 'var\(--radius-18\)'/);
+    const card = readFileSync('src/features/matches/match-card.styles.ts', 'utf8');
+    expect(card).toMatch(/card: \{[^}]*borderRadius: 'var\(--radius-20\)'/);
     expect(segmented).toMatch(/minHeight: 'calc\(var\(--space-40\) \+ var\(--space-8\)\)'/);
     // Create wizard (wHaAb/vAxZh/b5RR4/RDV2r): 20-unit safe-area gutter, 14-unit content rhythm, 52-unit
     // controls, 18-unit list cards and the shared sticky action bar.

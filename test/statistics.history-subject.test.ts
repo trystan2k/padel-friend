@@ -9,6 +9,16 @@ describe('statistics history subject', () => {
         .subjectPlayerId
     ).toBe('11111111-1111-4111-8111-111111111111');
   });
+  it('asks for the partner only when requested', () => {
+    expect(validateStatisticsHistoryInput({})).not.toHaveProperty('includePartner');
+    expect(validateStatisticsHistoryInput({ includePartner: false })).not.toHaveProperty(
+      'includePartner'
+    );
+    expect(validateStatisticsHistoryInput({ includePartner: true }).includePartner).toBe(true);
+    expect(() => validateStatisticsHistoryInput({ includePartner: 'true' })).toThrow(
+      'INVALID_STATISTICS_INPUT'
+    );
+  });
   it('rejects malformed subjects', () => {
     expect(() => validateStatisticsHistoryInput({ subjectPlayerId: 'invalid' })).toThrow(
       'INVALID_STATISTICS_INPUT'

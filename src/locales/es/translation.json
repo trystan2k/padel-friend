@@ -1313,15 +1313,10 @@
     "offline": "No tienes conexión. Vuelve a conectarte para cambiar los ajustes."
   },
   "matches": {
-    "new": "Nuevo",
     "emptyHint": {
       "available": "Crea el partido que quieras o vuelve pronto.",
       "my": "Los partidos en los que te apuntes u organices aparecen aquí.",
       "past": "Los partidos que has jugado aparecen aquí."
-    },
-    "group": {
-      "count_one": "{{count}} partido",
-      "count_other": "{{count}} partidos"
     },
     "competition": {
       "ranked": "Clasificatoria",
@@ -2050,7 +2045,19 @@
     "empty": {
       "available": "Aún no hay partidos disponibles.",
       "my": "Aún no hay próximos partidos.",
-      "past": "Aún no hay partidos anteriores."
+      "past": "Aún no hay partidos anteriores.",
+      "filtered": {
+        "today": "No hay partidos hoy",
+        "friendly": "No hay partidos amistosos",
+        "other": "Ningún partido cumple estos filtros",
+        "level": "No hay nada de tu nivel, {{level}}. Quita los filtros para ver más o crea tu propio partido.",
+        "levelToday": "No hay nada de tu nivel, {{level}}. Quita los filtros para ver todos los días o crea tu propio partido.",
+        "body": "Ningún partido abierto coincide con tu selección. Quita los filtros para ver más o crea tu propio partido.",
+        "bodyToday": "No hay partidos abiertos para hoy. Quita los filtros para ver todos los días o crea tu propio partido.",
+        "competitive": "No hay partidos competitivos"
+      },
+      "clear": "Quitar filtros",
+      "find": "Buscar partido"
     },
     "type": {
       "competitive": "Competitivo",
@@ -2065,10 +2072,9 @@
       "POST_MATCH_TEAMS": "Equipos después del partido"
     },
     "badges": {
-      "playing": "Jugando",
       "reserve": "Reserva",
       "reserve_not_playing": "Sin jugar",
-      "invited": "Invitado",
+      "invited": "Te han invitado",
       "resultActionRequired": "Acción de resultado requerida"
     },
     "counts": {
@@ -2089,10 +2095,12 @@
       "maximum": "Máximo",
       "notes": "Incluye notas",
       "pricePerPlayer": "Precio por jugador",
-      "openMaps": "Abrir mapa de {{venue}}",
-      "map": "Mapa",
       "photoAlt": "Lugar del partido",
-      "unlimited": "Sin límite"
+      "unlimited": "Sin límite",
+      "level": "Nivel {{range}}",
+      "anyLevel": "Cualquier nivel",
+      "countdown": "{{day}}, {{relative}}",
+      "group": "Grupo {{number}}"
     },
     "detail": {
       "rankedMembersOnly": "Este partido es Clasificatorio y solo está abierto a miembros activos de la comunidad.",
@@ -2143,7 +2151,81 @@
         "reserveQueue": "Cola de reserva",
         "reserveQueueNote": "Por orden de llegada",
         "shareHeader": "Compartir"
+      },
+      "reserveNotice": "Te avisaremos si queda una plaza libre."
+    },
+    "seats": {
+      "playing": "4/4 jugando",
+      "full": "Completo",
+      "reserveOpen": "Reserva abierta",
+      "placesLeft_one": "Queda {{count}} plaza",
+      "placesLeft_other": "Quedan {{count}} plazas",
+      "moreToPlay_one": "Falta {{count}} para jugar",
+      "moreToPlay_other": "Faltan {{count}} para jugar"
+    },
+    "pills": {
+      "reconfirm": "Reconfirmar",
+      "youreIn": "Estás dentro",
+      "reservePlace": "Reserva n.º {{position}}",
+      "invitedBy": "{{name}} te ha invitado",
+      "organizer": "Organizador",
+      "approval": "Aprobación"
+    },
+    "allCommunities": "Todas las comunidades",
+    "communityUnavailable": "Esa comunidad no está disponible para ti. Se muestran todas las comunidades.",
+    "communitiesError": "No se han podido cargar tus comunidades.",
+    "switcherLabel": "Cambiar de comunidad",
+    "filters": {
+      "label": "Filtrar partidos",
+      "myLevel": "Mi nivel",
+      "today": "Hoy"
+    },
+    "day": {
+      "today": "Hoy, {{date}}",
+      "tomorrow": "Mañana, {{date}}"
+    },
+    "loaded_one": "{{count}} partido cargado",
+    "loaded_other": "{{count}} partidos cargados",
+    "suggestions": {
+      "level": "Próximos de tu nivel",
+      "comingUp": "Próximamente"
+    },
+    "nextMatch": "Próximo partido",
+    "review": {
+      "title": "Esperan tu revisión",
+      "question": "¿Es correcto {{score}}?",
+      "from": "de {{name}}",
+      "due": "vence {{due}}",
+      "action": "Revisar resultado",
+      "actionName": "Revisar resultado {{score}}, {{venue}}, {{date}}",
+      "partial": "Puede que falten algunos resultados.",
+      "more_one": "{{count}} resultado más por revisar",
+      "more_other": "{{count}} resultados más por revisar"
+    },
+    "organized": {
+      "title": "Organizados por ti",
+      "error": "No se pudieron cargar los partidos que organizaste.",
+      "loadMore": "Cargar más de los partidos que organizaste",
+      "state": {
+        "cancelled": "cancelado",
+        "awaiting_results": "falta el resultado",
+        "partially_resolved": "resuelto en parte",
+        "completed": "completado"
       }
+    },
+    "reply": {
+      "title": "Esperan tu respuesta",
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "check": "Ver cambios",
+      "acceptName": "Aceptar invitación a {{venue}}",
+      "declineName": "Rechazar invitación a {{venue}}",
+      "checkName": "Ver cambios de {{venue}}",
+      "accepted": "Invitación aceptada",
+      "declined": "Invitación rechazada",
+      "sent": "Enviado al organizador",
+      "reserve": "Estás en la lista de reserva",
+      "reservePlace": "Estás en la lista de reserva, puesto {{position}}"
     }
   },
   "matchCreate": {
@@ -3028,12 +3110,10 @@
     },
     "history": {
       "title": "Historial de partidos",
-      "subtitle": "Resultados confirmados y todos los partidos que no llegaron a ser un resultado.",
-      "listLabel": "Entradas del historial de partidos",
       "empty": "Todavía no hay historial. Los resultados confirmados y los partidos no jugados aparecerán aquí.",
       "loadMore": "Cargar más",
       "loadingMore": "Cargando…",
-      "retry": "Intentar de nuevo",
+      "myStatistics": "Mis estadísticas",
       "status": {
         "played": "Jugado",
         "incomplete": "Incompleto",
@@ -3043,31 +3123,34 @@
         "canceled": "Cancelado",
         "reserve_not_playing": "Reserva, no jugó"
       },
-      "statusHelp": {
-        "played": "El resultado fue confirmado.",
-        "incomplete": "Confirmado como incompleto: sin victoria, derrota ni cambio de nivel.",
-        "disputed": "Un jugador disputó el resultado. No cuenta.",
-        "pending": "El resultado espera revisión y todavía no cuenta.",
-        "awaiting_result": "El partido empezó y no se registró ningún resultado.",
-        "canceled": "El partido fue cancelado.",
-        "reserve_not_playing": "Eras reserva y no jugaste."
+      "row": {
+        "won": "Victoria",
+        "wonWith": "Victoria con {{name}}",
+        "lost": "Derrota",
+        "lostWith": "Derrota con {{name}}",
+        "draw": "Empate",
+        "drawWith": "Empate con {{name}}",
+        "incomplete": "Incompleto",
+        "incompleteWith": "Incompleto con {{name}}",
+        "pending": "Esperando confirmación",
+        "awaiting_result": "Aún sin resultado",
+        "reserve_not_playing": "Reserva, no jugó"
       },
-      "outcome": {
-        "win": "Victoria",
-        "loss": "Derrota",
-        "draw": "Empate"
+      "letter": {
+        "won": "V",
+        "lost": "D",
+        "draw": "E"
+      },
+      "meta": {
+        "underReview": "en revisión",
+        "noResult": "sin resultado",
+        "neverFilled": "el grupo no se completó"
       },
       "group": "Grupo {{number}}",
-      "sets": "Sets {{won}}–{{lost}}",
-      "games": "Juegos {{won}}–{{lost}}",
       "ratingChange": "Nivel {{delta}}",
-      "noRating": "Sin cambio de nivel",
       "league": "Liga: {{name}}",
       "leagueLink": "Abrir la liga {{name}}",
-      "viewDetails": "Detalles del resultado",
-      "viewMatch": "Abrir partido",
-      "detailsLabel": "Detalles del resultado, partido {{type}} el {{date}}",
-      "matchLabel": "Abrir partido {{type}} el {{date}}"
+      "viewDetails": "Detalles del resultado"
     },
     "detail": {
       "title": "Detalles del resultado",

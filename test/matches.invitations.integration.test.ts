@@ -11,6 +11,7 @@ import {
   proveEventLockBarrier,
   sqlRows
 } from './helpers/match-registration-sql';
+import { matchEventImmutable, withTriggersDisabled } from './helpers/trigger-state-sql';
 
 vi.setConfig({ testTimeout: 120000, hookTimeout: 120000 });
 const environment = localSupabaseEnv();
@@ -379,5 +380,115 @@ describe('match invitations integration', () => {
         `do $$ begin execute 'drop trigger ${name} on public.notifications'; execute 'drop function public.${name}()'; end $$;`
       );
     }
+  });
+});
+
+describe('answered invitations in the match list (PAF-286)', () => {
+  let f: Awaited<ReturnType<typeof createMatchManagementFixtures>>;
+  let invitee: ManagementActor;
+  beforeAll(async () => {
+    if (!environment.env) throw new Error('LOCAL_SUPABASE_REQUIRED');
+    f = await createMatchManagementFixtures(environment.env);
+    invitee = await f.member();
+  });
+  afterAll(async () => {
+    if (f) await f.cleanup();
+  });
+  const invited = (options: { restricted?: boolean } = {}) =>
+    f.event({ invites: [invitee], ...options });
+  const respond = async (event: Awaited<ReturnType<typeof invited>>, response: string) => {
+    const result = await f.rpc(invitee, 'respond_match_event_invitation', {
+      p_match_event_id: event.id,
+      p_invitation_id: event.invites.get(invitee.id),
+      p_response: response
+    });
+    expect(result.error).toBeNull();
+  };
+  const row = async (entry: 'available' | 'my' | 'past', eventId: string) => {
+    const result = await f.rpc(invitee, 'list_match_events', {
+      p_entry: entry,
+      p_community_id: f.communityId,
+      p_limit: 50
+    });
+    expect(result.error).toBeNull();
+    const rows = Array.isArray(result.data) ? result.data.map(asRecord) : [];
+    return rows.find((item) => item['event_id'] === eventId);
+  };
+
+  it('keeps a pending invitation and drops a declined, expired or cancelled one', async () => {
+    const pending = await invited();
+    expect(await row('my', pending.id)).toMatchObject({
+      caller_badge: 'invited',
+      caller_participation: null,
+      caller_invitation: {
+        id: pending.invites.get(invitee.id),
+        effective_status: 'pending',
+        inviter_name: null
+      }
+    });
+
+    const declined = await invited();
+    await respond(declined, 'decline');
+    expect(await row('my', declined.id)).toBeUndefined();
+    expect(await row('available', declined.id)).toMatchObject({
+      caller_badge: null,
+      caller_invitation: { effective_status: 'declined' }
+    });
+
+    // Still stored as pending: the scheduler has not run.
+    const expired = await invited();
+    await f.setCutoff(expired.id, "now()-interval '1 minute'");
+    expect(await row('my', expired.id)).toBeUndefined();
+
+    const withdrawn = await invited();
+    await fixtureSql(
+      `update public.match_event_invites set status='cancelled', responded_at=now(), responded_by='${f.creator.id}' where id='${withdrawn.invites.get(invitee.id)}';`
+    );
+    expect(await row('my', withdrawn.id)).toBeUndefined();
+  });
+
+  it('keeps an accepted invitation that waits for the organizer, marked for approval', async () => {
+    const event = await invited({ restricted: true });
+    await respond(event, 'accept');
+    expect(await row('my', event.id)).toMatchObject({
+      caller_badge: null,
+      caller_participation: null,
+      caller_requires_approval: true,
+      caller_invitation: { effective_status: 'accepted' }
+    });
+    // Still marked when the player's level now fits: the request is what waits.
+    await withTriggersDisabled(
+      [matchEventImmutable],
+      `update public.match_events set restriction_enabled=false,min_level=null,max_level=null where id='${event.id}';`
+    );
+    expect(await row('my', event.id)).toMatchObject({ caller_requires_approval: true });
+
+    const rejected = await f.rpc(f.creator, 'decide_match_registration', {
+      p_match_event_id: event.id,
+      p_attempt_id: await f.latestAttemptId(event.id, invitee.id),
+      p_decision: 'reject'
+    });
+    expect(rejected.error).toBeNull();
+    expect(await row('my', event.id)).toBeUndefined();
+  });
+
+  it('keeps a cancelled match visible and never counts an invitation as past', async () => {
+    const cancelled = await invited();
+    const [version] = await sqlRows(
+      `select version::int from public.match_events where id='${cancelled.id}'`
+    );
+    const result = await f.rpc(f.creator, 'cancel_match_event', {
+      p_match_event_id: cancelled.id,
+      p_reason: 'Rain',
+      p_expected_version: version!['version'],
+      p_request_id: crypto.randomUUID()
+    });
+    expect(result.error).toBeNull();
+    expect(await row('my', cancelled.id)).toMatchObject({ status: 'cancelled' });
+
+    const started = await invited();
+    await f.setStarted(started.id);
+    expect(await row('past', started.id)).toBeUndefined();
+    expect(await row('my', started.id)).toBeUndefined();
   });
 });

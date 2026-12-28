@@ -1,12 +1,21 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 import { optionalReturnPath } from '../features/auth/return-path';
+import { useEffect } from 'react';
+import {
+  confirmIdentity,
+  lastAnswer,
+  orWithoutResponse,
+  rememberAnswer
+} from '../lib/offline-navigation';
 import { useAuthIdentityGuard } from '../lib/use-auth-identity-guard';
 import { getOnboardingStatus } from '../features/player/player.functions';
 import { AppShell } from '../features/app-shell/AppShell';
 
 // Retires every mounted private view the moment the browser identity ends or is replaced.
 function ProtectedLayout() {
-  useAuthIdentityGuard(Route.useRouteContext({ select: (context) => context.authUserId }));
+  const authUserId = Route.useRouteContext({ select: (context) => context.authUserId });
+  useAuthIdentityGuard(authUserId);
+  useEffect(() => (authUserId ? confirmIdentity(authUserId) : undefined), [authUserId]);
   // The shell mounts once here; it hides itself on wizard, overlay and nested screens.
   return (
     <>
@@ -18,7 +27,10 @@ function ProtectedLayout() {
 
 export const Route = createFileRoute('/_protected')({
   beforeLoad: async ({ location }) => {
-    const status = await getOnboardingStatus();
+    const status = await orWithoutResponse(
+      async () => rememberAnswer(await getOnboardingStatus()),
+      lastAnswer
+    );
     if (!status.authenticated) {
       throw redirect({
         to: '/login',

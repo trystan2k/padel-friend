@@ -19,23 +19,17 @@ describe('statistics history translations', () => {
     expect(leaves(data.statistics).sort()).toEqual(expected);
     for (const status of HISTORY_STATUSES) {
       expect(data.statistics.history.status[status].trim()).not.toBe('');
-      expect(data.statistics.history.statusHelp[status].trim()).not.toBe('');
     }
+    for (const group of ['row', 'letter', 'meta'] as const)
+      for (const message of Object.values(data.statistics.history[group]))
+        expect(message.trim()).not.toBe('');
     for (const type of ['competitive', 'friendly'] as const)
       expect(data.matches.type[type].trim()).not.toBe('');
     for (const key of ['manual', 'automatic'] as const)
       expect(data.statistics.detail.confirmation[key].trim()).not.toBe('');
     for (const key of ['friendly', 'incomplete', 'not_rated', 'missing_evidence'] as const)
       expect(data.statistics.detail.rating.absent[key].trim()).not.toBe('');
-    for (const key of [
-      'empty',
-      'loadMore',
-      'loadingMore',
-      'retry',
-      'listLabel',
-      'detailsLabel',
-      'matchLabel'
-    ] as const)
+    for (const key of ['empty', 'loadMore', 'loadingMore', 'myStatistics'] as const)
       expect(data.statistics.history[key].trim()).not.toBe('');
     for (const message of Object.values(data.statistics.errors))
       expect(message.trim()).not.toBe('');

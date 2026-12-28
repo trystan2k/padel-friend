@@ -5975,7 +5975,10 @@ export type Database = {
           p_community_id?: string
           p_cursor?: string
           p_entry: string
+          p_event_type?: Database["public"]["Enums"]["match_event_type"]
           p_limit?: number
+          p_my_level?: boolean
+          p_today?: boolean
         }
         Returns: Json[]
       }
@@ -5993,6 +5996,7 @@ export type Database = {
           p_cursor_at?: string
           p_cursor_key?: string
           p_from?: string
+          p_include_partner?: boolean
           p_league_id?: string
           p_limit?: number
           p_revision?: number

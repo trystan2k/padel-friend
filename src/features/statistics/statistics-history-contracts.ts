@@ -45,6 +45,8 @@ export type HistoryItem = {
   played_at: string | null;
   viewer_side: HistorySide | null;
   opponents?: (string | null)[];
+  /** Only on request. Null is no partner; a null name is a partner without one. */
+  partner?: { display_name: string | null } | null;
   outcome: HistoryOutcome | null;
   classification: 'team_a' | 'team_b' | 'draw' | 'incomplete' | null;
   sets: HistorySetRow[] | null;

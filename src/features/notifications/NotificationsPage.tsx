@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { Button } from '../../components/ui/Button/Button';
 import { Chip } from '../../components/ui/Chip/Chip';
+import { ChipRow } from '../../components/ui/ChipRow/ChipRow';
 import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
@@ -191,17 +192,17 @@ export function NotificationsPage({
             </TopBarActionLink>
           }
         />
-        <nav
+        <ChipRow
           ref={filters}
+          render={<nav />}
           aria-label={t('notifications.filters.label')}
-          {...stylex.props(styles.filters)}
+          xstyle={styles.filters}
         >
           {categories.map((key) => (
             <Chip
               key={key}
               selected={category === key}
               aria-current={category === key ? 'page' : undefined}
-              xstyle={styles.filter}
               onClick={() => {
                 if (key === category) return;
                 setChanged(true);
@@ -212,7 +213,7 @@ export function NotificationsPage({
               {t(`notifications.filters.${key}`)}
             </Chip>
           ))}
-        </nav>
+        </ChipRow>
         <div {...stylex.props(styles.content)}>
           <output
             aria-live="polite"

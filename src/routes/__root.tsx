@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { createI18n, resolveLocale } from '../i18n/config';
 import { getInitialLocale, saveLocale } from '../i18n/locale.functions';
+import { orWithoutResponse } from '../lib/offline-navigation';
 import { PwaRegistration } from '../components/PwaRegistration';
 import { DevStyleXInject } from '../components/DevStyleXInject';
 import '@fontsource/figtree/400.css';
@@ -26,8 +27,21 @@ import { rootStyles } from '../root.styles';
 import { tabBarStyles } from '../components/ui/TabBar/tab-bar.styles';
 import { AppPreferencesContext, type AppTheme } from '../features/preferences/app-preferences';
 
+/** What the hydrated document already shows: `null` on the server and on a first load. */
+function renderedPreferences() {
+  if (typeof document === 'undefined') return null;
+  const { lang, dataset } = document.documentElement;
+  if (dataset.appHydrated !== 'true') return null;
+  const theme: AppTheme = dataset.theme === 'dark' ? 'dark' : 'light';
+  return { locale: resolveLocale(lang), theme };
+}
+
 export const Route = createRootRoute({
-  beforeLoad: async () => ({ locale: await getInitialLocale(), theme: await getInitialTheme() }),
+  beforeLoad: () =>
+    orWithoutResponse(
+      async () => ({ locale: await getInitialLocale(), theme: await getInitialTheme() }),
+      renderedPreferences
+    ),
   component: Root,
   head: () => ({
     meta: [

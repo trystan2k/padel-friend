@@ -3,7 +3,6 @@ import * as stylex from '@stylexjs/stylex';
 // Match history and confirmed-group detail. Tokens only; interactive targets keep the 44px floor
 // and every outcome carries text, never colour alone.
 const TOUCH = 'calc(var(--space-40) + var(--space-4))';
-const CONTROL = 'calc(var(--space-40) + var(--space-8))';
 const focusRing = {
   outline: 'var(--border-width-lg) solid var(--color-green)',
   outlineOffset: 'var(--space-2)'
@@ -11,13 +10,8 @@ const focusRing = {
 
 export const historyStyles = stylex.create({
   section: { display: 'grid', gap: 'var(--space-8)', minWidth: 0 },
-  heading: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-17)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    color: 'var(--color-text)'
-  },
+  // One month of history: its heading and list card (frame w25dY).
+  month: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
   subheading: {
     margin: 0,
     fontFamily: 'var(--font-family-body)',
@@ -38,60 +32,8 @@ export const historyStyles = stylex.create({
     color: 'var(--color-text)',
     overflowWrap: 'anywhere'
   },
-  error: { margin: 0, color: 'var(--color-red)', fontSize: 'var(--font-size-14)' },
   list: { display: 'grid', gap: 'var(--space-8)', margin: 0, padding: 0, listStyle: 'none' },
-  // History rows are hairline cards, one per match (frame list rows: 20px radius, 16px padding).
-  entry: {
-    display: 'grid',
-    gap: 'var(--space-6)',
-    minWidth: 0,
-    padding: 'var(--space-14) var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)'
-  },
   badges: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-4)' },
-  scoreLine: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    gap: 'var(--space-6)',
-    fontVariantNumeric: 'tabular-nums'
-  },
-  outcome: {
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    color: 'var(--color-text)'
-  },
-  delta: {
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    color: 'var(--color-muted)',
-    fontVariantNumeric: 'tabular-nums'
-  },
-  deltaGain: { color: 'var(--color-green)' },
-  deltaLoss: { color: 'var(--color-red)' },
-  link: {
-    justifySelf: 'start',
-    display: 'inline-flex',
-    alignItems: 'center',
-    minHeight: CONTROL,
-    minWidth: TOUCH,
-    paddingInline: 'var(--space-16)',
-    borderWidth: 'var(--border-width-md)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': focusRing
-  },
   inlineLink: {
     display: 'inline-flex',
     alignItems: 'center',

@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PlayerClient } from '../src/features/player/player.server';
+
+const mocks = vi.hoisted(() => ({
+  memberships: vi.fn<() => Promise<{ id: string; name: string }[]>>(),
+  unread: vi.fn<() => Promise<number | null>>()
+}));
+vi.mock('../src/features/community/memberships.server', () => ({
+  readMemberships: mocks.memberships,
+  readUnread: mocks.unread
+}));
+import { readMatchesChrome } from '../src/features/matches/matches-chrome.server';
+
+const id = '11111111-1111-4111-8111-111111111111';
+function client(result: { data: unknown; error: unknown }) {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: () => Promise.resolve(result)
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a two-call test double
+  return { from: () => query } as unknown as PlayerClient;
+}
+const rated = client({ data: { display_level: 3.82 }, error: null });
+
+beforeEach(() => {
+  mocks.memberships.mockReset().mockResolvedValue([{ id, name: 'Club' }]);
+  mocks.unread.mockReset().mockResolvedValue(2);
+});
+
+describe('matches chrome', () => {
+  it('keeps a community of the caller and reports the level', async () => {
+    expect(await readMatchesChrome(rated, 'user', { community_id: id })).toEqual({
+      communities: [{ id, name: 'Club' }],
+      community_id: id,
+      unavailable: false,
+      unread: 2,
+      level: 3.82
+    });
+  });
+  it('falls back to all communities for one that is not the caller’s', async () => {
+    const result = await readMatchesChrome(rated, 'user', { community_id: 'other' });
+    expect(result).toMatchObject({ community_id: null, unavailable: true });
+  });
+  it('never widens the request when memberships cannot be read', async () => {
+    mocks.memberships.mockRejectedValue(new Error('down'));
+    const result = await readMatchesChrome(rated, 'user', { community_id: 'other' });
+    expect(result).toMatchObject({ communities: null, community_id: 'other', unavailable: false });
+  });
+  it('tells a missing level from an unread one', async () => {
+    const without = client({ data: null, error: null });
+    expect((await readMatchesChrome(without, 'user', { community_id: null })).level).toBeNull();
+    const broken = client({ data: null, error: { message: 'down' } });
+    expect(await readMatchesChrome(broken, 'user', { community_id: null })).not.toHaveProperty(
+      'level'
+    );
+  });
+  it('propagates a lost session', async () => {
+    const expired = client({ data: null, error: { code: 'PGRST301' } });
+    await expect(readMatchesChrome(expired, 'user', { community_id: null })).rejects.toThrow(
+      'UNAUTHENTICATED'
+    );
+  });
+});

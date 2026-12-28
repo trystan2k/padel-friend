@@ -1,4 +1,6 @@
 import type { Database } from '../../lib/supabase/database.types';
+import type { MatchInvitationStatus } from './match-invitation-model';
+import type { ResultSetRow } from './match-result-model';
 
 type MatchRow = Database['public']['Tables']['match_events']['Row'];
 export type MatchCurrency = 'BRL' | 'USD' | 'EUR';
@@ -49,36 +51,55 @@ export type MatchEventResultSummary = {
   results_roster_frozen: boolean;
   result_resolution: MatchResultResolution;
 };
-type MatchEventProjection = StoredProjection & {
-  status: 'open' | 'cancelled';
-  event_id: IdentityProjection['id'];
-  community_name: string;
-  creator_id: IdentityProjection['created_by'];
-  creator_name: string | null;
-  creator_level: number | null;
-  competition_status: MatchCompetitionStatus | null;
-  /** League identity is only returned to active members of the event's community. */
-  league_id: string | null;
-  league_name: string | null;
-  /** League-local calendar days of the bound League's effective window (end null = open Manual). */
-  league_start_date?: string | null;
-  league_end_date?: string | null;
-  accepted_count: number;
-  reconfirmation_required_count?: number;
-  reconfirmation_generation?: number;
-  playing_count: number;
-  reserve_count: number;
-  reserve_not_playing_count: number;
-  group_count: number;
-  more_needed: number;
-  caller_badge: MatchCallerBadge | null;
-  caller_is_invited: boolean;
-  caller_eligibility: CallerEligibility;
-  caller_requires_approval: boolean;
-  is_past: boolean;
-  registration_open: boolean;
-  result_summary: MatchEventResultSummary;
+/** The caller's place on the roster; unlike the badge, an organizer who plays has one too. */
+export type MatchCallerParticipation =
+  | 'playing'
+  | 'reserve'
+  | 'reserve_not_playing'
+  | 'reconfirmation_required';
+export type MatchCallerInvitation = {
+  id: string;
+  effective_status: MatchInvitationStatus;
+  expires_at: string;
+  inviter_name: string | null;
 };
+type CallerDetails = {
+  caller_participation: MatchCallerParticipation | null;
+  caller_group_number: number | null;
+  caller_reserve_position: number | null;
+  caller_invitation: MatchCallerInvitation | null;
+};
+type MatchEventProjection = StoredProjection &
+  CallerDetails & {
+    status: 'open' | 'cancelled';
+    event_id: IdentityProjection['id'];
+    community_name: string;
+    creator_id: IdentityProjection['created_by'];
+    creator_name: string | null;
+    creator_level: number | null;
+    competition_status: MatchCompetitionStatus | null;
+    /** League identity is only returned to active members of the event's community. */
+    league_id: string | null;
+    league_name: string | null;
+    /** League-local calendar days of the bound League's effective window (end null = open Manual). */
+    league_start_date?: string | null;
+    league_end_date?: string | null;
+    accepted_count: number;
+    reconfirmation_required_count?: number;
+    reconfirmation_generation?: number;
+    playing_count: number;
+    reserve_count: number;
+    reserve_not_playing_count: number;
+    group_count: number;
+    more_needed: number;
+    caller_badge: MatchCallerBadge | null;
+    caller_is_invited: boolean;
+    caller_eligibility: CallerEligibility;
+    caller_requires_approval: boolean;
+    is_past: boolean;
+    registration_open: boolean;
+    result_summary: MatchEventResultSummary;
+  };
 
 export type MatchCallerBadge =
   | 'creator'
@@ -99,6 +120,23 @@ export type MatchEventRpcListRow = MatchEventProjection & {
   as_of: string;
   cursor: string;
 };
+/** `organized_past`: past events the caller organized and has no match history entry for. */
+export const MATCH_LIST_ENTRIES = ['available', 'my', 'past', 'organized_past'] as const;
+/** A pending result this caller may approve or reject. Sets are caller's side first. */
+export type ResultToReview = {
+  event_id: string;
+  group_id: string;
+  venue_name: string;
+  timezone: string;
+  starts_at: string;
+  sets: ResultSetRow[];
+  submitter_name: string | null;
+  deadline_at: string;
+};
+/** `partial`: a source read failed, so more may wait. */
+export type ResultsToReview =
+  | { status: 'ok'; items: ResultToReview[]; total: number; partial: boolean }
+  | { status: 'unavailable' };
 export type MatchEventListResult = {
   items: MatchEventListItem[];
   next_cursor: string | null;

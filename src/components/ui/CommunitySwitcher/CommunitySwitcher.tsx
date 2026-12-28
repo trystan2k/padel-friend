@@ -4,22 +4,32 @@ import { controlStyles } from '../control.styles';
 import { Icon } from '../Icon/Icon';
 import { styles } from './community-switcher.styles';
 
-/** Selecting only changes which community is shown; it never grants access to anything. */
-export function CommunitySwitcher({
-  label,
-  communities,
-  value,
-  onSelect,
-  compact = false
-}: {
+// Base UI reads a null value as "nothing selected", so the "all" item needs a value of its own.
+const ALL = 'all';
+
+type CommunitySwitcherProps = {
   label: string;
   communities: readonly { id: string; name: string }[];
   value: string | null;
-  onSelect: (communityId: string) => void;
   /** Tightens on narrow screens, for a switcher that shares its row with header controls. */
   compact?: boolean;
-}) {
-  const items = communities.map((community) => ({ value: community.id, label: community.name }));
+} & (
+  | { allItem?: undefined; onSelect: (communityId: string) => void }
+  | {
+      /** Offers every community at once; a `value` of null means it is selected. */
+      allItem: { label: string };
+      onSelect: (communityId: string | null) => void;
+    }
+);
+
+/** Selecting only changes which community is shown; it never grants access to anything. */
+export function CommunitySwitcher(props: CommunitySwitcherProps) {
+  const { label, communities, compact = false, allItem } = props;
+  const value = allItem && props.value === null ? ALL : props.value;
+  const items = [
+    ...(allItem ? [{ value: ALL, label: allItem.label }] : []),
+    ...communities.map((community) => ({ value: community.id, label: community.name }))
+  ];
   const selected = items.find((item) => item.value === value);
   const initial = selected ? (Array.from(selected.label.trim())[0] ?? '').toUpperCase() : '';
   return (
@@ -27,7 +37,9 @@ export function CommunitySwitcher({
       items={items}
       value={value}
       onValueChange={(next) => {
-        if (typeof next === 'string' && next !== value) onSelect(next);
+        if (typeof next !== 'string' || next === value) return;
+        if (props.allItem) props.onSelect(next === ALL ? null : next);
+        else props.onSelect(next);
       }}
     >
       <div {...stylex.props(styles.root)}>
@@ -43,7 +55,13 @@ export function CommunitySwitcher({
             aria-hidden="true"
             {...stylex.props(styles.initial, compact && styles.compactInitial)}
           >
-            {initial}
+            {allItem && value === ALL ? (
+              <span {...stylex.props(styles.allIcon)}>
+                <Icon name="users" />
+              </span>
+            ) : (
+              initial
+            )}
           </span>
           <span {...stylex.props(styles.name)}>
             <Select.Value placeholder={label} />

@@ -597,7 +597,6 @@ describe('match detail surface', () => {
     mount(event(3, { caller_badge: 'creator', price_minor: 0, currency: 'EUR' }), 'es');
     // Organizer badge alone no longer proves active roster participation.
     expect(screen.queryByText(es.matches.detail.creatorAccepted)).toBeNull();
-    expect(screen.queryByText(es.matches.badges.playing)).toBeNull();
     expect(screen.getByText(/0,00\s?€/)).toBeTruthy();
   });
   it('renders unavailable photo, unavailable event and server-error retry states', async () => {

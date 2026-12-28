@@ -1,170 +1,226 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
+import type { StyleXStyles } from '@stylexjs/stylex';
+import { Children, cloneElement, isValidElement, useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
+import { accessibilityStyles } from '../../components/accessibility.styles';
+import { CourtSeats } from '../../components/ui/CourtSeats/CourtSeats';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { capitalizeFirst } from '../../lib/capitalize-first';
+import { relativeStart, startTime } from '../home/home-format';
+import {
+  matchNote,
+  matchPills,
+  matchSeats,
+  seatLabel,
+  type MatchCardContext,
+  type MatchPill
+} from './match-card-model';
+import { styles as s } from './match-card.styles';
 import type { MatchEventCard } from './match-contracts';
-import { matchListStyles as s } from './match-list.styles';
-import { MatchCompetitionBadge } from './MatchCompetitionBadge';
 
-const CALLER_BADGE_TONE: Record<string, StatusBadgeTone> = {
-  playing: 'positive',
-  invited: 'highlight'
+type MatchCardProps = {
+  event: MatchEventCard;
+  /** The list's server snapshot: every "now" on the card. */
+  asOf: string;
+  /** `next` is the dark card of the player's next match. */
+  variant?: 'default' | 'next';
+  context?: MatchCardContext;
+  /** For a list without day headings. */
+  dateInTime?: boolean;
+  /** For a list with more than one timezone. */
+  showZone?: boolean;
+  /** One below the section heading around the card. */
+  headingLevel?: 2 | 3;
+  /** Up to two `Button` or `ButtonLink` elements with `size="sm"`, secondary first. They fill the row. */
+  actions?: ReactNode;
+  /** What went wrong with an action, announced above the buttons. */
+  message?: string;
 };
 
-/**
- * One match in a list. Content order is fixed by the Clubhouse frames: time and price, venue, chips,
- * then participation; map, creator and eligibility notes follow as secondary lines. The frames draw
- * no venue photo, so the list omits it (the detail page keeps it). `grouped` lists
- * sit under a day heading, so the venue heading drops one level.
- */
+/** One match in a list (frame vkFDr). The venue links to the match and covers the card. */
 export function MatchCard({
   event,
-  grouped = false
-}: {
-  event: MatchEventCard;
-  grouped?: boolean;
-}) {
+  asOf,
+  variant = 'default',
+  context = 'available',
+  dateInTime = false,
+  showZone = false,
+  headingLevel = 3,
+  actions,
+  message
+}: MatchCardProps) {
   const { t, i18n } = useTranslation();
-  const counts = {
-    playing: event.playing_count,
-    reserve: event.reserve_count,
-    groups: event.group_count,
-    moreNeeded: event.more_needed
-  };
-  const badge = event.caller_badge;
-  const callerAccepted =
-    badge === 'playing' ||
-    badge === 'reserve' ||
-    badge === 'reserve_not_playing' ||
-    badge === 'reconfirmation_required';
-  const venue = event.venue_name;
-  const cancelled = event.status === 'cancelled';
-  const resultResolutionKey =
-    event.result_summary.result_resolution === 'awaiting_results'
-      ? 'awaitingResults'
-      : event.result_summary.result_resolution === 'partially_resolved'
-        ? 'partiallyResolved'
-        : 'completed';
+  const locale = i18n.language;
+  const id = useId();
+  const next = variant === 'next';
+  const Heading = `h${headingLevel}` as const;
+  const pills = matchPills(event, context, asOf);
+  const note = matchNote(event, pills);
+  const seats = matchSeats(event);
+  const buttons = Children.toArray(actions);
+
+  const level = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2
+  });
   const price =
     event.price_minor !== null && event.currency !== null
-      ? new Intl.NumberFormat(i18n.language, {
-          style: 'currency',
-          currency: event.currency
-        }).format(event.price_minor / 100)
+      ? new Intl.NumberFormat(locale, { style: 'currency', currency: event.currency }).format(
+          event.price_minor / 100
+        )
       : null;
-  const Heading = grouped ? 'h3' : 'h2';
-  const metaItems = [
-    ...(cancelled
-      ? []
-      : [
-          `${counts.playing} ${t('matches.counts.playing', { count: counts.playing })}`,
-          `${counts.reserve} ${t('matches.counts.reserve', { count: counts.reserve })}`,
-          `${counts.groups} ${t('matches.counts.groups', { count: counts.groups })}`,
-          `${counts.moreNeeded} ${t('matches.counts.moreNeeded', { count: counts.moreNeeded })}`
-        ]),
-    event.restriction_enabled && event.min_level !== null && event.max_level !== null
-      ? `${t('matches.card.levelRange')}: ${event.min_level}–${event.max_level}`
-      : t('matches.card.noLevelRestriction'),
-    t(`matches.teamMode.${event.team_assignment_mode}`),
-    event.maximum_registrations == null
-      ? t('matches.card.unlimited')
-      : `${t('matches.card.maximum')}: ${event.maximum_registrations}`,
-    event.creator_level === null
-      ? event.creator_name || t('player.formerPlayer')
-      : `${event.creator_name || t('player.formerPlayer')} (${t('matches.card.approximateLevel')}: ${event.creator_level})`
-  ];
+  // The next match says where to go, when that is known; other cards say level and price.
+  const courtNote = next ? event.court_notes?.trim() : undefined;
+  const group =
+    next && event.caller_group_number
+      ? t('matches.card.group', { number: event.caller_group_number })
+      : undefined;
+  const countdown =
+    next && asOf ? relativeStart(asOf, event.starts_at, locale, event.timezone) : undefined;
+
+  const inviter = event.caller_invitation?.inviter_name;
+  // The name alone is ellipsized; its full text stays in the document.
+  function invitedBy(name: string) {
+    const [before, after] = t('matches.pills.invitedBy', { name: '\n' }).split('\n');
+    return (
+      <span>
+        {before}
+        <span {...stylex.props(s.inviter)}>{name}</span>
+        {after}
+      </span>
+    );
+  }
+  const pillLabels: Record<MatchPill['key'], () => ReactNode> = {
+    cancelled: () => t('matches.management.cancelled'),
+    closed: () => t('matches.detail.registrationClosed'),
+    reconfirm: () => t('matches.pills.reconfirm'),
+    playing: () => t('matches.pills.youreIn'),
+    reserve: () =>
+      event.caller_reserve_position
+        ? t('matches.pills.reservePlace', { position: event.caller_reserve_position })
+        : t('matches.badges.reserve'),
+    notPlaying: () => t('matches.badges.reserve_not_playing'),
+    invited: () => (inviter ? invitedBy(inviter) : t('matches.badges.invited')),
+    ranked: () => t('matches.competition.ranked'),
+    organizer: () => t('matches.pills.organizer'),
+    type: () => t(`matches.type.${event.event_type}`),
+    approval: () => t('matches.pills.approval')
+  };
+
   return (
-    <article {...stylex.props(s.card)}>
-      <div {...stylex.props(s.top)}>
-        <span>
-          <time dateTime={event.starts_at} {...stylex.props(s.time)}>
-            {!grouped &&
-              `${new Intl.DateTimeFormat(i18n.language, {
-                day: 'numeric',
-                month: 'short',
-                timeZone: event.timezone
-              }).format(new Date(event.starts_at))}, `}
-            {new Intl.DateTimeFormat(i18n.language, {
-              timeStyle: 'short',
-              timeZone: event.timezone
-            }).format(new Date(event.starts_at))}
-          </time>
-          <span {...stylex.props(s.zone)}>{event.timezone}</span>
-        </span>
-        {price && (
-          <span {...stylex.props(s.price)}>
-            <span {...stylex.props(s.srOnly)}>{t('matches.card.pricePerPlayer')}: </span>
-            {price}
-          </span>
-        )}
-      </div>
-      <Heading {...stylex.props(s.venue)}>
-        <Link
-          to="/matches/$eventId"
-          params={{ eventId: event.event_id }}
-          {...stylex.props(s.venueLink)}
-        >
-          {venue}
-        </Link>
-      </Heading>
-      <div {...stylex.props(s.chips)}>
-        <StatusBadge tone={event.event_type === 'competitive' ? 'positive' : 'neutral'}>
-          {t(`matches.type.${event.event_type}`)}
-        </StatusBadge>
-        <MatchCompetitionBadge event={event} />
-        {cancelled && <StatusBadge>{t('matches.management.cancelled')}</StatusBadge>}
-        {!cancelled && event.result_summary.expected_group_count > 0 && (
-          <StatusBadge appearance="emphasis" tone="neutral">
-            {t(`matches.results.resolution.${resultResolutionKey}`)}
-          </StatusBadge>
-        )}
-        {!event.registration_open && (
-          <StatusBadge>{t('matches.detail.registrationClosed')}</StatusBadge>
-        )}
-        {!cancelled && badge && badge !== 'creator' && (
-          <StatusBadge appearance="emphasis" tone={CALLER_BADGE_TONE[badge] ?? 'neutral'}>
-            {t(
-              badge === 'reconfirmation_required'
-                ? 'matches.reconfirmation.requiredBadge'
-                : `matches.badges.${badge}`
+    <article aria-labelledby={`${id}-venue`} {...stylex.props(s.card, next && s.next)}>
+      <div {...stylex.props(s.summary)}>
+        <div {...stylex.props(s.text)}>
+          {countdown && (
+            <p {...stylex.props(s.countdown, s.heroCopy)}>
+              {capitalizeFirst(t('matches.card.countdown', countdown), locale)}
+            </p>
+          )}
+          <span>
+            <time dateTime={event.starts_at} {...stylex.props(s.time, next && s.nextTime)}>
+              {dateInTime &&
+                `${capitalizeFirst(
+                  new Intl.DateTimeFormat(locale, {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    timeZone: event.timezone
+                  }).format(new Date(event.starts_at)),
+                  locale
+                )}, `}
+              <span {...stylex.props(s.clock)}>
+                {startTime(event.starts_at, locale, event.timezone)}
+              </span>
+            </time>
+            {showZone && (
+              <span {...stylex.props(s.zone, next && s.heroCopy)}>{event.timezone}</span>
             )}
-          </StatusBadge>
+          </span>
+          <Heading id={`${id}-venue`} {...stylex.props(s.venue)}>
+            <Link
+              to="/matches/$eventId"
+              params={{ eventId: event.event_id }}
+              {...stylex.props(s.venueLink)}
+            >
+              {event.venue_name}
+            </Link>
+          </Heading>
+          <p {...stylex.props(s.details, next && s.heroCopy)}>
+            {courtNote || group ? (
+              <span {...stylex.props(s.where)}>
+                {courtNote && <span {...stylex.props(s.courtNote)}>{courtNote}</span>}
+                {group && (
+                  <span {...stylex.props(s.group)}>
+                    {courtNote && ' · '}
+                    {group}
+                  </span>
+                )}
+              </span>
+            ) : (
+              <>
+                {event.restriction_enabled && event.min_level !== null && event.max_level !== null
+                  ? t('matches.card.level', {
+                      range: `${level.format(event.min_level)}–${level.format(event.max_level)}`
+                    })
+                  : t('matches.card.anyLevel')}
+                {price && (
+                  <>
+                    {' · '}
+                    <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
+                      {t('matches.card.pricePerPlayer')}:{' '}
+                    </span>
+                    {price}
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+        {seats && (
+          <div {...stylex.props(s.places)}>
+            <CourtSeats taken={seats.taken} you={seats.you} />
+            <span {...stylex.props(s.placesLabel, next && s.nextPlacesLabel)}>
+              {seatLabel(t, seats)}
+            </span>
+          </div>
         )}
       </div>
-      <p {...stylex.props(s.meta)}>{metaItems.join(' · ')}</p>
-      {!cancelled && event.caller_is_invited && (
-        <p {...stylex.props(s.note)}>{t('matches.detail.invitationInfo')}</p>
+      {pills.length > 0 && (
+        // Safari drops list semantics from a list without markers.
+        // oxlint-disable-next-line jsx-a11y/no-redundant-roles
+        <ul role="list" {...stylex.props(s.pills)}>
+          {pills.map((pill) => (
+            <li key={pill.key}>
+              <StatusBadge tone={pill.tone} icon={pill.icon}>
+                {pillLabels[pill.key]()}
+                {pill.key === 'ranked' && event.league_name && (
+                  <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
+                    , {event.league_name}
+                  </span>
+                )}
+              </StatusBadge>
+            </li>
+          ))}
+        </ul>
       )}
-      {!cancelled &&
-        !callerAccepted &&
-        event.caller_eligibility === 'nonmember' &&
-        event.caller_requires_approval && (
-          <p {...stylex.props(s.note)}>{t('matches.detail.guestApprovalRequired')}</p>
-        )}
-      {!cancelled && !callerAccepted && event.caller_eligibility === 'ranked_members_only' && (
-        <p {...stylex.props(s.note)}>{t('matches.detail.rankedMembersOnly')}</p>
+      {note && <p {...stylex.props(s.note, next && s.heroCopy)}>{t(`matches.detail.${note}`)}</p>}
+      {message && (
+        <p role="alert" {...stylex.props(s.note, next && s.heroCopy)}>
+          {message}
+        </p>
       )}
-      {!cancelled &&
-        !callerAccepted &&
-        event.caller_eligibility === 'out_of_range' &&
-        event.caller_requires_approval && (
-          <p {...stylex.props(s.note)}>{t('matches.detail.outOfRangeApprovalRequired')}</p>
-        )}
-      {!cancelled && event.is_past && (
-        <>
-          <p {...stylex.props(s.note)}>{t('matches.detail.pastScheduled')}</p>
-          <p {...stylex.props(s.note)}>{t('matches.detail.outcomeUnavailable')}</p>
-        </>
+      {buttons.length > 0 && (
+        <div {...stylex.props(s.actions)}>
+          {buttons.map((button, index) => (
+            <div key={index} {...stylex.props(s.action)}>
+              {isValidElement<{ xstyle?: StyleXStyles }>(button)
+                ? cloneElement(button, { xstyle: s.stretch })
+                : button}
+            </div>
+          ))}
+        </div>
       )}
-      <a
-        href={event.maps_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        {...stylex.props(s.mapLink)}
-        aria-label={t('matches.card.openMaps', { venue })}
-      >
-        {t('matches.card.map')}
-      </a>
     </article>
   );
 }

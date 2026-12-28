@@ -124,7 +124,10 @@ export const listMatchEvents = createServerFn({ method: 'GET' })
       ...(data.community_id ? { p_community_id: data.community_id } : {}),
       p_cursor: data.cursor,
       p_limit: data.limit,
-      p_as_of: data.as_of ?? undefined
+      p_as_of: data.as_of ?? undefined,
+      ...(data.my_level ? { p_my_level: true } : {}),
+      ...(data.today ? { p_today: true } : {}),
+      ...(data.event_type ? { p_event_type: data.event_type } : {})
     });
     if (error) throw new Error('MATCH_LIST_UNAVAILABLE');
     let rows: MatchEventRpcListRow[];

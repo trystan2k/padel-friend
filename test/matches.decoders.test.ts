@@ -141,3 +141,40 @@ describe('match RPC decoders', () => {
     ).toMatchObject({ result_resolution: 'partially_resolved', unsubmitted_group_count: 1 });
   });
 });
+
+describe('caller details', () => {
+  const details = {
+    caller_participation: 'reserve',
+    caller_group_number: 2,
+    caller_reserve_position: 3,
+    caller_invitation: {
+      id: 'invitation',
+      effective_status: 'pending',
+      expires_at: '2030-06-15T17:00:00Z',
+      inviter_name: null
+    }
+  } as const;
+
+  it('decodes them', () => {
+    expect(decodeMatchRpcDetail(makeMatchRpcDetail(details))).toMatchObject(details);
+  });
+  it('reads a payload without them as null', () => {
+    const row: Record<string, unknown> = { ...makeMatchRpcDetail() };
+    for (const key of Object.keys(details)) delete row[key];
+    expect(decodeMatchRpcDetail(row)).toMatchObject({
+      caller_participation: null,
+      caller_group_number: null,
+      caller_reserve_position: null,
+      caller_invitation: null
+    });
+  });
+  it.each([
+    { caller_participation: 'winning' },
+    { caller_group_number: -1 },
+    { caller_invitation: { id: 'invitation' } }
+  ])('rejects a malformed value %o', (override) => {
+    expect(() => decodeMatchRpcDetail({ ...makeMatchRpcDetail(), ...override })).toThrow(
+      'INVALID_MATCH_RESPONSE'
+    );
+  });
+});

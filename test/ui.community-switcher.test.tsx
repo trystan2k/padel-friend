@@ -38,4 +38,40 @@ describe('CommunitySwitcher', () => {
     await pick('Beta Club');
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('b');
   });
+
+  it('offers no "all" item unless asked', async () => {
+    render(
+      <CommunitySwitcher label="Switch" communities={communities} value="a" onSelect={() => {}} />
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Switch' }), { detail: 0 });
+    expect(await screen.findAllByRole('option')).toHaveLength(2);
+  });
+
+  it('shows the "all" item with an icon and reports it as null', async () => {
+    const onSelect = vi.fn<(id: string | null) => void>();
+    const view = (value: string | null) => (
+      <CommunitySwitcher
+        label="Switch"
+        communities={communities}
+        value={value}
+        allItem={{ label: 'All communities' }}
+        onSelect={onSelect}
+      />
+    );
+    const { rerender } = render(view(null));
+    const trigger = () => screen.getByRole('combobox', { name: 'Switch' });
+    expect(trigger().textContent).toContain('All communities');
+    expect(trigger().querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    const pick = async (name: string) => {
+      fireEvent.click(trigger(), { detail: 0 });
+      const option = await screen.findByRole('option', { name });
+      fireEvent.pointerDown(option, { pointerType: 'mouse' });
+      fireEvent.click(option);
+    };
+    await pick('Beta Club');
+    expect(onSelect).toHaveBeenLastCalledWith('b');
+    rerender(view('b'));
+    await pick('All communities');
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
 });

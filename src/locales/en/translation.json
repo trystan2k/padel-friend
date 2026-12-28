@@ -1313,15 +1313,10 @@
     "offline": "You are offline. Reconnect to change your settings."
   },
   "matches": {
-    "new": "New",
     "emptyHint": {
       "available": "Create the match you want, or check back soon.",
       "my": "Matches you join or organize show up here.",
       "past": "Matches you have played show up here."
-    },
-    "group": {
-      "count_one": "{{count}} match",
-      "count_other": "{{count}} matches"
     },
     "competition": {
       "ranked": "Ranked",
@@ -1406,7 +1401,7 @@
         "approved_pending_repair": "Approved · confirmed result still authoritative",
         "applied": "Correction applied",
         "rejected": "Correction rejected",
-        "canceled": "Correction canceled"
+        "canceled": "Correction cancelled"
       },
       "decisions": {
         "uphold": "Keep the result",
@@ -1422,7 +1417,7 @@
         "requested": "Correction requested. Enter the corrected result to continue.",
         "approved": "Your approval was recorded.",
         "rejected": "Your rejection was recorded.",
-        "canceled": "Correction canceled.",
+        "canceled": "Correction cancelled.",
         "resolved": "Decision recorded."
       },
       "conflicts": {
@@ -2050,7 +2045,19 @@
     "empty": {
       "available": "No available matches yet.",
       "my": "No upcoming matches yet.",
-      "past": "No past matches yet."
+      "past": "No past matches yet.",
+      "filtered": {
+        "today": "No matches today",
+        "friendly": "No friendly matches",
+        "other": "No matches fit these filters",
+        "level": "Nothing at your level, {{level}}. Clear the filters to see more, or set up your own match.",
+        "levelToday": "Nothing at your level, {{level}}. Clear the filters to see every day, or set up your own match.",
+        "body": "No open match fits your choice. Clear the filters to see more, or set up your own match.",
+        "bodyToday": "Nothing open for today. Clear the filters to see every day, or set up your own match.",
+        "competitive": "No competitive matches"
+      },
+      "clear": "Clear filters",
+      "find": "Find a match"
     },
     "type": {
       "competitive": "Competitive",
@@ -2065,10 +2072,9 @@
       "POST_MATCH_TEAMS": "Teams after match"
     },
     "badges": {
-      "playing": "Playing",
       "reserve": "Reserve",
       "reserve_not_playing": "Not playing",
-      "invited": "Invited",
+      "invited": "You're invited",
       "resultActionRequired": "Result action required"
     },
     "counts": {
@@ -2089,10 +2095,12 @@
       "maximum": "Maximum",
       "notes": "Notes included",
       "pricePerPlayer": "Price per player",
-      "openMaps": "Open map for {{venue}}",
-      "map": "Map",
       "photoAlt": "Match venue",
-      "unlimited": "Unlimited"
+      "unlimited": "Unlimited",
+      "level": "Level {{range}}",
+      "anyLevel": "Any level",
+      "countdown": "{{day}}, {{relative}}",
+      "group": "Group {{number}}"
     },
     "detail": {
       "rankedMembersOnly": "This match is Ranked and only open to active community members.",
@@ -2143,7 +2151,81 @@
         "reserveQueue": "Reserve queue",
         "reserveQueueNote": "First come, first in",
         "shareHeader": "Share"
+      },
+      "reserveNotice": "We'll notify you if a place opens."
+    },
+    "seats": {
+      "playing": "4/4 playing",
+      "full": "Full",
+      "reserveOpen": "Reserve open",
+      "placesLeft_one": "{{count}} place left",
+      "placesLeft_other": "{{count}} places left",
+      "moreToPlay_one": "{{count}} more to play",
+      "moreToPlay_other": "{{count}} more to play"
+    },
+    "pills": {
+      "reconfirm": "Reconfirm",
+      "youreIn": "You're in",
+      "reservePlace": "Reserve #{{position}}",
+      "invitedBy": "{{name}} invited you",
+      "organizer": "Organizer",
+      "approval": "Approval"
+    },
+    "allCommunities": "All communities",
+    "communityUnavailable": "That community is not available to you. Showing all communities instead.",
+    "communitiesError": "Your communities could not be loaded.",
+    "switcherLabel": "Switch community",
+    "filters": {
+      "label": "Filter matches",
+      "myLevel": "My level",
+      "today": "Today"
+    },
+    "day": {
+      "today": "Today, {{date}}",
+      "tomorrow": "Tomorrow, {{date}}"
+    },
+    "loaded_one": "{{count}} match loaded",
+    "loaded_other": "{{count}} matches loaded",
+    "suggestions": {
+      "level": "Next at your level",
+      "comingUp": "Coming up"
+    },
+    "nextMatch": "Next match",
+    "review": {
+      "title": "Needs your review",
+      "question": "Is {{score}} right?",
+      "from": "from {{name}}",
+      "due": "due {{due}}",
+      "action": "Review result",
+      "actionName": "Review result {{score}}, {{venue}}, {{date}}",
+      "partial": "Some results may be missing.",
+      "more_one": "{{count}} more result to review",
+      "more_other": "{{count}} more results to review"
+    },
+    "organized": {
+      "title": "Organized by you",
+      "error": "Could not load the matches you organized.",
+      "loadMore": "Load more of the matches you organized",
+      "state": {
+        "cancelled": "cancelled",
+        "awaiting_results": "result missing",
+        "partially_resolved": "partly resolved",
+        "completed": "completed"
       }
+    },
+    "reply": {
+      "title": "Needs your reply",
+      "accept": "Accept",
+      "decline": "Decline",
+      "check": "Check changes",
+      "acceptName": "Accept invitation to {{venue}}",
+      "declineName": "Decline invitation to {{venue}}",
+      "checkName": "Check changes to {{venue}}",
+      "accepted": "Invitation accepted",
+      "declined": "Invitation declined",
+      "sent": "Sent to the organizer",
+      "reserve": "You're on the reserve list",
+      "reservePlace": "You're on the reserve list, place {{position}}"
     }
   },
   "matchCreate": {
@@ -3028,46 +3110,47 @@
     },
     "history": {
       "title": "Match history",
-      "subtitle": "Confirmed results and every match that did not become a result.",
-      "listLabel": "Match history entries",
       "empty": "No match history yet. Confirmed results and matches that were not played will show up here.",
       "loadMore": "Load more",
       "loadingMore": "Loading…",
-      "retry": "Try again",
+      "myStatistics": "My statistics",
       "status": {
         "played": "Played",
         "incomplete": "Incomplete",
         "disputed": "Disputed",
         "pending": "Pending approval",
         "awaiting_result": "Awaiting result",
-        "canceled": "Canceled",
+        "canceled": "Cancelled",
         "reserve_not_playing": "Reserve, not playing"
       },
-      "statusHelp": {
-        "played": "The result was confirmed.",
-        "incomplete": "Confirmed as incomplete: no win, loss or rating change.",
-        "disputed": "A player disputed the result. It does not count.",
-        "pending": "The result is waiting for review and does not count yet.",
-        "awaiting_result": "The match started and no result has been recorded.",
-        "canceled": "The match was canceled.",
-        "reserve_not_playing": "You were a reserve and did not play."
+      "row": {
+        "won": "Won",
+        "wonWith": "Won with {{name}}",
+        "lost": "Lost",
+        "lostWith": "Lost with {{name}}",
+        "draw": "Draw",
+        "drawWith": "Draw with {{name}}",
+        "incomplete": "Incomplete",
+        "incompleteWith": "Incomplete with {{name}}",
+        "pending": "Waiting for confirmation",
+        "awaiting_result": "No result yet",
+        "reserve_not_playing": "Reserve, did not play"
       },
-      "outcome": {
-        "win": "Win",
-        "loss": "Loss",
-        "draw": "Draw"
+      "letter": {
+        "won": "W",
+        "lost": "L",
+        "draw": "D"
+      },
+      "meta": {
+        "underReview": "under review",
+        "noResult": "no result",
+        "neverFilled": "group never filled"
       },
       "group": "Group {{number}}",
-      "sets": "Sets {{won}}–{{lost}}",
-      "games": "Games {{won}}–{{lost}}",
       "ratingChange": "Rating {{delta}}",
-      "noRating": "No rating change",
       "league": "League: {{name}}",
       "leagueLink": "Open league {{name}}",
-      "viewDetails": "Result details",
-      "viewMatch": "Open match",
-      "detailsLabel": "Result details, {{type}} match on {{date}}",
-      "matchLabel": "Open {{type}} match on {{date}}"
+      "viewDetails": "Result details"
     },
     "detail": {
       "title": "Result details",

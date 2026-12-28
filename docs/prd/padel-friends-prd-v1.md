@@ -1004,34 +1004,26 @@ The main Match screen shall provide at least:
 
 Shows future Group Open match events accepting registrations.
 
-Card/list information should include:
+Each card shows:
 
-- date/time;
+- time, under a day heading (today, tomorrow or the date);
+- timezone, only when the listed matches are in more than one;
 - venue;
-- venue photo thumbnail;
-- action to open Google Maps;
-- match type;
-- creator;
-- confirmed player count;
-- playable game-group count;
-- Reserve count;
-- "X more players needed for another court/group";
-- optional maximum registrations;
+- level range, or "Any level";
 - price per player, if provided;
-- approximate player level;
-- optional level requirement;
-- League indicator;
-- team mode: predefined or assigned after play;
-- notes indicator.
+- seats of the group that is filling, with their label;
+- up to three pills: match type, Ranked, the player's own state, organizer or approval.
+
+Organizer name, player, group and Reserve counts, maximum registrations, team mode, notes, venue photo and the Google Maps action are on Match detail.
 
 Example:
 
 ```text
-Saturday 10:30 — Padel Indoor Madrid
-8 confirmed · 2 groups
-2 reserve · 2 more needed to form Group 3
-€8.50/player
-Teams assigned after play
+10:30
+Padel Indoor Madrid
+Level 2.5–5.0 · €8.50
+2 places left
+Competitive · Ranked
 ```
 
 ## 16.2 Filters

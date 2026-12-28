@@ -13,18 +13,7 @@ export const centerStyles = stylex.create({
     marginInline: 'auto',
     minWidth: 0
   },
-  // One row that scrolls to the screen edge; the block padding leaves room for the focus ring.
-  filters: {
-    display: 'flex',
-    gap: 'var(--space-8)',
-    overflowX: 'auto',
-    overscrollBehaviorX: 'contain',
-    scrollbarWidth: 'none',
-    scrollPaddingInline: 'var(--space-20)',
-    paddingBlock: 'var(--space-8)',
-    paddingInline: 'var(--space-20)'
-  },
-  filter: { flexShrink: 0, whiteSpace: 'nowrap' },
+  filters: { scrollPaddingInline: 'var(--space-20)', paddingInline: 'var(--space-20)' },
   content: {
     display: 'flex',
     flexDirection: 'column',

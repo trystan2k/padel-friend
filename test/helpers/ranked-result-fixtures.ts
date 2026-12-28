@@ -256,6 +256,8 @@ export async function createRankedResultFixtures(
 
   return {
     ...base,
+    /** The management fixture event: `event` below is the frozen two-group Ranked one. */
+    plainEvent: base.event,
     players,
     resetMemberships,
     league,

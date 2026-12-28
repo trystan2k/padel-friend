@@ -1,11 +1,18 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../src/lib/supabase/database.types';
+import {
+  createMatchManagementFixtures,
+  type ManagementActor
+} from './helpers/match-management-fixtures';
+import { createRankedResultFixtures, playedAt } from './helpers/ranked-result-fixtures';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { matchRegistrationFixtureHistory } from './helpers/match-registration-fixture-history';
 import { sqlRows, makeRawRpc } from './helpers/match-registration-sql';
 import { executeTrustedSql } from './helpers/sql-transport';
+import { decodeHistoryPage } from '../src/features/statistics/statistics-decoders';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
+import { matchEventImmutable, withTriggersDisabled } from './helpers/trigger-state-sql';
 
 const environment = localSupabaseEnv();
 type Env = NonNullable<typeof environment.env>;
@@ -409,9 +416,8 @@ describe('match event discovery integration', () => {
       expect((await list(accepted, 'past', publicCommunity)).map(eventIdOf)).toEqual([
         events.pastRecent
       ]);
-      expect((await list(invitee, 'past', publicCommunity)).map(eventIdOf)).toEqual([
-        events.pastRecent
-      ]);
+      // An invitation that was never accepted is no part of the player's past.
+      expect(await list(invitee, 'past', publicCommunity)).toEqual([]);
       expect(await list(member, 'past', publicCommunity)).toEqual([]);
       // Unknown entries list nothing instead of erroring.
       expect(await list(member, 'someday', publicCommunity)).toEqual([]);
@@ -1337,13 +1343,13 @@ describe('match event snapshot badge regression (PAF-85)', () => {
         expect(creatorRow['caller_badge']).toBe('creator');
       }
 
-      // The invited-only caller stays invited on both sides of the cutoff.
+      // The invitation puts the match in `my` until the cutoff expires it.
       expect(rowFor(await listAt(invited, 'my', at(0)), events.inviteOnly!)['caller_badge']).toBe(
         'invited'
       );
-      expect(
-        rowFor(await listAt(invited, 'my', at(120_000)), events.inviteOnly!)['caller_badge']
-      ).toBe('invited');
+      expect((await listAt(invited, 'my', at(120_000))).map(eventIdOf)).not.toContain(
+        events.inviteOnly
+      );
 
       // Empty roster: all four counts are zero at the snapshot, group math
       // degrades to 0 groups / 4 more needed, and the viewer has no badge.
@@ -1484,5 +1490,355 @@ describe('match event snapshot badge regression (PAF-85)', () => {
       expect((await listAt(viewer, 'available', at(0))).length).toBeGreaterThan(0);
     },
     180000
+  );
+});
+
+describe('match list filters (PAF-286)', { timeout: 120_000 }, () => {
+  // A fixed snapshot far ahead makes "today" deterministic. Lisbon moves to summer time that night.
+  const asOf = '2031-03-30T00:30:00.000Z';
+  type Filters = {
+    p_my_level?: boolean;
+    p_today?: boolean;
+    p_event_type?: 'competitive' | 'friendly';
+  };
+  let f: Awaited<ReturnType<typeof createMatchManagementFixtures>>;
+  let levelled: ManagementActor;
+  let unrated: ManagementActor;
+  const ids: Record<string, string> = {};
+
+  async function place(
+    startsAt: string,
+    {
+      zone = 'UTC',
+      type = 'competitive',
+      levels = null as [number, number] | null,
+      capacity = null as number | null
+    } = {}
+  ) {
+    const { id } = await f.event(capacity === null ? {} : { capacity });
+    await withTriggersDisabled(
+      [matchEventImmutable],
+      `update public.match_events set starts_at='${startsAt}',
+        registration_cutoff_at='${startsAt}'::timestamptz-interval '1 minute', timezone='${zone}',
+        event_type='${type}', restriction_enabled=${levels !== null},
+        min_level=${levels?.[0] ?? 'null'}, max_level=${levels?.[1] ?? 'null'} where id='${id}';`
+    );
+    return id;
+  }
+  /** Reads every page, two rows at a time, so filters and cursor are exercised together. */
+  async function readAll(who: ManagementActor, filters: Filters = {}) {
+    const rows: ListRow[] = [];
+    for (let cursor = ''; ;) {
+      const result = await who.client.rpc('list_match_events', {
+        p_entry: 'available',
+        p_community_id: f.communityId,
+        p_cursor: cursor,
+        p_limit: 2,
+        p_as_of: asOf,
+        ...filters
+      });
+      expect(result.error).toBeNull();
+      const page = listPayload(result.data);
+      rows.push(...page);
+      if (page.length < 2) return rows;
+      cursor = textOf(page.at(-1)!['cursor']);
+    }
+  }
+  const namesOf = (rows: ListRow[]) =>
+    rows.map((row) => Object.keys(ids).find((name) => ids[name] === row['event_id']));
+
+  beforeAll(async () => {
+    if (!environment.env) return;
+    f = await createMatchManagementFixtures(environment.env);
+    levelled = await f.member();
+    unrated = await f.member();
+    const onboarded = await levelled.client.rpc('onboard_player', {
+      p_display_name: 'Filter Levelled',
+      p_preferred_side: 'EITHER',
+      p_initial_level: 3.2
+    });
+    if (onboarded.error) throw new Error(onboarded.error.message);
+    // Listed in start order.
+    ids['honoluluToday'] = await place('2031-03-30T08:00:00Z', {
+      zone: 'Pacific/Honolulu',
+      type: 'friendly',
+      levels: [3.2, 3.2]
+    });
+    ids['honoluluTomorrow'] = await place('2031-03-30T11:00:00Z', {
+      zone: 'Pacific/Honolulu',
+      type: 'friendly'
+    });
+    ids['lowerBound'] = await place('2031-03-30T12:00:00Z', { levels: [3.2, 4] });
+    ids['upperBound'] = await place('2031-03-30T13:00:00Z', { levels: [2, 3.2] });
+    ids['outOfRange'] = await place('2031-03-30T14:00:00Z', { levels: [5, 6] });
+    ids['lisbonToday'] = await place('2031-03-30T22:30:00Z', { zone: 'Europe/Lisbon' });
+    // 00:30 on the 31st in Lisbon summer time, still the 30th in UTC and in winter time.
+    ids['lisbonTomorrow'] = await place('2031-03-30T23:30:00Z', { zone: 'Europe/Lisbon' });
+  }, 120_000);
+  afterAll(async () => {
+    if (f) await f.cleanup();
+  });
+
+  const everything = [
+    'honoluluToday',
+    'honoluluTomorrow',
+    'lowerBound',
+    'upperBound',
+    'outOfRange',
+    'lisbonToday',
+    'lisbonTomorrow'
+  ];
+
+  it.skipIf(!environment.env)(
+    'returns exactly the matching events over several pages',
+    async () => {
+      const without = (...names: string[]) => everything.filter((name) => !names.includes(name));
+      const read = async (filters: Filters, who = levelled) => namesOf(await readAll(who, filters));
+
+      expect(await read({})).toEqual(everything);
+      // Both level bounds are included, and a range of one value.
+      expect(await read({ p_my_level: true })).toEqual(without('outOfRange'));
+      // A player without a level keeps only events without a restriction.
+      expect(await read({ p_my_level: true }, unrated)).toEqual([
+        'honoluluTomorrow',
+        'lisbonToday',
+        'lisbonTomorrow'
+      ]);
+      // Each event's own calendar day, whatever the UTC date says.
+      expect(await read({ p_today: true })).toEqual(without('honoluluTomorrow', 'lisbonTomorrow'));
+      expect(await read({ p_event_type: 'friendly' })).toEqual([
+        'honoluluToday',
+        'honoluluTomorrow'
+      ]);
+      expect(await read({ p_my_level: true, p_today: true, p_event_type: 'competitive' })).toEqual([
+        'lowerBound',
+        'upperBound',
+        'lisbonToday'
+      ]);
+    }
+  );
+
+  it.skipIf(!environment.env)(
+    'finds a match behind more than twenty that do not fit, and drops a place taken between pages',
+    async () => {
+      const others: string[] = [];
+      for (let index = 0; index < 22; index++)
+        others.push(await place('2031-03-29T06:00:00Z', { type: 'friendly' }));
+      const filling = await place('2031-03-29T07:00:00Z', { type: 'friendly', capacity: 2 });
+      const last = await place('2031-03-29T08:00:00Z', { type: 'friendly' });
+      const snapshot = '2031-03-29T00:00:00.000Z';
+      const read = async (cursor: string, filters: Filters) => {
+        const result = await levelled.client.rpc('list_match_events', {
+          p_entry: 'available',
+          p_community_id: f.communityId,
+          p_cursor: cursor,
+          p_limit: 20,
+          p_as_of: snapshot,
+          ...filters
+        });
+        expect(result.error).toBeNull();
+        return listPayload(result.data);
+      };
+
+      const competitive = await read('', { p_event_type: 'competitive' });
+      expect(competitive.map(eventIdOf)).toEqual(
+        ['lowerBound', 'upperBound', 'outOfRange', 'lisbonToday', 'lisbonTomorrow'].map(
+          (name) => ids[name]
+        )
+      );
+
+      const first = await read('', { p_event_type: 'friendly' });
+      expect(first).toHaveLength(20);
+      expect(
+        (await levelled.client.rpc('submit_match_registration', { p_match_event_id: filling }))
+          .error
+      ).toBeNull();
+      const second = await read(textOf(first.at(-1)!['cursor']), { p_event_type: 'friendly' });
+      const seen = [...first, ...second].map(eventIdOf);
+      expect(sorted(seen)).toEqual(
+        sorted([...others, last, ids['honoluluToday']!, ids['honoluluTomorrow']!])
+      );
+      expect(new Set(seen).size).toBe(seen.length);
+    }
+  );
+
+  it.skipIf(!environment.env)(
+    'rejects filters on other entries, anonymous callers and a second signature',
+    async () => {
+      for (const p_entry of ['my', 'past', 'organized_past'])
+        for (const filters of [
+          { p_my_level: true },
+          { p_today: true },
+          { p_event_type: 'friendly' }
+        ] satisfies Filters[]) {
+          const result = await levelled.client.rpc('list_match_events', { p_entry, ...filters });
+          expect(result.error?.code).toBe('22023');
+        }
+      // An unset filter is not a filter.
+      const unset = await levelled.client.rpc('list_match_events', {
+        p_entry: 'my',
+        p_my_level: false,
+        p_today: false
+      });
+      expect(unset.error).toBeNull();
+
+      const anonymous = createClient<Database>(environment.env!.url, environment.env!.key, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      expect((await anonymous.rpc('list_match_events', { p_entry: 'available' })).error?.code).toBe(
+        '42501'
+      );
+      const versions = await sqlRows(
+        `select count(*)::int as count from pg_catalog.pg_proc where proname='list_match_events'`
+      );
+      expect(versions[0]?.['count']).toBe(1);
+    }
+  );
+
+  it.skipIf(!environment.env)(
+    'names the inviter without returning any other player id',
+    async () => {
+      const inviter = await f.member();
+      const invitee = await f.member();
+      const other = await f.member();
+      expect(
+        (
+          await inviter.client.rpc('onboard_player', {
+            p_display_name: 'Filter Inviter',
+            p_preferred_side: 'EITHER',
+            p_initial_level: 3.2
+          })
+        ).error
+      ).toBeNull();
+      const event = await f.event({ accepted: [other] });
+      await fixtureSql(
+        environment.env!,
+        `insert into public.match_event_invites(match_event_id,invitee_user_id,invited_by)
+          values ('${event.id}','${invitee.id}','${inviter.id}');`
+      );
+      const result = await invitee.client.rpc('list_match_events', {
+        p_entry: 'my',
+        p_community_id: f.communityId
+      });
+      expect(result.error).toBeNull();
+      const rows = listPayload(result.data);
+      expect(rows.map(eventIdOf)).toEqual([event.id]);
+      expect(rows[0]?.['caller_invitation']).toEqual({
+        id: expect.any(String),
+        effective_status: 'pending',
+        expires_at: expect.any(String),
+        inviter_name: 'Filter Inviter'
+      });
+      const payload = JSON.stringify(rows);
+      for (const id of [inviter.id, other.id, invitee.id]) expect(payload).not.toContain(id);
+    }
+  );
+
+  it.skipIf(!environment.env)('lists past events the organizer alone can still open', async () => {
+    const event = await f.event();
+    await f.setStarted(event.id);
+    const organized = async (who: ManagementActor) => {
+      const result = await who.client.rpc('list_match_events', {
+        p_entry: 'organized_past',
+        p_community_id: f.communityId
+      });
+      expect(result.error).toBeNull();
+      return listPayload(result.data).map(eventIdOf);
+    };
+    expect(await organized(f.creator)).toEqual([event.id]);
+    expect(await organized(levelled)).toEqual([]);
+  });
+});
+
+describe('organized past events (PAF-287)', { timeout: 300_000 }, () => {
+  let kit: Awaited<ReturnType<typeof createRankedResultFixtures>>;
+  afterAll(async () => {
+    if (!kit) return;
+    const players = kit.players.map((player) => `'${player.id}'`).join(',');
+    await executeTrustedSql(`delete from public.statistics_scope_summaries where subject_players && array[${players}]::uuid[] or subject_a = '${kit.communityId}';
+      delete from public.statistics_daily_buckets where subject_players && array[${players}]::uuid[] or subject_a = '${kit.communityId}';`);
+    await kit.cleanup();
+  });
+
+  it.skipIf(!environment.env)(
+    'splits every past event between history and organized_past, without overlap',
+    async () => {
+      kit = await createRankedResultFixtures(environment.env!);
+      const organizer = kit.players[0]!;
+      const successor = await kit.member();
+      const invitee = await kit.member();
+      const quitter = await kit.member();
+
+      // Eight accepted players: the organizer plays in the first of two groups.
+      const confirmed = await kit.event(null, 'friendly');
+      const awaiting = await kit.event(null, 'friendly');
+      const submitted = await kit.submit(confirmed, playedAt(900).played);
+      expect(submitted.error).toBeNull();
+      const proposal = await kit.proposalId(confirmed);
+      expect((await kit.approve(proposal)).error).toBeNull();
+      await kit.setStarted(confirmed);
+      await kit.setStarted(awaiting);
+
+      // The organizer changed after the match to someone who did not play.
+      const handedOver = (await kit.plainEvent({ accepted: [quitter] })).id;
+      await kit.setStarted(handedOver);
+      // As the scheduler does: the players without a group become Reserve Not Playing.
+      await executeTrustedSql(
+        `select public.process_match_event_registration_cutoff('${handedOver}');`
+      );
+      await withTriggersDisabled(
+        [matchEventImmutable],
+        `update public.match_events set created_by='${successor.id}' where id='${handedOver}';`
+      );
+      // Cancelled with one player who had left (owner decision Q1) and one only invited.
+      const cancelled = await kit.plainEvent({ accepted: [quitter], invites: [invitee] });
+      const withdrawn = await quitter.client.rpc('withdraw_match_registration', {
+        p_match_event_id: cancelled.id,
+        p_attempt_id: (await kit.latestAttemptId(cancelled.id, quitter.id))!,
+        p_request_id: crypto.randomUUID()
+      });
+      expect(withdrawn.error).toBeNull();
+      await kit.setStarted(cancelled.id);
+      await withTriggersDisabled(
+        [matchEventImmutable],
+        `update public.match_events set status='cancelled', cancelled_at=now(), cancelled_by='${organizer.id}',
+          cancel_reason='Court unavailable' where id='${cancelled.id}';`
+      );
+
+      const read = async (who: ManagementActor) => {
+        const list = async (p_entry: string) => {
+          const result = await who.client.rpc('list_match_events', {
+            p_entry,
+            p_community_id: kit.communityId,
+            p_limit: 50
+          });
+          expect(result.error).toBeNull();
+          return listPayload(result.data).map(eventIdOf);
+        };
+        const history = await who.client.rpc('list_statistics_history', { p_limit: 100 });
+        expect(history.error).toBeNull();
+        return {
+          past: await list('past'),
+          organized: await list('organized_past'),
+          history: [...new Set(decodeHistoryPage(history.data).items.map((item) => item.event_id))]
+        };
+      };
+      const expectSplit = async (who: ManagementActor, leftCancelled: string[] = []) => {
+        const { past, organized, history } = await read(who);
+        expect(organized.filter((id) => history.includes(id))).toEqual([]);
+        expect(sorted(past)).toEqual(sorted([...history, ...organized, ...leftCancelled]));
+        return { past, organized, history };
+      };
+
+      const mine = await expectSplit(organizer);
+      expect(mine.history).toEqual(expect.arrayContaining([confirmed, awaiting, cancelled.id]));
+      expect(mine.organized).not.toContain(confirmed);
+      expect(mine.organized).not.toContain(awaiting);
+      expect((await expectSplit(successor)).organized).toEqual([handedOver]);
+      // A second-group player, a Reserve who did not play, and the Q1 exception.
+      await expectSplit(kit.players[5]!);
+      await expectSplit(quitter, [cancelled.id]);
+      expect(await read(invitee)).toEqual({ past: [], organized: [], history: [] });
+    }
   );
 });

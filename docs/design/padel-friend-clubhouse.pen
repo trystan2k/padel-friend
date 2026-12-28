@@ -4439,6 +4439,19 @@
                                   "fontSize": "$font-size-13",
                                   "fontWeight": "$font-weight-extrabold",
                                   "content": "N"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "w8MHq",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "All communities icon",
+                                  "enabled": false,
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "users",
+                                  "fill": "$onGreen"
                                 }
                               ]
                             },
@@ -4463,6 +4476,23 @@
                               "fill": "$muted"
                             }
                           ]
+                        },
+                        {
+                          "id": "UrljF",
+                          "type": "ref",
+                          "ref": "Q5yEwz",
+                          "name": "Community switcher · All communities",
+                          "descendants": {
+                            "e9746q": {
+                              "enabled": false
+                            },
+                            "w8MHq": {
+                              "enabled": true
+                            },
+                            "F8IRx4": {
+                              "content": "All communities"
+                            }
+                          }
                         }
                       ]
                     }
@@ -10903,6 +10933,131 @@
                               ]
                             }
                           ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "P2kjhv",
+                          "name": "Match card examples",
+                          "gap": "$space-24",
+                          "children": [
+                            {
+                              "id": "Q0rIeZ",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match card · reconfirmation",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "width": 342,
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "Wed 2 Oct, 20:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Arena Central"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 3.0–4.5 · €9.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "2",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "2 places left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "warning"
+                                  }
+                                },
+                                "Q1ydr/Z4c6K": {
+                                  "icon": "triangle-alert"
+                                },
+                                "Q1ydr/XGat6": {
+                                  "content": "Reconfirm"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q8h7D3/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q8h7D3/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                },
+                                "EG7hX": {
+                                  "enabled": true
+                                },
+                                "u3MWN9": {
+                                  "enabled": false
+                                },
+                                "xtJHV/Fg5Pd": {
+                                  "content": "Check changes"
+                                }
+                              }
+                            },
+                            {
+                              "id": "NjTnA",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match card · cancelled",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "width": 342,
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "10:30"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 2.5–5.0 · €8.50"
+                                },
+                                "qkkPg": {
+                                  "enabled": false
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "error"
+                                  }
+                                },
+                                "Q1ydr/HM3Ak": {
+                                  "icon": "ban"
+                                },
+                                "Q1ydr/RnQxM": {
+                                  "content": "Cancelled"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q8h7D3/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q8h7D3/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
@@ -11284,7 +11439,10 @@
                                 {
                                   "type": "frame",
                                   "id": "w4QRG",
+                                  "x": 262,
+                                  "y": 25,
                                   "name": "Score",
+                                  "enabled": false,
                                   "layout": "vertical",
                                   "gap": "$space-2",
                                   "alignItems": "end",
@@ -11372,7 +11530,7 @@
                                       "fontSize": "$font-size-16",
                                       "fontWeight": "$font-weight-bold",
                                       "lineHeight": "$line-height-comfortable",
-                                      "content": "Canceled",
+                                      "content": "Cancelled",
                                       "textGrowth": "fixed-width"
                                     },
                                     {
@@ -48073,7 +48231,16 @@
                                   "content": "Pedro invited you"
                                 },
                                 "Q8h7D3": {
-                                  "enabled": false
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q8h7D3/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q8h7D3/FnBoL": {
+                                  "content": "Competitive"
                                 },
                                 "o5tdo": {
                                   "enabled": false
@@ -48223,12 +48390,12 @@
                                 },
                                 "d3v4c": {
                                   "variant": {
-                                    "taken": "4",
-                                    "you": "no"
+                                    "taken": "3",
+                                    "you": "yes"
                                   }
                                 },
                                 "mP5EE": {
-                                  "content": "Full"
+                                  "content": "1 more to play"
                                 },
                                 "Q1ydr": {
                                   "enabled": true,
@@ -48508,6 +48675,9 @@
                                         "hJesb": {
                                           "content": "Thu 19 Sep · under review"
                                         },
+                                        "w4QRG": {
+                                          "enabled": false
+                                        },
                                         "A9Tpy": {
                                           "content": "3–6, 6–4"
                                         }
@@ -48524,14 +48694,14 @@
                                       "id": "xC5cY",
                                       "type": "ref",
                                       "ref": "NFoIh",
-                                      "name": "Row · Cancelled by organizer",
+                                      "name": "Row · Canceled",
                                       "variant": {
                                         "outcome": "void"
                                       },
                                       "width": "fill_container",
                                       "descendants": {
                                         "aQkhk": {
-                                          "content": "Canceled by organizer"
+                                          "content": "Cancelled"
                                         },
                                         "zdONE": {
                                           "content": "Sat 14 Sep · no result"
@@ -48599,6 +48769,108 @@
                               }
                             }
                           ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "u0L1Bf",
+                          "name": "Organized by you",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "zOZGC",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Organized by you"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "d5JOX",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "qQhzr",
+                                  "name": "List rows slot",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "TuxKS",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Result missing",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$amberSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "icon": "hourglass",
+                                          "fill": "$amber"
+                                        },
+                                        "giG9N": {
+                                          "content": "Padel Indoor Madrid"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Wed 18 Sep · result missing"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "r1vh6",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "hCPFA",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Completed",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "icon": "circle-check",
+                                          "fill": "$greenInk"
+                                        },
+                                        "giG9N": {
+                                          "content": "Club de Padel Norte"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Sun 8 Sep · completed"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
                         }
                       ]
                     },
@@ -48611,6 +48883,234 @@
                       },
                       "name": "Tab bar",
                       "width": "fill_container"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "M79900",
+              "name": "Row 2",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ylbEe",
+                  "name": "My Matches — empty",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Tu6me",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "hSSYO",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "page"
+                      },
+                      "descendants": {
+                        "hJkTm/a4Z6t": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/a4Z6t/d05zQU": {
+                          "content": "Available"
+                        },
+                        "hJkTm/cIh6q": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "hJkTm/cIh6q/m79UE": {
+                          "content": "My matches"
+                        },
+                        "hJkTm/c03ydw": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/c03ydw/d05zQU": {
+                          "content": "Past"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WhUqn",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-24",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "KSUUA",
+                          "type": "ref",
+                          "ref": "e05Nm",
+                          "name": "Empty state",
+                          "width": "fill_container",
+                          "descendants": {
+                            "H5ko9A/KY0qN": {
+                              "icon": "calendar-search"
+                            },
+                            "XAizT": {
+                              "content": "No upcoming matches yet."
+                            },
+                            "bA1xD": {
+                              "content": "Matches you join or organize show up here."
+                            },
+                            "OSBpH/OQfyb": {
+                              "content": "Find a match"
+                            },
+                            "Y8JOc5/QhPuh": {
+                              "content": "Create match"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "A3f0Z",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "matches"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "iMrfM",
+                  "name": "Past Matches — empty",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "PBDsd",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "dqGb7",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "page"
+                      },
+                      "descendants": {
+                        "hJkTm/a4Z6t": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/a4Z6t/d05zQU": {
+                          "content": "Available"
+                        },
+                        "hJkTm/cIh6q": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/cIh6q/d05zQU": {
+                          "content": "My matches"
+                        },
+                        "hJkTm/c03ydw": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "hJkTm/c03ydw/m79UE": {
+                          "content": "Past"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eLbTZ",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-24",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "ohmQg",
+                          "type": "ref",
+                          "ref": "e05Nm",
+                          "name": "Empty state",
+                          "width": "fill_container",
+                          "descendants": {
+                            "H5ko9A/KY0qN": {
+                              "icon": "calendar-search"
+                            },
+                            "XAizT": {
+                              "content": "No past matches yet."
+                            },
+                            "bA1xD": {
+                              "content": "Matches you have played show up here."
+                            },
+                            "OSBpH": {
+                              "enabled": false
+                            },
+                            "Y8JOc5/QhPuh": {
+                              "content": "Find a match"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "hRrm9",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "matches"
+                      }
                     }
                   ]
                 }

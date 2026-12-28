@@ -1,5 +1,5 @@
 import { isParticipantRef } from '../../lib/participant-ref';
-import type { MatchPublishInput } from './match-contracts';
+import { MATCH_LIST_ENTRIES, type MatchPublishInput } from './match-contracts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const record = (value: unknown): Record<string, unknown> => {
@@ -49,10 +49,36 @@ export function validateMatchInviteSearch(value: unknown) {
     throw new Error('INVALID_MATCH_INPUT');
   return { community_id: validateMatchUuid(data.community_id), query: data.query, limit };
 }
-export function validateMatchList(value: unknown) {
-  const data = exact(value, ['entry', 'community_id', 'cursor', 'limit', 'as_of']);
-  if (data.entry !== 'available' && data.entry !== 'my' && data.entry !== 'past')
+/** Only the filters that are set; they narrow `available` and no other list. */
+function matchListFilters(data: Record<string, unknown>) {
+  const { my_level, today, event_type } = data;
+  if (
+    (my_level != null && typeof my_level !== 'boolean') ||
+    (today != null && typeof today !== 'boolean') ||
+    (event_type != null && event_type !== 'competitive' && event_type !== 'friendly')
+  )
     throw new Error('INVALID_MATCH_INPUT');
+  const filters: { my_level?: true; today?: true; event_type?: 'competitive' | 'friendly' } = {};
+  if (my_level) filters.my_level = true;
+  if (today) filters.today = true;
+  if (event_type) filters.event_type = event_type;
+  if (data.entry !== 'available' && Object.keys(filters).length > 0)
+    throw new Error('INVALID_MATCH_INPUT');
+  return filters;
+}
+export function validateMatchList(value: unknown) {
+  const data = exact(value, [
+    'entry',
+    'community_id',
+    'cursor',
+    'limit',
+    'as_of',
+    'my_level',
+    'today',
+    'event_type'
+  ]);
+  const entry = MATCH_LIST_ENTRIES.find((candidate) => candidate === data.entry);
+  if (!entry) throw new Error('INVALID_MATCH_INPUT');
   const limit = data.limit ?? 20;
   if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 1 || limit > 50)
     throw new Error('INVALID_MATCH_INPUT');
@@ -64,11 +90,12 @@ export function validateMatchList(value: unknown) {
   )
     throw new Error('INVALID_MATCH_INPUT');
   return {
-    entry: data.entry,
+    entry,
     community_id: data.community_id == null ? null : validateMatchUuid(data.community_id),
     cursor: typeof data.cursor === 'string' ? data.cursor : '',
     limit,
-    as_of: typeof data.as_of === 'string' ? data.as_of : null
+    as_of: typeof data.as_of === 'string' ? data.as_of : null,
+    ...matchListFilters(data)
   };
 }
 export function validateMatchDetail(value: unknown) {

@@ -6,6 +6,8 @@ export const styles = stylex.create({
   track: {
     boxSizing: 'border-box',
     display: 'flex',
+    // Segments that don't fit side by side, as with large text, take another line.
+    flexWrap: 'wrap',
     alignItems: 'stretch',
     gap: 'var(--space-4)',
     width: '100%',

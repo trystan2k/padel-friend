@@ -299,13 +299,20 @@ const ITEM_KEYS = [
   'games_b',
   'rating_delta'
 ] as const;
+/** Present only when the reader was asked for them. */
+const OPTIONAL_ITEM_KEYS = ['opponents', 'partner'] as const;
+
+function partnerOf(value: unknown): HistoryItem['partner'] {
+  if (value === null) return null;
+  return { display_name: nullableText(exactObject(value, ['display_name']).display_name) };
+}
 
 function historyItem(value: unknown): HistoryItem {
   const raw = object(value);
-  const row = exactObject(
-    value,
-    Object.hasOwn(raw, 'opponents') ? [...ITEM_KEYS, 'opponents'] : ITEM_KEYS
-  );
+  const row = exactObject(value, [
+    ...ITEM_KEYS,
+    ...OPTIONAL_ITEM_KEYS.filter((key) => Object.hasOwn(raw, key))
+  ]);
   const opponents =
     row.opponents === undefined
       ? []
@@ -331,6 +338,7 @@ function historyItem(value: unknown): HistoryItem {
     played_at: nullableInstant(row.played_at),
     viewer_side: row.viewer_side === null ? null : oneOf(row.viewer_side, SIDES),
     opponents,
+    ...(row.partner === undefined ? {} : { partner: partnerOf(row.partner) }),
     outcome: row.outcome === null ? null : oneOf(row.outcome, ['win', 'loss', 'draw'] as const),
     classification:
       row.classification === null
