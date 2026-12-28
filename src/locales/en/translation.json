@@ -1401,7 +1401,7 @@
         "approved_pending_repair": "Approved · confirmed result still authoritative",
         "applied": "Correction applied",
         "rejected": "Correction rejected",
-        "canceled": "Correction canceled"
+        "canceled": "Correction cancelled"
       },
       "decisions": {
         "uphold": "Keep the result",
@@ -1417,7 +1417,7 @@
         "requested": "Correction requested. Enter the corrected result to continue.",
         "approved": "Your approval was recorded.",
         "rejected": "Your rejection was recorded.",
-        "canceled": "Correction canceled.",
+        "canceled": "Correction cancelled.",
         "resolved": "Decision recorded."
       },
       "conflicts": {
@@ -3120,7 +3120,7 @@
         "disputed": "Disputed",
         "pending": "Pending approval",
         "awaiting_result": "Awaiting result",
-        "canceled": "Canceled",
+        "canceled": "Cancelled",
         "reserve_not_playing": "Reserve, not playing"
       },
       "row": {

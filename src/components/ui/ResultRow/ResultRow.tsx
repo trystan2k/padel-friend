@@ -68,41 +68,45 @@ export function ResultRow(props: ResultRowProps) {
           >
             {props.letter}
           </GlyphTile>
-          <span {...stylex.props(styles.text)}>
-            <span id={`${id}-title`} {...stylex.props(styles.title)}>
-              {title}
-            </span>
-            <span id={`${id}-meta`} {...stylex.props(styles.meta)}>
-              {meta}
-            </span>
-          </span>
-          {hasScore && (
-            <span id={`${id}-score`} {...stylex.props(styles.score)}>
-              {sets && sets.length > 0 && (
-                <span {...stylex.props(styles.sets)}>
-                  {sets.map((set, index) => (
-                    <span key={index} {...stylex.props(styles.set)}>
-                      {index < sets.length - 1 ? `${set},` : set}
-                    </span>
-                  ))}
+          <span {...stylex.props(styles.body)}>
+            <span {...stylex.props(styles.content)}>
+              <span {...stylex.props(styles.text)}>
+                <span id={`${id}-title`} {...stylex.props(styles.title)}>
+                  {title}
                 </span>
-              )}
-              {change && (
-                <span {...stylex.props(styles.change, change.gain ? styles.gain : styles.loss)}>
-                  {change.spoken ? (
-                    <>
-                      <span aria-hidden="true">{change.text}</span>
-                      <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
-                        {change.spoken}
-                      </span>
-                    </>
-                  ) : (
-                    change.text
+                <span id={`${id}-meta`} {...stylex.props(styles.meta)}>
+                  {meta}
+                </span>
+              </span>
+              {hasScore && (
+                <span id={`${id}-score`} {...stylex.props(styles.score)}>
+                  {sets && sets.length > 0 && (
+                    <span {...stylex.props(styles.sets)}>
+                      {sets.map((set, index) => (
+                        <span key={index} {...stylex.props(styles.set)}>
+                          {index < sets.length - 1 ? `${set},` : set}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {change && (
+                    <span {...stylex.props(styles.change, change.gain ? styles.gain : styles.loss)}>
+                      {change.spoken ? (
+                        <>
+                          <span aria-hidden="true">{change.text}</span>
+                          <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
+                            {change.spoken}
+                          </span>
+                        </>
+                      ) : (
+                        change.text
+                      )}
+                    </span>
                   )}
                 </span>
               )}
             </span>
-          )}
+          </span>
         </>
       )
     }

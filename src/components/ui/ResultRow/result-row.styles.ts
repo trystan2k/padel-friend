@@ -20,13 +20,32 @@ export const styles = stylex.create({
     }
   },
   mutedGlyph: { color: 'var(--color-muted)' },
+  // Text and score side by side; the score goes under the text once the column is narrow for the
+  // text size, so the query measures in the body's own `em`.
+  body: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    containerType: 'inline-size',
+    fontSize: 'var(--font-size-16)'
+  },
+  content: {
+    display: 'flex',
+    flexDirection: { default: 'row', '@container (max-width: 13em)': 'column' },
+    alignItems: { default: 'center', '@container (max-width: 13em)': 'stretch' },
+    gap: 'var(--space-12)'
+  },
   text: {
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-2)',
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 'calc(var(--space-40) * 3)',
+    flexBasis: {
+      default: 'calc(var(--space-40) * 3)',
+      '@container (max-width: 13em)': 'auto'
+    },
     minWidth: 0,
     overflowWrap: 'anywhere'
   },
@@ -42,20 +61,20 @@ export const styles = stylex.create({
   },
   // A long score wraps between sets: on a narrow row it gives way before the title and facts do.
   score: {
-    maxWidth: '50%',
+    maxWidth: { default: '50%', '@container (max-width: 13em)': '100%' },
     minWidth: 'min-content',
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'flex-end',
+    alignItems: { default: 'flex-end', '@container (max-width: 13em)': 'flex-start' },
     flexShrink: 100,
     gap: 'var(--space-2)',
     lineHeight: 'var(--font-line-height-comfortable)',
-    textAlign: 'end'
+    textAlign: { default: 'end', '@container (max-width: 13em)': 'start' }
   },
   sets: {
     display: 'flex',
     flexWrap: 'wrap',
-    justifyContent: 'flex-end',
+    justifyContent: { default: 'flex-end', '@container (max-width: 13em)': 'flex-start' },
     columnGap: 'var(--space-4)'
   },
   set: {

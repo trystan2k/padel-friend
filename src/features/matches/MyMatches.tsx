@@ -1,5 +1,4 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
@@ -46,7 +45,6 @@ export function MyMatches({
   titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const listing = useMatchListing('my', data.list);
   const { busy, respond } = useInvitationResponse();
   const [answer, setAnswer] = useState<(Answer & { eventId: string }) | null>(null);
@@ -63,7 +61,7 @@ export function MyMatches({
   // Re-reading would drop the pages added with "Load more", or race an answer.
   useRouteRefresh({
     scope: 'matches:my',
-    enabled: listing.extraPages === 0 && !busy,
+    enabled: listing.extraPages === 0 && !listing.loading && !busy,
     intervalMs: REFRESH_MS
   });
 
@@ -100,10 +98,7 @@ export function MyMatches({
           setFailed({ eventId, code: result.code });
           return;
         }
-        const reread = await router.invalidate().then(
-          () => true,
-          () => false
-        );
+        const reread = await listing.reread();
         if (result.status === 'declined') setDeclined((ids) => [...ids, invitation.id]);
         setAnswer(
           result.status === 'accepted'
@@ -169,7 +164,7 @@ export function MyMatches({
   const empty = !listing.failed && !listing.cursor && all.length === 0;
 
   return (
-    <div {...stylex.props(s.content)}>
+    <div {...stylex.props(s.content, s.headGap)}>
       {notices}
       <MatchListStatus listing={listing} />
       <output {...stylex.props(answer ? s.status : accessibilityStyles.visuallyHidden)}>

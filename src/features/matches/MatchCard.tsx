@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { CourtSeats } from '../../components/ui/CourtSeats/CourtSeats';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { capitalizeFirst } from '../../lib/capitalize-first';
 import { relativeStart, startTime } from '../home/home-format';
 import {
   matchNote,
@@ -79,7 +80,18 @@ export function MatchCard({
     next && asOf ? relativeStart(asOf, event.starts_at, locale, event.timezone) : undefined;
 
   const inviter = event.caller_invitation?.inviter_name;
-  const pillLabels: Record<MatchPill['key'], () => string> = {
+  // The name alone is ellipsized; its full text stays in the document.
+  function invitedBy(name: string) {
+    const [before, after] = t('matches.pills.invitedBy', { name: '\n' }).split('\n');
+    return (
+      <span>
+        {before}
+        <span {...stylex.props(s.inviter)}>{name}</span>
+        {after}
+      </span>
+    );
+  }
+  const pillLabels: Record<MatchPill['key'], () => ReactNode> = {
     cancelled: () => t('matches.management.cancelled'),
     closed: () => t('matches.detail.registrationClosed'),
     reconfirm: () => t('matches.pills.reconfirm'),
@@ -89,8 +101,7 @@ export function MatchCard({
         ? t('matches.pills.reservePlace', { position: event.caller_reserve_position })
         : t('matches.badges.reserve'),
     notPlaying: () => t('matches.badges.reserve_not_playing'),
-    invited: () =>
-      inviter ? t('matches.pills.invitedBy', { name: inviter }) : t('matches.badges.invited'),
+    invited: () => (inviter ? invitedBy(inviter) : t('matches.badges.invited')),
     ranked: () => t('matches.competition.ranked'),
     organizer: () => t('matches.pills.organizer'),
     type: () => t(`matches.type.${event.event_type}`),
@@ -103,7 +114,7 @@ export function MatchCard({
         <div {...stylex.props(s.text)}>
           {countdown && (
             <p {...stylex.props(s.countdown, s.heroCopy)}>
-              {t('matches.card.countdown', countdown)}
+              {capitalizeFirst(t('matches.card.countdown', countdown), locale)}
             </p>
           )}
           <span>

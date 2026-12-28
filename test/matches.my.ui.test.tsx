@@ -326,6 +326,18 @@ describe('answering an invitation from the list', () => {
     expect(focused()).toBe('Venue 2');
   });
 
+  it('takes the re-read after an answer even with a page added', async () => {
+    mocks.respond.mockResolvedValue(accepted('playing'));
+    mocks.list.mockResolvedValue({ items: [match(3)], next_cursor: null });
+    mount(list(two, { cursor: 'next' }), list([invited(2)]));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: copy.loadMore }));
+    expect(venues()).toEqual(['Venue 1', 'Venue 2', 'Venue 3']);
+    await user.click(button('accept', 1));
+    await said(copy.pills.youreIn);
+    expect(venues()).toEqual(['Venue 2']);
+  });
+
   it('refreshes an expired invitation', async () => {
     mocks.respond.mockResolvedValue({ status: 'expired', registration: null });
     mount(list(two), list([invited(2)]));

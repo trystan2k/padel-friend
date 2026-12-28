@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { MatchEntry, MatchListData } from './load-matches';
 import { listMatchEvents } from './matches.functions';
@@ -9,9 +10,14 @@ type Listing = {
   generation: number;
   /** Pages added with "Load more". */
   extraPages: number;
-  loadError: boolean;
+  /** Which read failed, so that Retry repeats that one. */
+  loadError: 'page' | 'refresh' | null;
   /** Set when a new choice has arrived, for the announcement. */
   announce: number | null;
+  /** True while a page is being loaded. */
+  loading: boolean;
+  /** A re-read asked for on purpose is on its way: it replaces the pages. */
+  rereading: boolean;
 };
 
 const isOffline = () => typeof navigator !== 'undefined' && !navigator.onLine;
@@ -21,23 +27,30 @@ const seed = (source: MatchListData): Listing => ({
   shown: source,
   generation: 0,
   extraPages: 0,
-  loadError: false,
-  announce: null
+  loadError: null,
+  announce: null,
+  loading: false,
+  rereading: false
 });
 
 function receive(previous: Listing, source: MatchListData): Listing {
   const sameChoice = searchKey(source.requested) === searchKey(previous.shown.requested);
+  // A background re-read of the same choice would drop the pages added with "Load more".
+  if (sameChoice && !previous.rereading && (previous.loading || previous.extraPages > 0))
+    return { ...previous, source };
   // A failed re-read keeps the list the player has. After a new choice the old list would break
   // the chips, so it stays only offline, where the chips go back to it.
   if (source.failed && !previous.shown.failed && (sameChoice || isOffline()))
-    return { ...previous, source, loadError: !isOffline() };
+    return { ...previous, source, rereading: false, loadError: isOffline() ? null : 'refresh' };
   return {
     source,
     shown: source,
     generation: previous.generation + 1,
     extraPages: 0,
-    loadError: false,
-    announce: sameChoice || source.failed ? null : source.items.length
+    loadError: null,
+    announce: sameChoice || source.failed ? null : source.items.length,
+    loading: previous.loading,
+    rereading: false
   };
 }
 
@@ -49,9 +62,22 @@ export function useMatchListing(
   const [stored, setListing] = useState(() => seed(source));
   const listing = stored.source === source ? stored : receive(stored, source);
   if (listing !== stored) setListing(listing);
-  const { shown } = listing;
-  const [loading, setLoading] = useState(false);
+  const { shown, loading } = listing;
+  const router = useRouter();
   const [offline, setOffline] = useState(false);
+  const setLoading = (next: boolean) => setListing((previous) => ({ ...previous, loading: next }));
+
+  /** Reads the route again on purpose. False when that failed. */
+  async function reread(): Promise<boolean> {
+    setListing((previous) => ({ ...previous, rereading: true }));
+    try {
+      await router.invalidate();
+      return true;
+    } catch {
+      setListing((previous) => ({ ...previous, rereading: false }));
+      return false;
+    }
+  }
 
   useEffect(() => {
     const online = () => setOffline(false);
@@ -70,7 +96,7 @@ export function useMatchListing(
     const version = listing.generation;
     const { community_id, my_level, today, event_type } = shown.filters;
     setLoading(true);
-    setListing((previous) => ({ ...previous, loadError: false }));
+    setListing((previous) => ({ ...previous, loadError: null }));
     try {
       const result = await listMatchEvents({
         data: {
@@ -100,7 +126,7 @@ export function useMatchListing(
       setOffline(false);
     } catch {
       setListing((previous) =>
-        previous.generation === version ? { ...previous, loadError: true } : previous
+        previous.generation === version ? { ...previous, loadError: 'page' } : previous
       );
       setOffline(isOffline());
     } finally {
@@ -121,7 +147,8 @@ export function useMatchListing(
     loadError: listing.loadError,
     extraPages: listing.extraPages,
     announce: listing.announce,
-    loadMore
+    loadMore,
+    reread
   };
 }
 

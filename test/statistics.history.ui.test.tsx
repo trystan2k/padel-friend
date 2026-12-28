@@ -130,7 +130,7 @@ describe('match history UI', () => {
     ['disputed', 'Disputed', '', 'Tue, Jan 1 · under review · Club'],
     ['pending', 'Waiting for confirmation', '', 'Tue, Jan 1 · Friendly · Club'],
     ['awaiting_result', 'No result yet', '', 'Tue, Jan 1 · Court · Club'],
-    ['canceled', 'Canceled', '', 'Tue, Jan 1 · no result · Club'],
+    ['canceled', 'Cancelled', '', 'Tue, Jan 1 · no result · Club'],
     ['reserve_not_playing', 'Reserve, did not play', '', 'Tue, Jan 1 · group never filled · Club']
   ] as const)('gives %s a title, a sign, facts and a link', (status, title, letter, facts) => {
     render(history([row({ partner: { display_name: 'Ana' } }, status)]));

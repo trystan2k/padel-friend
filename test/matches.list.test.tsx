@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   invalidate: vi.fn<() => Promise<void>>(),
   navigate: vi.fn<(options: unknown) => Promise<void>>(),
-  location: { search: {}, loading: false } as Location
+  location: { search: {}, loading: false } as Location,
+  refresh: vi.fn<(options: { enabled?: boolean }) => void>()
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
@@ -45,7 +46,7 @@ vi.mock('../src/features/matches/matches.functions', () => ({ listMatchEvents: m
 vi.mock('../src/features/matches/matches-chrome.functions', () => ({
   getMatchesChrome: vi.fn<() => Promise<unknown>>()
 }));
-vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => {} }));
+vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: mocks.refresh }));
 vi.mock('../src/features/notifications/NotificationBadge', () => ({
   NotificationBadge: () => null
 }));
@@ -453,9 +454,17 @@ describe('match list surfaces', () => {
       data: { entry: 'available', cursor: 'stale-page', limit: 20, as_of: staleSnapshot }
     });
 
-    // Refresh with new loader data: items, cursor AND snapshot install together.
+    // Loader data of a new choice: items, cursor AND snapshot install together. A background
+    // re-read of the same choice is ignored while a page loads.
     view.rerender(
-      page(pageData({ items: [event(50, 8)], cursor: 'fresh-page', asOf: freshSnapshot }))
+      page(
+        pageData({
+          items: [event(50, 8)],
+          cursor: 'fresh-page',
+          asOf: freshSnapshot,
+          filters: { today: true }
+        })
+      )
     );
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('article').textContent).toContain('Reserve open');
@@ -479,10 +488,107 @@ describe('match list surfaces', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.loadMore }));
     await act(async () => {});
     expect(mocks.list).toHaveBeenNthCalledWith(2, {
-      data: { entry: 'available', cursor: 'fresh-page', limit: 20, as_of: freshSnapshot }
+      data: {
+        entry: 'available',
+        cursor: 'fresh-page',
+        limit: 20,
+        as_of: freshSnapshot,
+        today: true
+      }
     });
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: copy.loadMore })).toBeNull();
+  });
+});
+
+describe('background re-reads and pages', () => {
+  const refreshEnabled = () => mocks.refresh.mock.lastCall![0].enabled;
+  const loadMore = () => fireEvent.click(screen.getByRole('button', { name: copy.loadMore }));
+  const reread = () => pageData({ items: [event(1, 2)], cursor: 'page-2' });
+  function pendingPage() {
+    let resolve: (result: unknown) => void = () => {};
+    mocks.list.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    return () => act(async () => resolve({ items: [event(2, 1)], next_cursor: null }));
+  }
+
+  it('pauses while a page loads and keeps the page when a re-read lands first', async () => {
+    const arrive = pendingPage();
+    const view = mount({ items: [event(1, 1)], cursor: 'page-2' });
+    expect(refreshEnabled()).toBe(true);
+    loadMore();
+    expect(refreshEnabled()).toBe(false);
+    view.rerender(page(reread()));
+    await arrive();
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+  it('keeps the added page when a re-read of the same choice lands after it', async () => {
+    const arrive = pendingPage();
+    const view = mount({ items: [event(1, 1)], cursor: 'page-2' });
+    loadMore();
+    await arrive();
+    view.rerender(page(reread()));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: copy.loadMore })).toBeNull();
+  });
+  it('still replaces the pages for another choice', async () => {
+    const arrive = pendingPage();
+    const view = mount({ items: [event(1, 1)], cursor: 'page-2' });
+    loadMore();
+    await arrive();
+    view.rerender(page(pageData({ items: [event(3, 1)], filters: { today: true } })));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+  it('re-reads, and does not load the next page, on Retry after a failed re-read', () => {
+    const view = mount({ items: [event(1, 1)], cursor: 'page-2' });
+    view.rerender(page(pageData({ failed: true })));
+    fireEvent.click(screen.getByRole('button', { name: copy.retry }));
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+  it.each(['my', 'past'] as const)('signals a community switch on the %s tab', (entry) => {
+    const before = pageData({ items: [event(1, 1)] });
+    const tree = () => page(before, entry);
+    const view = render(tree());
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    mocks.location.search = { community: clubId };
+    mocks.location.loading = true;
+    view.rerender(tree());
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
+    expect(screen.getByText(copy.loading)).toBeTruthy();
+  });
+  it('capitalizes day headings in Spanish', () => {
+    mount({ items: [event(1, 1)] }, 'es');
+    expect(screen.getByRole('heading', { level: 2, name: /^Mar, / })).toBeTruthy();
+  });
+  it.each([
+    ['es', /^Mar, /],
+    ['pt-BR', /^Ter\., /]
+  ] as const)('capitalizes the countdown date in %s', (locale, start) => {
+    render(
+      <I18nextProvider i18n={createI18n(locale)}>
+        <MatchCard event={event(1, 1)} asOf="2026-10-18T06:00:00.000Z" variant="next" />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole('article').querySelector('p')?.textContent).toMatch(start);
+  });
+  it('keeps the whole inviter name beside the pill text', () => {
+    const name = 'Maximiliano Bartolomeu de Albuquerque Cavalcanti';
+    mount({
+      entry: 'my',
+      items: [
+        {
+          ...event(5, 3),
+          caller_invitation: {
+            id: 'invitation',
+            effective_status: 'pending',
+            expires_at: '2026-10-20T17:30:00Z',
+            inviter_name: name
+          }
+        }
+      ]
+    });
+    expect(screen.getByText(name).tagName).toBe('SPAN');
+    expect(pillTexts(screen.getByRole('article'))[0]).toBe(`${name} invited you`);
   });
 });
 
@@ -744,6 +850,16 @@ describe('available filters', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }));
     view.rerender(page(pageData({ items: [event(6, 1)] })));
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /Oct 20/ }));
+  });
+  it('drops the pending focus move when Clear filters could not navigate', async () => {
+    const view = mount({ filters: { today: true } });
+    const user = userEvent.setup();
+    online(false);
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    online(true);
+    await user.click(chip('Today'));
+    view.rerender(page(pageData({ items: [event(6, 1)] })));
+    expect(document.activeElement).toBe(chip('Today'));
   });
   it.each(
     (['en', 'es', 'pt-BR'] as const).flatMap((locale) =>

@@ -11439,7 +11439,10 @@
                                 {
                                   "type": "frame",
                                   "id": "w4QRG",
+                                  "x": 262,
+                                  "y": 25,
                                   "name": "Score",
+                                  "enabled": false,
                                   "layout": "vertical",
                                   "gap": "$space-2",
                                   "alignItems": "end",
@@ -11527,7 +11530,7 @@
                                       "fontSize": "$font-size-16",
                                       "fontWeight": "$font-weight-bold",
                                       "lineHeight": "$line-height-comfortable",
-                                      "content": "Canceled",
+                                      "content": "Cancelled",
                                       "textGrowth": "fixed-width"
                                     },
                                     {
@@ -48698,7 +48701,7 @@
                                       "width": "fill_container",
                                       "descendants": {
                                         "aQkhk": {
-                                          "content": "Canceled"
+                                          "content": "Cancelled"
                                         },
                                         "zdONE": {
                                           "content": "Sat 14 Sep · no result"

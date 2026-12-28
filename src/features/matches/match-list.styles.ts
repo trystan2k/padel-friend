@@ -40,8 +40,8 @@ export const matchListStyles = stylex.create({
   },
   // 8px of the chip row's padding and these 16px draw the frame's 24px.
   afterFilters: { paddingBlockStart: 'var(--space-16)' },
-  // Past (frame w25dY) has 24px below the page views.
-  past: { paddingBlockStart: 'var(--space-24)' },
+  // My matches and Past (frames uePpj and w25dY) have 24px below the page views.
+  headGap: { paddingBlockStart: 'var(--space-24)' },
   // The live region around a `Notice`.
   status: { display: 'grid' },
   group: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },

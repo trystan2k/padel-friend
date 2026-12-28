@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
+import { capitalizeFirst } from '../../lib/capitalize-first';
 import { dayNumber } from '../home/home-format';
 import type { MatchCardContext } from './match-card-model';
 import type { MatchEventListItem } from './match-contracts';
@@ -52,7 +53,7 @@ export function MatchDays({
       ? dayNumber(event.starts_at, event.timezone) - dayNumber(asOf, event.timezone)
       : null;
     if (ahead === 0) return t('matches.day.today', { date });
-    return ahead === 1 ? t('matches.day.tomorrow', { date }) : date;
+    return ahead === 1 ? t('matches.day.tomorrow', { date }) : capitalizeFirst(date, i18n.language);
   });
   return (
     <>

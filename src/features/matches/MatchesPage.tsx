@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { accessibilityStyles } from '../../components/accessibility.styles';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { Notice } from '../../components/ui/Notice/Notice';
@@ -86,13 +87,19 @@ export function MatchesPage({
           }))}
         />
       </TabPageHead>
-      {entry === 'available' ? (
-        <AvailableMatches data={data} notices={notices} />
-      ) : entry === 'my' ? (
-        <MyMatches data={data} notices={notices} titleRef={title} />
-      ) : (
-        past && <PastMatches data={data} past={past} notices={notices} />
-      )}
+      {/* A community switch or a filter keeps the old list until the new one arrives. */}
+      <div aria-live="polite" {...stylex.props(accessibilityStyles.visuallyHidden)}>
+        {busy && t('matches.loading')}
+      </div>
+      <div aria-busy={busy || undefined}>
+        {entry === 'available' ? (
+          <AvailableMatches data={data} notices={notices} />
+        ) : entry === 'my' ? (
+          <MyMatches data={data} notices={notices} titleRef={title} />
+        ) : (
+          past && <PastMatches data={data} past={past} notices={notices} />
+        )}
+      </div>
     </main>
   );
 }

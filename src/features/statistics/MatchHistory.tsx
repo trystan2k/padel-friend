@@ -8,6 +8,7 @@ import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ResultRow, type ResultOutcome } from '../../components/ui/ResultRow/ResultRow';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { capitalizeFirst } from '../../lib/capitalize-first';
 import { formatSignedDelta } from '../player/rating-format';
 import type { StatisticsFilters } from './statistics-contracts';
 import type {
@@ -63,7 +64,7 @@ function groupByMonth(items: HistoryItem[], now: string, locale: string): Month[
         ...(year !== yearOf(now, item.timezone) && { year: 'numeric' }),
         timeZone: item.timezone
       }).format(at);
-      group = { key, label: label.charAt(0).toLocaleUpperCase(locale) + label.slice(1), items: [] };
+      group = { key, label: capitalizeFirst(label, locale), items: [] };
       months.set(key, group);
     }
     group.items.push(item);

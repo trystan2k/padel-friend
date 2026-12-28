@@ -136,7 +136,7 @@ export function PastMatches({
     items.length === 0;
 
   return (
-    <div {...stylex.props(s.content, s.past)}>
+    <div {...stylex.props(s.content, s.headGap)}>
       {notices}
       <ReviewSection reviews={reviews} now={now} />
       <MatchHistory

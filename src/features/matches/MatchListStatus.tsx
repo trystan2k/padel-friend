@@ -1,5 +1,4 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { Notice } from '../../components/ui/Notice/Notice';
@@ -16,7 +15,6 @@ export function MatchListStatus({
   message?: string;
 }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const { failed, loadError, offline } = listing;
   return (
     <>
@@ -31,7 +29,7 @@ export function MatchListStatus({
               size="sm"
               onClick={() =>
                 // A failed page is asked for again; anything else reloads the route.
-                void (!failed && listing.cursor ? listing.loadMore() : router.invalidate())
+                void (loadError === 'page' ? listing.loadMore() : listing.reread())
               }
             >
               {t('matches.retry')}

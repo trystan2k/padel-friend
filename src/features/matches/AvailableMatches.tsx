@@ -33,7 +33,7 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
   // Re-reading would drop the pages added with "Load more".
   useRouteRefresh({
     scope: 'matches:available',
-    enabled: listing.extraPages === 0,
+    enabled: listing.extraPages === 0 && !listing.loading,
     intervalMs: REFRESH_MS
   });
 
@@ -43,13 +43,15 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
   const filters = filtersOf(shown);
   const level = data.chrome?.level;
 
-  function choose(next: MatchesSearch, replace = true) {
-    if (!listing.blocked()) location.setSearch(next, replace);
+  function choose(next: MatchesSearch, replace = true): boolean {
+    if (listing.blocked()) return false;
+    location.setSearch(next, replace);
+    return true;
   }
   /** The empty card goes away with its button, so focus waits on the filters that stay. */
   function chooseFromCard(next: MatchesSearch, replace?: boolean) {
+    if (!choose(next, replace)) return;
     awaited.current = searchKey(next);
-    choose(next, replace);
     chips.current?.querySelector<HTMLElement>('[role="checkbox"]')?.focus();
   }
   const chip = (
@@ -62,7 +64,11 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
     <CheckboxChip
       key={key}
       checked={checked}
-      onCheckedChange={(next) => choose({ ...shown, ...(next ? on : { [off]: undefined }) })}
+      onCheckedChange={(next) => {
+        // A choice made on the chips keeps the focus there.
+        awaited.current = null;
+        choose({ ...shown, ...(next ? on : { [off]: undefined }) });
+      }}
     >
       {label}
     </CheckboxChip>
@@ -87,11 +93,9 @@ export function AvailableMatches({ data, notices }: { data: MatchesData; notices
         </ChipRow>
       </div>
       <output {...stylex.props(accessibilityStyles.visuallyHidden)}>
-        {busy
-          ? t('matches.loading')
-          : listing.announce !== null && t('matches.loaded', { count: listing.announce })}
+        {!busy && listing.announce !== null && t('matches.loaded', { count: listing.announce })}
       </output>
-      <div aria-busy={busy || undefined} {...stylex.props(s.content, s.afterFilters)}>
+      <div {...stylex.props(s.content, s.afterFilters)}>
         {notices}
         <MatchListStatus listing={listing} />
         {!listing.failed && listing.items.length === 0 && (

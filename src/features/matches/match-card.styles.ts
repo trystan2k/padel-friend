@@ -23,6 +23,9 @@ export const styles = stylex.create({
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
     fontFamily: 'var(--font-family-body)',
+    // The base of the `em` widths below, so they follow the text size.
+    fontSize: 'var(--font-size-16)',
+    containerType: 'inline-size',
     overflowWrap: 'anywhere'
   },
   // The dark card does not follow the theme, so neither does its focus ring.
@@ -40,7 +43,7 @@ export const styles = stylex.create({
     gap: 'var(--space-4)',
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 'calc(var(--space-40) * 4)',
+    flexBasis: '10em',
     minWidth: 0
   },
   countdown: {
@@ -81,13 +84,27 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  // The court note is free text: it takes one line and gives way to the group.
-  where: { display: 'flex', minWidth: 0 },
+  // The court note is free text: it takes one line and gives way to the group. With large text
+  // or a very narrow card it wraps instead of being cut.
+  where: {
+    display: 'flex',
+    flexWrap: { default: 'nowrap', '@container (max-width: 15em)': 'wrap' },
+    minWidth: 0
+  },
   courtNote: {
     minWidth: 0,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap'
+    whiteSpace: { default: 'nowrap', '@container (max-width: 15em)': 'normal' }
+  },
+  inviter: {
+    display: 'inline-block',
+    // Against the card, not the pill: a percentage would not limit the pill's own width.
+    maxWidth: 'min(12em, 55cqw)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    verticalAlign: 'bottom'
   },
   group: { flexShrink: 0, whiteSpace: 'pre' },
   heroCopy: { color: 'var(--color-hero-copy)' },
@@ -96,7 +113,9 @@ export const styles = stylex.create({
     flexDirection: 'column',
     alignItems: 'center',
     gap: 'var(--space-6)',
-    width: 'calc(var(--space-40) + var(--space-40) + var(--space-8))'
+    // The court's 88px, wider once the label's longest words need it.
+    fontSize: 'var(--font-size-13)',
+    width: 'max(calc(var(--space-40) + var(--space-40) + var(--space-8)), 6.5em)'
   },
   placesLabel: {
     color: 'var(--color-green-ink)',
