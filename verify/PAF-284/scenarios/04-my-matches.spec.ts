@@ -58,11 +58,14 @@ test('289: my matches order and card states', async ({ actor, shot }) => {
 
   // Reserve place and group equal Match detail.
   await reserve.getByRole('link', { name: 'Willow Reserve Court' }).click();
-  await expect(player.getByRole('main')).toContainText('Reserve #1');
+  // The list shows the same words, so wait for the detail page before reading them.
+  await expect(player).toHaveURL(/\/matches\/[0-9a-f-]{36}$/);
+  await expect(player.getByRole('main')).toContainText('Joined · Reserve #1');
   await shot(player, 'detail-reserve');
   await visit(player, '/matches/my');
   await nextCard.getByRole('link', { name: 'Willow Next Court' }).click();
-  await expect(player.getByRole('main')).toContainText('Group 1');
+  await expect(player).toHaveURL(/\/matches\/[0-9a-f-]{36}$/);
+  await expect(player.getByRole('main')).toContainText('Joined · Playing · Group 1');
   await shot(player, 'detail-next');
 
   const organizer = await actor(account('s04-organizer'));

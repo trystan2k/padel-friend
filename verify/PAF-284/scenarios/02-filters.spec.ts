@@ -66,6 +66,9 @@ test('286/288: filters run in the database; URL, paging and empty state', async 
   await expectList(member, [TODAY]);
   await chip(member, 'Today').click();
   await expectChecked(member, ['My level', 'Today', 'Friendly']);
+  // The list is the same as before this chip, so wait for its own read to finish.
+  await expect(member).toHaveURL(/[?&]today=true/);
+  await expect(member.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expectList(member, [TODAY]);
 
   // Reload and back keep the choice.

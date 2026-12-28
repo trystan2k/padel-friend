@@ -57,3 +57,7 @@ How the scenarios were carried out, for the owner to confirm:
 Design comparison at 390 (`local-5`): no difference that needs a fix in `ENn8Q`, `kYI9H`, `uePpj`,
 `Q0rIeZ`, `NjTnA`, `w25dY` (with `u0L1Bf`), `ylbEe`, `iMrfM`, `cJhKE`. Frames were rendered light
 only (Pencil read only); dark was judged against the Pencil dark variables. 360 and 414: no overflow.
+
+Sign-off, 2026-12-28 (`2ec89d91`): `local-6` (clean) and `preview-1` passed 11 of 11; no sub-issues,
+fix rounds 0. Result **Not OK**: 04's "equal Match detail" check passed on the list before the detail
+page opened, so preview did not exercise it (local screenshots do show it). Spec fixed, not yet run.

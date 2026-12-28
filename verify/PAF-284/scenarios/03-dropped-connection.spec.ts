@@ -33,6 +33,10 @@ test('288: a dropped connection keeps the list', async ({ actor, shot, allowBrow
   await expect(competitive).not.toBeChecked();
   await expectKept(member, all);
   await shot(member, 'available-offline');
+  // Still so after a while: nothing arrived late.
+  await expect(competitive).not.toBeChecked();
+  await expectKept(member, all);
+  expect(new URL(member.url()).search).toBe('');
   await member.context().setOffline(false);
 
   // Available, dropped request: "Retry" loads the choice.

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../e2e/verify-fixture';
-import { account, chooseCommunity, copy, expectNoOverflow, venues, visit } from '../helpers';
+import { account, card, chooseCommunity, copy, expectNoOverflow, venues, visit } from '../helpers';
 
 const RAW_KEY = /\b(matches|matchRegistration|statistics|home)\.[a-zA-Z_]+/;
 const LONG = {
@@ -31,6 +31,9 @@ for (const [locale, name] of [
       player.getByRole('heading', { level: 1, name: t.matches.title })
     ).toBeVisible();
     await expect(venues(player).filter({ hasText: LONG.invited })).toBeVisible();
+    // The switcher changes before the list does: wait for the re-read to finish.
+    await card(player, 'Quayside Public Court').waitFor({ state: 'hidden' });
+    await player.locator('main [aria-busy="true"]').waitFor({ state: 'detached' });
     await expectTranslated(player, 'available');
     await shot(player, `available-${locale}`);
 

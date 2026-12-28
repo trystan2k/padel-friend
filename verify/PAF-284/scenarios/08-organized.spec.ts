@@ -22,6 +22,10 @@ test('287/290: organized by you, without playing', async ({ actor, shot }) => {
     await visit(organizer, '/matches/past');
     await rows.nth(index).click();
     await expect(organizer).toHaveURL(/\/matches\/[0-9a-f-]{36}$/);
+    // The list names the venue too, so first see that it is gone.
+    await expect(
+      organizer.getByRole('heading', { level: 1, name: 'Matches', exact: true })
+    ).toHaveCount(0);
     await expect(organizer.getByRole('main')).toContainText(venue);
   }
 });

@@ -75,6 +75,10 @@ test('287/290: one history by month', async ({ actor, shot }) => {
         ? /\/matches\/[0-9a-f-]{36}\/groups\/[0-9a-f-]{36}$/
         : /\/matches\/[0-9a-f-]{36}$/
     );
+    // The list names the venue too, so first see that it is gone.
+    await expect(
+      player.getByRole('heading', { level: 1, name: 'Matches', exact: true })
+    ).toHaveCount(0);
     const main = player.getByRole('main');
     await expect(main).toContainText(entry.venue);
     if (entry.meta === 'Ranked') {

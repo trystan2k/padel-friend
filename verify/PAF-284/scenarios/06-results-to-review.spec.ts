@@ -42,6 +42,8 @@ test('287/290: results to review, and agreement with Home', async ({ actor, shot
   await expect(viewer.getByRole('main')).toContainText('Aspen Court 3');
   await viewer.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(viewer.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  // The button is renamed while the approval is recorded; shoot the finished page.
+  await viewer.getByText('Results complete').waitFor();
   await shot(viewer, 'approved');
 
   await visit(viewer, '/matches/past');
