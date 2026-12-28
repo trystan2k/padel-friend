@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
@@ -10,9 +10,9 @@ import { TabPageHead } from '../../components/ui/TabPageHead/TabPageHead';
 import { NotificationBadge } from '../notifications/NotificationBadge';
 import { AvailableMatches } from './AvailableMatches';
 import type { MatchEntry, MatchesData } from './load-matches';
-import { MatchList } from './MatchList';
 import { matchListStyles as s } from './match-list.styles';
 import { MyMatches } from './MyMatches';
+import { PastMatches, type PastData } from './PastMatches';
 import { searchKey } from './matches-search';
 import { useMatchesLocation } from './use-matches-location';
 
@@ -22,11 +22,12 @@ const TAB_PATHS = { available: '/matches', my: '/matches/my', past: '/matches/pa
 export function MatchesPage({
   entry,
   data,
-  history
+  past
 }: {
   entry: MatchEntry;
   data: MatchesData;
-  history?: ReactNode;
+  /** Past only. */
+  past?: PastData;
 }) {
   const { t } = useTranslation();
   const location = useMatchesLocation();
@@ -90,7 +91,7 @@ export function MatchesPage({
       ) : entry === 'my' ? (
         <MyMatches data={data} notices={notices} titleRef={title} />
       ) : (
-        <MatchList data={data} notices={notices} history={history} />
+        past && <PastMatches data={data} past={past} notices={notices} />
       )}
     </main>
   );

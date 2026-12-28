@@ -43,7 +43,8 @@ describe('matches page data', () => {
     });
     mocks.list.mockClear();
     const past = await loadMatches('past', search);
-    expect(asked()).toEqual([{ entry: 'past', limit: 20, community_id: community }]);
+    // Past lists only what the caller organized without playing; history is read by the route.
+    expect(asked()).toEqual([{ entry: 'organized_past', limit: 20, community_id: community }]);
     expect(past.list.requested).toEqual(search);
   });
   it('reads My matches with its first sections, for the chosen community only', async () => {

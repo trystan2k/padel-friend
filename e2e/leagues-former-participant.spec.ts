@@ -115,6 +115,9 @@ async function visit(page: Page, path: string) {
 }
 const leagueLink = (page: Page) =>
   page.getByRole('link', { name: fill(history.leagueLink, { name: LEAGUE_NAME }) });
+/** A history row names its League to assistive technology only. */
+const leagueRow = (page: Page) =>
+  page.getByRole('link').filter({ hasText: fill(history.league, { name: LEAGUE_NAME }) });
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -243,11 +246,14 @@ async function seedFormerLeagues() {
   expect(stillMember?.n).toBe(0);
 }
 
-test('former participant: history League link opens the read-only League, back returns to history', async () => {
+test('former participant: Past to result to read-only League, back returns to history', async () => {
   const page = await f.page(FORMER());
   const errors = watchErrors(page);
   await visit(page, '/matches/past');
-  const link = leagueLink(page).first();
+  await leagueRow(page).first().click();
+  await expect(page).toHaveURL(/\/matches\/[^/]+\/groups\/[^/]+$/);
+  await waitForHydratedPage(page);
+  const link = leagueLink(page);
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', detailPath());
   await link.click();
@@ -268,6 +274,6 @@ test('former participant: history League link opens the read-only League, back r
   await back.click();
   await expect(page).toHaveURL(/\/matches\/past$/);
   await waitForHydratedPage(page);
-  await expect(leagueLink(page).first()).toBeVisible();
+  await expect(leagueRow(page).first()).toBeVisible();
   expect(errors, 'browser console and hydration errors').toEqual([]);
 });

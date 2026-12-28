@@ -7,7 +7,14 @@ import type { MatchListing } from './use-match-listing';
 import { matchListStyles as s } from './match-list.styles';
 
 /** The read error and offline notices above a list. A failed read is never an empty state. */
-export function MatchListStatus({ listing }: { listing: MatchListing }) {
+export function MatchListStatus({
+  listing,
+  message
+}: {
+  listing: MatchListing;
+  /** For a list that is only one part of its page. */
+  message?: string;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const { failed, loadError, offline } = listing;
@@ -31,19 +38,27 @@ export function MatchListStatus({ listing }: { listing: MatchListing }) {
             </Button>
           }
         >
-          {t('matches.error')}
+          {message ?? t('matches.error')}
         </Notice>
       )}
     </>
   );
 }
 
-export function LoadMoreMatches({ listing }: { listing: MatchListing }) {
+export function LoadMoreMatches({
+  listing,
+  label
+}: {
+  listing: MatchListing;
+  /** Accessible name, when the page has another "Load more". */
+  label?: string;
+}) {
   const { t } = useTranslation();
   if (!listing.cursor) return null;
   return (
     <Button
       variant="secondary"
+      aria-label={label}
       disabled={listing.loading || listing.offline}
       onClick={() => void listing.loadMore()}
     >

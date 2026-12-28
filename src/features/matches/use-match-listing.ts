@@ -42,7 +42,10 @@ function receive(previous: Listing, source: MatchListData): Listing {
 }
 
 /** One list with its pages: one `as_of` for all of them, stale pages dropped. */
-export function useMatchListing(entry: MatchEntry, source: MatchListData) {
+export function useMatchListing(
+  entry: Exclude<MatchEntry, 'past'> | 'organized_past',
+  source: MatchListData
+) {
   const [stored, setListing] = useState(() => seed(source));
   const listing = stored.source === source ? stored : receive(stored, source);
   if (listing !== stored) setListing(listing);

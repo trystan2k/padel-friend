@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
@@ -253,7 +254,15 @@ export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
             <>
               <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.league')}</dt>
               <dd {...stylex.props(s.factValue)}>
-                {detail.league.name} ·{' '}
+                <Link
+                  to="/community/$communityId/leagues/$leagueId"
+                  params={{ communityId: detail.community.id, leagueId: detail.league.id }}
+                  aria-label={t('statistics.history.leagueLink', { name: detail.league.name })}
+                  {...stylex.props(s.inlineLink)}
+                >
+                  {detail.league.name}
+                </Link>{' '}
+                ·{' '}
                 {t(
                   detail.league.eligible
                     ? 'statistics.detail.summary.leagueCounts'

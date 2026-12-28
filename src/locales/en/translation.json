@@ -2191,6 +2191,28 @@
       "comingUp": "Coming up"
     },
     "nextMatch": "Next match",
+    "review": {
+      "title": "Needs your review",
+      "question": "Is {{score}} right?",
+      "from": "from {{name}}",
+      "due": "due {{due}}",
+      "action": "Review result",
+      "actionName": "Review result {{score}}, {{venue}}, {{date}}",
+      "partial": "Some results may be missing.",
+      "more_one": "{{count}} more result to review",
+      "more_other": "{{count}} more results to review"
+    },
+    "organized": {
+      "title": "Organized by you",
+      "error": "Could not load the matches you organized.",
+      "loadMore": "Load more of the matches you organized",
+      "state": {
+        "cancelled": "cancelled",
+        "awaiting_results": "result missing",
+        "partially_resolved": "partly resolved",
+        "completed": "completed"
+      }
+    },
     "reply": {
       "title": "Needs your reply",
       "accept": "Accept",
@@ -3088,12 +3110,10 @@
     },
     "history": {
       "title": "Match history",
-      "subtitle": "Confirmed results and every match that did not become a result.",
-      "listLabel": "Match history entries",
       "empty": "No match history yet. Confirmed results and matches that were not played will show up here.",
       "loadMore": "Load more",
       "loadingMore": "Loading…",
-      "retry": "Try again",
+      "myStatistics": "My statistics",
       "status": {
         "played": "Played",
         "incomplete": "Incomplete",
@@ -3103,31 +3123,34 @@
         "canceled": "Canceled",
         "reserve_not_playing": "Reserve, not playing"
       },
-      "statusHelp": {
-        "played": "The result was confirmed.",
-        "incomplete": "Confirmed as incomplete: no win, loss or rating change.",
-        "disputed": "A player disputed the result. It does not count.",
-        "pending": "The result is waiting for review and does not count yet.",
-        "awaiting_result": "The match started and no result has been recorded.",
-        "canceled": "The match was canceled.",
-        "reserve_not_playing": "You were a reserve and did not play."
+      "row": {
+        "won": "Won",
+        "wonWith": "Won with {{name}}",
+        "lost": "Lost",
+        "lostWith": "Lost with {{name}}",
+        "draw": "Draw",
+        "drawWith": "Draw with {{name}}",
+        "incomplete": "Incomplete",
+        "incompleteWith": "Incomplete with {{name}}",
+        "pending": "Waiting for confirmation",
+        "awaiting_result": "No result yet",
+        "reserve_not_playing": "Reserve, did not play"
       },
-      "outcome": {
-        "win": "Win",
-        "loss": "Loss",
-        "draw": "Draw"
+      "letter": {
+        "won": "W",
+        "lost": "L",
+        "draw": "D"
+      },
+      "meta": {
+        "underReview": "under review",
+        "noResult": "no result",
+        "neverFilled": "group never filled"
       },
       "group": "Group {{number}}",
-      "sets": "Sets {{won}}–{{lost}}",
-      "games": "Games {{won}}–{{lost}}",
       "ratingChange": "Rating {{delta}}",
-      "noRating": "No rating change",
       "league": "League: {{name}}",
       "leagueLink": "Open league {{name}}",
-      "viewDetails": "Result details",
-      "viewMatch": "Open match",
-      "detailsLabel": "Result details, {{type}} match on {{date}}",
-      "matchLabel": "Open {{type}} match on {{date}}"
+      "viewDetails": "Result details"
     },
     "detail": {
       "title": "Result details",

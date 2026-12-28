@@ -2191,6 +2191,28 @@
       "comingUp": "Em breve"
     },
     "nextMatch": "Próxima partida",
+    "review": {
+      "title": "Aguardando sua revisão",
+      "question": "{{score}} está certo?",
+      "from": "de {{name}}",
+      "due": "até {{due}}",
+      "action": "Revisar resultado",
+      "actionName": "Revisar resultado {{score}}, {{venue}}, {{date}}",
+      "partial": "Alguns resultados podem estar faltando.",
+      "more_one": "Mais {{count}} resultado para revisar",
+      "more_other": "Mais {{count}} resultados para revisar"
+    },
+    "organized": {
+      "title": "Organizadas por você",
+      "error": "Não foi possível carregar as partidas que você organizou.",
+      "loadMore": "Carregar mais das partidas que você organizou",
+      "state": {
+        "cancelled": "cancelada",
+        "awaiting_results": "falta o resultado",
+        "partially_resolved": "parcialmente resolvida",
+        "completed": "concluída"
+      }
+    },
     "reply": {
       "title": "Aguardando sua resposta",
       "accept": "Aceitar",
@@ -3088,12 +3110,10 @@
     },
     "history": {
       "title": "Histórico de partidas",
-      "subtitle": "Resultados confirmados e todas as partidas que não viraram resultado.",
-      "listLabel": "Entradas do histórico de partidas",
       "empty": "Ainda não há histórico. Resultados confirmados e partidas não disputadas aparecerão aqui.",
       "loadMore": "Carregar mais",
       "loadingMore": "Carregando…",
-      "retry": "Tentar novamente",
+      "myStatistics": "Minhas estatísticas",
       "status": {
         "played": "Disputada",
         "incomplete": "Incompleta",
@@ -3103,31 +3123,34 @@
         "canceled": "Cancelada",
         "reserve_not_playing": "Reserva, não jogou"
       },
-      "statusHelp": {
-        "played": "O resultado foi confirmado.",
-        "incomplete": "Confirmada como incompleta: sem vitória, derrota ou mudança de nível.",
-        "disputed": "Um jogador contestou o resultado. Ele não conta.",
-        "pending": "O resultado aguarda revisão e ainda não conta.",
-        "awaiting_result": "A partida começou e nenhum resultado foi registrado.",
-        "canceled": "A partida foi cancelada.",
-        "reserve_not_playing": "Você era reserva e não jogou."
+      "row": {
+        "won": "Vitória",
+        "wonWith": "Vitória com {{name}}",
+        "lost": "Derrota",
+        "lostWith": "Derrota com {{name}}",
+        "draw": "Empate",
+        "drawWith": "Empate com {{name}}",
+        "incomplete": "Incompleta",
+        "incompleteWith": "Incompleta com {{name}}",
+        "pending": "Aguardando confirmação",
+        "awaiting_result": "Ainda sem resultado",
+        "reserve_not_playing": "Reserva, não jogou"
       },
-      "outcome": {
-        "win": "Vitória",
-        "loss": "Derrota",
-        "draw": "Empate"
+      "letter": {
+        "won": "V",
+        "lost": "D",
+        "draw": "E"
+      },
+      "meta": {
+        "underReview": "em análise",
+        "noResult": "sem resultado",
+        "neverFilled": "o grupo não se completou"
       },
       "group": "Grupo {{number}}",
-      "sets": "Sets {{won}}–{{lost}}",
-      "games": "Games {{won}}–{{lost}}",
       "ratingChange": "Nível {{delta}}",
-      "noRating": "Sem mudança de nível",
       "league": "Liga: {{name}}",
       "leagueLink": "Abrir a liga {{name}}",
-      "viewDetails": "Detalhes do resultado",
-      "viewMatch": "Abrir partida",
-      "detailsLabel": "Detalhes do resultado, partida {{type}} em {{date}}",
-      "matchLabel": "Abrir partida {{type}} em {{date}}"
+      "viewDetails": "Detalhes do resultado"
     },
     "detail": {
       "title": "Detalhes do resultado",

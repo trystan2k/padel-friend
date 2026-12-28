@@ -31,7 +31,8 @@ export type MatchesData = { chrome: MatchesChrome | null; list: MatchListData };
 function read(entry: MatchEntry, filters: MatchListFilters, limit: number) {
   return listMatchEvents({
     data: {
-      entry,
+      // Past reads its history elsewhere; its event list is what the caller organized only.
+      entry: entry === 'past' ? 'organized_past' : entry,
       limit,
       ...(filters.community_id ? { community_id: filters.community_id } : {}),
       ...(filters.my_level ? { my_level: true } : {}),

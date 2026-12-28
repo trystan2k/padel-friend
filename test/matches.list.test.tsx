@@ -523,15 +523,6 @@ describe('clubhouse match list structure', () => {
     expect(screen.queryByText(/\d match/)).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
-  it('keeps Past flat and ungrouped with level-2 venue headings', () => {
-    mount({ entry: 'past', items: [{ ...event(73, 0), is_past: true }] });
-    expect(screen.queryByRole('region', { name: /Oct/ })).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'Court Central' })).toBeTruthy();
-  });
-  it('shows the local date on ungrouped Past cards', () => {
-    mount({ entry: 'past', items: [{ ...event(74, 0), is_past: true }] });
-    expect(screen.getByRole('article').textContent).toContain('Oct 20, 8:30 PM');
-  });
   it('keeps day-group heading ids unique when a local date repeats non-consecutively', () => {
     const atZone = (id: number, startsAt: string, timezone: string) => ({
       ...event(id, 0),

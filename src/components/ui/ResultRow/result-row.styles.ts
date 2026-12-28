@@ -24,7 +24,9 @@ export const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-2)',
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 3)',
     minWidth: 0,
     overflowWrap: 'anywhere'
   },
@@ -38,13 +40,14 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  // The score keeps its width; a long one wraps between sets and leaves the title half the row.
+  // A long score wraps between sets: on a narrow row it gives way before the title and facts do.
   score: {
     maxWidth: '50%',
+    minWidth: 'min-content',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-end',
-    flexShrink: 0,
+    flexShrink: 100,
     gap: 'var(--space-2)',
     lineHeight: 'var(--font-line-height-comfortable)',
     textAlign: 'end'
