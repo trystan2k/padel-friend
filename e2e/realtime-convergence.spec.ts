@@ -54,9 +54,8 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   const roster = (page: Page) => page.getByRole('region', { name: reg.aria.roster });
   const reservePage = await f.page(reserve);
   await f.open(reservePage, eventId);
-  await expect(
-    roster(reservePage).getByText(reg.roster.reserveTitle, { exact: true })
-  ).toBeVisible();
+  const filling = fill(reg.roster.fillingTitle, { group: 3 });
+  await expect(roster(reservePage).getByText(filling, { exact: true })).toBeVisible();
   const organizer = await f.page(f.creator);
   await f.open(organizer, eventId);
   await expect(organizer.getByText(`9 · ${m.detail.accepted}`)).toBeVisible();
@@ -75,10 +74,9 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   await expect(organizer.getByText(`8 · ${m.detail.accepted}`)).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
-  await expect(roster(reservePage).getByText(reg.roster.reserveTitle, { exact: true })).toHaveCount(
-    0,
-    { timeout: CONVERGENCE_BUDGET_MS }
-  );
+  await expect(roster(reservePage).getByText(filling, { exact: true })).toHaveCount(0, {
+    timeout: CONVERGENCE_BUDGET_MS
+  });
   await expect(
     roster(reservePage).getByText(fill(reg.roster.groupTitle, { group: 2 }), { exact: true })
   ).toBeVisible();

@@ -2089,7 +2089,9 @@
       "groups_one": "group",
       "groups_other": "groups",
       "moreNeeded_one": "more needed",
-      "moreNeeded_other": "more needed"
+      "moreNeeded_other": "more needed",
+      "waiting_one": "waiting",
+      "waiting_other": "waiting"
     },
     "card": {
       "creator": "Creator",
@@ -2445,6 +2447,8 @@
       "joinedPlayingBadge": "Joined · Playing · Group {{group}}",
       "joinedPlayingCopy": "Joined at {{when}} · your place was confirmed instantly.",
       "joinedReserveBadge": "Joined · Reserve #{{position}}",
+      "joinedFillingBadge": "Joined · Group filling",
+      "createdFillingBadge": "Creator · Group filling",
       "joinedReserveCopy": "Joined at {{when}} · FIFO place, first reserve if a slot opens.",
       "createdPlayingBadge": "Creator · Playing · Group {{group}}",
       "createdPlayingCopy": "You created this match · your place is confirmed.",
@@ -2469,6 +2473,7 @@
       "playingLabel": "Playing",
       "groupTitle": "Group {{group}}",
       "reserveTitle": "Reserve queue",
+      "fillingTitle": "Group {{group}} · filling",
       "fifo": "FIFO · first to join",
       "notPlayingTitle": "Not playing",
       "you": "You",
@@ -2500,7 +2505,7 @@
       "count_one": "{{count}} request",
       "count_other": "{{count}} requests",
       "fifoTitle": "Approval sets the queue position",
-      "fifoCopy": "When you approve a guest, they join the Playing / Reserve queue at that time.",
+      "fifoCopy": "When you approve a guest, they take the next place in order.",
       "typeGuest": "Public guest",
       "typeOutOfRange": "Out of range",
       "typeUnrated": "No level",

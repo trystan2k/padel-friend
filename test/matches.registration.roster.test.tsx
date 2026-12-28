@@ -258,8 +258,11 @@ describe('accepted roster projection parser', () => {
 });
 
 describe('accepted roster panel', () => {
+  /** A maximum of seven leaves no room for a second group. */
+  const queue = () => event({ maximum_registrations: 7 });
+
   it('renders playing groups, the reserve queue and the authoritative notes', () => {
-    mount(accepted({ accepted_order: 2 }), ROSTER);
+    mount(accepted({ accepted_order: 2 }), ROSTER, queue());
     expect(screen.getByRole('region', { name: en.matchRegistration.aria.roster })).toBeTruthy();
     expect(
       screen.getByText(en.matchRegistration.roster.groupTitle.replace('{{group}}', '1'))
@@ -301,7 +304,7 @@ describe('accepted roster panel', () => {
   });
 
   it('shows the reserve position per reserve row', () => {
-    mount(accepted({ accepted_order: 2 }), ROSTER);
+    mount(accepted({ accepted_order: 2 }), ROSTER, queue());
     expect(
       screen.getByText(en.matchRegistration.roster.position.replace('{{position}}', '1'))
     ).toBeTruthy();

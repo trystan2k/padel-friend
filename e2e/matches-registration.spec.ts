@@ -75,7 +75,7 @@ type Copy = {
       approvedPlayingBadge: string;
       approvedReserveBadge: string;
       joinedPlayingBadge: string;
-      joinedReserveBadge: string;
+      joinedFillingBadge: string;
       createdPlayingBadge: string;
       createdPlayingCopy: string;
       declinedBadge: string;
@@ -86,13 +86,12 @@ type Copy = {
     };
     roster: {
       groupTitle: string;
-      reserveTitle: string;
+      fillingTitle: string;
       notPlayingTitle: string;
       orderNote: string;
       you: string;
       count_one: string;
       count_other: string;
-      position: string;
     };
     badges: { playing: string; reserveNotPlaying: string; guest: string };
     queue: {
@@ -660,11 +659,11 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await expect(page.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
     // Direct join (F27): a member accepted instantly through the CTA carries the
     // JOINED badge — organizer approval wording is reserved for real decisions.
-    // Second accepted of two: reserve queue placement #2 until a quartet completes.
+    // Second accepted of two: the first group is filling until a quartet completes.
     // Post-mutation refetch flips: same loaded-worker race as the pending badge budget below.
-    await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedReserveBadge, { position: 2 }))
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible({
+      timeout: 15_000
+    });
     await expect(page.getByRole('button', { name: en.matchRegistration.join.button })).toHaveCount(
       0
     );
@@ -708,9 +707,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await expect(
       participationSection(page).getByText(`4 · ${en.matches.detail.accepted}`)
     ).toBeVisible();
-    await expect(
-      participationSection(page).getByText(/4 playing · 0 reserve · 1 group/)
-    ).toBeVisible();
+    await expect(participationSection(page).getByText(/4 playing · 1 group/)).toBeVisible();
 
     const detail = await detailData(member, eventId);
     expect(detail).toMatchObject({
@@ -807,27 +804,18 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     });
 
     // FIFO: approval behind the four earlier acceptances lands the requester in
-    // the reserve queue at position #1 — request time reserved nothing.
+    // the second group, still filling — request time reserved nothing.
     // Genuine approval journey (F27): the creator decision wrote approved_at, so
     // the APPROVED wording is the honest expectation here.
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedReserveBadge, { position: 1 }))
-    ).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible();
     const roster = rosterSection(page);
-    await expect(
-      roster.getByRole('heading', { name: en.matchRegistration.roster.reserveTitle })
-    ).toBeVisible();
-    await expect(
-      roster
-        .getByRole('heading', { name: en.matchRegistration.roster.reserveTitle })
-        .locator('..')
-        .locator(':scope > div')
-    ).toHaveCount(1);
-    await expect(
-      roster.getByText(en.matchRegistration.roster.position.replace('{{position}}', '1'))
-    ).toBeVisible();
+    const filling = roster.getByRole('heading', {
+      name: fill(en.matchRegistration.roster.fillingTitle, { group: 2 })
+    });
+    await expect(filling).toBeVisible();
+    await expect(filling.locator('..').locator(':scope > div')).toHaveCount(1);
 
     expect(await notificationRows(requester, 'match_registration_approved', eventId)).toHaveLength(
       1
@@ -880,9 +868,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     expect(await communityMembershipCount(family.communityId!, guest.id)).toBe(0);
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedReserveBadge, { position: 2 }))
-    ).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible();
     const roster = rosterSection(page);
     await expect(
       roster.getByText(en.matchRegistration.badges.guest, { exact: true }).first()
@@ -974,9 +960,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
       page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 2 }))
     ).toBeVisible();
 
-    await expect(
-      participationSection(page).getByText(/8 playing · 0 reserve · 2 groups/)
-    ).toBeVisible();
+    await expect(participationSection(page).getByText(/8 playing · 2 groups/)).toBeVisible();
     const roster = rosterSection(page);
     for (const group of [1, 2]) {
       await expect(

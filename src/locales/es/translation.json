@@ -2089,7 +2089,9 @@
       "groups_one": "grupo",
       "groups_other": "grupos",
       "moreNeeded_one": "falta",
-      "moreNeeded_other": "faltan"
+      "moreNeeded_other": "faltan",
+      "waiting_one": "en espera",
+      "waiting_other": "en espera"
     },
     "card": {
       "creator": "Creador",
@@ -2445,6 +2447,8 @@
       "joinedPlayingBadge": "Se unió · Jugando · Grupo {{group}}",
       "joinedPlayingCopy": "Se unió a las {{when}} · tu plaza se confirmó al instante.",
       "joinedReserveBadge": "Inscrito · Reserva n.º {{position}}",
+      "joinedFillingBadge": "Inscrito · Grupo en formación",
+      "createdFillingBadge": "Creador · Grupo en formación",
       "joinedReserveCopy": "Se unió a las {{when}} · plaza FIFO, primer reserva si se libera un hueco.",
       "createdPlayingBadge": "Creador · Jugando · Grupo {{group}}",
       "createdPlayingCopy": "Creaste este partido · tu plaza está confirmada.",
@@ -2469,6 +2473,7 @@
       "playingLabel": "Jugando",
       "groupTitle": "Grupo {{group}}",
       "reserveTitle": "Cola de reserva",
+      "fillingTitle": "Grupo {{group}} · en formación",
       "fifo": "FIFO · primero en entrar",
       "notPlayingTitle": "Sin jugar",
       "you": "Tú",
@@ -2500,7 +2505,7 @@
       "count_one": "{{count}} solicitud",
       "count_other": "{{count}} solicitudes",
       "fifoTitle": "La aprobación define la posición en la cola",
-      "fifoCopy": "Cuando apruebas a un invitado, entra en la cola de Jugando / Reserva en ese momento.",
+      "fifoCopy": "Cuando apruebas a un invitado, ocupa el siguiente puesto en orden.",
       "typeGuest": "Invitado público",
       "typeOutOfRange": "Fuera de rango",
       "typeUnrated": "Sin nivel",

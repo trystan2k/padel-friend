@@ -435,11 +435,26 @@ describe('match registration panel', () => {
     expect(screen.getByText(en.matchRegistration.badges.playing)).toBeTruthy();
   });
 
-  it('renders an approved reserve state with FIFO position and the reserve queue section', () => {
+  const queueEvent = () =>
+    event({ accepted_count: 7, playing_count: 4, reserve_count: 3, maximum_registrations: 7 });
+
+  it.each([
+    ['member', en.matchRegistration.request.joinedFillingBadge],
+    ['creator', en.matchRegistration.request.createdFillingBadge]
+  ] as const)('tells a waiting %s that their group is filling', (registration_source, badge) => {
     mount(
       event({ accepted_count: 7, playing_count: 4, reserve_count: 3 }),
-      accepted({ participation: 'reserve', accepted_order: 7, position: 7 })
+      accepted({ participation: 'reserve', accepted_order: 7, position: 7, registration_source })
     );
+    expect(screen.getByText(badge)).toBeTruthy();
+    expect(screen.getByText(en.matches.detail.fillingNotice)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Group 2 · filling' })).toBeTruthy();
+    expect(screen.queryByText(/Reserve #|Reserve queue/)).toBeNull();
+    expect(screen.queryByText(en.matchRegistration.roster.orderNote)).toBeNull();
+  });
+
+  it('renders an approved reserve state with FIFO position and the reserve queue section', () => {
+    mount(queueEvent(), accepted({ participation: 'reserve', accepted_order: 7, position: 7 }));
     expect(
       screen.getByText(en.matchRegistration.request.joinedReserveBadge.replace('{{position}}', '3'))
     ).toBeTruthy();
@@ -465,7 +480,7 @@ describe('match registration panel', () => {
 
   it('renders a direct reserve acceptance without approval wording', () => {
     mount(
-      event({ accepted_count: 7, playing_count: 4, reserve_count: 3 }),
+      queueEvent(),
       accepted({ participation: 'reserve', accepted_order: 7, position: 7, approved_at: null })
     );
     expect(
