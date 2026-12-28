@@ -1,0 +1,1 @@
+- integration teardown flake: test/helpers/sql-transport.ts checks pg_stat_activity once after pool.end(); notifications.channel-matrix suite failed with 'backend count 1 did not return to baseline 0' (all tests passed) in a two-stack complete-check. A short poll would fix it.
