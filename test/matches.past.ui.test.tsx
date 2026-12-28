@@ -240,6 +240,29 @@ describe('Past tab', () => {
     expect(await screen.findByRole('link', { name: 'Won with Ana' })).toBeTruthy();
   });
 
+  it('keeps history, reviews and organized events when a new read gets no response', () => {
+    const shown: Props = {
+      items: [played],
+      past: { reviews: { status: 'ok', items: [review(1)], total: 1, partial: false } },
+      organized: { items: [organizedEvent(1)] }
+    };
+    const { rerender } = mount(shown);
+    rerender(
+      view({
+        past: {
+          history: { status: 'error', code: 'STATISTICS_UNAVAILABLE' },
+          reviews: { status: 'unavailable' }
+        },
+        organized: { failed: true, lost: true }
+      })
+    );
+    expect(screen.getByRole('region', { name: 'Needs your review' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Won with Ana' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Venue 1' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('Showing saved results');
+    expect(screen.queryByText('Some results may be missing.')).toBeNull();
+  });
+
   it('keeps history and organized events when the review read fails', () => {
     mount({
       items: [played],

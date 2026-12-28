@@ -69,6 +69,27 @@ describe('protected guard without a connection', () => {
     mocks.status.mockResolvedValue({ authenticated: false, userId: null, complete: false });
     await expect(guard()).rejects.toMatchObject({ options: { to: '/login' } });
   });
+  // A link preload asks the server too, and can get an answer while the view stays mounted.
+  it.each([
+    ['onboarding', { authenticated: true, userId: 'player-1', complete: false }, '/onboarding'],
+    ['log in', { authenticated: false, userId: null, complete: false }, '/login']
+  ])('keeps redirecting to %s once the server has said so', async (_name, answer, to) => {
+    mountLayout();
+    mocks.status.mockResolvedValueOnce(answer).mockRejectedValue(dropped());
+    await expect(guard()).rejects.toMatchObject({ options: { to } });
+    await expect(guard()).rejects.toMatchObject({ options: { to } });
+  });
+  it('forgets the answer with the view', async () => {
+    const view = mountLayout();
+    mocks.status
+      .mockResolvedValueOnce({ authenticated: true, userId: 'player-1', complete: false })
+      .mockRejectedValue(dropped());
+    await expect(guard()).rejects.toMatchObject({ options: { to: '/onboarding' } });
+    view.unmount();
+    await expect(guard()).rejects.toThrow('Failed to fetch');
+    mountLayout();
+    await expect(guard()).resolves.toEqual({ authUserId: 'player-1' });
+  });
   it('does not tolerate an error the server answered with', async () => {
     mountLayout();
     mocks.status.mockRejectedValue(new Error('UNAUTHENTICATED'));
