@@ -25,8 +25,10 @@ export const tabBarStyles = stylex.create({
     paddingBlockEnd: 'max(var(--space-18), env(safe-area-inset-bottom))',
     // Inline room keeps the focus ring of the edge tabs inside the scroll container.
     paddingInline: 'var(--space-4)',
-    // Below five targets of width the row scrolls instead of shrinking tabs under 44px.
+    // When the labels no longer fit (large text, very narrow screens) the row scrolls instead of
+    // overlapping them or shrinking tabs under 44px.
     overflowX: 'auto',
+    scrollPaddingInline: 'var(--space-4)',
     scrollbarWidth: 'none',
     backgroundColor: 'var(--color-surface)',
     borderBlockStartWidth: 'var(--border-width-sm)',
@@ -40,12 +42,15 @@ export const tabBarStyles = stylex.create({
     padding: 0,
     marginInline: 'auto',
     listStyle: 'none',
+    // Never narrower than its items, so a scrolled row keeps its end padding.
+    minWidth: 'min-content',
     maxWidth: 'calc(var(--space-40) * 12)'
   },
   item: {
     flex: 1,
     flexShrink: 0,
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
+    // Equal shares, but never narrower than the label.
+    minWidth: 'max-content',
     display: 'flex',
     justifyContent: 'center'
   },
@@ -58,6 +63,7 @@ export const tabBarStyles = stylex.create({
     justifyContent: 'center',
     gap: 'var(--space-3)',
     width: '100%',
+    minWidth: 'calc(var(--space-40) + var(--space-4))',
     minHeight: target,
     paddingInline: 'var(--space-2)',
     fontFamily: 'var(--font-family-body)',
@@ -98,18 +104,26 @@ export const tabBarStyles = stylex.create({
     width: 'calc(var(--space-20) + var(--space-6))',
     height: 'calc(var(--space-20) + var(--space-6))'
   },
+  // The bar's own box around a hidden label, so it grows with the text as the bar does.
   clearance: {
-    height: barHeight,
+    boxSizing: 'border-box',
+    minHeight: barHeight,
+    paddingBlockStart: 'var(--space-6)',
+    paddingBlockEnd: 'max(var(--space-18), env(safe-area-inset-bottom))',
+    visibility: 'hidden',
     display: {
       default: null,
       [stylex.when.ancestor(':has([data-app-chrome="hidden"])')]: 'none'
     }
   },
+  // Drawn from an attribute: a second copy of the text would be found by text queries.
+  clearanceLabel: { '::after': { content: 'attr(data-label)' } },
   // Focused fields and anchors scroll clear of the fixed bar (WCAG 2.4.11).
   documentInset: {
     scrollPaddingBlockEnd: {
       default: null,
-      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': barHeight,
+      // The extra step covers the height the labels add with large text.
+      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': `calc(${barHeight} + var(--space-12))`,
       // Community admin floats its own navigation.
       ':has([data-community-admin])': adminNavClearance
     }

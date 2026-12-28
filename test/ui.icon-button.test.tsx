@@ -42,7 +42,7 @@ describe('IconButton', () => {
     expect(screen.getByRole(role).getAttribute('size')).toBeNull();
   });
 
-  it.each(['1', '99'])('draws the unread count %s outside the accessible name', (count) => {
+  it.each(['1', '99', '99+'])('draws the unread count %s outside the accessible name', (count) => {
     render(<IconButton label={`${count} unread`} icon="*" badge={count} size="sm" />);
     expect(screen.getByRole('button', { name: `${count} unread` }).textContent).toContain(count);
   });

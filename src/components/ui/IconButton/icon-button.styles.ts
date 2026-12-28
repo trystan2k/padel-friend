@@ -38,9 +38,11 @@ export const styles = stylex.create({
     display: 'grid',
     placeItems: 'center',
     minWidth: 'var(--space-20)',
-    height: 'var(--space-20)',
+    // A minimum, so large text makes the badge taller; anchored at the end, it grows over the button.
+    minHeight: 'var(--space-20)',
     paddingInline: 'var(--space-4)',
-    borderRadius: 'var(--radius-10)',
+    borderRadius: 'var(--radius-full)',
+    whiteSpace: 'nowrap',
     backgroundColor: 'var(--color-red)',
     color: 'var(--color-surface)',
     fontFamily: 'var(--font-family-body)',

@@ -24,6 +24,22 @@ describe('large text layouts', () => {
     expect(styles).toContain("'@container (max-width: 15em)': 'normal'");
     expect(styles).toContain('6.5em');
   });
+  it('never makes a tab narrower than its label or the clearance shorter than the bar', () => {
+    const styles = read('components/ui/TabBar/tab-bar.styles.ts');
+    expect(rule(styles, 'item')).toContain("minWidth: 'max-content'");
+    expect(rule(styles, 'list')).toContain("minWidth: 'min-content'");
+    expect(rule(styles, 'tab')).toContain("minWidth: 'calc(var(--space-40) + var(--space-4))'");
+    expect(rule(styles, 'clearance')).toContain('minHeight: barHeight');
+    expect(rule(styles, 'clearance')).not.toMatch(/\bheight:/);
+    expect(styles).toContain('`calc(${barHeight} + var(--space-12))`');
+  });
+  it('lets the unread badge grow with its count', () => {
+    const badge = rule(read('components/ui/IconButton/icon-button.styles.ts'), 'badge');
+    expect(badge).toContain("minHeight: 'var(--space-20)'");
+    expect(badge).not.toMatch(/\bheight:/);
+    expect(badge).toContain("borderRadius: 'var(--radius-full)'");
+    expect(badge).toContain("insetInlineEnd: 'calc(-1 * var(--space-4))'");
+  });
   it('ellipsizes a long inviter name only', () => {
     expect(read('features/matches/match-card.styles.ts')).toMatch(
       /inviter: \{[^}]*textOverflow: 'ellipsis'/
