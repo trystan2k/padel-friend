@@ -61,3 +61,7 @@ only (Pencil read only); dark was judged against the Pencil dark variables. 360 
 Sign-off, 2026-12-28 (`2ec89d91`): `local-6` (clean) and `preview-1` passed 11 of 11; no sub-issues,
 fix rounds 0. Result **Not OK**: 04's "equal Match detail" check passed on the list before the detail
 page opened, so preview did not exercise it (local screenshots do show it). Spec fixed, not yet run.
+
+Sign-off, 2026-12-28 (`40e1c8c3`): `local-7` (clean) and `preview-2` passed 11 of 11; no
+sub-issues, fix rounds 0. Result **OK with gaps** (open switcher not compared). 04 now checks the
+detail page (owner approved); 02, 03, 07 and 08 got stricter waits or asserts for the same criteria.
