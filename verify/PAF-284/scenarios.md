@@ -65,3 +65,4 @@ page opened, so preview did not exercise it (local screenshots do show it). Spec
 Sign-off, 2026-12-28 (`40e1c8c3`): `local-7` (clean) and `preview-2` passed 11 of 11; no
 sub-issues, fix rounds 0. Result **OK with gaps** (open switcher not compared). 04 now checks the
 detail page (owner approved); 02, 03, 07 and 08 got stricter waits or asserts for the same criteria.
+- 2026-12-28: owner validated and approved the report (preview-2, local-7).
