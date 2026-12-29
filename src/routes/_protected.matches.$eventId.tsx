@@ -8,6 +8,12 @@ import {
   listMatchEventRegistrationRequests
 } from '../features/matches/match-registration.functions';
 import { getMyPlayerProfile } from '../features/player/player.functions';
+import {
+  getMyMembershipTimeline,
+  getPublicCommunity
+} from '../features/community/community.functions';
+import type { MatchCommunity } from '../features/matches/MatchCommunityJoin';
+import type { MatchEventDetail } from '../features/matches/match-contracts';
 import { getMyMatchInvitation } from '../features/matches/match-invitation.functions';
 import {
   getMatchEventManagement,
@@ -83,6 +89,32 @@ export async function loadCallerLevel() {
   }
 }
 
+/**
+ * The community of a members-only match, read only while the caller could still join it and the
+ * match. A pending or inactive membership outlives a reload, so it comes from the server.
+ */
+export async function loadMatchCommunity(
+  event: Pick<MatchEventDetail, 'community_id' | 'caller_eligibility' | 'registration_open'> | null
+): Promise<MatchCommunity | null> {
+  if (event?.caller_eligibility !== 'ranked_members_only' || !event.registration_open) return null;
+  try {
+    const data = { community_id: event.community_id };
+    const [community, timeline] = await Promise.all([
+      getPublicCommunity({ data }),
+      getMyMembershipTimeline({ data: { ...data, offset: 0, limit: 50 } })
+    ]);
+    const has = (status: 'pending' | 'inactive') =>
+      timeline.intervals.some((interval) => interval.status === status);
+    return {
+      status: 'ok',
+      community,
+      membership: has('pending') ? 'pending' : has('inactive') ? 'inactive' : null
+    };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
 export const Route = createFileRoute('/_protected/matches/$eventId')({
   loader: async ({ params }) => {
     // Read the edit version BEFORE its draft facts. A mutation between reads
@@ -102,7 +134,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       invitation,
       management,
       resultProposals,
-      corrections
+      corrections,
+      community
     ] = await Promise.all([
       loadCallerLevel(),
       isCreator
@@ -118,7 +151,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
           )
         : Promise.resolve(null),
       loadMatchResultProposals(params.eventId),
-      loadResultCorrections(params.eventId, detail.event?.community_id ?? null)
+      loadResultCorrections(params.eventId, detail.event?.community_id ?? null),
+      loadMatchCommunity(detail.event)
     ]);
     return {
       ...detail,
@@ -129,6 +163,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       proposalsError: resultProposals.proposalsError,
       proposalsForbidden: resultProposals.proposalsForbidden,
       corrections,
+      community,
       callerLevel,
       ...requestQueue,
       ...roster,
@@ -156,6 +191,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         queue={data.queue}
         queueError={data.queueFailed}
         roster={data.roster}
+        community={data.community}
         invitation={data.invitation}
         managementParticipants={data.managementParticipants}
         managementError={data.managementError}

@@ -1,16 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 
+// Clubhouse match detail (frames JLqMT, eYIgj, nNzWb, fo8Zn, SYMLa, tYXlh, vZO5e): shared top bar,
+// 20-unit gutter, 24-unit rhythm, and the action in a sticky bar. The status banner and card styles
+// are shared with the invitation, result and management surfaces that mount on this page.
 const target = 'calc(var(--space-40) + var(--space-4))';
 
-// Clubhouse match detail (frames JLqMT, eYIgj, nNzWb, fo8Zn, SYMLa, tYXlh): shared top bar, 20-unit
-// gutter, 14-unit rhythm. The hero reads photo, chips, venue title, date line and a compact
-// playing/level/price strip; roster and registration status follow it, lower-priority management
-// panels come next, and the registration action sticks to the bottom. The status banner and card styles
-// are shared with the invitation, result and management surfaces that mount on this page.
 export const matchDetailShellStyles = stylex.create({
-  resultEntryTitle: { lineHeight: 'calc(var(--space-20) + var(--space-6))' },
-  resultParticipation: { gap: 'var(--space-6)' },
-  resultCountLine: { lineHeight: 'calc(var(--space-12) + var(--space-6))' },
   // The result-entry state keeps its PAF-8 gutter until the results units (U15/U16) adapt it.
   resultEntryPage: {
     paddingInlineStart: 'var(--space-18)',
@@ -30,29 +25,35 @@ export const matchDetailShellStyles = stylex.create({
     lineHeight: 'var(--font-line-height-body)',
     overflowWrap: 'anywhere'
   },
-  // Frame content column: 4/20/20/20 inset, 14 rhythm. It is the sticky action bar's containing block.
+  // Frame content column: 8/20/32/20 inset, 24 rhythm. It is the sticky action bar's containing block.
   icon: { width: 'var(--space-20)', height: 'var(--space-20)', flexShrink: 0 },
   groups: {
     boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
     flexGrow: 1,
-    gap: 'var(--space-14)',
+    gap: 'var(--space-24)',
     minWidth: 0,
     paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
     paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    paddingBlockStart: 'var(--space-4)',
-    paddingBlockEnd: 'var(--space-20)'
+    paddingBlockStart: 'var(--space-8)',
+    paddingBlockEnd: 'var(--space-32)'
   },
   // StickyActions bleeds past the content gutter.
   actionBar: {
-    marginBlockEnd: 'calc(var(--space-20) * -1)',
+    marginBlockStart: 'auto',
+    marginBlockEnd: 'calc(var(--space-32) * -1)',
     marginInlineStart: 'calc(max(var(--space-20), env(safe-area-inset-left)) * -1)',
     marginInlineEnd: 'calc(max(var(--space-20), env(safe-area-inset-right)) * -1)'
   },
   // Mount point for the invitation's Accept / Decline bar: contents, so the bar is a direct item of the column.
   barSlot: { display: 'contents' },
   shareStatus: { margin: 0, paddingInline: 'max(var(--space-20), env(safe-area-inset-left))' },
+  shareText: { margin: 0 },
+  // Selected whole with one tap, for a reader who has to copy it by hand.
+  shareLink: { margin: 0, userSelect: 'all', overflowWrap: 'anywhere' },
+  // The player list below, linked from the group rows: clear of the sticky top bar.
+  anchor: { scrollMarginBlockStart: 'calc(var(--space-40) + var(--space-16))' },
   card: {
     boxSizing: 'border-box',
     display: 'grid',
@@ -62,9 +63,24 @@ export const matchDetailShellStyles = stylex.create({
     backgroundColor: 'var(--color-surface)',
     minWidth: 0
   },
-  // Frame hero: photo, chips and title sit on the page background, not inside a card.
+  title: {
+    margin: 0,
+    fontSize: 'var(--font-size-16)',
+    fontWeight: 'var(--font-weight-bold)',
+    lineHeight: 'var(--font-line-height-snug)'
+  },
+  copy: { margin: 0, color: 'var(--color-muted)' },
+  // The result page's header and venue row.
   hero: { display: 'grid', gap: 'var(--space-14)', minWidth: 0 },
-  heroBody: { display: 'grid', gap: 'var(--space-4)', minWidth: 0 },
+  image: {
+    display: 'block',
+    width: '100%',
+    height: 'calc(var(--space-40) * 3 + var(--space-12))',
+    aspectRatio: 'auto',
+    objectFit: 'cover',
+    borderRadius: 'var(--radius-20)',
+    minHeight: 0
+  },
   chips: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -72,12 +88,7 @@ export const matchDetailShellStyles = stylex.create({
     gap: 'var(--space-6)',
     margin: 0
   },
-  title: {
-    margin: 0,
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
+  heroBody: { display: 'grid', gap: 'var(--space-4)', minWidth: 0 },
   venue: {
     fontFamily: 'var(--font-family-body)',
     fontWeight: 'var(--font-weight-extrabold)',
@@ -90,97 +101,6 @@ export const matchDetailShellStyles = stylex.create({
     fontSize: 'var(--font-size-16)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  copy: { margin: 0, color: 'var(--color-muted)' },
-  note: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-13)' },
-  participants: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-semibold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
-  accepted: {
-    margin: 0,
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-snug)'
-  },
-  // Frame "Stats": one white strip, three equal centered columns (playing, level, price).
-  metrics: {
-    boxSizing: 'border-box',
-    display: 'grid',
-    gridAutoFlow: 'column',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    paddingBlock: 'var(--space-12)',
-    margin: 0,
-    borderRadius: 'var(--radius-16)',
-    backgroundColor: 'var(--color-surface)'
-  },
-  metric: {
-    display: 'grid',
-    alignContent: 'center',
-    justifyItems: 'center',
-    gap: 'var(--space-2)',
-    minWidth: 0,
-    paddingInline: 'var(--space-4)',
-    textAlign: 'center'
-  },
-  metricValue: {
-    margin: 0,
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-line-height-tight)'
-  },
-  metricLabel: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)'
-  },
-  reserveRow: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-12)',
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  reserveText: { display: 'grid', minWidth: 0 },
-  reserveTitle: { fontSize: 'var(--font-size-14)', fontWeight: 'var(--font-weight-bold)' },
-  reserveNote: { color: 'var(--color-muted)', fontSize: 'var(--font-size-12)' },
-  reserveCount: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-extrabold)' },
-  image: {
-    display: 'block',
-    width: '100%',
-    height: 'calc(var(--space-40) * 3 + var(--space-12))',
-    aspectRatio: 'auto',
-    objectFit: 'cover',
-    borderRadius: 'var(--radius-20)',
-    minHeight: 0
-  },
-  cancelledBadge: {
-    display: 'flex',
-    justifyContent: 'flex-start',
-    minHeight: 'calc(var(--space-20) + var(--space-4))'
-  },
-  maps: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifySelf: 'start',
-    minHeight: target,
-    minWidth: target,
-    paddingInline: 0,
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)',
-    textDecoration: 'none',
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'var(--focus-offset)'
-    }
-  },
-  // Frame iXRPp venue row: venue name and notes on a token surface (never over the photo), map link at the end.
   venueCard: {
     boxSizing: 'border-box',
     display: 'flex',
@@ -196,17 +116,22 @@ export const matchDetailShellStyles = stylex.create({
   },
   venueText: { display: 'grid', gap: 'var(--space-2)', minWidth: 0 },
   venueName: { fontSize: 'var(--font-size-15)', fontWeight: 'var(--font-weight-bold)' },
-  shareField: { display: 'grid', gap: 'var(--space-4)', color: 'var(--color-muted)' },
-  input: {
-    width: '100%',
-    minWidth: 0,
-    resize: 'none',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    borderRadius: 'var(--radius-14)',
-    paddingInline: 'var(--space-12)',
-    fontSize: 'var(--font-size-14)'
+  note: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-13)' },
+  maps: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifySelf: 'start',
+    minHeight: target,
+    minWidth: target,
+    paddingInline: 0,
+    color: 'var(--color-green)',
+    fontSize: 'var(--font-size-15)',
+    fontWeight: 'var(--font-weight-bold)',
+    textDecoration: 'none',
+    ':focus-visible': {
+      outline: 'var(--focus-width) solid var(--color-focus)',
+      outlineOffset: 'var(--focus-offset)'
+    }
   },
   banner: {
     display: 'grid',

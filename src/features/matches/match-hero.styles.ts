@@ -1,10 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Frame o6etVb: green-deep card, radius 20, padding 20/24. Hero tokens, so both themes match.
+// Text so large that the card holds only a few characters a line.
+const LARGE_TEXT = '@container (max-width: 10em)';
+
 const text = {
   margin: 0,
   minWidth: 0,
-  overflowWrap: 'anywhere'
+  // Wraps between words and elements; a word is split only when the card cannot hold it.
+  overflowWrap: 'break-word'
 } as const;
 
 export const matchHeroStyles = stylex.create({
@@ -21,7 +25,14 @@ export const matchHeroStyles = stylex.create({
     color: 'var(--color-on-hero)',
     fontFamily: 'var(--font-family-body)'
   },
-  summary: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' },
+  summary: {
+    // The query's `em` follows the text size, not only the width.
+    containerType: 'inline-size',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-6)',
+    fontSize: 'var(--font-size-15)'
+  },
   line: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -48,8 +59,15 @@ export const matchHeroStyles = stylex.create({
       outlineOffset: 'var(--focus-offset)'
     }
   },
-  time: { fontSize: 'var(--font-size-52)', lineHeight: 'var(--font-line-height-tight)' },
-  venue: { fontSize: 'var(--font-size-22)', lineHeight: 'var(--font-line-height-snug)' },
+  // A smaller step under enlarged text, so neither the time nor a venue's word breaks.
+  time: {
+    fontSize: { default: 'var(--font-size-52)', [LARGE_TEXT]: 'var(--font-size-28)' },
+    lineHeight: 'var(--font-line-height-tight)'
+  },
+  venue: {
+    fontSize: { default: 'var(--font-size-22)', [LARGE_TEXT]: 'var(--font-size-18)' },
+    lineHeight: 'var(--font-line-height-snug)'
+  },
   details: {
     ...text,
     color: 'var(--color-hero-copy)',

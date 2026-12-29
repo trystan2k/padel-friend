@@ -25,6 +25,7 @@ vi.mock('../src/features/matches/use-match-registration', () => ({
   })
 }));
 import { MatchParticipantActions } from '../src/features/matches/MatchParticipantActions';
+import { panelProps } from './helpers/match-panel-props';
 import {
   MatchRegistrationPanel,
   type MatchRegistrationEvent
@@ -90,6 +91,7 @@ describe('management departure controls', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <MatchRegistrationPanel
+          {...panelProps()}
           event={event}
           registration={{
             state: 'removed_by_creator',

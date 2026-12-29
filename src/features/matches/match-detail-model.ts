@@ -68,7 +68,8 @@ export function rosterGroups({
   participants = [],
   accepted,
   maximum,
-  closed
+  closed,
+  callerOrder = null
 }: {
   roster: MatchRosterEntry[];
   participants?: ManagementParticipant[];
@@ -77,6 +78,8 @@ export function rosterGroups({
   maximum: number | null;
   /** See `signUpClosed`. */
   closed: boolean;
+  /** The caller's `accepted_order`; a waiting player keeps seeing their own group. */
+  callerOrder?: number | null;
 }): MatchRosterGroups {
   const entries = withParticipants(roster, participants);
   const numbered = new Map<number, MatchRosterEntry[]>();
@@ -97,11 +100,13 @@ export function rosterGroups({
     maximum,
     registrationOpen: !closed
   });
-  // With players waiting, what they wait for decides; with none, whether a newcomer starts a group.
+  // Players who must reconfirm keep their places, as on the match card: nobody new can join the
+  // waiting group then, though the players in it still wait for one.
   const forming =
-    !closed && (reserve.length > 0 ? waitingFor({ playing, maximum }) === 'group' : open !== null);
-  // Pending consents can hold a waiting group's last places.
-  const full = maximum !== null && accepted >= maximum;
+    !closed &&
+    (open !== null ||
+      (waitingFor({ playing, maximum }) === 'group' &&
+        reserve.some((entry) => entry.accepted_order === callerOrder)));
   return {
     complete,
     filling: forming
@@ -109,7 +114,7 @@ export function rosterGroups({
           number: complete.length + 1,
           players: reserve,
           complete: false,
-          placesLeft: full ? 0 : 4 - reserve.length
+          placesLeft: 4 - reserve.length
         }
       : null,
     queue: closed || forming ? [] : reserve,
@@ -163,8 +168,15 @@ export function forecastPlace(
     (maximum !== null && event.accepted_count >= maximum)
   )
     return null;
-  // The server ranks only confirmed players, so the limit (above) is all that pending consents hold.
-  return waitingFor({ playing: event.playing_count, maximum }) === 'group'
+  // The match card's rule: players who must reconfirm keep their places, although the server,
+  // which ranks only confirmed players, would seat a newcomer for the moment.
+  return fillingGroup({
+    playing: event.playing_count,
+    reserve: event.reserve_count,
+    accepted: event.accepted_count,
+    maximum,
+    registrationOpen: true
+  }) !== null
     ? { kind: 'group', group: event.playing_count / 4 + 1 }
     : { kind: 'reserve', position: event.reserve_count + 1 };
 }

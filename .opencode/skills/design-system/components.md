@@ -47,6 +47,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Group row | `D94nY` | `src/features/matches/GroupRow.tsx` (inside a `ListCard`) |
 | Group card | `L40TsO` | `src/features/matches/GroupCard.tsx` |
 | Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |
+| Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
 | Divider | `f7cOJy` | `Divider` |

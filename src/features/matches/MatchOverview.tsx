@@ -1,0 +1,457 @@
+import * as stylex from '@stylexjs/stylex';
+import { Link } from '@tanstack/react-router';
+import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { CourtPlace } from '../../components/ui/CourtLineup/CourtLineup';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
+import { PlayerRow } from '../../components/ui/PlayerRow/PlayerRow';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
+import { StatStrip, type Stat } from '../../components/ui/StatStrip/StatStrip';
+import { StatusBadge, type StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
+import { textLinkProps } from '../../components/ui/TextLink/TextLink';
+import type { IconName } from '../../components/ui/Icon/Icon';
+import { capitalizeFirst } from '../../lib/capitalize-first';
+import { startTime } from '../home/home-format';
+import { formatDisplayLevel } from '../player/rating-config';
+import { GroupRow } from './GroupRow';
+import type { MatchEventDetail } from './match-contracts';
+import { closingDay, endTime, matchDay, otherZoneName } from './match-detail-format';
+import {
+  groupAverage,
+  heroGroup,
+  matchFacts,
+  matchInsight,
+  ownGroup,
+  signUpClosed,
+  type ForecastPlace,
+  type MatchGroup,
+  type MatchInsight,
+  type MatchRosterGroups
+} from './match-detail-model';
+import { seats } from './match-model';
+import { shortNames } from './match-pairs';
+import type { MatchRosterEntry } from './match-registration-model';
+import { MatchCommunityCard } from './MatchCommunityJoin';
+import { MatchDetailsCard } from './MatchDetailsCard';
+import { MatchHero } from './MatchHero';
+import { matchOverviewStyles as s } from './match-overview.styles';
+import { courtPairs } from './PairedCourt';
+import { usePlayerZone } from './use-player-zone';
+import { VenueCard } from './VenueCard';
+
+type MatchOverviewProps = {
+  event: MatchEventDetail;
+  /** Null when the roster could not be read. */
+  groups: MatchRosterGroups | null;
+  /** The caller's `accepted_order`, when they hold a confirmed place. */
+  callerOrder: number | null;
+  callerLevel: number | null;
+  /** The caller holds a place, so nothing about getting one is said. */
+  joined: boolean;
+  /** The place a newcomer would get. */
+  forecast: ForecastPlace | null;
+  /** The caller can take that place with the button on this page. */
+  canAct: boolean;
+  /** The place is drawn as the caller's: they can take it, now or after joining the community. */
+  showClaim: boolean;
+  /** The community card, for a members-only match the caller can't join yet. */
+  communityName: string | null;
+  /** The page is at its limit of registrations. */
+  full: boolean;
+  onRetry: () => void | Promise<void>;
+  /** Panels that need an answer, right below the hero. */
+  children?: ReactNode;
+};
+
+/** Everything a player reads before deciding: when, where, with whom and under which terms. */
+export function MatchOverview({
+  event,
+  groups,
+  callerOrder,
+  callerLevel,
+  joined,
+  forecast,
+  canAct,
+  showClaim,
+  communityName,
+  full,
+  onRetry,
+  children
+}: MatchOverviewProps) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const playerZone = usePlayerZone();
+  const queueId = useId();
+  const playingId = useId();
+  const zone = event.timezone;
+  const cancelled = event.status === 'cancelled';
+  const closed = !cancelled && signUpClosed(event);
+  const friendly = event.event_type === 'friendly';
+  const level = (value: number) => formatDisplayLevel(value, locale);
+  // A range reads "2.5–5.0": a second decimal only when the organizer set one.
+  const bound = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2
+  });
+  const playerLevel = (value: number | null) =>
+    value === null
+      ? null
+      : {
+          text: level(value),
+          spoken: t('home.nextMatch.spokenLevel', { level: level(value) })
+        };
+  const names = (players: MatchRosterEntry[]) =>
+    shortNames(players, t('matchRegistration.roster.playerFallback'));
+
+  const own = groups && !cancelled ? ownGroup(groups, callerOrder) : null;
+  const hero = groups && !cancelled ? heroGroup(groups, callerOrder) : null;
+  const claim = showClaim && forecast?.kind === 'group' && hero?.number === forecast.group;
+
+  function court(group: MatchGroup): NonNullable<ComponentProps<typeof MatchHero>['group']> {
+    const pairs = courtPairs(
+      group.players.map((player) => ({
+        display_name: player.display_name,
+        level: player.display_level,
+        is_self: player.accepted_order === callerOrder,
+        pair: player.planned_team ?? null
+      }))
+    );
+    const short = names(group.players);
+    const places: CourtPlace[] = group.players.map((player, index) => {
+      const self = player.accepted_order === callerOrder;
+      const value = playerLevel(player.display_level);
+      return {
+        label: self ? t('home.nextMatch.you') : short[index]!,
+        spokenName: self ? undefined : (player.display_name ?? undefined),
+        name: player.display_name,
+        isSelf: self,
+        ...(value && { level: value })
+      };
+    });
+    for (let index = places.length; index < 4; index += 1)
+      places.push(
+        claim && index === group.players.length
+          ? { free: true, claim: true, label: t('matches.detail.yourPlace') }
+          : { free: true, label: t('matches.detail.free') }
+      );
+    const [first, second, third, fourth] = places;
+    return {
+      title: t('matches.card.group', { number: group.number }),
+      places:
+        group.complete || group.placesLeft === 0
+          ? t('matches.seats.full')
+          : t('matches.seats.placesLeft', { count: group.placesLeft }),
+      court: pairs
+        ? { pairs }
+        : {
+            list: t('matches.detail.groupPlayers', { number: group.number }),
+            sides: [{ places: [first!, second!] }, { places: [third!, fourth!] }]
+          }
+    };
+  }
+
+  const heroCourt = hero ? court(hero) : undefined;
+  const paired = heroCourt !== undefined && 'pairs' in heroCourt.court;
+
+  function insightLine(insight: MatchInsight | null): { icon: IconName; text: string } | undefined {
+    switch (insight?.kind) {
+      case 'your_group':
+      case 'with_you':
+      case 'group_average':
+        return {
+          icon: 'scale',
+          text: t(
+            `matches.detail.insight.${insight.kind === 'your_group' ? 'yourGroup' : insight.kind === 'with_you' ? 'withYou' : 'groupAverage'}`,
+            { average: level(insight.average) }
+          )
+        };
+      case 'close_to_you':
+        return {
+          icon: 'scale',
+          text: t('matches.detail.insight.closeToYou', {
+            average: level(insight.average),
+            level: level(insight.level)
+          })
+        };
+      case 'fill':
+        return {
+          icon: 'users',
+          text: t(`matches.detail.insight.${insight.others === 0 ? 'fillYou' : 'fillOneMore'}`)
+        };
+      case 'queue_only':
+        return {
+          icon: 'hourglass',
+          text:
+            insight.waiting === 0
+              ? t('matches.detail.insight.queueEmpty')
+              : t('matches.detail.insight.queue', { count: insight.waiting })
+        };
+      // `PairedCourt` draws the balance of set pairs itself.
+      default:
+        return undefined;
+    }
+  }
+
+  const insight =
+    groups && !cancelled && !paired
+      ? insightLine(
+          matchInsight({
+            friendly,
+            callerLevel,
+            own,
+            hero,
+            forecast,
+            canAct,
+            registrationOpen: event.registration_open,
+            waiting: groups.queue.length
+          })
+        )
+      : undefined;
+
+  const pill = ((): { tone: StatusBadgeTone; icon: IconName; text: string } => {
+    if (cancelled) return { tone: 'neutral', icon: 'ban', text: t('matches.management.cancelled') };
+    if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
+    if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
+    if (event.competition_status === 'ranked')
+      return { tone: 'highlight', icon: 'star', text: t('matches.competition.ranked') };
+    if (event.competition_status === 'unranked')
+      return { tone: 'neutral', icon: 'circle-off', text: t('matches.competition.unranked') };
+    return friendly
+      ? { tone: 'neutral', icon: 'smile', text: t('matches.type.friendly') }
+      : { tone: 'neutral', icon: 'trophy', text: t('matches.type.competitive') };
+  })();
+
+  const zoneNote = otherZoneName(event.starts_at, locale, zone, playerZone);
+  const end = endTime(event.starts_at, event.duration_minutes, locale, zone);
+  const kind = friendly
+    ? t('matches.detail.justForFun')
+    : event.competition_status === 'ranked'
+      ? event.league_name
+      : t('matches.detail.competitive');
+  const details = [end && t('matches.detail.until', { time: end }), kind, zoneNote]
+    .filter(Boolean)
+    .join(' · ');
+
+  function facts(): Stat[] {
+    const values = matchFacts(event);
+    const levelFact = {
+      value: values.level
+        ? `${bound.format(values.level.min)}–${bound.format(values.level.max)}`
+        : t('matches.detail.facts.any'),
+      // An open range has its own label: "Todos niveles", short enough for a narrow column.
+      label: t(`matches.detail.facts.${values.level ? 'level' : 'anyLevel'}`)
+    };
+    const price = values.price
+      ? [
+          {
+            value: new Intl.NumberFormat(locale, {
+              style: 'currency',
+              currency: values.price.currency
+            }).format(values.price.minor / 100),
+            label: t('matches.detail.facts.perPlayer')
+          }
+        ]
+      : [];
+    if (values.last.kind === 'players')
+      return [
+        { value: String(values.last.count), label: t('matches.detail.facts.playing') },
+        levelFact,
+        ...price
+      ];
+    const closing = closingDay(event.as_of, values.last.at, locale, zone);
+    return [
+      levelFact,
+      ...price,
+      closing.day === 'date'
+        ? {
+            value: `${capitalizeFirst(closing.date, locale)} ${closing.time}`,
+            label: t('matches.detail.facts.closes')
+          }
+        : {
+            value: startTime(values.last.at, locale, zone),
+            label: t(`matches.detail.facts.closes_${closing.day}`)
+          }
+    ];
+  }
+
+  const organizer = event.creator_name?.trim().split(/\s+/u)[0];
+  const open = !cancelled && !closed && !joined;
+  const approval = open && event.caller_requires_approval;
+  const range = matchFacts(event).level !== null && callerLevel !== null;
+  const reason =
+    event.caller_eligibility === 'nonmember'
+      ? t('matches.detail.approval.guests')
+      : event.caller_eligibility === 'out_of_range'
+        ? range
+          ? t('matches.detail.approval.outside', { level: level(callerLevel) })
+          : undefined
+        : range
+          ? t('matches.detail.approval.inside', { level: level(callerLevel) })
+          : undefined;
+  const levelChanges =
+    open && event.event_type === 'competitive' && event.competition_status === 'unranked';
+
+  const queueClaim = showClaim && forecast?.kind === 'reserve' ? forecast.position : null;
+  const queue = !cancelled && groups ? groups.queue : [];
+  const others =
+    groups && !cancelled
+      ? [...groups.complete, ...(groups.filling ? [groups.filling] : [])].filter(
+          (group) => group.number !== hero?.number && group.players.length > 0
+        )
+      : [];
+
+  return (
+    <>
+      <MatchHero
+        headingId="match-detail-heading"
+        date={capitalizeFirst(matchDay(event.as_of, event.starts_at, locale, zone), locale)}
+        pill={
+          <StatusBadge tone={pill.tone} icon={pill.icon}>
+            {pill.text}
+          </StatusBadge>
+        }
+        startsAt={event.starts_at}
+        time={startTime(event.starts_at, locale, zone)}
+        venue={event.venue_name}
+        details={details || undefined}
+        group={heroCourt}
+        insight={insight}
+      />
+      {children}
+      {!cancelled && !groups && (
+        <LoadError
+          title={t('matches.detail.playersUnavailable')}
+          headingLevel={2}
+          afterAction
+          onRetry={onRetry}
+        />
+      )}
+      {communityName !== null && <MatchCommunityCard name={communityName} />}
+      {!cancelled && <StatStrip facts={facts()} />}
+      {(approval || levelChanges) && (
+        <ListCard>
+          {[
+            ...(approval
+              ? [
+                  <ListRow
+                    key="approval"
+                    isStatic
+                    tone="green"
+                    icon="user-check"
+                    title={
+                      organizer
+                        ? t('matches.detail.approval.named', { name: organizer })
+                        : t('matches.detail.approval.organizer')
+                    }
+                    meta={reason}
+                  />
+                ]
+              : []),
+            ...(levelChanges
+              ? [
+                  <ListRow
+                    key="level"
+                    isStatic
+                    icon="trending-up"
+                    title={t('matches.detail.approval.levelChanges')}
+                    meta={t('matches.detail.approval.leagueUnchanged')}
+                  />
+                ]
+              : [])
+          ]}
+        </ListCard>
+      )}
+      {(queue.length > 0 || queueClaim !== null) && (
+        <section aria-labelledby={queueId} {...stylex.props(s.section)}>
+          <SectionHeader
+            id={queueId}
+            level={2}
+            title={t('matchRegistration.roster.reserveTitle')}
+          />
+          <ListCard render={<ol />}>
+            {[
+              ...queue.map((player, index) => {
+                const self = player.accepted_order === callerOrder;
+                return (
+                  <PlayerRow
+                    key={player.accepted_order}
+                    position={player.reserve_position ?? index + 1}
+                    name={
+                      self
+                        ? t('matchRegistration.roster.you')
+                        : (player.display_name ?? t('matchRegistration.roster.playerFallback'))
+                    }
+                    avatarName={player.display_name}
+                    level={playerLevel(player.display_level)}
+                    highlighted={self}
+                  />
+                );
+              }),
+              ...(queueClaim !== null
+                ? [
+                    <PlayerRow
+                      key="claim"
+                      tone="claim"
+                      position={queueClaim}
+                      name={t('matches.detail.yourPlace')}
+                      level={playerLevel(callerLevel)}
+                    />
+                  ]
+                : [])
+            ]}
+          </ListCard>
+        </section>
+      )}
+      {others.length > 0 && (
+        <section aria-labelledby={playingId} {...stylex.props(s.section)}>
+          <SectionHeader
+            id={playingId}
+            level={2}
+            title={t('matches.detail.alsoPlaying')}
+            link={
+              <a href="#match-players" {...textLinkProps()}>
+                {t('matches.detail.allPlayers')}
+              </a>
+            }
+          />
+          <ListCard>
+            {others.map((group) => {
+              const average = friendly ? null : groupAverage(group);
+              return (
+                <GroupRow
+                  key={group.number}
+                  title={
+                    average === null
+                      ? t('matches.card.group', { number: group.number })
+                      : t('matches.detail.groupAverage', {
+                          number: group.number,
+                          average: level(average)
+                        })
+                  }
+                  names={names(group.players)}
+                  taken={seats(group.players.length)}
+                  seatsLabel={t('matches.detail.seatsTaken', { count: group.players.length })}
+                  you={group.players.some((player) => player.accepted_order === callerOrder)}
+                  render={<Link to="." hash="match-players" />}
+                />
+              );
+            })}
+          </ListCard>
+        </section>
+      )}
+      <VenueCard
+        level={2}
+        name={event.venue_name}
+        address={event.venue_address}
+        photoUrl={event.photo_url}
+        directions={{
+          href: event.maps_url,
+          label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
+        }}
+      />
+      <MatchDetailsCard event={event} />
+    </>
+  );
+}

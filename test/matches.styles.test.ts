@@ -3,13 +3,10 @@ import { readFileSync } from 'node:fs';
 import { MANAGEMENT_COMPONENTS } from './helpers/match-management-contract';
 
 describe('match styles', () => {
-  it('keeps detail photos fixed-height, roster rows compact, and cancelled badges inline', () => {
+  it('keeps detail photos fixed-height and roster rows compact', () => {
     const shell = readFileSync('src/features/matches/match-detail-shell.styles.ts', 'utf8');
     expect(shell).toMatch(
       /image: \{[^}]*height: 'calc\(var\(--space-40\) \* 3 \+ var\(--space-12\)\)'/
-    );
-    expect(shell).toMatch(
-      /cancelledBadge: \{\s*display: 'flex',\s*justifyContent: 'flex-start',\s*minHeight: 'calc\(var\(--space-20\) \+ var\(--space-4\)\)'/
     );
     const registration = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
     expect(registration).toMatch(/playerRow: \{[^}]*minHeight: control/);
@@ -72,7 +69,7 @@ describe('match styles', () => {
     );
   });
   it('gives detail map actions the existing tokenized touch-target link style', () => {
-    const source = readFileSync('src/features/matches/MatchDetailPage.tsx', 'utf8');
+    const source = readFileSync('src/features/matches/MatchResultDetail.tsx', 'utf8');
     expect(source).toMatch(/href=\{event\.maps_url\}[\s\S]*?stylex\.props\(shell\.maps\)/);
   });
   it('allows management fieldsets and controls to shrink inside narrow translated dialogs', () => {
@@ -206,7 +203,6 @@ describe('match styles', () => {
     expect(shell).toContain("gap: 'var(--space-12)'");
     expect(shell).toContain("padding: 'var(--space-16)'");
     expect(shell).toContain("borderRadius: 'var(--radius-18)'");
-    expect(shell).toContain("borderRadius: 'var(--radius-14)'");
     expect(shell).not.toContain('textTransform');
     const root = readFileSync('src/root.styles.ts', 'utf8');
     expect(root).toContain("appearance: 'none'");
@@ -215,7 +211,6 @@ describe('match styles', () => {
     expect(root).toMatch(/chip: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
     expect(root).toContain("fontSize: 'var(--font-size-12)'");
     expect(root).toContain("textTransform: 'uppercase'");
-    expect(shell).toMatch(/input: \{[^}]*resize: 'none'/);
     expect(root).toContain("':has(:focus-visible)'");
   });
   it('uses the theme-aware background foreground against green primary actions', () => {

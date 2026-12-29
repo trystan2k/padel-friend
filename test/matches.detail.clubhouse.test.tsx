@@ -19,14 +19,21 @@ vi.mock('../src/features/matches/match-registration.functions', () => ({
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: vi.fn<() => Promise<void>>() }),
-  Link: ({ children, to, ...props }: import('react').ComponentProps<'a'> & { to: string }) => (
-    <a href={to} {...props}>
+  Link: ({
+    children,
+    to,
+    hash,
+    ...props
+  }: import('react').ComponentProps<'a'> & { to: string; hash?: string }) => (
+    <a href={hash ? `#${hash}` : to} {...props}>
       {children}
     </a>
   )
 }));
 
 import { MatchDetailPage } from '../src/features/matches/MatchDetailPage';
+import type { MatchCommunity } from '../src/features/matches/MatchCommunityJoin';
+import type { MatchRosterEntry } from '../src/features/matches/match-registration-model';
 import type { MatchEventDetail } from '../src/features/matches/match-contracts';
 import { MatchStatusBanner } from '../src/features/matches/MatchStatusBanner';
 import { makeMatchDetail } from './helpers/match-fixtures';
@@ -43,6 +50,8 @@ function detail(extra: Partial<MatchEventDetail> = {}): MatchEventDetail {
     maps_url: 'https://www.google.com/maps/place/Court+Central',
     photo_url: null,
     timezone: 'UTC',
+    as_of: new Date().toISOString(),
+    duration_minutes: 90,
     starts_at: new Date(startsAtMs).toISOString(),
     registration_cutoff_at: new Date(startsAtMs - 60 * 60 * 1000).toISOString(),
     event_type: 'friendly',
@@ -72,12 +81,6 @@ function detail(extra: Partial<MatchEventDetail> = {}): MatchEventDetail {
 }
 
 const none: MyMatchRegistration = { state: 'none' };
-const pending: MyMatchRegistration = {
-  state: 'pending',
-  event_id: EVENT_ID,
-  registration_source: 'member',
-  requested_at: '2026-10-18T09:30:00.000Z'
-};
 const accepted = (
   extra: Partial<Extract<MyMatchRegistration, { state: 'accepted' }>> = {}
 ): MyMatchRegistration => ({
@@ -93,10 +96,29 @@ const accepted = (
   ...extra
 });
 
+/** The roster as the server lists it: complete fours play, the rest wait. */
+function rosterOf(event: MatchEventDetail): MatchRosterEntry[] {
+  const count = event.playing_count + event.reserve_count;
+  return Array.from({ length: count }, (_, index) => {
+    const plays = index < event.playing_count;
+    return {
+      display_name: `Player${index + 1} Surname`,
+      display_level: 3.5,
+      is_provisional: false,
+      participation: plays ? 'playing' : 'reserve',
+      group_number: plays ? Math.floor(index / 4) + 1 : null,
+      reserve_position: plays ? null : index - event.playing_count + 1,
+      registration_source: 'member',
+      accepted_order: index + 1
+    };
+  });
+}
+
 function mount(
   event: MatchEventDetail,
   registration: MyMatchRegistration | null = none,
-  locale: Locale = 'en'
+  locale: Locale = 'en',
+  props: { roster?: MatchRosterEntry[] | null; community?: MatchCommunity | null } = {}
 ) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
@@ -105,6 +127,8 @@ function mount(
         registration={registration}
         callerLevel={3.2}
         management={makeMatchManagement()}
+        roster={props.roster === undefined ? rosterOf(event) : props.roster}
+        community={props.community ?? null}
       />
     </I18nextProvider>
   );
@@ -112,350 +136,270 @@ function mount(
 
 afterEach(cleanup);
 
-describe('clubhouse match detail hero', () => {
-  it('orders top bar, hero, registration status, participation detail and eligibility', () => {
-    mount(detail());
-    const heading = (name: string, level = 2) => screen.getByRole('heading', { level, name });
-    const ordered = [
-      heading(en.matches.detail.barTitle, 1),
-      heading('Court Central'),
-      heading(en.matchRegistration.place.title),
-      heading(en.matches.detail.participation),
-      heading(en.matches.detail.eligibilityVisibility)
-    ];
-    for (let index = 1; index < ordered.length; index += 1)
-      expect(
-        ordered[index - 1]!.compareDocumentPosition(ordered[index]!) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        `heading ${index} must follow heading ${index - 1}`
-      ).toBeTruthy();
+const detailCopy = en.matches.detail;
+const bars = () => document.querySelectorAll<HTMLElement>('[data-match-action-bar]');
+const bar = () => {
+  const [node] = bars();
+  if (!node) throw new Error('missing action bar');
+  return within(node);
+};
+const region = (name: string) => screen.getByRole('region', { name });
+const texts = (node: HTMLElement) =>
+  within(node)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+
+describe('match detail hero', () => {
+  it('reads date, time, venue, details, group and court before the rest of the page', () => {
+    mount(detail({ competition_status: 'ranked', league_name: 'Autumn League' }));
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.textContent).toContain('Court Central');
+    expect(screen.getByText(/^Until .+ · just for fun/)).toBeTruthy();
+    expect(screen.getByText(en.matches.competition.ranked)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Group 2' })).toBeTruthy();
+    expect(screen.getByText('2 places left')).toBeTruthy();
+    const court = screen.getByRole('list', { name: 'Group 2 players' });
+    expect(texts(court.parentElement!).slice(0, 4)).toEqual([
+      'Player5 Surname, level 3.50',
+      'Player6 Surname, level 3.50',
+      detailCopy.yourPlace,
+      detailCopy.free
+    ]);
+    const also = region(detailCopy.alsoPlaying);
+    expect(within(also).getByRole('link', { name: 'Group 1' })).toBeTruthy();
+    expect(
+      within(also).getByRole('link', { name: detailCopy.allPlayers }).getAttribute('href')
+    ).toBe('#match-players');
+    expect(document.getElementById('match-players')).toBeTruthy();
+    expect(heading.compareDocumentPosition(also) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('renders hero metrics, reserve row and chips from real event data only', () => {
-    mount(detail({ event_type: 'competitive', competition_status: 'ranked', league_name: null }));
-    const overview = screen.getByRole('heading', { name: 'Court Central' }).closest('section')!;
-    expect(within(overview).getByText(en.matches.type.competitive)).toBeTruthy();
-    expect(within(overview).getByText(en.matches.competition.ranked)).toBeTruthy();
-    expect(within(overview).getByText(en.matches.detail.visibility.community_open)).toBeTruthy();
-    expect(screen.getByText('4/8')).toBeTruthy();
-    expect(screen.getByText('2.5–5')).toBeTruthy();
-    expect(screen.getByText('€8.50')).toBeTruthy();
-    expect(screen.getByText('Group 2 · filling')).toBeTruthy();
-    expect(screen.getByText('2 more to play')).toBeTruthy();
-    expect(screen.getByText('2/4')).toBeTruthy();
-    expect(screen.queryByText(en.matches.detail.hero.reserveQueue)).toBeNull();
+  it.each([
+    ['competitive', 'ranked', 'Autumn League', 'Autumn League'],
+    ['competitive', 'unranked', null, 'competitive']
+  ] as const)('names a %s %s match in the hero', (type, status, league, note) => {
+    mount(detail({ event_type: type, competition_status: status, league_name: league }));
+    expect(screen.getByText(new RegExp(`^Until .+ · ${note}`))).toBeTruthy();
+    expect(screen.getByText(en.matches.competition[status])).toBeTruthy();
   });
 
-  it('keeps the reserve row for a match where no further group fits', () => {
+  it('says the players cannot be shown, and keeps the match and its action', () => {
+    mount(detail(), none, 'en', { roster: null });
+    expect(screen.getByRole('heading', { name: detailCopy.playersUnavailable })).toBeTruthy();
+    expect(screen.getByRole('button', { name: en.loadError.retry })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: /Group \d players/ })).toBeNull();
+    expect(screen.getByRole('button', { name: en.matchRegistration.join.button })).toBeTruthy();
+  });
+
+  it('lists the reserve queue with the place a newcomer would take', () => {
     mount(detail({ maximum_registrations: 7 }));
-    expect(screen.getByText(en.matches.detail.hero.reserveQueue)).toBeTruthy();
-    expect(screen.getByText(en.matches.detail.hero.reserveQueueNote)).toBeTruthy();
-    expect(screen.getByText('2', { selector: 'span' })).toBeTruthy();
+    const queue = region(en.matchRegistration.roster.reserveTitle);
+    expect(texts(queue)).toEqual([
+      expect.stringContaining('1'),
+      expect.stringContaining('2'),
+      expect.stringContaining(detailCopy.yourPlace)
+    ]);
+    expect(screen.getByText('Full. 2 players are waiting.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: detailCopy.action.joinReserve })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Group 2 players' })).toBeNull();
   });
 
-  it.each([
-    [null, 'Group 2 · filling', '0/4'],
-    [4, en.matches.detail.hero.reserveQueue, '0']
-  ])('shows the next group with a maximum of %s and nobody waiting', (maximum, title, count) => {
-    mount(
-      detail({
-        accepted_count: 4,
-        reserve_count: 0,
-        maximum_registrations: maximum,
-        registration_open: maximum === null
-      })
-    );
-    expect(screen.getByText(title)).toBeTruthy();
-    expect(screen.getByText(count, { selector: 'span' })).toBeTruthy();
+  it('keeps a reconfirming match as the card shows it: a newcomer is a reserve', () => {
+    mount(detail({ accepted_count: 8, maximum_registrations: 10 }));
+    expect(screen.getByRole('list', { name: 'Group 1 players' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: detailCopy.action.joinReserve })).toBeTruthy();
   });
 
-  const countLine = (locale: Locale = 'en') =>
-    screen.getByText(new RegExp({ en, es, 'pt-BR': pt }[locale].matches.counts.groups_one))
-      .textContent;
-
-  it.each([
-    ['no further group fits', { maximum_registrations: 7 }],
-    [
-      'the reserve is empty and the match is full with players to reconfirm',
-      { accepted_count: 8, reserve_count: 0, maximum_registrations: 8 }
-    ],
-    [
-      'the reserve is empty and registration is closed',
-      { accepted_count: 4, reserve_count: 0, registration_open: false }
-    ]
-  ])('asks for no more players when %s', (_case, extra) => {
-    for (const locale of ['en', 'es', 'pt-BR'] as const) {
-      mount(detail(extra), none, locale);
-      const { moreNeeded_one, moreNeeded_other } = { en, es, 'pt-BR': pt }[locale].matches.counts;
-      expect(countLine(locale)).not.toContain(moreNeeded_one);
-      expect(countLine(locale)).not.toContain(moreNeeded_other);
-      cleanup();
-    }
-  });
-
-  it.each([
-    ['the group fits', {}],
-    ['there is no maximum', { maximum_registrations: null }],
-    ['players who must reconfirm can still complete it', { accepted_count: 8 }]
-  ])('says how many more are needed while %s', (_case, extra) => {
-    mount(detail(extra));
-    expect(countLine()).toContain(`2 ${en.matches.counts.moreNeeded_other}`);
-  });
-
-  it.each([
-    ['en', 'Any', 'level'],
-    ['es', 'Cualquier', 'nivel'],
-    ['pt-BR', 'Qualquer', 'nível']
-  ] as const)('reads an open level as one phrase in %s', (locale, value, label) => {
-    mount(detail({ restriction_enabled: false, min_level: null, max_level: null }), none, locale);
-    expect(screen.getByText(value, { selector: 'p' }).nextElementSibling?.textContent).toBe(label);
-  });
-
-  it('shows truthful unavailable metrics instead of inventing them', () => {
-    mount(
-      detail({
-        price_minor: null,
-        currency: null,
-        restriction_enabled: false,
-        min_level: null,
-        max_level: null,
-        maximum_registrations: null,
-        reserve_count: 0
-      })
-    );
-    expect(screen.queryByText(en.matches.detail.hero.perPlayer)).toBeNull();
-    expect(screen.getByText(en.matches.detail.hero.anyLevel)).toBeTruthy();
-    expect(screen.getByText('4', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByText('0/4', { selector: 'span' })).toBeTruthy();
-  });
-
-  it('keeps share in the header and the map link as an external fallback', () => {
-    mount(detail());
-    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
-    const share = within(header).getByRole('button', { name: en.matches.detail.share });
-    expect(share.textContent).toBe(en.matches.detail.hero.shareHeader);
-    const map = screen.getByRole('link', {
-      name: en.matches.detail.viewCourtLocationFor.replace('{{venue}}', 'Court Central')
-    });
-    expect(map.getAttribute('href')).toBe('https://www.google.com/maps/place/Court+Central');
-    expect(map.getAttribute('rel')).toContain('noopener');
+  it('shows no average in a friendly match', () => {
+    mount(detail({ accepted_count: 4, reserve_count: 0, maximum_registrations: null }));
+    expect(screen.queryByText(/average/i)).toBeNull();
   });
 });
 
-describe('participation variants map to truthful actions', () => {
+describe('facts and approval rows', () => {
+  it('shows the level range, price and closing time', () => {
+    mount(detail());
+    expect(screen.getByText('2.5–5.0')).toBeTruthy();
+    expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.getByText(/^closes (today|tonight|tomorrow)$/)).toBeTruthy();
+  });
+
+  it.each([
+    ['en', detailCopy.facts.any, detailCopy.facts.anyLevel],
+    ['es', es.matches.detail.facts.any, es.matches.detail.facts.anyLevel],
+    ['pt-BR', pt.matches.detail.facts.any, pt.matches.detail.facts.anyLevel]
+  ] as const)('reads an open level in %s', (locale, value, label) => {
+    mount(detail({ restriction_enabled: false, min_level: null, max_level: null }), none, locale);
+    expect(screen.getByText(value, { selector: 'dd' }).previousElementSibling?.textContent).toBe(
+      label
+    );
+  });
+
+  it.each([
+    ['a guest', { caller_eligibility: 'nonmember' }, detailCopy.approval.guests],
+    [
+      'a level outside',
+      { caller_eligibility: 'out_of_range' },
+      'Your 3.20 is outside the level range'
+    ],
+    [
+      'approval of everyone',
+      { caller_eligibility: 'member' },
+      'Your 3.20 is inside the level range'
+    ]
+  ] as const)('explains approval for %s', (_case, extra, reason) => {
+    mount(detail({ ...extra, caller_requires_approval: true, creator_name: 'Nuria Gil' }));
+    expect(screen.getByText('Nuria approves each player')).toBeTruthy();
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: en.matchRegistration.join.requestButton })
+    ).toBeTruthy();
+  });
+
+  it('names no one when the organizer has no name', () => {
+    mount(detail({ caller_requires_approval: true, creator_name: null }));
+    expect(screen.getByText(detailCopy.approval.organizer)).toBeTruthy();
+  });
+
+  it('warns that an unranked competitive match changes the level', () => {
+    mount(detail({ event_type: 'competitive', competition_status: 'unranked' }));
+    expect(screen.getByText(detailCopy.approval.levelChanges)).toBeTruthy();
+    expect(screen.getByText(detailCopy.approval.leagueUnchanged)).toBeTruthy();
+  });
+});
+
+describe('every state has a way forward', () => {
   const join = en.matchRegistration.join;
-  const cta = (name: string) => screen.queryByRole('button', { name });
+  const community: MatchCommunity = {
+    status: 'ok',
+    community: {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Northside Padel',
+      description: null,
+      logo_path: null,
+      city_label: null,
+      visibility: 'public',
+      join_policy: 'instant',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      member_count: 4
+    },
+    membership: null
+  };
+  const ranked = { caller_eligibility: 'ranked_members_only' } as const;
   const cases: Array<{
     name: string;
     frame: string;
     event: Partial<MatchEventDetail>;
-    registration: MyMatchRegistration;
-    check: () => void;
+    registration?: MyMatchRegistration;
+    community?: MatchCommunity;
+    helper: string;
+    button?: string;
+    link?: boolean;
   }> = [
     {
       name: 'direct join',
       frame: 'fo8Zn',
       event: {},
-      registration: none,
-      check: () => {
-        expect(screen.getByRole<HTMLButtonElement>('button', { name: join.button }).disabled).toBe(
-          false
-        );
-        expect(cta(join.requestButton)).toBeNull();
-      }
+      helper: 'Your 3.20 fits. You play once the group has four.',
+      button: join.button
     },
     {
-      name: 'approval required',
+      name: 'approval',
       frame: 'eYIgj / nNzWb',
       event: { caller_eligibility: 'nonmember', caller_requires_approval: true },
-      registration: none,
-      check: () => {
-        expect(
-          screen.getByRole<HTMLButtonElement>('button', { name: join.requestButton }).disabled
-        ).toBe(false);
-        expect(cta(join.button)).toBeNull();
-      }
+      helper: detailCopy.action.noPlaceHeld,
+      button: join.requestButton
     },
     {
-      name: 'full',
+      name: 'reserve only',
       frame: 'SYMLa',
-      event: { accepted_count: 8, maximum_registrations: 8 },
-      registration: none,
-      check: () => {
-        expect(
-          screen.getByRole<HTMLButtonElement>('button', { name: en.matchRegistration.full.button })
-            .disabled
-        ).toBe(true);
-        expect(cta(join.button)).toBeNull();
-        expect(cta(join.requestButton)).toBeNull();
-      }
+      event: { maximum_registrations: 7 },
+      helper: detailCopy.action.ifLeaves,
+      button: detailCopy.action.joinReserve
     },
     {
       name: 'closed',
       frame: 'tYXlh',
-      event: { registration_cutoff_at: '2020-01-01T00:00:00.000Z' },
-      registration: none,
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(cta(join.requestButton)).toBeNull();
-        expect(screen.getAllByText(en.matchRegistration.closed.badge).length).toBeGreaterThan(0);
-      }
+      event: { registration_cutoff_at: '2020-01-01T00:00:00.000Z', registration_open: false },
+      helper: detailCopy.action.closed,
+      link: true
     },
     {
-      name: 'pending request',
-      frame: 'Za6r4',
-      event: { caller_eligibility: 'nonmember', caller_requires_approval: true },
-      registration: pending,
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(cta(join.requestButton)).toBeNull();
-        expect(screen.getByText(en.matchRegistration.request.pendingBadge)).toBeTruthy();
-      }
+      name: 'limit reached',
+      frame: 'vZO5e',
+      event: { accepted_count: 8, maximum_registrations: 8, registration_open: false },
+      helper: detailCopy.action.limit,
+      link: true
     },
     {
-      name: 'playing',
-      frame: 'Cpd7L / t1ywa',
-      event: { caller_badge: 'playing' },
-      registration: accepted(),
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(screen.getByText('Joined · Playing · Group 1')).toBeTruthy();
-      }
+      name: 'members only',
+      frame: 'JLqMT',
+      event: ranked,
+      community,
+      helper: "Join the community, then you're in Group 2.",
+      button: 'Join Northside Padel to play'
     },
     {
-      name: 'group filling',
-      frame: 'xC04T / t1ywa',
-      event: { caller_badge: 'reserve' },
-      registration: accepted({ participation: 'reserve', position: 6, accepted_order: 6 }),
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(screen.getByText('Joined · Group filling')).toBeTruthy();
-      }
+      name: 'private community',
+      frame: 'JLqMT',
+      event: ranked,
+      community: { status: 'ok', community: null, membership: null },
+      helper: detailCopy.community.membersOnly,
+      link: true
     },
     {
-      name: 'reserve',
-      frame: 'xC04T / t1ywa',
-      event: { caller_badge: 'reserve', maximum_registrations: 7 },
-      registration: accepted({ participation: 'reserve', position: 6, accepted_order: 6 }),
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(screen.getByText('Joined · Reserve #2')).toBeTruthy();
-      }
+      name: 'membership requested',
+      frame: 'JLqMT',
+      event: ranked,
+      community: { ...community, membership: 'pending' },
+      helper: 'Northside Padel is checking your request',
+      link: true
     },
     {
-      name: 'invited',
-      frame: 'Fyhbv',
-      event: { caller_is_invited: true, visibility: 'invite_only' },
-      registration: none,
-      check: () => {
-        expect(cta(join.button)).toBeNull();
-        expect(cta(join.requestButton)).toBeNull();
-        expect(screen.getByText(en.matches.detail.invitationInfo)).toBeTruthy();
-      }
+      name: 'community unread',
+      frame: 'JLqMT',
+      event: ranked,
+      community: { status: 'error' },
+      helper: detailCopy.community.readFailed,
+      button: en.matches.retry
+    },
+    {
+      name: 'invite only, not invited',
+      frame: 'none',
+      event: { caller_eligibility: null, visibility: 'invite_only' },
+      helper: en.matchRegistration.feedback.inviteOnly,
+      link: true
     }
   ];
-  it.each(cases)('$name ($frame)', ({ event, registration, check }) => {
-    mount(detail(event), registration);
-    expect(() => check()).not.toThrow();
-  });
-});
 
-describe('sticky registration action bar', () => {
-  const join = en.matchRegistration.join;
-  const bars = () => document.querySelectorAll<HTMLElement>('[data-match-action-bar]');
-  const bar = () => {
-    const [node] = bars();
-    if (!node) throw new Error('missing action bar');
-    return node;
-  };
-  const cases: Array<{
-    name: string;
-    event: Partial<MatchEventDetail>;
-    registration: MyMatchRegistration;
-    action: string;
-    disabled?: boolean;
-  }> = [
-    { name: 'direct join', event: {}, registration: none, action: join.button },
-    {
-      name: 'approval required',
-      event: { caller_eligibility: 'nonmember', caller_requires_approval: true },
-      registration: none,
-      action: join.requestButton
-    },
-    {
-      name: 'full',
-      event: { accepted_count: 8, maximum_registrations: 8 },
-      registration: none,
-      action: en.matchRegistration.full.button,
-      disabled: true
-    }
-  ];
-  const withoutAction: Array<{
-    name: string;
-    event: Partial<MatchEventDetail>;
-    registration: MyMatchRegistration;
-  }> = [
-    {
-      name: 'closed',
-      event: { registration_cutoff_at: '2020-01-01T00:00:00.000Z' },
-      registration: none
-    },
-    {
-      name: 'pending request',
-      event: { caller_eligibility: 'nonmember', caller_requires_approval: true },
-      registration: pending
-    },
-    { name: 'playing', event: {}, registration: accepted() },
-    {
-      name: 'invited',
-      event: { caller_is_invited: true, visibility: 'invite_only' },
-      registration: none
-    }
-  ];
-  it.each(withoutAction)('$name has no registration action, so no bar', (c) => {
-    mount(detail(c.event), c.registration);
+  it.each(cases)('$name ($frame)', (c) => {
+    mount(detail(c.event), c.registration ?? none, 'en', { community: c.community ?? null });
+    expect(bars()).toHaveLength(1);
+    expect(bar().getByText(c.helper)).toBeTruthy();
+    const buttons = bar().queryAllByRole<HTMLButtonElement>('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(c.button ? [c.button] : []);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(bar().queryAllByRole('link')).toHaveLength(c.link ? 1 : 0);
+  });
+
+  it('shows the community card for a members-only match', () => {
+    mount(detail(ranked), none, 'en', { community });
+    expect(screen.getByRole('heading', { name: 'Northside Padel' })).toBeTruthy();
+    expect(screen.getByText(detailCopy.community.hosts)).toBeTruthy();
+  });
+
+  it('leaves the sticky bar to a pending invitation', () => {
+    mount(detail({ caller_is_invited: true, visibility: 'invite_only' }), none);
     expect(bars()).toHaveLength(0);
   });
-  it.each(cases)('$name places its one registration action in the bar', (c) => {
-    mount(detail(c.event), c.registration);
-    expect(bars()).toHaveLength(1);
-    const buttons = within(bar()).getAllByRole<HTMLButtonElement>('button');
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]!.textContent).toBe(c.action);
-    expect(buttons[0]!.disabled).toBe(c.disabled ?? false);
-    // The registration action exists once on the page: placed in the bar, never duplicated.
-    expect(screen.getAllByRole('button', { name: c.action })).toHaveLength(1);
-  });
 
-  it('keeps the bar after the hero, status and lower-priority panels', () => {
-    mount(detail(), none);
-    const hero = screen.getByRole('heading', { name: 'Court Central' });
-    const status = screen.getByRole('heading', { name: en.matchRegistration.place.title });
-    const eligibility = screen.getByRole('heading', {
-      name: en.matches.detail.eligibilityVisibility
-    });
-    const follows = (a: Element, b: Element) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(hero, status)).toBe(true);
-    expect(follows(status, eligibility)).toBe(true);
-    expect(follows(eligibility, bar())).toBe(true);
-  });
-
-  it('shows the capacity notice for a direct join and the request note for a request', () => {
-    mount(detail(), none);
-    expect(within(bar()).getByText('2 of 8 places left')).toBeTruthy();
-    cleanup();
-    mount(detail({ caller_eligibility: 'nonmember', caller_requires_approval: true }), none);
-    expect(within(bar()).getByText(join.requestNote)).toBeTruthy();
-  });
-
-  it('owns the top chrome: centered Match bar, Share on the end, chips step aside', () => {
-    const { container } = mount(detail(), none);
-    expect(container.querySelector('main')!.getAttribute('data-route-chrome')).toBe('navigation');
-    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
-    expect(header.textContent).toContain(en.matches.detail.barTitle);
-    expect(within(header).getByRole('button', { name: en.matches.detail.share })).toBeTruthy();
-    expect(within(header).getByRole('link', { name: en.matches.back })).toBeTruthy();
+  it('keeps the status card for a player with a place, and no join bar', () => {
+    mount(detail(), accepted());
+    expect(screen.getByRole('heading', { name: en.matchRegistration.place.title })).toBeTruthy();
+    expect(screen.getByText('Joined · Playing · Group 1')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Group 1 players' })).toBeTruthy();
+    expect(bars()).toHaveLength(0);
   });
 });
 
@@ -471,9 +415,6 @@ describe('sentence-case copy', () => {
     (tree) => tree.matchRegistration.roster.reserveTitle,
     (tree) => tree.matchRegistration.roster.notPlayingTitle,
     (tree) => tree.matchRegistration.closed.badge,
-    (tree) => tree.matchRegistration.closed.button,
-    (tree) => tree.matchRegistration.full.badge,
-    (tree) => tree.matchRegistration.full.button,
     (tree) => tree.matchRegistration.join.button,
     (tree) => tree.matchRegistration.join.requestButton,
     (tree) => tree.matchRegistration.queue.approve,

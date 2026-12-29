@@ -25,7 +25,6 @@ export const PARALLEL_INTEGRATION_FILES: readonly string[] = [
   'test/community.column-isolation.integration.test.ts',
   'test/community.invitee.integration.test.ts',
   'test/matches.photo.integration.test.ts',
-  'test/matches.visibility.integration.test.ts',
   'test/notifications.producers.integration.test.ts',
   'test/notifications.targets.integration.test.ts'
 ];

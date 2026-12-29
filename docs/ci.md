@@ -38,7 +38,7 @@ Mode selection (`INTEGRATION_STACKS`: unset = auto, `1` = single, `2` = require 
 - **Two stacks** locally, no arguments, B set up, healthy and unlocked.
 - **Fallback**: B unavailable → one run on A with `[run-integration] stack B unavailable (<reason>); running integration on stack A only. Set up stack B: pnpm test:stack:up --stack=b`. With `INTEGRATION_STACKS=2` the same situation exits 2 instead (no silent fallback), as do arguments, `INTEGRATION_PHASE` and `TEST_STACK`.
 
-Measured (7.75 GB Docker VM, 6 CPUs, dev + A + B up): integration about 300-375s on two stacks (A shard 298-372s, B 282-334s) against about 607s on one stack; `db:reset` of both stacks about 34-38s. `INTEGRATION_HEAVY` is untouched: the local run still covers every file (8 parallel + 153 serial).
+Measured (7.75 GB Docker VM, 6 CPUs, dev + A + B up): integration about 300-375s on two stacks (A shard 298-372s, B 282-334s) against about 607s on one stack; `db:reset` of both stacks about 34-38s. `INTEGRATION_HEAVY` is untouched: the local run still covers every file (7 parallel, the rest serial).
 
 ## `pnpm complete-check`
 

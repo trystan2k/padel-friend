@@ -108,16 +108,69 @@ describe('groups and queue', () => {
     expect(groups.notPlaying.map((player) => player.accepted_order)).toEqual([count - 1, count]);
   });
 
-  it('holds waiting players as a group at the limit when consents are pending', () => {
-    const groups = rosterGroups({
-      roster: roster(6),
-      accepted: 8,
-      maximum: 8,
-      closed: false
-    });
-    expect(groups.filling).toMatchObject({ number: 2, placesLeft: 0 });
-    expect(groups.queue).toEqual([]);
-  });
+  it.each([
+    [8, 8],
+    [8, 10]
+  ])(
+    'holds the places of pending consents: %i accepted under a maximum of %i',
+    (accepted, maximum) => {
+      const input = { roster: roster(6), accepted, maximum, closed: false };
+      // A newcomer can't join that group; the two waiting players still see their own.
+      const newcomer = rosterGroups(input);
+      expect(newcomer.filling).toBeNull();
+      expect(newcomer.queue).toHaveLength(2);
+      expect(heroGroup(newcomer, null)?.number).toBe(1);
+      const waiting = rosterGroups({ ...input, callerOrder: 6 });
+      expect(waiting.filling).toMatchObject({ number: 2, placesLeft: 2 });
+      expect(waiting.queue).toEqual([]);
+    }
+  );
+
+  // What the card says, and what the page must say with it: a place in Group 2 or in the queue.
+  it.each([
+    [0, 8, 8, null],
+    [0, 8, 10, 'reserve'],
+    [1, 8, 10, 'reserve'],
+    [2, 8, 10, 'reserve'],
+    [3, 8, 10, 'reserve'],
+    [2, 7, 8, 'group'],
+    [2, 8, 12, 'group'],
+    [2, 8, null, 'group']
+  ] as const)(
+    'agrees with the card for %i waiting, %i accepted and a maximum of %s',
+    (reserve, accepted, maximum, place) => {
+      const card = seatSummary({
+        cancelled: false,
+        playing: 4,
+        reserve,
+        accepted,
+        maximum,
+        registrationOpen: true,
+        participation: null
+      })!;
+      const groups = rosterGroups({
+        roster: roster(4 + reserve),
+        accepted,
+        maximum,
+        closed: false
+      });
+      const forecast = forecastPlace(
+        makeMatchDetail({
+          accepted_count: accepted,
+          playing_count: 4,
+          reserve_count: reserve,
+          maximum_registrations: maximum,
+          registration_open: accepted !== maximum
+        })
+      );
+      expect(forecast?.kind ?? null).toBe(place);
+      // A count of places on the card is the hero's group and number; otherwise there is none.
+      const free = 'count' in card.label ? card.label.count : null;
+      expect(free).toBe(place === 'group' ? 4 - reserve : null);
+      expect(groups.filling?.placesLeft ?? null).toBe(free);
+      expect(heroGroup(groups, null)?.number).toBe(place === 'group' ? 2 : 1);
+    }
+  );
 
   it('adds the players only the organizer reads and lists pending consents apart', () => {
     const pending = participant(5, {
@@ -187,11 +240,11 @@ describe('forecast place', () => {
     expect(forecast(accepted, maximum)).toEqual(expected);
   });
 
-  it('follows the server when pending consents hold places but no seat', () => {
+  it('keeps the places of pending consents, as the card does', () => {
     const held = { maximum_registrations: 10, accepted_count: 9, playing_count: 4 };
     expect(forecastPlace(makeMatchDetail({ ...held, reserve_count: 3 }))).toEqual({
-      kind: 'group',
-      group: 2
+      kind: 'reserve',
+      position: 4
     });
   });
 

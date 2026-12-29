@@ -1,10 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { Notice } from '../../components/ui/Notice/Notice';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchEventCounts, waitingFor } from './match-model';
 import type { MatchEventDetail } from './match-contracts';
@@ -12,7 +11,6 @@ import {
   matchRegistrationGroup,
   matchRegistrationReservePosition,
   type MatchRegistrationAction,
-  type MatchRosterEntry,
   type MyMatchRegistration
 } from './match-registration-model';
 import { matchRegistrationErrorKey } from './match-registration-error-copy';
@@ -21,15 +19,14 @@ import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { registrationActionTone, registrationStateTone } from './match-status-tone';
 import { useMatchRegistration } from './use-match-registration';
 import { MatchParticipantActions } from './MatchParticipantActions';
-import { MatchRosterCard } from './MatchRosterCard';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import type { ManagementErrorCode } from './match-management-model';
+import type { CommunityJoin } from './MatchCommunityJoin';
+import { MatchJoinBar, type JoinPlacement } from './match-join-bar';
 
-// PAF-5.5: the player's own registration area on the match detail screen.
-// States: direct join, request, pending / approved / declined / expired, full
-// capacity, closed and invited; plus the safe roster (the caller's own
-// placement) and the authoritative counts. Full capacity and the closed state
-// are explicit, separate states.
+// PAF-5.5: the player's own registration on the match detail screen. Without a
+// place or request it is the sticky bar alone; afterwards a status card (pending,
+// accepted, declined, expired, left, removed) with the action in the bar.
 
 export type MatchRegistrationEvent = Pick<
   MatchEventDetail,
@@ -72,6 +69,27 @@ export function matchRegistrationIsFull(
   return (
     event.maximum_registrations !== null && event.accepted_count >= event.maximum_registrations
   );
+}
+
+/** The action for this caller, with the invite-only case the server would refuse. */
+export function registrationChoice(
+  event: MatchRegistrationEvent,
+  registration: MyMatchRegistration,
+  action: MatchRegistrationAction
+): MatchRegistrationAction {
+  // An active member may be eligible by level but still needs an invite for an
+  // invite-only event. An invited caller requiring approval cannot submit a
+  // request to an invite-only event, so preserve the invitation-only state there too.
+  if (
+    registration.state === 'none' &&
+    event.caller_is_invited &&
+    event.visibility === 'invite_only' &&
+    (action === 'join' || (action === 'request' && event.caller_requires_approval))
+  )
+    return 'invited';
+  // At the limit nobody can use a membership to get in.
+  if (action === 'ranked_members_only' && matchRegistrationIsFull(event)) return 'full';
+  return action;
 }
 
 // Smallest defensible eligibility gate: the server stays authoritative, this
@@ -138,24 +156,24 @@ function FeedbackOutput({ message, failure }: { message: string | null; failure:
 export function MatchRegistrationPanel({
   event,
   registration,
-  callerLevel = null,
-  roster = null,
   unavailable = null,
   isOrganizer = false,
-  showRoster = true,
   invitationPending = false,
+  placement,
+  community,
+  onRetry,
   children
 }: {
   event: MatchRegistrationEvent;
   registration: MyMatchRegistration;
-  callerLevel?: number | null;
-  roster?: MatchRosterEntry[] | null;
   unavailable?: ManagementErrorCode | null;
   isOrganizer?: boolean;
-  showRoster?: boolean;
   /** A pending invitation owns the sticky bar (Accept / Decline), so Join / request steps aside (frame Fyhbv). */
   invitationPending?: boolean;
-  /** Lower-priority panels, rendered after the roster and before the sticky action bar. */
+  placement: JoinPlacement;
+  community: CommunityJoin;
+  onRetry: () => void | Promise<void>;
+  /** Lower-priority panels, rendered after the status card and before the sticky action bar. */
   children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -181,40 +199,21 @@ export function MatchRegistrationPanel({
     return t(matchRegistrationErrorKey(feedback.code));
   })();
 
-  const remaining = maximum === null ? null : Math.max(0, maximum - counts.accepted);
-  const capacity =
-    remaining !== null && maximum !== null
-      ? t('matchRegistration.join.capacity', { count: remaining, remaining, maximum })
-      : null;
-
-  const levelRange = (() => {
-    if (!event.restriction_enabled) return null;
-    const min = event.min_level;
-    const max = event.max_level;
-    if (min === null || max === null) return null;
-    return callerLevel === null
-      ? t('matchRegistration.join.levelRangeNoLevel', { min, max })
-      : t('matchRegistration.join.levelRange', { min, max, level: callerLevel });
-  })();
-
   const registrationAction = controller.cutoffReached
     ? 'closed'
     : matchRegistrationAction(event, now);
-  // An active member may be eligible by level but still needs an invite for an
-  // invite-only event. An invited caller requiring approval cannot submit a
-  // request to an invite-only event, so preserve the invitation-only state there too.
-  const invitedWithoutRegistration =
-    registration.state === 'none' &&
-    event.caller_is_invited &&
-    event.visibility === 'invite_only' &&
-    (registrationAction === 'join' ||
-      (registrationAction === 'request' && event.caller_requires_approval));
-  const action = invitedWithoutRegistration ? 'invited' : registrationAction;
+  const action = registrationChoice(event, registration, registrationAction);
+  const matchButton = useRef<HTMLButtonElement>(null);
+  const focused = useRef(false);
+  // Joining the community is a step of its own: the match button that replaces it takes focus.
+  useEffect(() => {
+    if (focused.current || !community.joinedName) return;
+    if (action !== 'join' && action !== 'request') return;
+    focused.current = true;
+    matchButton.current?.focus();
+  }, [action, community.joinedName]);
 
-  // An invited caller has no registration row yet, so this panel has no place to
-  // show. The invitation sentence is owned by the detail page's participation
-  // section (matches.detail.invitationInfo); repeating it here would render the
-  // same user-facing paragraph twice on one screen. Render nothing instead.
+  // An invited caller has no registration row yet: the invitation panel is all there is.
   const lowerPanels = <Fragment key="lower-panels">{children}</Fragment>;
   if (registration.state === 'none' && action === 'invited') return lowerPanels;
 
@@ -228,62 +227,9 @@ export function MatchRegistrationPanel({
   // The one registration action (frames eYIgj, nNzWb, fo8Zn, SYMLa) sticks to the bottom: the existing
   // controller button is placed in the action bar by each state below, never duplicated or remounted.
   let cta: ReactNode = null;
-  let notice: string | null = null;
 
-  const rosterBlock = (() => {
-    if (registration.state !== 'accepted' || !showRoster) return null;
-
-    // Real accepted roster (frame xC04T): the ordered accepted players grouped
-    // by quartet, then the reserve queue, then the not-playing tail. The caller
-    // is highlighted by matching the immutable accepted_order, so no user id is
-    // ever needed on the wire.
-    if (roster && roster.length > 0) {
-      return (
-        <MatchRosterCard
-          eventId={eventId}
-          roster={roster}
-          callerOrder={registration.accepted_order}
-          waiting={waiting}
-          started={event.is_past}
-        />
-      );
-    }
-
-    // Fallback: the caller's own placement row when the roster read is empty or
-    // unavailable. This is the pre-roster behaviour, preserved.
-    const participation = registration.participation;
-    const group = matchRegistrationGroup(registration.position);
-    const reservePosition = matchRegistrationReservePosition(registration.position, counts.playing);
-    return (
-      <MatchRosterCard
-        eventId={eventId}
-        callerOrder={registration.accepted_order}
-        waiting={waiting}
-        started={event.is_past}
-        roster={[
-          {
-            accepted_order: registration.accepted_order,
-            participation,
-            registration_source: registration.registration_source,
-            display_name: null,
-            display_level: callerLevel,
-            // The signed-in caller is never provisional; claim clears it first.
-            is_provisional: false,
-            group_number:
-              participation === 'playing'
-                ? group
-                : participation === 'reserve' && waiting === 'group'
-                  ? counts.playing / 4 + 1
-                  : null,
-            reserve_position: reservePosition
-          }
-        ]}
-      />
-    );
-  })();
-
-  // Frame Fyhbv: an invited caller with no place yet answers in the sticky bar. The "Your place" card
-  // would only offer a Join the bar no longer shows, so it steps aside with the Join / request control.
+  // Frame Fyhbv: an invited caller with no place yet answers in the sticky bar, so no Join / request
+  // control competes with it.
   if (
     invitationPending &&
     registration.state === 'none' &&
@@ -311,10 +257,41 @@ export function MatchRegistrationPanel({
         {unavailable !== 'cancelled' &&
           unavailable !== 'started' &&
           unavailable !== 'result_protected' && <MatchManagementUnavailable reason={blocked} />}
-        {rosterBlock}
         {lowerPanels}
       </>
     );
+  if (registration.state === 'none') {
+    const offline = controller.online ? null : t('matchRegistration.feedback.offline');
+    const communityMessage =
+      community.feedback === 'joined'
+        ? t('matches.detail.community.joined', { name: community.joinedName })
+        : community.feedback === 'failed'
+          ? t('matches.detail.community.failed')
+          : community.feedback === 'offline'
+            ? t('matchRegistration.feedback.offline')
+            : null;
+    return (
+      <>
+        {lowerPanels}
+        <MatchJoinBar
+          action={action}
+          placement={placement}
+          community={community}
+          buttonRef={matchButton}
+          busy={controller.pending}
+          disabled={!controller.online}
+          onSubmit={controller.submit}
+          onRetry={onRetry}
+          feedback={
+            <FeedbackOutput
+              message={feedbackMessage ?? offline ?? communityMessage}
+              failure={failure || community.feedback === 'failed' || offline !== null}
+            />
+          }
+        />
+      </>
+    );
+  }
   if (registration.state === 'accepted') {
     const participation = registration.participation;
     const group = matchRegistrationGroup(registration.position);
@@ -476,9 +453,7 @@ export function MatchRegistrationPanel({
     );
   } else if (
     action === 'closed' &&
-    (registration.state === 'none' ||
-      registration.state === 'expired' ||
-      registration.state === 'rejected')
+    (registration.state === 'expired' || registration.state === 'rejected')
   ) {
     body = (
       <div {...stylex.props(s.body)}>
@@ -540,57 +515,6 @@ export function MatchRegistrationPanel({
         <p {...stylex.props(s.note)}>{t('matchRegistration.request.note')}</p>
       </div>
     );
-  } else if (action === 'full') {
-    cta = submitButton(t('matchRegistration.full.button'), true);
-    body = (
-      <div {...stylex.props(s.body)}>
-        <div {...stylex.props(s.badgeRow)}>
-          <StatusBadge tone={registrationActionTone.full}>
-            {t('matchRegistration.full.badge')}
-          </StatusBadge>
-        </div>
-        <p {...stylex.props(s.meta)}>
-          {t('matchRegistration.full.detail', { accepted: counts.accepted, maximum })}
-        </p>
-        <p {...stylex.props(s.copy)}>{t('matchRegistration.full.copy', { maximum })}</p>
-        <p {...stylex.props(s.note)}>{t('matchRegistration.full.note')}</p>
-      </div>
-    );
-  } else if (action === 'ranked_members_only') {
-    body = (
-      <div {...stylex.props(s.body)}>
-        <p {...stylex.props(s.copy)}>{t('matches.detail.rankedMembersOnly')}</p>
-      </div>
-    );
-  } else if (action === 'request') {
-    cta = submitButton(
-      t('matchRegistration.join.requestButton'),
-      controller.pending || !controller.online
-    );
-    notice = t('matchRegistration.join.requestNote');
-    body = (
-      <div {...stylex.props(s.body)}>
-        <p {...stylex.props(s.copy)}>
-          {event.caller_eligibility === 'nonmember'
-            ? t('matches.detail.guestApprovalRequired')
-            : t('matches.detail.outOfRangeApprovalRequired')}
-        </p>
-        {capacity && <p {...stylex.props(s.meta)}>{capacity}</p>}
-        {levelRange && <p {...stylex.props(s.meta)}>{levelRange}</p>}
-      </div>
-    );
-  } else if (action === 'join') {
-    cta = submitButton(
-      t('matchRegistration.join.button'),
-      controller.pending || !controller.online
-    );
-    notice = capacity;
-    body = (
-      <div {...stylex.props(s.body)}>
-        <p {...stylex.props(s.copy)}>{t('matchRegistration.place.openCopy')}</p>
-        {levelRange && <p {...stylex.props(s.meta)}>{levelRange}</p>}
-      </div>
-    );
   } else {
     body = (
       <div {...stylex.props(s.body)}>
@@ -623,11 +547,9 @@ export function MatchRegistrationPanel({
           </output>
         )}
       </section>
-      {rosterBlock}
       {lowerPanels}
       {cta && !(invitationPending && (action === 'join' || action === 'request')) && (
         <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
-          {notice && <Notice tone="neutral">{notice}</Notice>}
           {cta}
           {feedbackOutput}
         </StickyActions>

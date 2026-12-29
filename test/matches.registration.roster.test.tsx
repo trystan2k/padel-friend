@@ -35,7 +35,8 @@ vi.mock('@tanstack/react-router', async (original) => ({
   )
 }));
 
-import { MatchRegistrationPanel } from '../src/features/matches/MatchRegistrationPanel';
+import { eventWaitingFor } from '../src/features/matches/match-card-model';
+import { MatchRosterCard } from '../src/features/matches/MatchRosterCard';
 import type { MatchEventCard } from '../src/features/matches/match-contracts';
 import { makeMatchCard } from './helpers/match-fixtures';
 
@@ -150,17 +151,17 @@ const DUE_ROSTER: MatchRosterEntry[] = [
 
 function mount(
   registration: MyMatchRegistration,
-  roster: MatchRosterEntry[] | null,
+  roster: MatchRosterEntry[],
   eventValue = event(),
   locale: Locale = 'en'
 ) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
-      <MatchRegistrationPanel
-        event={eventValue}
-        registration={registration}
-        callerLevel={3.82}
+      <MatchRosterCard
+        eventId={EVENT_ID}
         roster={roster}
+        waiting={eventWaitingFor(eventValue)}
+        callerOrder={'accepted_order' in registration ? registration.accepted_order : null}
       />
     </I18nextProvider>
   );
@@ -257,7 +258,7 @@ describe('accepted roster projection parser', () => {
   });
 });
 
-describe('accepted roster panel', () => {
+describe('accepted roster card', () => {
   /** A maximum of seven leaves no room for a second group. */
   const queue = () => event({ maximum_registrations: 7 });
 
@@ -331,27 +332,6 @@ describe('accepted roster panel', () => {
     expect(screen.queryByText('Bea Two')).toBeNull();
     // Exactly one caller row is highlighted.
     expect(screen.getAllByText(en.matchRegistration.roster.you)).toHaveLength(1);
-  });
-
-  it('degrades an empty or unavailable roster to the caller placement row', () => {
-    const missingRosters: (MatchRosterEntry[] | null)[] = [null, []];
-    for (const roster of missingRosters) {
-      cleanup();
-      mount(accepted({ accepted_order: 2 }), roster);
-      // The caller's own placement row survives, exactly as before the read.
-      expect(screen.getByText(en.matchRegistration.roster.you)).toBeTruthy();
-      expect(screen.getByText(en.matchRegistration.badges.playing)).toBeTruthy();
-      // No other player row is fabricated from a missing read.
-      expect(screen.queryByText('Ada One')).toBeNull();
-      expect(screen.queryByText('Eve Reserve')).toBeNull();
-      expect(screen.queryByText(en.matchRegistration.roster.reserveTitle)).toBeNull();
-    }
-  });
-
-  it('renders no roster rows for a non-readable event (absent payload)', () => {
-    mount(accepted({ accepted_order: 2 }), null);
-    expect(screen.queryByText('Ada One')).toBeNull();
-    expect(screen.queryByText('Eve Reserve')).toBeNull();
   });
 
   it('localizes the roster level label', () => {

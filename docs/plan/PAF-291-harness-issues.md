@@ -1,3 +1,6 @@
 - PAF-293: `scripts/test-populated-migration-up.mjs` refuses to run outside CI, so the plan's "confirm when running it" for `matches-upgrade-assertions.sql` can only be checked by reading it locally.
 - PAF-293: untracked scratch folder `.visual-tmp/` (parallel UI session) is picked up by `pnpm lint` and fails it.
 - PAF-292: unused components have no screen or gallery to render them and `playwright-cli` is not installed, so the visual check needed a temporary Vite page (`.visual-tmp/`, since removed; it is the folder in the line above).
+- PAF-295: two unit tests already fail at `876379a9`, both from `fcc64229`: the migration list in `test/release-rehearsal.scripts.test.ts` lacks `20261230090000`, and `test/matches.visibility.integration.test.ts` now has trigger DDL, which the parallel partition contract (`test/integration-execution.test.ts`) forbids. Both fixed with PAF-295.
+- PAF-295: piping `pnpm test:integration` into `head` does not stop it; the whole suite keeps running and holds the stacks.
+- PAF-295: `AGENTS.md` says to run E2E specs by path for a visual check, but there is no ready way to seed and capture match states; it took a temporary spec (removed).

@@ -98,10 +98,7 @@ describe('localized SSR resources', () => {
       'matches.card.notes',
       'matches.card.pricePerPlayer',
       'matches.card.photoAlt',
-      'matches.detail.title',
-      'matches.detail.viewCourtLocation',
       'matches.detail.viewCourtLocationFor',
-      'matches.detail.unlimitedRegistrations',
       'matches.detail.visibility.community_open',
       'matches.detail.visibility.invite_only',
       ...[
@@ -116,22 +113,14 @@ describe('localized SSR resources', () => {
       'languageNames.en',
       'languageNames.pt-BR',
       'languageNames.es',
-      'matches.detail.participants',
       'matches.detail.accepted',
-      'matches.detail.creatorAccepted',
-      'matches.detail.timezone',
       'matches.detail.registrationClosed',
       'matches.detail.guestApprovalRequired',
       'matches.detail.outOfRangeApprovalRequired',
-      'matches.detail.invitationInfo',
-      'matches.detail.pastScheduled',
-      'matches.detail.outcomeUnavailable',
       'matches.detail.share',
-      'matches.detail.shareUnavailable',
-      'matches.detail.copyLink',
       'matches.detail.copied',
       'matches.detail.copyFailed',
-      'matches.detail.shareUrl'
+      'matches.detail.shareShort'
     ];
     for (const locale of [en, pt, es]) {
       const paths = new Set(getTranslationKeyPaths(locale));

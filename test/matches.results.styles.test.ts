@@ -10,11 +10,6 @@ describe('result styles', () => {
     expect(styles).not.toContain('--palette-');
   });
   it('pins the approved started-entry line boxes without changing other detail states', () => {
-    const shell = readFileSync('src/features/matches/match-detail-shell.styles.ts', 'utf8');
-    expect(shell).toContain(
-      "resultEntryTitle: { lineHeight: 'calc(var(--space-20) + var(--space-6))' }"
-    );
-    expect(shell).toContain("resultParticipation: { gap: 'var(--space-6)' }");
     const roster = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
     expect(roster).toContain(
       "[stylex.when.ancestor('[data-result-entry=\"available\"]')]: 'var(--space-14)'"

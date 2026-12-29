@@ -64,7 +64,14 @@ export function closingDay(
   const time = startTime(cutoff, locale, timeZone);
   const days = daysAhead(asOf, cutoff, timeZone);
   if (days === 1) return { day: 'tomorrow', time };
-  if (days !== 0) return { day: 'date', date: shortDate(cutoff, locale, timeZone), time };
+  if (days !== 0) {
+    // The fact is narrow: a weekday names a day of the coming week, a date any later one.
+    const date = new Intl.DateTimeFormat(locale, {
+      ...(days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }),
+      timeZone
+    }).format(new Date(cutoff));
+    return { day: 'date', date, time };
+  }
   const hour = Number(
     new Intl.DateTimeFormat('en', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(
       new Date(cutoff)

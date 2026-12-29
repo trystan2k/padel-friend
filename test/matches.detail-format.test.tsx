@@ -49,7 +49,8 @@ describe('match detail dates', () => {
     ['2030-09-27T15:00:00.000Z', { day: 'today', time: '5:00 PM' }],
     ['2030-09-27T16:00:00.000Z', { day: 'tonight', time: '6:00 PM' }],
     ['2030-09-28T10:00:00.000Z', { day: 'tomorrow', time: '12:00 PM' }],
-    ['2030-10-02T10:00:00.000Z', { day: 'date', date: 'Wed, Oct 2', time: '12:00 PM' }]
+    ['2030-10-02T10:00:00.000Z', { day: 'date', date: 'Wed', time: '12:00 PM' }],
+    ['2030-10-05T10:00:00.000Z', { day: 'date', date: 'Oct 5', time: '12:00 PM' }]
   ])('names the closing day of %s', (cutoff, expected) => {
     expect(closingDay(AS_OF, cutoff, 'en', ZONE)).toEqual(expected);
   });

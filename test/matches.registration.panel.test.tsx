@@ -37,6 +37,7 @@ import {
   MatchRegistrationPanel,
   matchRegistrationAction
 } from '../src/features/matches/MatchRegistrationPanel';
+import { panelProps } from './helpers/match-panel-props';
 import type { MatchEventCard } from '../src/features/matches/match-contracts';
 import { makeMatchCard } from './helpers/match-fixtures';
 
@@ -113,16 +114,15 @@ function mount(
   eventValue: MatchEventCard,
   registration: MyMatchRegistration,
   locale: Locale = 'en',
-  callerLevel: number | null = 3.82,
   unavailable?: 'closed'
 ) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
       <MatchRegistrationPanel
         unavailable={unavailable}
+        {...panelProps()}
         event={eventValue}
         registration={registration}
-        callerLevel={callerLevel}
       />
     </I18nextProvider>
   );
@@ -132,9 +132,9 @@ function mountPending(eventValue: MatchEventCard, invitationPending: boolean) {
   return render(
     <I18nextProvider i18n={createI18n('en')}>
       <MatchRegistrationPanel
+        {...panelProps()}
         event={eventValue}
         registration={none}
-        callerLevel={3.82}
         invitationPending={invitationPending}
       />
     </I18nextProvider>
@@ -171,6 +171,7 @@ describe('match registration panel', () => {
       render(
         <I18nextProvider i18n={i18n}>
           <MatchRegistrationPanel
+            {...panelProps()}
             event={event()}
             isOrganizer
             registration={{
@@ -203,11 +204,11 @@ describe('match registration panel', () => {
     }
   );
 
-  it('keeps the open-community place card to one copy line and join action', () => {
+  it('is the sticky bar alone before the caller has a place', () => {
     mount(event(), none);
-    expect(screen.getByText(en.matchRegistration.place.openCopy)).toBeTruthy();
-    expect(screen.getByRole('button', { name: en.matchRegistration.join.button })).toBeTruthy();
-    expect(screen.queryByText(en.matchRegistration.join.note)).toBeNull();
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(document.querySelectorAll('[data-match-action-bar]')).toHaveLength(1);
   });
 
   it.each([rejected, expired])(
@@ -224,26 +225,95 @@ describe('match registration panel', () => {
     }
   );
 
-  it('keeps the closed-registration roster summary for nonparticipants when management closes', () => {
-    mount(
-      event({
-        registration_open: false,
-        registration_cutoff_at: new Date(Date.now() - 1000).toISOString(),
-        reserve_count: 0,
-        reserve_not_playing_count: 1
-      }),
-      none,
-      'en',
-      null,
-      'closed'
+  const closedNow = () => new Date(Date.now() - 1000).toISOString();
+
+  it.each(['closed', 'full'] as const)(
+    'ends the %s state with another way forward and no disabled button',
+    (state) => {
+      mount(
+        state === 'closed'
+          ? event({ registration_open: false, registration_cutoff_at: closedNow() })
+          : event({ accepted_count: 8, maximum_registrations: 8, registration_open: false }),
+        none,
+        'en',
+        state === 'closed' ? 'closed' : undefined
+      );
+      expect(
+        screen.getByText(en.matches.detail.action[state === 'closed' ? 'closed' : 'limit'])
+      ).toBeTruthy();
+      expect(
+        screen
+          .getByRole('link', { name: en.matches.detail.action.findAnother })
+          .getAttribute('href')
+      ).toBe('/matches');
+      expect(screen.queryByRole('button')).toBeNull();
+    }
+  );
+
+  const bar = (
+    extra: Parameters<typeof event>[0],
+    placement: Parameters<typeof panelProps>[0] = {}
+  ) =>
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchRegistrationPanel
+          {...panelProps(placement)}
+          event={event(extra)}
+          registration={none}
+        />
+      </I18nextProvider>
     );
-    expect(screen.getAllByText(en.matchRegistration.closed.badge)).toHaveLength(1);
-    expect(screen.getByText(en.matchRegistration.closed.badge).parentElement?.className).toBe(
-      stylex.props(registrationStyles.badgeRow).className
-    );
-    expect(screen.getByText(/4 playing · 1 reserve not playing/)).toBeTruthy();
+
+  it.each([
+    [
+      'a group that is filling',
+      {},
+      {},
+      'Your 3.82 fits. You play once the group has four.',
+      'Join match'
+    ],
+    [
+      'the fourth place',
+      {},
+      { completes: true },
+      'Your 3.82 fits. With you, the group is ready.',
+      'Join match'
+    ],
+    [
+      'no level to compare',
+      {},
+      { fittingLevel: null },
+      'You play once the group has four.',
+      'Join match'
+    ],
+    [
+      'only the reserve queue',
+      {},
+      { forecast: { kind: 'reserve', position: 3 } },
+      'You play if someone leaves.',
+      'Join reserve queue'
+    ],
+    [
+      'approval combined with a reserve place',
+      { caller_requires_approval: true },
+      { forecast: { kind: 'reserve', position: 3 } },
+      'No place is held until the organizer approves.',
+      'Request to play'
+    ]
+  ] as const)('words the bar for %s', (_case, extra, placement, helper, label) => {
+    bar(extra, placement);
+    expect(screen.getByText(helper)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: label }).disabled).toBe(false);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('offers no join button for an invite-only match the caller was not invited to', () => {
+    bar({ caller_eligibility: null, visibility: 'invite_only' });
+    expect(screen.getByText(en.matchRegistration.feedback.inviteOnly)).toBeTruthy();
+    expect(screen.getByRole('link', { name: en.matches.detail.action.findAnother })).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
   it.each(['en', 'pt-BR', 'es'] as const)(
     'preserves the authoritative Playing badge after cutoff in %s',
     (locale) => {
@@ -255,7 +325,6 @@ describe('match registration panel', () => {
         }),
         accepted({ position: 2, approved_at: null }),
         locale,
-        null,
         'closed'
       );
       expect(
@@ -281,7 +350,6 @@ describe('match registration panel', () => {
           resolved_at: new Date().toISOString()
         },
         locale,
-        null,
         'closed'
       );
       expect(screen.getByRole('status').textContent).toContain(
@@ -291,18 +359,6 @@ describe('match registration panel', () => {
       expect(screen.queryByRole('button')).toBeNull();
     }
   );
-
-  it('renders the direct-join CTA with capacity and level range without redundant helper copy', () => {
-    mount(event(), none);
-    expect(
-      screen.getByRole('heading', { name: en.matchRegistration.join.sectionTitle })
-    ).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.place.openCopy)).toBeTruthy();
-    expect(screen.getByRole('button', { name: en.matchRegistration.join.button })).toBeTruthy();
-    expect(screen.getByText('2 of 8 places left')).toBeTruthy();
-    expect(screen.getByText('Level range 2.5–5 · You: 3.82')).toBeTruthy();
-    expect(screen.queryByText(en.matchRegistration.join.note)).toBeNull();
-  });
 
   it('submits a direct join, announces confirmation and invalidates the router', async () => {
     mocks.submit.mockResolvedValue({ status: 'accepted', registration: accepted() });
@@ -320,7 +376,7 @@ describe('match registration panel', () => {
   it('renders the request CTA for an out-of-range caller and announces the pending request', async () => {
     mocks.submit.mockResolvedValue({ status: 'pending', registration: pending });
     mount(event({ caller_eligibility: 'out_of_range', caller_requires_approval: true }), none);
-    expect(screen.getByText(en.matches.detail.outOfRangeApprovalRequired)).toBeTruthy();
+    expect(screen.getByText(en.matches.detail.action.noPlaceHeld)).toBeTruthy();
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: en.matchRegistration.join.requestButton }));
@@ -339,7 +395,7 @@ describe('match registration panel', () => {
       none
     );
     expect(screen.getByText(en.matchRegistration.join.requestButton)).toBeTruthy();
-    expect(screen.getByText(en.matches.detail.outOfRangeApprovalRequired)).toBeTruthy();
+    expect(screen.getByText(en.matches.detail.action.noPlaceHeld)).toBeTruthy();
 
     cleanup();
     mount(event({ caller_is_invited: true, visibility: 'invite_only' }), none);
@@ -366,49 +422,6 @@ describe('match registration panel', () => {
     expect(document.querySelector('[data-match-action-bar]')).toBeNull();
   });
 
-  it('renders the full capacity state as its own explicit blocked state', () => {
-    mount(
-      event({
-        accepted_count: 8,
-        playing_count: 8,
-        reserve_count: 0,
-        maximum_registrations: 8,
-        registration_open: false
-      }),
-      none
-    );
-    expect(screen.getAllByText(en.matchRegistration.full.badge).length).toBeGreaterThan(0);
-    expect(screen.getByText('8 of 8 places taken.')).toBeTruthy();
-    expect(
-      screen.getByText(en.matchRegistration.full.copy.replace('{{maximum}}', '8'))
-    ).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.full.note)).toBeTruthy();
-    expect(
-      screen
-        .getByRole('button', { name: en.matchRegistration.full.button })
-        .hasAttribute('disabled')
-    ).toBe(true);
-  });
-
-  it('renders the closed state with the reserve-not-playing split as a distinct state', () => {
-    mount(
-      event({
-        registration_cutoff_at: '2026-10-01T10:30:00.000Z',
-        accepted_count: 9,
-        playing_count: 8,
-        reserve_count: 0,
-        reserve_not_playing_count: 1,
-        maximum_registrations: null,
-        registration_open: false
-      }),
-      none
-    );
-    expect(screen.getAllByText(en.matchRegistration.closed.badge).length).toBeGreaterThan(0);
-    expect(screen.getByText(/8 playing · 1 reserve not playing/)).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText(en.matchRegistration.place.closedNote)).toBeTruthy();
-  });
-
   it('renders the pending requester state with its meta and view link', () => {
     mount(event(), pending);
     expect(screen.getByRole('heading', { name: en.matchRegistration.place.title })).toBeTruthy();
@@ -419,7 +432,7 @@ describe('match registration panel', () => {
     expect(screen.getByText(en.matchRegistration.request.note)).toBeTruthy();
   });
 
-  it('renders an approved playing state with the group badge and safe roster', () => {
+  it('renders an approved playing state with the group badge', () => {
     mount(event(), accepted({ accepted_order: 6, position: 6 }));
     expect(
       screen.getByText(en.matchRegistration.request.joinedPlayingBadge.replace('{{group}}', '2'))
@@ -427,12 +440,6 @@ describe('match registration panel', () => {
     expect(
       screen.getByText(/Approved at .+ \u00b7 your queue position started then\./)
     ).toBeTruthy();
-    expect(screen.getByRole('region', { name: en.matchRegistration.aria.roster })).toBeTruthy();
-    expect(
-      screen.getByText(en.matchRegistration.roster.groupTitle.replace('{{group}}', '2'))
-    ).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.roster.you)).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.badges.playing)).toBeTruthy();
   });
 
   const queueEvent = () =>
@@ -448,19 +455,14 @@ describe('match registration panel', () => {
     );
     expect(screen.getByText(badge)).toBeTruthy();
     expect(screen.getByText(en.matches.detail.fillingNotice)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Group 2 · filling' })).toBeTruthy();
     expect(screen.queryByText(/Reserve #|Reserve queue/)).toBeNull();
-    expect(screen.queryByText(en.matchRegistration.roster.orderNote)).toBeNull();
   });
 
-  it('renders an approved reserve state with FIFO position and the reserve queue section', () => {
+  it('renders an approved reserve state with its FIFO position', () => {
     mount(queueEvent(), accepted({ participation: 'reserve', accepted_order: 7, position: 7 }));
     expect(
       screen.getByText(en.matchRegistration.request.joinedReserveBadge.replace('{{position}}', '3'))
     ).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.roster.reserveTitle)).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.roster.orderNote)).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.badges.reserve)).toBeTruthy();
   });
 
   it('renders a direct acceptance without approval wording or a missing timestamp', () => {
@@ -513,26 +515,7 @@ describe('match registration panel', () => {
       event({ reserve_not_playing_count: 1, reserve_count: 0, is_past: true }),
       accepted({ participation: 'reserve_not_playing', accepted_order: 9, position: 9 })
     );
-    expect(
-      screen.getAllByText(en.matchRegistration.badges.reserveNotPlaying).length
-    ).toBeGreaterThan(0);
-    expect(screen.getByText(en.matchRegistration.roster.notPlayingTitle)).toBeTruthy();
-  });
-
-  it('marks a guest source on the caller row and keeps creator distinct from participation', () => {
-    const { rerender } = mount(event(), accepted({ registration_source: 'guest' }));
-    expect(screen.getByText(en.matchRegistration.badges.guest)).toBeTruthy();
-    rerender(
-      <I18nextProvider i18n={createI18n('en')}>
-        <MatchRegistrationPanel
-          event={event()}
-          registration={accepted({ registration_source: 'creator' })}
-          callerLevel={3.82}
-        />
-      </I18nextProvider>
-    );
-    expect(screen.getByText(en.matchRegistration.badges.creator)).toBeTruthy();
-    expect(screen.getByText(en.matchRegistration.badges.playing)).toBeTruthy();
+    expect(screen.getByText(en.matchRegistration.badges.reserveNotPlaying)).toBeTruthy();
   });
 
   it('offers request-again for a declined request and re-submits through the controller', async () => {
@@ -560,13 +543,10 @@ describe('match registration panel', () => {
     expect(
       screen.getByText(pt.matchRegistration.request.joinedPlayingBadge.replace('{{group}}', '2'))
     ).toBeTruthy();
-    expect(
-      screen.getByText(pt.matchRegistration.roster.groupTitle.replace('{{group}}', '2'))
-    ).toBeTruthy();
     cleanup();
     mount(event(), none, 'es');
     expect(screen.getByRole('button', { name: es.matchRegistration.join.button })).toBeTruthy();
-    expect(screen.getByText(es.matchRegistration.place.openCopy)).toBeTruthy();
+    expect(screen.getByText(/Tu 3.82 encaja\./)).toBeTruthy();
   });
 
   it('disables the action and announces offline state', async () => {
@@ -653,15 +633,13 @@ describe('match registration panel', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(31_000);
     });
-    expect(screen.getAllByText(en.matchRegistration.closed.badge).length).toBeGreaterThan(0);
+    expect(screen.getByText(en.matches.detail.action.closed)).toBeTruthy();
     expect(mocks.invalidate).toHaveBeenCalled();
   });
 
   it('exposes focusable controls and a labelled region', () => {
-    mount(event(), none);
-    const section = screen.getByRole('region', {
-      name: en.matchRegistration.join.sectionTitle
-    });
+    mount(event(), rejected);
+    const section = screen.getByRole('region', { name: en.matchRegistration.place.title });
     expect(section.getAttribute('aria-labelledby')).toBe('match-registration-heading');
     const button = screen.getByRole('button', { name: en.matchRegistration.join.button });
     button.focus();

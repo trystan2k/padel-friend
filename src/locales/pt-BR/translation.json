@@ -2117,12 +2117,8 @@
       "group": "Grupo {{number}}"
     },
     "detail": {
-      "rankedMembersOnly": "Esta partida é Ranqueada e só está aberta a membros ativos da comunidade.",
-      "title": "Detalhes da partida",
       "barTitle": "Partida",
-      "viewCourtLocation": "Ver localização da quadra",
       "viewCourtLocationFor": "Ver localização da quadra para {{venue}}",
-      "unlimitedRegistrations": "Inscrições ilimitadas",
       "visibility": {
         "community_open": "Partida da comunidade",
         "invite_only": "Partida por convite"
@@ -2136,38 +2132,98 @@
         "cancelled": "Partida cancelada",
         "result_protected": "Resultados protegidos"
       },
-      "overview": "Visão geral",
-      "participation": "Participação",
-      "eligibilityVisibility": "Elegibilidade e visibilidade",
-      "participants": "Participantes",
       "accepted": "Aceito",
-      "creatorAccepted": "Criador aceito",
-      "timezone": "Fuso horário",
       "registrationClosed": "Inscrições encerradas",
-      "guestApprovalRequired": "Aprovação necessária para visitantes",
-      "outOfRangeApprovalRequired": "Aprovação necessária para seu nível",
-      "invitationInfo": "Você foi convidado para esta partida.",
-      "pastScheduled": "Evento passado agendado",
-      "outcomeUnavailable": "Resultado indisponível",
       "share": "Compartilhar partida",
-      "shareUnavailable": "Compartilhamento indisponível",
-      "copyLink": "Copiar link",
       "copied": "Copiado",
       "copyFailed": "Não foi possível copiar. Selecione a URL para copiar.",
-      "shareUrl": "Link da partida",
-      "courtNotes": "Observações da quadra",
-      "paymentNote": "Observação de pagamento",
-      "duration": "Duração prevista",
-      "hero": {
-        "anyLevel": "Qualquer",
+      "fillingNotice": "Avisaremos você quando seu grupo estiver completo.",
+      "shareShort": "Compartilhar",
+      "alsoPlaying": "Também jogam",
+      "allPlayers": "Todos os jogadores",
+      "groupPlayers": "Jogadores do grupo {{number}}",
+      "groupAverage": "Grupo {{number}} · {{average}}",
+      "seatsTaken_one": "{{count}} de 4 vagas ocupadas",
+      "seatsTaken_other": "{{count}} de 4 vagas ocupadas",
+      "yourPlace": "Sua vaga",
+      "free": "Livre",
+      "until": "Até {{time}}",
+      "justForFun": "só por diversão",
+      "competitive": "competitivo",
+      "playersUnavailable": "Não é possível mostrar os jogadores agora",
+      "pill": {
+        "closed": "Encerrado"
+      },
+      "insight": {
+        "withYou": "Com você, o grupo tem média {{average}}",
+        "yourGroup": "Seu grupo tem média {{average}}",
+        "groupAverage": "Média do grupo {{average}}",
+        "closeToYou": "Média do grupo {{average}}, perto do seu {{level}}",
+        "fillYou": "Você completa a quadra",
+        "fillOneMore": "Você e mais um completam a quadra",
+        "queue_one": "Lotado. {{count}} jogador esperando.",
+        "queue_other": "Lotado. {{count}} jogadores esperando.",
+        "queueEmpty": "Lotado. Você seria o primeiro da fila."
+      },
+      "facts": {
+        "any": "Todos",
         "level": "nível",
         "perPlayer": "por jogador",
-        "reserveQueue": "Fila de reserva",
-        "reserveQueueNote": "Quem chega primeiro entra primeiro",
-        "shareHeader": "Compartilhar"
+        "playing": "jogando",
+        "closes": "encerra",
+        "closes_today": "encerra hoje",
+        "closes_tonight": "encerra esta noite",
+        "closes_tomorrow": "encerra amanhã",
+        "anyLevel": "níveis"
+      },
+      "approval": {
+        "named": "{{name}} aprova cada jogador",
+        "organizer": "O organizador aprova cada jogador",
+        "guests": "Convidados podem pedir para jogar",
+        "outside": "Seu {{level}} está fora da faixa de nível",
+        "inside": "Seu {{level}} está dentro da faixa de nível",
+        "levelChanges": "Seu nível pode mudar",
+        "leagueUnchanged": "O ranking da liga continua igual"
+      },
+      "details": {
+        "title": "Detalhes",
+        "organizer": "Organizador",
+        "courtBooked": "Quadra reservada",
+        "yes": "Sim",
+        "no": "Não",
+        "courtNotes": "Observações da quadra",
+        "payment": "Pagamento",
+        "notes": "Observações"
+      },
+      "action": {
+        "findAnother": "Buscar outra partida",
+        "joinReserve": "Entrar na fila de espera",
+        "fits": "Seu {{level}} se encaixa.",
+        "playOnceFour": "Você joga quando o grupo tiver quatro.",
+        "withYouReady": "Com você, o grupo fica completo.",
+        "ifLeaves": "Você joga se alguém sair.",
+        "noPlaceHeld": "Nenhuma vaga é reservada até o organizador aprovar.",
+        "closed": "As inscrições estão encerradas. Os grupos são finais.",
+        "limit": "Esta partida atingiu o limite."
+      },
+      "community": {
+        "hosts": "Organiza esta partida · só membros",
+        "membersOnly": "Só membros podem jogar",
+        "join": "Entrar em {{name}} para jogar",
+        "ask": "Pedir para entrar em {{name}}",
+        "thenGroup": "Entre na comunidade e você fica no grupo {{group}}.",
+        "thenReserve": "Entre na comunidade e você fica como reserva {{position}}.",
+        "checking": "{{name}} está analisando seu pedido",
+        "inactive": "Sua participação em {{name}} está inativa, por isso você não pode entrar nesta partida.",
+        "notOpen": "{{name}} não aceita novos membros.",
+        "failed": "Não foi possível enviar seu pedido à comunidade. Tente de novo.",
+        "readFailed": "Não foi possível carregar a comunidade.",
+        "joined": "Agora você é membro de {{name}}."
       },
       "reserveNotice": "Avisaremos você se abrir uma vaga.",
-      "fillingNotice": "Avisaremos você quando seu grupo estiver completo."
+      "rankedMembersOnly": "Esta partida é Ranqueada e só está aberta a membros ativos da comunidade.",
+      "outOfRangeApprovalRequired": "Aprovação necessária para seu nível",
+      "guestApprovalRequired": "Aprovação necessária para visitantes"
     },
     "seats": {
       "playing": "4/4 jogando",
@@ -2413,32 +2469,15 @@
       "queue": "Solicitações de entrada"
     },
     "join": {
-      "sectionTitle": "Seu lugar nesta partida",
-      "openCopy": "Você está dentro da faixa e esta comunidade está aberta — entre agora e seu lugar é confirmado na hora.",
       "button": "Entrar na partida",
-      "capacity_one": "1 de {{maximum}} vaga restante",
-      "capacity_other": "{{remaining}} de {{maximum}} vagas restantes",
-      "levelRange": "Faixa de nível {{min}}–{{max}} · Você: {{level}}",
-      "levelRangeNoLevel": "Faixa de nível {{min}}–{{max}}",
-      "note": "Entradas diretas são confirmadas na hora e aparecem nas suas inscrições.",
-      "requestButton": "Solicitar entrada",
-      "requestNote": "As solicitações são decididas pelo organizador. Sua posição na fila só começa se ele aprovar."
+      "requestButton": "Solicitar entrada"
     },
     "full": {
-      "badge": "Partida cheia",
-      "detail": "{{accepted}} de {{maximum}} vagas ocupadas.",
-      "copy": "Esta partida atingiu o máximo de {{maximum}} inscrições. Pergunte ao organizador se uma vaga abrir.",
-      "button": "Partida cheia",
-      "note": "A lotação máxima bloqueia novas entradas e novas aprovações até abrir uma vaga."
+      "copy": "Esta partida atingiu o máximo de {{maximum}} inscrições. Pergunte ao organizador se uma vaga abrir."
     },
     "closed": {
       "badge": "Inscrições encerradas",
-      "detail": "Prazo encerrado · quartetos definidos.",
-      "rosterCount": "{{playing}} jogando · {{reserveNotPlaying}} reserva sem jogar",
-      "sectionTitle": "Reserva · sem jogar",
-      "copy": "Inscrições encerradas em {{cutoff}}. Novas entradas e novas solicitações não são mais aceitas.",
-      "button": "Inscrições encerradas",
-      "note": "O prazo é exato e definido pelo servidor. Os quartetos permanecem finais."
+      "detail": "Prazo encerrado · quartetos definidos."
     },
     "request": {
       "back": "‹   Status da sua solicitação",

@@ -78,13 +78,17 @@ export function TopBar({
         )}
       </div>
       {titleAs === 'p' ? (
-        <p {...stylex.props(styles.title)}>{title}</p>
+        <p {...stylex.props(styles.title, trailing != null && styles.titleStacked)}>{title}</p>
       ) : (
         <h1
           id={headingId}
           ref={headingRef}
           tabIndex={focusable ? -1 : undefined}
-          {...stylex.props(styles.title, focusable && styles.headingFocus)}
+          {...stylex.props(
+            styles.title,
+            focusable && styles.headingFocus,
+            trailing != null && styles.titleStacked
+          )}
         >
           {title}
         </h1>

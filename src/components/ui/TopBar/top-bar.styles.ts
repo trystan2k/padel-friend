@@ -9,6 +9,9 @@ const actionSlot = 'calc(var(--space-40) + var(--space-20) + var(--space-12))';
 // and the global language/theme chips step aside instead of being reserved for.
 // 200% text on a phone: the title needs the room more than it needs to be centred.
 const NARROW = '@media (max-width: 280px)';
+// Enlarged text alone: the bar's `em` follows the title size, so the end action takes a row of its own
+// instead of splitting a word.
+const LARGE_TEXT = '@container (max-width: 16em)';
 
 export const topBarStyles = stylex.create({
   bar: {
@@ -16,6 +19,9 @@ export const topBarStyles = stylex.create({
     // A row that wraps when narrow, so the end action drops under the title instead of squeezing it.
     display: { default: 'grid', [NARROW]: 'flex' },
     flexWrap: 'wrap',
+    containerType: 'inline-size',
+    alignSelf: 'stretch',
+    fontSize: 'var(--font-size-17)',
     gridTemplateColumns: '1fr minmax(0, auto) 1fr',
     alignItems: 'center',
     minHeight: 'calc(var(--space-40) + var(--space-16))',
@@ -35,6 +41,8 @@ export const topBarStyles = stylex.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     marginInlineStart: { default: null, [NARROW]: 'auto' },
+    flexBasis: { default: null, [LARGE_TEXT]: '100%' },
+    gridColumn: { default: null, [LARGE_TEXT]: '1 / -1' },
     minWidth: { default: actionSlot, [NARROW]: 0 }
   },
   back: {
@@ -69,8 +77,10 @@ export const topBarStyles = stylex.create({
     fontWeight: 'var(--font-weight-bold)',
     lineHeight: 'var(--font-line-height-snug)',
     textAlign: 'center',
-    overflowWrap: 'anywhere'
+    overflowWrap: 'break-word'
   },
+  // The title beside the back target once the end action has moved below.
+  titleStacked: { gridColumn: { default: null, [LARGE_TEXT]: '2 / -1' } },
   // A heading that only takes programmatic focus (screen-reader announcement) is not a control.
   headingFocus: { outline: 'none' },
   action: {
@@ -91,6 +101,7 @@ export const topBarStyles = stylex.create({
     cursor: 'pointer',
     textAlign: 'center',
     textDecoration: 'none',
-    overflowWrap: 'anywhere'
+    // A word is split only when a whole row cannot hold it.
+    overflowWrap: 'break-word'
   }
 });

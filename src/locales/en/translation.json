@@ -2117,12 +2117,8 @@
       "group": "Group {{number}}"
     },
     "detail": {
-      "rankedMembersOnly": "This match is Ranked and only open to active community members.",
-      "title": "Match details",
       "barTitle": "Match",
-      "viewCourtLocation": "View court location",
       "viewCourtLocationFor": "View court location for {{venue}}",
-      "unlimitedRegistrations": "Unlimited registrations",
       "visibility": {
         "community_open": "Community match",
         "invite_only": "Invite-only match"
@@ -2136,38 +2132,98 @@
         "cancelled": "Match cancelled",
         "result_protected": "Results protected"
       },
-      "overview": "Overview",
-      "participation": "Participation",
-      "eligibilityVisibility": "Eligibility and visibility",
-      "participants": "Participants",
       "accepted": "Accepted",
-      "creatorAccepted": "Creator accepted",
-      "timezone": "Timezone",
       "registrationClosed": "Registration closed",
-      "guestApprovalRequired": "Guest approval required",
-      "outOfRangeApprovalRequired": "Approval required for your level",
-      "invitationInfo": "You were invited to this match.",
-      "pastScheduled": "Scheduled past event",
-      "outcomeUnavailable": "Outcome not available",
       "share": "Share match",
-      "shareUnavailable": "Sharing unavailable",
-      "copyLink": "Copy link",
       "copied": "Copied",
       "copyFailed": "Could not copy link. Select the URL to copy it.",
-      "shareUrl": "Match link",
-      "courtNotes": "Court notes",
-      "paymentNote": "Payment note",
-      "duration": "Expected duration",
-      "hero": {
-        "anyLevel": "Any",
+      "fillingNotice": "We'll notify you when your group is complete.",
+      "shareShort": "Share",
+      "alsoPlaying": "Also playing",
+      "allPlayers": "All players",
+      "groupPlayers": "Group {{number}} players",
+      "groupAverage": "Group {{number}} · {{average}}",
+      "seatsTaken_one": "{{count}} of 4 places taken",
+      "seatsTaken_other": "{{count}} of 4 places taken",
+      "yourPlace": "Your place",
+      "free": "Free",
+      "until": "Until {{time}}",
+      "justForFun": "just for fun",
+      "competitive": "competitive",
+      "playersUnavailable": "Players can't be shown right now",
+      "pill": {
+        "closed": "Closed"
+      },
+      "insight": {
+        "withYou": "With you, the group averages {{average}}",
+        "yourGroup": "Your group averages {{average}}",
+        "groupAverage": "Group average {{average}}",
+        "closeToYou": "Group average {{average}}, close to your {{level}}",
+        "fillYou": "You fill the court",
+        "fillOneMore": "You and one more fill the court",
+        "queue_one": "Full. {{count}} player is waiting.",
+        "queue_other": "Full. {{count}} players are waiting.",
+        "queueEmpty": "Full. You would be first in the queue."
+      },
+      "facts": {
+        "any": "Any",
         "level": "level",
         "perPlayer": "per player",
-        "reserveQueue": "Reserve queue",
-        "reserveQueueNote": "First come, first in",
-        "shareHeader": "Share"
+        "playing": "playing",
+        "closes": "closes",
+        "closes_today": "closes today",
+        "closes_tonight": "closes tonight",
+        "closes_tomorrow": "closes tomorrow",
+        "anyLevel": "level"
+      },
+      "approval": {
+        "named": "{{name}} approves each player",
+        "organizer": "The organizer approves each player",
+        "guests": "Guests can ask to play",
+        "outside": "Your {{level}} is outside the level range",
+        "inside": "Your {{level}} is inside the level range",
+        "levelChanges": "Your level can change",
+        "leagueUnchanged": "The league ranking stays the same"
+      },
+      "details": {
+        "title": "Details",
+        "organizer": "Organizer",
+        "courtBooked": "Court booked",
+        "yes": "Yes",
+        "no": "No",
+        "courtNotes": "Court notes",
+        "payment": "Payment",
+        "notes": "Notes"
+      },
+      "action": {
+        "findAnother": "Find another match",
+        "joinReserve": "Join reserve queue",
+        "fits": "Your {{level}} fits.",
+        "playOnceFour": "You play once the group has four.",
+        "withYouReady": "With you, the group is ready.",
+        "ifLeaves": "You play if someone leaves.",
+        "noPlaceHeld": "No place is held until the organizer approves.",
+        "closed": "Registration is closed. Groups are final.",
+        "limit": "This match has reached its limit."
+      },
+      "community": {
+        "hosts": "Hosts this match · members only",
+        "membersOnly": "Only members can play",
+        "join": "Join {{name}} to play",
+        "ask": "Ask to join {{name}}",
+        "thenGroup": "Join the community, then you're in Group {{group}}.",
+        "thenReserve": "Join the community, then you're reserve {{position}}.",
+        "checking": "{{name}} is checking your request",
+        "inactive": "Your membership in {{name}} is inactive, so you can't join this match.",
+        "notOpen": "{{name}} isn't open to new members.",
+        "failed": "We couldn't send your request to the community. Try again.",
+        "readFailed": "We couldn't load the community.",
+        "joined": "You're now a member of {{name}}."
       },
       "reserveNotice": "We'll notify you if a place opens.",
-      "fillingNotice": "We'll notify you when your group is complete."
+      "rankedMembersOnly": "This match is Ranked and only open to active community members.",
+      "outOfRangeApprovalRequired": "Approval required for your level",
+      "guestApprovalRequired": "Guest approval required"
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2413,32 +2469,15 @@
       "queue": "Join requests"
     },
     "join": {
-      "sectionTitle": "Your place in this match",
-      "openCopy": "You’re in range and this community is open — join now and your place is confirmed instantly.",
       "button": "Join match",
-      "capacity_one": "1 of {{maximum}} place left",
-      "capacity_other": "{{remaining}} of {{maximum}} places left",
-      "levelRange": "Level range {{min}}–{{max}} · You: {{level}}",
-      "levelRangeNoLevel": "Level range {{min}}–{{max}}",
-      "note": "Direct joins are confirmed instantly and appear in your registrations.",
-      "requestButton": "Request to play",
-      "requestNote": "Requests are decided by the organizer. Your queue place starts only if they approve."
+      "requestButton": "Request to play"
     },
     "full": {
-      "badge": "Match full",
-      "detail": "{{accepted}} of {{maximum}} places taken.",
-      "copy": "This match reached its maximum of {{maximum}} registrations. Ask the organizer if a place opens.",
-      "button": "Match full",
-      "note": "Full capacity blocks new joins and new approvals until a place opens."
+      "copy": "This match reached its maximum of {{maximum}} registrations. Ask the organizer if a place opens."
     },
     "closed": {
       "badge": "Registration closed",
-      "detail": "Cutoff passed · playing quartets finalized.",
-      "rosterCount": "{{playing}} playing · {{reserveNotPlaying}} reserve not playing",
-      "sectionTitle": "Reserve · not playing",
-      "copy": "Registration closed at {{cutoff}}. New joins and new requests are no longer accepted.",
-      "button": "Registration closed",
-      "note": "Cutoff is exact and server-authoritative. Playing quartets stay final."
+      "detail": "Cutoff passed · playing quartets finalized."
     },
     "request": {
       "back": "‹   Your request status",
