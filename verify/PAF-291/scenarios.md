@@ -34,6 +34,13 @@ No scenario is preview only.
 
 ## Log
 
+- Sign-off, code `344cdb34`: `local-13` 10/10 on a clean tree; `preview-2` 10/10 (deployment 8944332827).
+  390 light and dark on `preview-2`: the 20 planned frames match, with only the differences PR #134 lists;
+  `Fyhbv` and scenario 10 are layout only and match. Create form: the help line and error match `ekbYa` and
+  `vAxZh`; the rest of that step is drawn differently and is not part of this issue. Report:
+  `report.html`, overall "OK with gaps", waiting for the owner to validate.
+- Since `preview-1`: the fixture waits 60 s for sign-in (`6c803616`); this issue's specs wait 45 s
+  (`344cdb34`). This replaces "Not fixed" in the `preview-1` table below.
 - Fix round 2 of 3: PAF-414 (a refresh moved the scroll position), found by scenario 10 on preview-1. The
   03 and 04 failures of preview-1 were slow responses; waits were raised, no assertion changed.
 - Fix rounds: 1 of 3. Sub-issues: PAF-411 (organizer's own request, `cb656ff5`), PAF-412 (success line

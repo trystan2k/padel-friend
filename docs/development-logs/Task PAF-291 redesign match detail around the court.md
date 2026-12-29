@@ -55,6 +55,21 @@ permalink: docs/development-logs/task-paf-291-redesign-match-detail-around-the-c
 - Keyboard checks at 390px and 200% zoom. Screen reader not checked.
 - `pnpm complete-check` on the final state is reported in the PR.
 
+## Feature verification (`/verify-feature`)
+
+- Ten scenarios in `verify/PAF-291/`. It found five problems, filed as sub-issues and fixed:
+  - PAF-411 (`cb656ff5`, migration `20261231090000`): an organizer's own request could not be approved. Owner: the level
+    range must include the organizer's level, and a returning organizer is seated directly. This replaces the
+    "treated as a request" decision above.
+  - PAF-412 (`c11efd4d`): success line repeated the status card.
+  - PAF-413 (`4610f4c8`): "Pairs" card moved below the hero.
+  - PAF-414: a background refresh moved the scroll position (also on `main`); found on the preview.
+- Pencil: `ekbYa` and the help line in `vAxZh`.
+- Final local run and preview run: 10/10 at `344cdb34`; CI green on the same commit. `complete-check` last run locally
+  at `ab4eb761`. Result: OK with gaps.
+- Open: requests of this kind left pending before the migration stay pending until the cutoff. No path in the old UI
+  created them.
+
 ## Risks and Follow-ups
 
 - `privacy-requests` E2E failed once and passed on rerun; cause unknown.
