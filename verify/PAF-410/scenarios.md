@@ -43,3 +43,4 @@ No scenario is preview only.
   | local-6 | 12 passed | – |
 
 - Design comparison (local-6, light and dark): `uePpj`, `P2kjhv`, `ENn8Q`, `AHhf2`, `N7mMw`, `hKncV`, `t1ywa`, `Za6r4`, `xC04T`, `qNVpA` and `nRn4M` match, apart from the known differences in the bundle and findings F14. No new difference.
+- 2026-12-29, sha `8b9fadae`, preview sign-off (preview-1): 12 passed; local-7 (clean tree) 12 passed. Design comparison at 390, light and dark, on preview-1: same verdicts, no new difference. Result: OK with gaps.
