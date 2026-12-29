@@ -156,7 +156,7 @@ describe('match detail registration route loaders', () => {
     expect(await loadMatchRequestQueue(EVENT_ID)).toEqual({ queue: null, queueFailed: true });
   });
 
-  it('loads the accepted roster and degrades empty/unavailable/non-readable reads to absent', async () => {
+  it('loads the accepted roster and tells an empty one from an unavailable one', async () => {
     const entries = [
       {
         display_name: 'Ada',
@@ -169,19 +169,28 @@ describe('match detail registration route loaders', () => {
       }
     ];
     mocks.listMatchEventRegistrations.mockResolvedValueOnce({ status: 'ok', entries });
-    expect(await loadMatchRoster(EVENT_ID)).toEqual({ roster: entries });
+    expect(await loadMatchRoster(EVENT_ID)).toEqual({ roster: entries, rosterUnavailable: false });
     expect(mocks.listMatchEventRegistrations).toHaveBeenCalledWith({
       data: { event_id: EVENT_ID }
     });
 
-    // Empty (a non-readable event returns no rows) and unavailable both degrade
-    // to an absent roster, never a throw.
+    const unavailable = { roster: null, rosterUnavailable: true };
     mocks.listMatchEventRegistrations.mockResolvedValueOnce({ status: 'empty' });
-    expect(await loadMatchRoster(EVENT_ID)).toEqual({ roster: null });
+    expect(await loadMatchRoster(EVENT_ID, { accepted_count: 0 })).toEqual({
+      roster: [],
+      rosterUnavailable: false
+    });
+    // Everybody accepted still has to reconfirm: nobody is drawn, and that is right.
+    mocks.listMatchEventRegistrations.mockResolvedValueOnce({ status: 'empty' });
+    expect(
+      await loadMatchRoster(EVENT_ID, { accepted_count: 2, reconfirmation_required_count: 2 })
+    ).toEqual({ roster: [], rosterUnavailable: false });
+    mocks.listMatchEventRegistrations.mockResolvedValueOnce({ status: 'empty' });
+    expect(await loadMatchRoster(EVENT_ID, { accepted_count: 3 })).toEqual(unavailable);
     mocks.listMatchEventRegistrations.mockResolvedValueOnce({ status: 'unavailable' });
-    expect(await loadMatchRoster(EVENT_ID)).toEqual({ roster: null });
+    expect(await loadMatchRoster(EVENT_ID)).toEqual(unavailable);
     mocks.listMatchEventRegistrations.mockRejectedValueOnce(new Error('boom'));
-    expect(await loadMatchRoster(EVENT_ID)).toEqual({ roster: null });
+    expect(await loadMatchRoster(EVENT_ID)).toEqual(unavailable);
   });
 
   it('loads the caller level best-effort', async () => {

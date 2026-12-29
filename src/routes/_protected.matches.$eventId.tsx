@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useChildMatches, useRouter } from '@tanstack/react-router';
 import { MatchDetailPage } from '../features/matches/MatchDetailPage';
+import { rosterMissing } from '../features/matches/match-detail-model';
 import { getMatchEvent } from '../features/matches/matches.functions';
 import {
   getMyMatchRegistration,
@@ -54,14 +55,20 @@ export async function loadMatchRequestQueue(eventId: string) {
 
 // Accepted-roster read. The RPC is gated by event readability, so a caller who
 // cannot read the event (or a malformed payload) degrades to an absent roster
-// rather than throwing; the panel falls back to its own placement row.
-export async function loadMatchRoster(eventId: string) {
+// rather than throwing; the panel falls back to its own placement row. A failed
+// read is flagged, so it is never shown as a match without players.
+export async function loadMatchRoster(
+  eventId: string,
+  event: Parameters<typeof rosterMissing>[1] = null
+) {
+  const unavailable = { roster: null, rosterUnavailable: true };
   try {
     const result = await listMatchEventRegistrations({ data: { event_id: eventId } });
-    if (result.status === 'ok') return { roster: result.entries };
-    return { roster: null };
+    if (result.status === 'unavailable') return unavailable;
+    const roster = result.status === 'ok' ? result.entries : [];
+    return rosterMissing(roster, event) ? unavailable : { roster, rosterUnavailable: false };
   } catch {
-    return { roster: null };
+    return unavailable;
   }
 }
 
@@ -101,7 +108,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       isCreator
         ? loadMatchRequestQueue(params.eventId)
         : Promise.resolve({ queue: null, queueFailed: false }),
-      loadMatchRoster(params.eventId),
+      loadMatchRoster(params.eventId, detail.event),
       getMyMatchInvitation({ data: { event_id: params.eventId } }).catch(() => ({
         status: 'unavailable' as const
       })),
