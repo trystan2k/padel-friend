@@ -276,12 +276,8 @@ describe('match detail surface', () => {
       </I18nextProvider>
     );
     expect(screen.getByText(en.matches.management.unavailable.cutoff)).toBeTruthy();
-    expect(
-      screen.getByText(en.matchRegistration.request.joinedPlayingBadge.replace('{{group}}', '1'))
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: en.matches.management.leave }).hasAttribute('disabled')
-    ).toBe(true);
+    expect(screen.getByText(en.matchRegistration.place.plansClosed)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.matches.management.leave })).toBeNull();
   });
   it.each(['pending', 'expired'] as const)(
     'places the %s invitation before overview and preserves terminal explanation at cutoff',

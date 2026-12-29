@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import {
+  canRegisterAgain,
   matchRegistrationAction,
   matchRegistrationIsFull,
   MatchRegistrationPanel,
@@ -39,6 +40,7 @@ import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { FindAnotherMatch } from './match-join-bar';
 import { useCommunityJoin, type MatchCommunity } from './MatchCommunityJoin';
 import { MatchOverview } from './MatchOverview';
+import { MatchChangeOfPlans, MatchOrganizerRole, MatchPlaceStatus } from './MatchPlaceStatus';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
 import type { ResultProposal } from './match-result-model';
@@ -190,7 +192,8 @@ export function MatchDetailPage({
       : null;
   // A refused or closed management read blocks the button; "closed" is the panel's own state.
   const blocked = unavailable !== null && unavailable !== 'closed';
-  const newcomer = registration?.state === 'none' && !invitationPending && !blocked;
+  const again = registration !== null && action !== null && canRegisterAgain(registration, action);
+  const newcomer = (registration?.state === 'none' || again) && !invitationPending && !blocked;
   const canAct = newcomer && (action === 'join' || action === 'request');
   const forCommunity = newcomer && action === 'ranked_members_only';
   const forecast = forecastPlace(event);
@@ -213,9 +216,30 @@ export function MatchDetailPage({
     !cancelled &&
     event.team_assignment_mode === 'PREDEFINED_TEAMS' &&
     (registration?.state === 'accepted' || management?.is_organizer === true);
+  // Their place or request is drawn below the hero; a refused read says why there instead.
+  const placed = registration !== null && !cancelled && !registrationError && !blocked;
+  const organizerAway =
+    isCreator &&
+    (registration?.state === 'withdrawn' || registration?.state === 'removed_by_creator');
+  const inBar =
+    placed &&
+    registration.state === 'accepted' &&
+    registration.participation !== 'reserve_not_playing';
+  const shareFeedback = (
+    <>
+      {copied && <output {...stylex.props(shell.shareStatus)}>{t('matches.detail.copied')}</output>}
+      {shareError && (
+        <div role="alert" {...stylex.props(shell.shareStatus)}>
+          <p {...stylex.props(shell.shareText)}>{t('matches.detail.copyFailed')}</p>
+          <p {...stylex.props(shell.shareLink)}>{canonical}</p>
+        </div>
+      )}
+    </>
+  );
   // The organizer's tools and the player list, after everything a player reads.
   const lowerPanels = (
     <>
+      {placed && <MatchChangeOfPlans event={event} registration={registration} />}
       {pairsVisible && (
         <MatchPairsSection
           eventId={eventId}
@@ -279,7 +303,11 @@ export function MatchDetailPage({
   );
   // The closed layout already says registration is closed to a caller without a place.
   const saysClosed =
-    registration !== null && ['none', 'rejected', 'expired'].includes(registration.state);
+    registration !== null &&
+    (['none', 'rejected', 'expired', 'withdrawn', 'removed_by_creator'].includes(
+      registration.state
+    ) ||
+      (registration.state === 'accepted' && registration.participation === 'reserve_not_playing'));
   const banner =
     unavailable &&
     (!registration ||
@@ -300,18 +328,14 @@ export function MatchDetailPage({
         titleAs="p"
         back={{ to: '/matches', label: t('matches.back') }}
         trailing={
-          <TopBarAction aria-label={t('matches.detail.share')} onClick={() => void share()}>
-            {t('matches.detail.shareShort')}
-          </TopBarAction>
+          inBar ? undefined : (
+            <TopBarAction aria-label={t('matches.detail.share')} onClick={() => void share()}>
+              {t('matches.detail.shareShort')}
+            </TopBarAction>
+          )
         }
       />
-      {copied && <output {...stylex.props(shell.shareStatus)}>{t('matches.detail.copied')}</output>}
-      {shareError && (
-        <div role="alert" {...stylex.props(shell.shareStatus)}>
-          <p {...stylex.props(shell.shareText)}>{t('matches.detail.copyFailed')}</p>
-          <p {...stylex.props(shell.shareLink)}>{canonical}</p>
-        </div>
-      )}
+      {!inBar && shareFeedback}
       <div {...stylex.props(shell.groups, resultEntry && shell.resultEntryPage)}>
         {resultEntry && management?.correction.available && (
           <ButtonLink
@@ -356,9 +380,41 @@ export function MatchDetailPage({
                 : event.community_name
               : null
           }
-          full={registration?.state === 'none' && matchRegistrationIsFull(event)}
+          full={
+            registration !== null &&
+            !joined &&
+            registration.state !== 'pending' &&
+            matchRegistrationIsFull(event)
+          }
           onRetry={onRetry}
+          role={
+            placed && organizerAway ? (
+              <MatchOrganizerRole
+                note={
+                  action === 'closed'
+                    ? t('matches.management.errors.closed')
+                    : action === 'full'
+                      ? t('matchRegistration.full.copy', { maximum: event.maximum_registrations })
+                      : undefined
+                }
+              />
+            ) : undefined
+          }
         >
+          {placed && (
+            <MatchPlaceStatus
+              key={event.event_id}
+              event={event}
+              registration={registration}
+              isOrganizer={isCreator}
+              canRegisterAgain={again}
+              paired={
+                hero !== null &&
+                hero.players.some((player) => player.accepted_order === callerOrder) &&
+                hero.players.every((player) => player.planned_team !== undefined)
+              }
+            />
+          )}
           {/* D3: the public-guest frames are reused for signed-in states only; this route stays under _protected. */}
           {invitation && !cancelled && (
             <MatchInvitationPanel
@@ -401,7 +457,8 @@ export function MatchDetailPage({
             event={event}
             registration={registration}
             unavailable={unavailable}
-            isOrganizer={isCreator}
+            onShare={inBar ? () => void share() : undefined}
+            shareStatus={shareFeedback}
             invitationPending={invitationPending}
             placement={{
               forecast,

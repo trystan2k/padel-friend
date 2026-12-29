@@ -12,12 +12,20 @@ type MatchDetails = Pick<
 >;
 
 /** The facts below the venue (frame fo8Zn, "Details"), only those that have a value. */
-export function MatchDetailsCard({ event }: { event: MatchDetails }) {
+export function MatchDetailsCard({
+  event,
+  price = null
+}: {
+  event: MatchDetails;
+  /** For a player with a place, who sees no stat strip. */
+  price?: string | null;
+}) {
   const { t } = useTranslation();
   const headingId = useId();
   const booked = event.court_booked;
   const rows = [
     { key: 'organizer', value: event.creator_name },
+    { key: 'price', value: price },
     {
       key: 'courtBooked',
       value: booked === undefined ? null : t(`matches.detail.details.${booked ? 'yes' : 'no'}`)

@@ -83,7 +83,6 @@ describe('match management copy contract', () => {
         'reason',
         'reasonInvalid',
         'cancel',
-        'withdrawn',
         'removed',
         'removalReason',
         'reenter',

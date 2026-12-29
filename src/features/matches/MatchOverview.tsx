@@ -61,8 +61,10 @@ type MatchOverviewProps = {
   /** The page is at its limit of registrations. */
   full: boolean;
   onRetry: () => void | Promise<void>;
-  /** Panels that need an answer, right below the hero. */
+  /** The caller's place or request and panels that need an answer, right below the hero. */
   children?: ReactNode;
+  /** The organizer who doesn't play, after the facts. */
+  role?: ReactNode;
 };
 
 /** Everything a player reads before deciding: when, where, with whom and under which terms. */
@@ -78,7 +80,8 @@ export function MatchOverview({
   communityName,
   full,
   onRetry,
-  children
+  children,
+  role
 }: MatchOverviewProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -141,7 +144,7 @@ export function MatchOverview({
       title: t('matches.card.group', { number: group.number }),
       places:
         group.complete || group.placesLeft === 0
-          ? t('matches.seats.full')
+          ? t(`matches.seats.${group.number === own?.number ? 'playing' : 'full'}`)
           : t('matches.seats.placesLeft', { count: group.placesLeft }),
       court: pairs
         ? { pairs }
@@ -213,6 +216,12 @@ export function MatchOverview({
   const pill = ((): { tone: StatusBadgeTone; icon: IconName; text: string } => {
     if (cancelled) return { tone: 'neutral', icon: 'ban', text: t('matches.management.cancelled') };
     if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
+    if (own && !own.complete && own.placesLeft > 0)
+      return {
+        tone: 'warning',
+        icon: 'hourglass',
+        text: t('matches.detail.pill.needs', { count: own.placesLeft })
+      };
     if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
     if (event.competition_status === 'ranked')
       return { tone: 'highlight', icon: 'star', text: t('matches.competition.ranked') };
@@ -234,6 +243,12 @@ export function MatchOverview({
     .filter(Boolean)
     .join(' · ');
 
+  const money = (price: { minor: number; currency: string }) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency }).format(
+      price.minor / 100
+    );
+  const { price: matchPrice } = matchFacts(event);
+
   function facts(): Stat[] {
     const values = matchFacts(event);
     const levelFact = {
@@ -246,10 +261,7 @@ export function MatchOverview({
     const price = values.price
       ? [
           {
-            value: new Intl.NumberFormat(locale, {
-              style: 'currency',
-              currency: values.price.currency
-            }).format(values.price.minor / 100),
+            value: money(values.price),
             label: t('matches.detail.facts.perPlayer')
           }
         ]
@@ -329,7 +341,8 @@ export function MatchOverview({
         />
       )}
       {communityName !== null && <MatchCommunityCard name={communityName} />}
-      {!cancelled && <StatStrip facts={facts()} />}
+      {!cancelled && !joined && <StatStrip facts={facts()} />}
+      {role}
       {(approval || levelChanges) && (
         <ListCard>
           {[
@@ -451,7 +464,14 @@ export function MatchOverview({
           label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
         }}
       />
-      <MatchDetailsCard event={event} />
+      <MatchDetailsCard
+        event={event}
+        price={
+          joined && !cancelled && matchPrice
+            ? t('matches.detail.details.perPlayer', { price: money(matchPrice) })
+            : null
+        }
+      />
     </>
   );
 }

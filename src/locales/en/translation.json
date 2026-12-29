@@ -1976,10 +1976,8 @@
       "reason": "Removal reason (required, up to 500 characters)",
       "reasonInvalid": "Enter a reason of 1–500 characters without line breaks or control characters.",
       "cancel": "Cancel",
-      "withdrawn": "You left this match. Your previous place is no longer reserved.",
-      "removed": "The organizer removed you from this match.",
       "removalReason": "Reason: {{reason}}",
-      "reenter": "Register again at the back of the queue",
+      "reenter": "Rejoin",
       "withdrawnFeedback": "You left the match.",
       "removedFeedback": "Player removed.",
       "offline": "You are offline. Reconnect before trying again.",
@@ -2005,7 +2003,8 @@
         "leagueClosed": "The selected League is already closed.",
         "leagueFriendly": "Friendly matches cannot belong to a League.",
         "rankedNonmembersAccepted": "Accepted players who are not active members must be resolved before switching to Ranked."
-      }
+      },
+      "removed": "The organizer removed you from this match."
     },
     "invitations": {
       "title": "Your match invitation",
@@ -2132,12 +2131,10 @@
         "cancelled": "Match cancelled",
         "result_protected": "Results protected"
       },
-      "accepted": "Accepted",
       "registrationClosed": "Registration closed",
       "share": "Share match",
       "copied": "Copied",
       "copyFailed": "Could not copy link. Select the URL to copy it.",
-      "fillingNotice": "We'll notify you when your group is complete.",
       "shareShort": "Share",
       "alsoPlaying": "Also playing",
       "allPlayers": "All players",
@@ -2152,7 +2149,9 @@
       "competitive": "competitive",
       "playersUnavailable": "Players can't be shown right now",
       "pill": {
-        "closed": "Closed"
+        "closed": "Closed",
+        "needs_one": "Needs {{count}} more",
+        "needs_other": "Needs {{count}} more"
       },
       "insight": {
         "withYou": "With you, the group averages {{average}}",
@@ -2193,7 +2192,9 @@
         "no": "No",
         "courtNotes": "Court notes",
         "payment": "Payment",
-        "notes": "Notes"
+        "notes": "Notes",
+        "price": "Price",
+        "perPlayer": "{{price}} per player"
       },
       "action": {
         "findAnother": "Find another match",
@@ -2223,7 +2224,9 @@
       "reserveNotice": "We'll notify you if a place opens.",
       "rankedMembersOnly": "This match is Ranked and only open to active community members.",
       "outOfRangeApprovalRequired": "Approval required for your level",
-      "guestApprovalRequired": "Guest approval required"
+      "guestApprovalRequired": "Guest approval required",
+      "fillingNotice": "We'll notify you when your group is complete.",
+      "accepted": "Accepted"
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2453,15 +2456,44 @@
   },
   "matchRegistration": {
     "place": {
-      "title": "Your place in this match",
-      "creatorCopy": "You created this match — your place is confirmed.",
-      "organizerBadge": "Organizer only",
-      "organizerCopy": "You left the roster. You still organize this match; your previous playing place is no longer reserved.",
-      "reservePosition": "Reserve #{{position}}",
-      "reserveCopy": "Reserve #{{position}}. Your accepted order is preserved; you enter play as places open.",
+      "inGroupTitle": "You're in Group {{group}}",
+      "inGroupBody": "Your group is full and ready to play.",
+      "seeGroup": "See your group",
+      "reserveTitle": "You're reserve {{position}}",
+      "reserveBody": "You play if someone leaves.",
+      "leaveReserve": "Leave reserve",
+      "movedUpTitle": "You moved up to playing",
+      "movedUpFilled": "Group {{group}} filled, so you're in.",
+      "movedUpLeft": "A player left. You're now in Group {{group}}.",
+      "removedTitle": "The organizer removed you",
+      "leftTitle": "You left this match",
+      "notPlayingTitle": "You didn't get to play",
+      "notPlayingBody": "Registration closed before your group filled.",
+      "pendingTitle": "Waiting for the organizer",
+      "pendingBody": "Sent {{when}}. No place is held until they approve.",
+      "approvedTitle": "Approved: you're in Group {{group}}",
+      "approvedBody": "The organizer said yes at {{time}}.",
+      "approvedReserveTitle": "Approved: you're reserve {{position}}",
+      "approvedReserveBody": "The organizer said yes at {{time}}. You play if someone leaves.",
+      "fillingTitle": "Your group is filling",
+      "fillingBody": "The organizer said yes at {{time}}. We'll notify you when your group is complete.",
+      "declinedTitle": "The organizer declined",
+      "declinedBody": "There may be another match at your level.",
+      "expiredTitle": "Expired at cutoff",
+      "expiredBody": "Registration closed before a decision. No place was reserved.",
+      "missedTitle": "You're not playing",
+      "organizerOnly": "You organize, you don't play",
+      "plansTitle": "Change of plans?",
+      "plans_today": "Leave before {{time}} today and someone else can play.",
+      "plans_tonight": "Leave before {{time}} tonight and someone else can play.",
+      "plans_tomorrow": "Leave before {{time}} tomorrow and someone else can play.",
+      "plans_date": "Leave before {{date}}, {{time}} and someone else can play.",
+      "plansClosed": "Registration is closed, so you can't leave now.",
+      "barComplete": "Your group is complete.",
+      "barFilling_one": "You play once one more player joins.",
+      "barFilling_other": "You play once {{count}} more players join.",
       "openCopy": "This community is open. Join directly if you change your mind; your place is confirmed instantly.",
-      "closedCopy": "Cutoff passed · Playing quartets finalized. {{playing}} playing · {{reserve}} reserve not playing.",
-      "closedNote": "New joins and requests are no longer accepted."
+      "reservePosition": "Reserve #{{position}}"
     },
     "aria": {
       "status": "Registration status",
@@ -2475,39 +2507,9 @@
     "full": {
       "copy": "This match reached its maximum of {{maximum}} registrations. Ask the organizer if a place opens."
     },
-    "closed": {
-      "badge": "Registration closed",
-      "detail": "Cutoff passed · playing quartets finalized."
-    },
     "request": {
-      "back": "‹   Your request status",
-      "context": "One state at a time · organizer decisions update live",
-      "pendingBadge": "Pending approval",
-      "pendingCopy": "Sent to the organizer. Your queue place starts only if they approve.",
-      "pendingMeta": "Requested {{when}} · no place reserved yet",
-      "viewMatch": "View match",
-      "approvedPlayingBadge": "Approved · Playing · Group {{group}}",
-      "approvedPlayingCopy": "Approved at {{when}} · your queue position started then.",
-      "viewGroup": "View group",
-      "approvedReserveBadge": "Approved · Reserve #{{position}}",
-      "approvedReserveCopy": "Approved at {{when}} · FIFO place, first reserve if a slot opens.",
-      "joinedPlayingBadge": "Joined · Playing · Group {{group}}",
-      "joinedPlayingCopy": "Joined at {{when}} · your place was confirmed instantly.",
-      "joinedReserveBadge": "Joined · Reserve #{{position}}",
-      "joinedFillingBadge": "Joined · Group filling",
-      "createdFillingBadge": "Creator · Group filling",
-      "joinedReserveCopy": "Joined at {{when}} · FIFO place, first reserve if a slot opens.",
-      "createdPlayingBadge": "Creator · Playing · Group {{group}}",
-      "createdPlayingCopy": "You created this match · your place is confirmed.",
-      "createdReserveBadge": "Creator · Reserve #{{position}}",
-      "createdReserveCopy": "You created this match · FIFO place, first reserve if a slot opens.",
-      "declinedBadge": "Declined",
-      "declinedCopy": "The organizer declined this request. You can request again until registration closes.",
       "requestAgain": "Request again",
-      "expiredBadge": "Expired at cutoff",
-      "expiredCopy": "Registration closed before a decision. No place was reserved.",
-      "viewMatchHistory": "View match history",
-      "note": "Approval time sets the queue position. Pending and expired requests never hold a place."
+      "joinedPlayingBadge": "Joined · Playing · Group {{group}}"
     },
     "roster": {
       "title": "Players in this match",

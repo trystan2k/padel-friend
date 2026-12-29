@@ -396,10 +396,9 @@ describe('every state has a way forward', () => {
 
   it('keeps the status card for a player with a place, and no join bar', () => {
     mount(detail(), accepted());
-    expect(screen.getByRole('heading', { name: en.matchRegistration.place.title })).toBeTruthy();
-    expect(screen.getByText('Joined · Playing · Group 1')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "You're in Group 1" })).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Group 1 players' })).toBeTruthy();
-    expect(bars()).toHaveLength(0);
+    expect(bar().getByRole('button').textContent).toBe('Share match');
   });
 });
 
@@ -414,14 +413,14 @@ describe('sentence-case copy', () => {
     (tree) => tree.matchRegistration.roster.groupTitle,
     (tree) => tree.matchRegistration.roster.reserveTitle,
     (tree) => tree.matchRegistration.roster.notPlayingTitle,
-    (tree) => tree.matchRegistration.closed.badge,
+    (tree) => tree.matchRegistration.place.plansTitle,
     (tree) => tree.matchRegistration.join.button,
     (tree) => tree.matchRegistration.join.requestButton,
     (tree) => tree.matchRegistration.queue.approve,
     (tree) => tree.matchRegistration.queue.decline,
-    (tree) => tree.matchRegistration.request.declinedBadge,
-    (tree) => tree.matchRegistration.request.expiredBadge,
-    (tree) => tree.matchRegistration.request.approvedPlayingBadge
+    (tree) => tree.matchRegistration.place.declinedTitle,
+    (tree) => tree.matchRegistration.place.expiredTitle,
+    (tree) => tree.matchRegistration.place.approvedTitle
   ];
   it.each([
     ['en', en],

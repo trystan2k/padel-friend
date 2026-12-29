@@ -25,19 +25,22 @@ type PlaceCardProps = {
   mark?: PlaceMark;
   /** A secondary `Button` or `ButtonLink` with `size="sm"`; it fills the card's width. */
   action?: ReactElement<{ xstyle?: StyleXStyles }>;
+  /** An id for the title, which can then take focus. */
+  headingId?: string;
   /** Heading level in the caller's outline. */
   level: 2 | 3;
 };
 
 /** The player's place, the state of a request, or "Change of plans?" (frame EzZsJ). */
-export function PlaceCard({ title, body, mark, action, level }: PlaceCardProps) {
-  const titleId = useId();
+export function PlaceCard({ title, body, mark, action, headingId, level }: PlaceCardProps) {
+  const ownId = useId();
+  const titleId = headingId ?? ownId;
   const Heading = `h${level}` as const;
   return (
     <Card render={<section />} aria-labelledby={titleId} xstyle={s.card}>
       <div {...stylex.props(s.summary)}>
         <div {...stylex.props(s.text)}>
-          <Heading id={titleId} {...stylex.props(s.title)}>
+          <Heading id={titleId} tabIndex={headingId ? -1 : undefined} {...stylex.props(s.title)}>
             {title}
           </Heading>
           {body && <p {...stylex.props(s.body)}>{body}</p>}

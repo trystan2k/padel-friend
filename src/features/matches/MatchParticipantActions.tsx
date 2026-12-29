@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Dialog } from '@base-ui/react/dialog';
 import * as stylex from '@stylexjs/stylex';
+import type { StyleXStyles } from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -15,13 +16,19 @@ export function MatchParticipantActions({
   attemptId,
   targetUserId,
   name,
-  disabled = false
+  disabled = false,
+  label,
+  xstyle
 }: {
   eventId: string;
   attemptId: string;
   targetUserId?: string;
   name?: string;
   disabled?: boolean;
+  /** For the player's own place: instead of "Leave match". */
+  label?: string;
+  /** Layout of the player's own trigger. */
+  xstyle?: StyleXStyles;
 }) {
   const { t } = useTranslation();
   const controller = useMatchManagement(eventId);
@@ -43,9 +50,9 @@ export function MatchParticipantActions({
           <Dialog.Trigger
             ref={trigger}
             disabled={disabled || open || controller.pending}
-            render={<Button variant="destructive" />}
+            render={<Button variant="secondary" size="sm" xstyle={xstyle} />}
           >
-            {t('matches.management.leave')}
+            {label ?? t('matches.management.leave')}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Backdrop {...stylex.props(s.backdrop)} />

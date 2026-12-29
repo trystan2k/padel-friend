@@ -7,7 +7,13 @@ import type { ManagementParticipant } from './match-management-model';
 import { fillingGroup, waitingFor } from './match-model';
 import { pairBalance, type PairBalance } from './match-pairs';
 import { requiresMatchReconfirmation } from './match-reconfirmation-model';
-import type { MatchRosterEntry } from './match-registration-model';
+import {
+  matchRegistrationGroup,
+  matchRegistrationReservePosition,
+  type MatchRegistrationParticipation,
+  type MatchRosterEntry,
+  type MyMatchRegistration
+} from './match-registration-model';
 
 export type MatchGroup = {
   number: number;
@@ -306,4 +312,116 @@ export function rosterMissing(
     event !== null &&
     event.accepted_count > (event.reconfirmation_required_count ?? 0)
   );
+}
+
+/** The confirmed place as last seen on this visit, to tell when it moved up. */
+export type PlaceSnapshot = {
+  attempt: string | number;
+  participation: MatchRegistrationParticipation;
+  groupCount: number;
+};
+
+export type MovedUp = 'group_filled' | 'player_left';
+
+export function placeSnapshot(
+  registration: MyMatchRegistration,
+  groupCount: number
+): PlaceSnapshot | null {
+  return registration.state === 'accepted'
+    ? {
+        attempt: registration.attempt_id ?? registration.accepted_order,
+        participation: registration.participation,
+        groupCount
+      }
+    : null;
+}
+
+/** Only the same attempt moves up: leaving and joining again is a new place. */
+export function movedUp(
+  previous: PlaceSnapshot | null,
+  current: PlaceSnapshot | null
+): MovedUp | null {
+  if (
+    previous?.participation !== 'reserve' ||
+    current?.participation !== 'playing' ||
+    previous.attempt !== current.attempt
+  )
+    return null;
+  return current.groupCount > previous.groupCount ? 'group_filled' : 'player_left';
+}
+
+export type PlaceStatus =
+  | { kind: 'playing'; group: number; approvedAt: string | null }
+  | { kind: 'filling'; approvedAt: string | null }
+  | { kind: 'reserve'; position: number; approvedAt: string | null }
+  | { kind: 'moved_up'; group: number; reason: MovedUp }
+  | { kind: 'not_playing' }
+  | { kind: 'reconfirm'; deadline: string; attemptId: string }
+  | { kind: 'reconfirm_missed' }
+  | { kind: 'organizer_only' }
+  | { kind: 'left' }
+  | { kind: 'removed'; reason: string | null }
+  | { kind: 'pending'; requestedAt: string | null }
+  | { kind: 'declined' }
+  | { kind: 'expired' };
+
+/** The one status of the caller's place or request; null when they never had either. */
+export function placeStatus({
+  registration,
+  playing,
+  maximum,
+  closed,
+  isOrganizer,
+  moved
+}: {
+  registration: MyMatchRegistration;
+  playing: number;
+  maximum: number | null;
+  /** See `signUpClosed`. */
+  closed: boolean;
+  isOrganizer: boolean;
+  /** Set once the place moved up during this visit. */
+  moved: MovedUp | null;
+}): PlaceStatus | null {
+  switch (registration.state) {
+    case 'accepted': {
+      // Only an organizer decision has a time to show: never the organizer's own place.
+      const approvedAt =
+        registration.registration_source === 'creator' ? null : registration.approved_at;
+      if (registration.participation === 'reserve_not_playing') return { kind: 'not_playing' };
+      if (registration.participation === 'reserve') {
+        if (waitingFor({ playing, maximum }) === 'group') return { kind: 'filling', approvedAt };
+        const position = matchRegistrationReservePosition(registration.position, playing) ?? 1;
+        return { kind: 'reserve', position, approvedAt };
+      }
+      const group = matchRegistrationGroup(registration.position) ?? 1;
+      return moved
+        ? { kind: 'moved_up', group, reason: moved }
+        : { kind: 'playing', group, approvedAt };
+    }
+    case 'reconfirmation_required':
+      return closed
+        ? { kind: 'reconfirm_missed' }
+        : {
+            kind: 'reconfirm',
+            deadline: registration.registration_cutoff_at,
+            attemptId: registration.attempt_id
+          };
+    case 'reconfirmation_excluded':
+      return { kind: 'reconfirm_missed' };
+    case 'withdrawn':
+      return isOrganizer ? { kind: 'organizer_only' } : { kind: 'left' };
+    case 'removed_by_creator':
+      return isOrganizer
+        ? { kind: 'organizer_only' }
+        : { kind: 'removed', reason: registration.removal_reason };
+    case 'pending':
+      return { kind: 'pending', requestedAt: registration.requested_at };
+    case 'rejected':
+      return { kind: 'declined' };
+    case 'expired':
+      return { kind: 'expired' };
+    default:
+      return null;
+  }
 }

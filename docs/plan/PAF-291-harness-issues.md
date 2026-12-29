@@ -4,3 +4,4 @@
 - PAF-295: two unit tests already fail at `876379a9`, both from `fcc64229`: the migration list in `test/release-rehearsal.scripts.test.ts` lacks `20261230090000`, and `test/matches.visibility.integration.test.ts` now has trigger DDL, which the parallel partition contract (`test/integration-execution.test.ts`) forbids. Both fixed with PAF-295.
 - PAF-295: piping `pnpm test:integration` into `head` does not stop it; the whole suite keeps running and holds the stacks.
 - PAF-295: `AGENTS.md` says to run E2E specs by path for a visual check, but there is no ready way to seed and capture match states; it took a temporary spec (removed).
+- PAF-296: `pnpm typecheck` covers `e2e/`, so a locale key removed before Unit 7 rewrites the specs breaks the gate. `matches.detail.accepted`, `matches.management.removed` and `matchRegistration.request.joinedPlayingBadge` are now unused by the app and kept only for those specs: remove them with Unit 7.

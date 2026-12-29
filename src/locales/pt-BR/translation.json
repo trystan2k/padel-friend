@@ -1976,10 +1976,8 @@
       "reason": "Motivo da remoção (obrigatório, até 500 caracteres)",
       "reasonInvalid": "Informe um motivo de 1 a 500 caracteres, sem quebras de linha ou caracteres de controle.",
       "cancel": "Cancelar",
-      "withdrawn": "Você saiu desta partida. Sua vaga anterior não está mais reservada.",
-      "removed": "O organizador removeu você desta partida.",
       "removalReason": "Motivo: {{reason}}",
-      "reenter": "Inscrever-se novamente no fim da fila",
+      "reenter": "Entrar novamente",
       "withdrawnFeedback": "Você saiu da partida.",
       "removedFeedback": "Jogador removido.",
       "offline": "Você está offline. Reconecte-se antes de tentar novamente.",
@@ -2005,7 +2003,8 @@
         "leagueClosed": "A Liga selecionada já está encerrada.",
         "leagueFriendly": "Partidas amistosas não podem pertencer a uma Liga.",
         "rankedNonmembersAccepted": "Jogadores aceitos que não são membros ativos precisam ser resolvidos antes de mudar para Ranqueada."
-      }
+      },
+      "removed": "O organizador removeu você desta partida."
     },
     "invitations": {
       "title": "Seu convite para a partida",
@@ -2132,12 +2131,10 @@
         "cancelled": "Partida cancelada",
         "result_protected": "Resultados protegidos"
       },
-      "accepted": "Aceito",
       "registrationClosed": "Inscrições encerradas",
       "share": "Compartilhar partida",
       "copied": "Copiado",
       "copyFailed": "Não foi possível copiar. Selecione a URL para copiar.",
-      "fillingNotice": "Avisaremos você quando seu grupo estiver completo.",
       "shareShort": "Compartilhar",
       "alsoPlaying": "Também jogam",
       "allPlayers": "Todos os jogadores",
@@ -2152,7 +2149,9 @@
       "competitive": "competitivo",
       "playersUnavailable": "Não é possível mostrar os jogadores agora",
       "pill": {
-        "closed": "Encerrado"
+        "closed": "Encerrado",
+        "needs_one": "Falta {{count}}",
+        "needs_other": "Faltam {{count}}"
       },
       "insight": {
         "withYou": "Com você, o grupo tem média {{average}}",
@@ -2193,7 +2192,9 @@
         "no": "Não",
         "courtNotes": "Observações da quadra",
         "payment": "Pagamento",
-        "notes": "Observações"
+        "notes": "Observações",
+        "price": "Preço",
+        "perPlayer": "{{price}} por jogador"
       },
       "action": {
         "findAnother": "Buscar outra partida",
@@ -2223,7 +2224,9 @@
       "reserveNotice": "Avisaremos você se abrir uma vaga.",
       "rankedMembersOnly": "Esta partida é Ranqueada e só está aberta a membros ativos da comunidade.",
       "outOfRangeApprovalRequired": "Aprovação necessária para seu nível",
-      "guestApprovalRequired": "Aprovação necessária para visitantes"
+      "guestApprovalRequired": "Aprovação necessária para visitantes",
+      "fillingNotice": "Avisaremos você quando seu grupo estiver completo.",
+      "accepted": "Aceito"
     },
     "seats": {
       "playing": "4/4 jogando",
@@ -2453,15 +2456,44 @@
   },
   "matchRegistration": {
     "place": {
-      "title": "Sua vaga nesta partida",
-      "creatorCopy": "Você criou esta partida — sua vaga está confirmada.",
-      "organizerBadge": "Somente organizador",
-      "organizerCopy": "Você saiu da lista de jogadores. Continua organizando esta partida; sua vaga anterior não está mais reservada.",
-      "reservePosition": "Reserva nº {{position}}",
-      "reserveCopy": "Reserva nº {{position}}. Sua ordem de inscrição é preservada; você entra em jogo conforme surgem vagas.",
+      "inGroupTitle": "Você está no grupo {{group}}",
+      "inGroupBody": "Seu grupo está completo e pronto para jogar.",
+      "seeGroup": "Ver seu grupo",
+      "reserveTitle": "Você é o reserva {{position}}",
+      "reserveBody": "Você joga se alguém sair.",
+      "leaveReserve": "Sair da reserva",
+      "movedUpTitle": "Agora você joga",
+      "movedUpFilled": "O grupo {{group}} completou, então você joga.",
+      "movedUpLeft": "Um jogador saiu. Agora você está no grupo {{group}}.",
+      "removedTitle": "O organizador removeu você",
+      "leftTitle": "Você saiu desta partida",
+      "notPlayingTitle": "Você não chegou a jogar",
+      "notPlayingBody": "As inscrições fecharam antes de seu grupo completar.",
+      "pendingTitle": "Aguardando o organizador",
+      "pendingBody": "Enviado {{when}}. Nenhuma vaga é reservada até a aprovação.",
+      "approvedTitle": "Aprovado: você está no grupo {{group}}",
+      "approvedBody": "O organizador aceitou às {{time}}.",
+      "approvedReserveTitle": "Aprovado: você é o reserva {{position}}",
+      "approvedReserveBody": "O organizador aceitou às {{time}}. Você joga se alguém sair.",
+      "fillingTitle": "Seu grupo está enchendo",
+      "fillingBody": "O organizador aceitou às {{time}}. Avisaremos quando seu grupo estiver completo.",
+      "declinedTitle": "O organizador recusou",
+      "declinedBody": "Pode haver outra partida do seu nível.",
+      "expiredTitle": "Expirado no prazo",
+      "expiredBody": "As inscrições fecharam antes de uma decisão. Nenhuma vaga foi reservada.",
+      "missedTitle": "Você não vai jogar",
+      "organizerOnly": "Você organiza, mas não joga",
+      "plansTitle": "Mudança de planos?",
+      "plans_today": "Saia antes das {{time}} de hoje e outra pessoa poderá jogar.",
+      "plans_tonight": "Saia antes das {{time}} desta noite e outra pessoa poderá jogar.",
+      "plans_tomorrow": "Saia antes das {{time}} de amanhã e outra pessoa poderá jogar.",
+      "plans_date": "Saia antes de {{date}}, {{time}}, e outra pessoa poderá jogar.",
+      "plansClosed": "As inscrições estão fechadas, então não dá mais para sair.",
+      "barComplete": "Seu grupo está completo.",
+      "barFilling_one": "Você joga quando mais um jogador entrar.",
+      "barFilling_other": "Você joga quando mais {{count}} jogadores entrarem.",
       "openCopy": "Esta comunidade é aberta. Entre diretamente se mudar de ideia; sua vaga é confirmada na hora.",
-      "closedCopy": "Prazo encerrado · Quartetos definidos. {{playing}} jogando · {{reserve}} reservas fora de jogo.",
-      "closedNote": "Novas inscrições e solicitações não são mais aceitas."
+      "reservePosition": "Reserva nº {{position}}"
     },
     "aria": {
       "status": "Status da inscrição",
@@ -2475,39 +2507,9 @@
     "full": {
       "copy": "Esta partida atingiu o máximo de {{maximum}} inscrições. Pergunte ao organizador se uma vaga abrir."
     },
-    "closed": {
-      "badge": "Inscrições encerradas",
-      "detail": "Prazo encerrado · quartetos definidos."
-    },
     "request": {
-      "back": "‹   Status da sua solicitação",
-      "context": "Um estado por vez · as decisões do organizador são atualizadas ao vivo",
-      "pendingBadge": "Aguardando aprovação",
-      "pendingCopy": "Enviada ao organizador. Sua posição na fila só começa se ele aprovar.",
-      "pendingMeta": "Solicitada {{when}} · nenhuma vaga reservada ainda",
-      "viewMatch": "Ver partida",
-      "approvedPlayingBadge": "Aprovado · Jogando · Grupo {{group}}",
-      "approvedPlayingCopy": "Aprovado em {{when}} · sua posição na fila começou então.",
-      "viewGroup": "Ver grupo",
-      "approvedReserveBadge": "Aprovado · Reserva nº {{position}}",
-      "approvedReserveCopy": "Aprovado em {{when}} · lugar FIFO, primeiro reserva se abrir uma vaga.",
-      "joinedPlayingBadge": "Entrou · Jogando · Grupo {{group}}",
-      "joinedPlayingCopy": "Entrou em {{when}} · seu lugar foi confirmado na hora.",
-      "joinedReserveBadge": "Inscrito · Reserva nº {{position}}",
-      "joinedFillingBadge": "Inscrito · Grupo em formação",
-      "createdFillingBadge": "Criador · Grupo em formação",
-      "joinedReserveCopy": "Entrou em {{when}} · lugar FIFO, primeiro reserva se abrir uma vaga.",
-      "createdPlayingBadge": "Criador · Jogando · Grupo {{group}}",
-      "createdPlayingCopy": "Você criou esta partida · seu lugar está confirmado.",
-      "createdReserveBadge": "Criador · Reserva nº {{position}}",
-      "createdReserveCopy": "Você criou esta partida · lugar FIFO, primeiro reserva se abrir uma vaga.",
-      "declinedBadge": "Recusada",
-      "declinedCopy": "O organizador recusou esta solicitação. Você pode solicitar novamente até as inscrições encerrarem.",
       "requestAgain": "Solicitar novamente",
-      "expiredBadge": "Expirada no prazo",
-      "expiredCopy": "As inscrições encerraram antes de uma decisão. Nenhuma vaga foi reservada.",
-      "viewMatchHistory": "Ver histórico da partida",
-      "note": "O horário de aprovação define a posição na fila. Solicitações pendentes e expiradas nunca reservam vaga."
+      "joinedPlayingBadge": "Entrou · Jogando · Grupo {{group}}"
     },
     "roster": {
       "title": "Jogadores nesta partida",

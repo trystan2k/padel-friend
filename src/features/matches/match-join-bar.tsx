@@ -33,6 +33,7 @@ export function FindAnotherMatch() {
  */
 export function MatchJoinBar({
   action,
+  label,
   placement,
   community,
   buttonRef,
@@ -43,6 +44,8 @@ export function MatchJoinBar({
   feedback
 }: {
   action: MatchRegistrationAction;
+  /** "Rejoin" or "Request again", for a caller who had a place or a request before. */
+  label?: string;
   placement: JoinPlacement;
   community: CommunityJoin;
   /** The match button, for the focus it takes after joining the community. */
@@ -59,9 +62,9 @@ export function MatchJoinBar({
   const locale = i18n.resolvedLanguage ?? i18n.language;
 
   const { helper, button } = ((): { helper?: string; button: ReactNode } => {
-    const submit = (label: string) => (
+    const submit = (text: string) => (
       <Button ref={buttonRef} onClick={onSubmit} disabled={disabled} busy={busy}>
-        {label}
+        {label ?? text}
       </Button>
     );
     const another = <FindAnotherMatch />;
@@ -130,8 +133,10 @@ export function MatchJoinBar({
           )
         };
       }
-      // `invited` and `none`: only an invitation lets this caller in.
+      // `invited` and `none`: only an invitation lets this caller in. Someone who had a place
+      // and is still invited can take it again.
       default:
+        if (label && action === 'invited') return { button: submit(label) };
         return { helper: t('matchRegistration.feedback.inviteOnly'), button: another };
     }
   })();
