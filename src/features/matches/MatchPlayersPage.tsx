@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
@@ -108,7 +108,6 @@ export function MatchPlayersPage({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const playerZone = usePlayerZone();
-  const [openedAt] = useState(() => Date.now());
   useRouteRefresh({ scope: `registration:${eventId}` });
   useGroupFocus(hash);
   const onRemove = useFocusAfterRemoval(managementParticipants);
@@ -137,7 +136,8 @@ export function MatchPlayersPage({
     registration !== null &&
     registration.state !== 'none' &&
     (registration.state !== 'accepted' || registration.attempt_id !== undefined);
-  const removalClosed = event.is_past || Date.parse(event.registration_cutoff_at) <= openedAt;
+  // Read from the refreshed event, so an open page stops offering it once the cutoff passes.
+  const removalClosed = signUpClosed(event);
   // Pairs are told to the players of the match and to its organizer only.
   const pairsVisible = registration?.state === 'accepted' || management?.is_organizer === true;
 

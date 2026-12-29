@@ -406,6 +406,13 @@ describe('organizer removal', () => {
     expect(actionsFor('Player 2')!.hasAttribute('disabled')).toBe(true);
   });
 
+  it('stops removal once a refresh passes the cutoff on an open page', () => {
+    const view = render(element(managed()));
+    expect(actionsFor('Player 2')!.hasAttribute('disabled')).toBe(false);
+    view.rerender(element({ ...managed(), event: detail({ as_of: '2030-09-28T09:00:01.000Z' }) }));
+    expect(actionsFor('Player 2')!.hasAttribute('disabled')).toBe(true);
+  });
+
   it('lists players who must reconfirm apart, outside any group, with the action', () => {
     mount({
       ...managed(),
