@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../../e2e/verify-fixture';
-import { account, actionBar, expectFindAnother, matchPath, region, visit } from '../helpers';
+import { test } from '../../../e2e/verify-fixture';
+import { account, actionBar, expect, expectFindAnother, matchPath, region, visit } from '../helpers';
 
 const RECORD = 'Hazel Record Court';
 

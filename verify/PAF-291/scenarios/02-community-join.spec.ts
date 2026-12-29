@@ -1,5 +1,5 @@
-import { expect, test } from '../../../e2e/verify-fixture';
-import { account, actionBar, matchPath, visit } from '../helpers';
+import { test } from '../../../e2e/verify-fixture';
+import { account, actionBar, expect, matchPath, visit } from '../helpers';
 
 test('02: join the community from the match', async ({ actor, shot }) => {
   const admin = await actor(account('s02-admin'));

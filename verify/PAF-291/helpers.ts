@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { waitForHydratedPage } from '../../e2e/auth-helpers';
-import { expect } from '../../e2e/verify-fixture';
+import { expect as fixtureExpect } from '../../e2e/verify-fixture';
+
+/** The preview has needed over 10 s to answer one write: same assertions, a longer wait. */
+export const expect = fixtureExpect.configure({ timeout: 45_000 });
 
 export const account = (name: string) => `verify.${name}@example.com`;
 

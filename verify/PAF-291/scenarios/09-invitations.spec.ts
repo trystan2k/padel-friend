@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../../e2e/verify-fixture';
-import { account, actionBar, expectFindAnother, matchPath, visit } from '../helpers';
+import { test } from '../../../e2e/verify-fixture';
+import { account, actionBar, expect, expectFindAnother, matchPath, visit } from '../helpers';
 
 /** One bar, with both answers. */
 async function expectOneAnswerBar(page: Page) {

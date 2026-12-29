@@ -1,7 +1,8 @@
-import { expect, test } from '../../../e2e/verify-fixture';
+import { test } from '../../../e2e/verify-fixture';
 import {
   account,
   actionBar,
+  expect,
   expectFindAnother,
   expectOnlyAnnounced,
   matchPath,

@@ -34,6 +34,8 @@ No scenario is preview only.
 
 ## Log
 
+- Fix round 2 of 3: PAF-414 (a refresh moved the scroll position), found by scenario 10 on preview-1. The
+  03 and 04 failures of preview-1 were slow responses; waits were raised, no assertion changed.
 - Fix rounds: 1 of 3. Sub-issues: PAF-411 (organizer's own request, `cb656ff5`), PAF-412 (success line
   after joining, `c11efd4d`), PAF-413 ("Pairs" card below the hero, `4610f4c8`).
 - The owner approved the changes to 01, 03, 04 and 08 that go with those fixes. The defect and the three
@@ -48,6 +50,19 @@ No scenario is preview only.
 | local-10 | 10/10 passed | Final local run, code `9c6b0647` (`4610f4c8` plus these inputs), clean tree |
 
 No app defect failed an assertion in `local-10`.
+
+### Preview run `preview-1`, code `910ef4c4`: 7/10
+
+| Scenario | Class | Cause |
+| --- | --- | --- |
+| 03 sign-in | environment | The auth token request took 12.9 s (0.3–2.2 s elsewhere in the run); the fixture waits 15 s. Not fixed: `e2e/verify-fixture.ts` |
+| 04 reserve | environment | The join request took 10.5 s (0.1–1.6 s for other writes), then the page re-read; the wait ended at 15 s |
+| 10 keyboard | app defect, older than this branch | A background `router.invalidate()` restores the scroll position it saved when it started, so it undoes the scroll to a newly focused control, which ends under the sticky bar |
+
+- This issue's specs now wait 45 s per assertion (`expect` in `helpers.ts`); no assertion changed.
+- 10 is unchanged and stays able to fail. Local passes because a refresh takes milliseconds there. With
+  server functions delayed 800 ms, a Tab during a refresh reproduces it (`y` 1662 → 1244, 138 px under).
+- `local-12`: 10/10, with these changes uncommitted.
 
 Design comparison, 390 light and dark, `local-10` (this replaces the `local-7` differences below):
 

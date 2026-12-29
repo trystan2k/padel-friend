@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../../e2e/verify-fixture';
+import { test } from '../../../e2e/verify-fixture';
 import {
   account,
   actionBar,
   copy,
+  expect,
   expectFindAnother,
   expectOnlyAnnounced,
   matchPath,

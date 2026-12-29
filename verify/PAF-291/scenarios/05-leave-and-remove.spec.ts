@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../../e2e/verify-fixture';
-import { account, expectFindAnother, matchPath, region, visit } from '../helpers';
+import { test } from '../../../e2e/verify-fixture';
+import { account, expect, expectFindAnother, matchPath, region, visit } from '../helpers';
 
 const rejoin = (page: Page) => page.getByRole('button', { name: 'Rejoin', exact: true });
 
