@@ -56683,6 +56683,237 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "frame",
+                  "id": "W24p2",
+                  "name": "Match detail — one group",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "qDGxr",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "esoXE",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "nIzuN",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "warning"
+                              }
+                            },
+                            "WSGnx/Z4c6K": {
+                              "icon": "hourglass"
+                            },
+                            "WSGnx/XGat6": {
+                              "content": "Needs 1 more"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "1 place left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "MR"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Miguel · 3.71"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "ST"
+                            },
+                            "P08ci/OFwCd": {
+                              "fill": "$heroCopy",
+                              "content": "Sofía · 3.96"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "self",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/ymOoW/vo2yA": {
+                              "content": "TR"
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "You · 3.82"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "fill": "$heroCopy",
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "Your group averages 3.83"
+                            }
+                          }
+                        },
+                        {
+                          "id": "MwiLL",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "All players card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "type": "frame",
+                              "id": "DtTt8",
+                              "name": "List rows slot",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "children": [
+                                {
+                                  "id": "a2LWQf",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "All players row",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "icon": "users",
+                                      "fill": "$text"
+                                    },
+                                    "giG9N": {
+                                      "content": "All players"
+                                    },
+                                    "YYa6Q": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "g1S23F",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container"
+                        },
+                        {
+                          "id": "XgHAH",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · Change of plans?",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "Change of plans?"
+                            },
+                            "o4VDcc": {
+                              "content": "Leave before 22:30 tonight and someone else can play."
+                            },
+                            "rSiSW": {
+                              "enabled": false,
+                              "variant": {
+                                "taken": "3",
+                                "you": "yes"
+                              }
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Leave match"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "HQMAF",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "You play once one more player joins."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Share match"
+                        }
+                      }
+                    }
+                  ]
                 }
               ]
             }
