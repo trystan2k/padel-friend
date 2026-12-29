@@ -51,6 +51,16 @@ describe('large text layouts', () => {
     expect(styles).toContain('shareOutside: {');
     expect(styles).toContain("paddingBlockEnd: 'var(--space-8)'");
   });
+  it('stacks Decline and Approve when a column gets too narrow for a word', () => {
+    const styles = read('features/matches/match-registration.styles.ts');
+    expect(rule(styles, 'actionsPair')).toContain(
+      "gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7em), 1fr))'"
+    );
+  });
+  it('keeps a linked request heading clear of the edge it scrolls to', () => {
+    const styles = read('features/matches/match-registration.styles.ts');
+    expect(styles).toContain("linkedTitle: { scrollMarginBlockStart: 'var(--space-16)' }");
+  });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
     expect(rule(card, 'details')).toContain('fontSize');

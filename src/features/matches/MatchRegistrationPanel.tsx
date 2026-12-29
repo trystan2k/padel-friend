@@ -180,7 +180,8 @@ export function MatchRegistrationPanel({
     const feedback = controller.feedback;
     if (!feedback) return null;
     if (feedback.kind === 'accepted') return t('matchRegistration.feedback.accepted');
-    if (feedback.kind === 'pending') return t('matchRegistration.feedback.pending');
+    if (feedback.kind === 'pending')
+      return t(`matchRegistration.feedback.${placement.ownApproval ? 'ownPending' : 'pending'}`);
     if (feedback.kind === 'offline') return t('matchRegistration.feedback.offline');
     return t(matchRegistrationErrorKey(feedback.code));
   })();

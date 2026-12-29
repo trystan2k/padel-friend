@@ -174,6 +174,12 @@ describe('localized SSR resources', () => {
       expect(text).toContain('cola de reserva');
   });
 
+  it('calls a join request "solicitação" on the organizer\'s own card in pt-BR', () => {
+    const { ownPendingTitle, reviewRequest } = pt.matchRegistration.place;
+    expect(ownPendingTitle).toBe('Sua solicitação precisa da sua aprovação');
+    expect(reviewRequest).toBe('Revisar solicitações');
+  });
+
   it('keeps all locale translation keys in sync', () => {
     const locales = [
       { locale: 'pt-BR', translations: pt },

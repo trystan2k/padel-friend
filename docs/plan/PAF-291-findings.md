@@ -20,4 +20,8 @@
 | U6 | minor | required | src/locales/pt-BR, es | Inconsistent gender and queue terms | fixed | implementer | 1 | "competitiva", "Lotada", "fila de reserva", "cola de reserva"; `i18n.test` |
 | U7 | nit | required | src/features/matches/match-detail-shell.styles.ts:46 | Share feedback misaligned | fixed | implementer | 1 | Padding only outside the bar, `--space-8` below; style test |
 | U8 | minor | optional | src/features/matches/GroupRow.tsx:33 | Average not named for screen readers | observed | – | 1 | UX review |
+| U10 | minor | required | src/features/matches/MatchRegistrationPanel.tsx:183 | Own rejoin request says it was sent to the organizer | fixed | implementer | 2 | `feedback.ownPending` in en, es, pt-BR, same live region; panel test failed before |
+| U11 | nit | required | src/features/matches/match-registration.styles.ts:85 | Linked request heading sits against the sticky bar | fixed | implementer | 2 | `--space-16` scroll margin on the heading; browser check at 390 and 195px, `u11-*.png`; style test |
+| U12 | nit | required | src/locales/pt-BR | Own-request copy says "pedido" | fixed | implementer | 2 | "solicitação" with feminine agreement; `i18n.test` |
+| U13 | minor | related | src/features/matches/match-registration.styles.ts:69 | Decline / Approve unreadable at 200% | fixed | implementer | 2 | `auto-fit` columns: stacked at 195px, side by side at 390px, `u13-*.png`; style test |
 | U9 | minor | unrelated | src/features/matches/MatchStatusBanner.tsx:38 | Cancelled copy mentions management to players | observed | – | 1 | Pre-existing |

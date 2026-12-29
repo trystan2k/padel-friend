@@ -2574,6 +2574,7 @@
       "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
       "accepted": "Tu lugar está confirmado.",
       "pending": "Solicitud enviada al organizador.",
+      "ownPending": "Solicitud enviada. Está esperando tu aprobación.",
       "approved": "Solicitud aprobada.",
       "rejected": "Solicitud rechazada.",
       "offline": "Estás sin conexión. Vuelve a conectarte para continuar.",

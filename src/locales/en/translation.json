@@ -2574,6 +2574,7 @@
       "rankedMembersOnly": "Ranked matches are only open to active community members.",
       "accepted": "Your place is confirmed.",
       "pending": "Request sent to the organizer.",
+      "ownPending": "Request sent. It's waiting for your approval.",
       "approved": "Request approved.",
       "rejected": "Request declined.",
       "offline": "You are offline. Reconnect to continue.",

@@ -67,7 +67,7 @@ export function MatchRequestQueue({
   if (error) {
     return (
       <section aria-labelledby="match-requests-heading" role="alert" {...stylex.props(s.panel)}>
-        <h2 id="match-requests-heading" {...stylex.props(s.title)}>
+        <h2 id="match-requests-heading" {...stylex.props(s.title, s.linkedTitle)}>
           {t('matchRegistration.queue.joinTitle')}
         </h2>
         <p {...stylex.props(s.copy)}>{t('matchRegistration.queue.error')}</p>
@@ -110,7 +110,7 @@ export function MatchRequestQueue({
     <section aria-labelledby="match-requests-heading" {...stylex.props(s.panel, s.queue)}>
       <header {...stylex.props(s.queueHeader)}>
         <div {...stylex.props(s.header)}>
-          <h2 id="match-requests-heading" {...stylex.props(s.title)}>
+          <h2 id="match-requests-heading" {...stylex.props(s.title, s.linkedTitle)}>
             {t('matchRegistration.queue.joinTitle')}
           </h2>
         </div>

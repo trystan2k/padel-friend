@@ -66,10 +66,10 @@ export const matchRegistrationStyles = stylex.create({
     color: 'var(--color-muted)'
   },
   actions: { display: 'grid', gap: 'var(--space-8)', justifyItems: 'stretch' },
+  // Side by side, stacked once a column would be too narrow for its label.
   actionsPair: {
     display: 'grid',
-    gridAutoFlow: 'column',
-    gridAutoColumns: 'minmax(0, 1fr)',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7em), 1fr))',
     gap: 'var(--space-8)'
   },
   status: {
@@ -78,12 +78,9 @@ export const matchRegistrationStyles = stylex.create({
     color: 'var(--color-muted)',
     ':empty': { display: 'none' }
   },
-  // Linked to from the organizer's own request: it stops below the sticky top bar.
-  queue: {
-    display: 'grid',
-    gap: 'var(--space-8)',
-    scrollMarginBlockStart: 'calc(var(--space-40) + var(--space-24))'
-  },
+  queue: { display: 'grid', gap: 'var(--space-8)' },
+  // Linked to from the organizer's own request.
+  linkedTitle: { scrollMarginBlockStart: 'var(--space-16)' },
   queueHeader: {
     display: 'flex',
     flexWrap: 'wrap',
