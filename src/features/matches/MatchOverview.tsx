@@ -61,6 +61,8 @@ type MatchOverviewProps = {
   /** The page is at its limit of registrations. */
   full: boolean;
   onRetry: () => void | Promise<void>;
+  /** The organizer can remove players, which is done on the Players page. */
+  canManagePlayers: boolean;
   /** The caller's place or request and panels that need an answer, right below the hero. */
   children?: ReactNode;
   /** The organizer who doesn't play, after the facts. */
@@ -80,6 +82,7 @@ export function MatchOverview({
   communityName,
   full,
   onRetry,
+  canManagePlayers,
   children,
   role
 }: MatchOverviewProps) {
@@ -314,6 +317,18 @@ export function MatchOverview({
         )
       : [];
 
+  const playersPage = { to: '/matches/$eventId/players', params: { eventId: event.event_id } };
+  // With a single group there is no "Also playing": the page still leads to the full list.
+  const listed =
+    groups !== null &&
+    !cancelled &&
+    groups.complete.length +
+      (groups.filling?.players.length ?? 0) +
+      groups.queue.length +
+      groups.notPlaying.length +
+      (canManagePlayers ? groups.awaiting.length : 0) >
+      0;
+
   return (
     <>
       <MatchHero
@@ -424,9 +439,9 @@ export function MatchOverview({
             level={2}
             title={t('matches.detail.alsoPlaying')}
             link={
-              <a href="#match-players" {...textLinkProps()}>
+              <Link {...playersPage} {...textLinkProps()}>
                 {t('matches.detail.allPlayers')}
-              </a>
+              </Link>
             }
           />
           <ListCard>
@@ -447,12 +462,21 @@ export function MatchOverview({
                   taken={seats(group.players.length)}
                   seatsLabel={t('matches.detail.seatsTaken', { count: group.players.length })}
                   you={group.players.some((player) => player.accepted_order === callerOrder)}
-                  render={<Link to="." hash="match-players" />}
+                  render={<Link {...playersPage} hash={`group-${group.number}`} />}
                 />
               );
             })}
           </ListCard>
         </section>
+      )}
+      {listed && others.length === 0 && (
+        <ListCard>
+          <ListRow
+            icon="users"
+            title={t('matches.detail.allPlayers')}
+            render={<Link {...playersPage} />}
+          />
+        </ListCard>
       )}
       <VenueCard
         level={2}

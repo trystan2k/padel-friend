@@ -194,7 +194,6 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         community={data.community}
         invitation={data.invitation}
         managementParticipants={data.managementParticipants}
-        managementError={data.managementError}
         proposals={data.proposals}
         proposalsError={data.proposalsError}
         proposalsForbidden={data.proposalsForbidden}

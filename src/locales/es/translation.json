@@ -2302,6 +2302,18 @@
       "reserve": "Estás en la lista de reserva",
       "reservePlace": "Estás en la lista de reserva, puesto {{position}}",
       "filling": "Tu grupo se está formando"
+    },
+    "players": {
+      "title": "Jugadores",
+      "back": "Volver al partido",
+      "average": "Media {{average}}",
+      "playing_one": "{{count}} jugando",
+      "playing_other": "{{count}} jugando",
+      "reserve_one": "{{count}} en reserva",
+      "reserve_other": "{{count}} en reserva",
+      "notPlayingReason": "Se cerró antes de completar un grupo",
+      "emptyTitle": "Aún no hay jugadores",
+      "emptyBody": "Nadie se ha apuntado a este partido."
     }
   },
   "matchCreate": {
@@ -2512,35 +2524,20 @@
       "joinedPlayingBadge": "Se unió · Jugando · Grupo {{group}}"
     },
     "roster": {
-      "title": "Jugadores en este partido",
-      "manageTitle": "Participantes · Gestionar jugadores",
       "awaitingTitle": "Pendiente de reconfirmación",
       "awaitingStatus": "Sin jugar · Pendiente de reconfirmación",
       "awaitingNote": "Los jugadores pendientes conservan su plaza y orden en la cola, pero no se asignan a cuartetos hasta que reconfirmen.",
-      "playerDetail": "Nivel {{level}} · {{placement}}",
-      "playerDetailUnrated": "Sin nivel · {{placement}}",
-      "playingLabel": "Jugando",
       "groupTitle": "Grupo {{group}}",
       "reserveTitle": "Cola de reserva",
       "fillingTitle": "Grupo {{group}} · en formación",
-      "fifo": "FIFO · primero en entrar",
       "notPlayingTitle": "Sin jugar",
       "you": "Tú",
-      "orderNote": "El servidor determina el orden de inscripción. Las reservas conservan su posición FIFO.",
-      "authoritativeNote": "El orden aceptado lo define el servidor. Los invitados nunca se convierten en miembros.",
-      "playerFallback": "Jugador",
-      "level": "Nivel {{level}}",
-      "position": "#{{position}}",
-      "count_one": "{{count}} jugador",
-      "count_other": "{{count}} jugadores"
+      "orderNote": "Por orden de aprobación. El orden no cambia nunca.",
+      "playerFallback": "Jugador"
     },
     "badges": {
       "playing": "Jugando",
-      "reserve": "Reserva",
-      "reserveNotPlaying": "Reserva · sin jugar",
-      "guest": "Invitado público",
-      "creator": "Creador",
-      "member": "Miembro"
+      "guest": "Invitado público"
     },
     "queue": {
       "joinTitle": "Solicitudes de participación",

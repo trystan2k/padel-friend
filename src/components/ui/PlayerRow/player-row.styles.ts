@@ -36,6 +36,7 @@ export const styles = stylex.create({
     overflowWrap: 'anywhere'
   },
   name: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-semibold)' },
+  freeName: { color: 'var(--color-muted)' },
   note: {
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',

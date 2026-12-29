@@ -52,8 +52,6 @@ export const matchDetailShellStyles = stylex.create({
   shareText: { margin: 0 },
   // Selected whole with one tap, for a reader who has to copy it by hand.
   shareLink: { margin: 0, userSelect: 'all', overflowWrap: 'anywhere' },
-  // The player list below, linked from the group rows: clear of the sticky top bar.
-  anchor: { scrollMarginBlockStart: 'calc(var(--space-40) + var(--space-16))' },
   card: {
     boxSizing: 'border-box',
     display: 'grid',

@@ -5,3 +5,6 @@
 - PAF-295: piping `pnpm test:integration` into `head` does not stop it; the whole suite keeps running and holds the stacks.
 - PAF-295: `AGENTS.md` says to run E2E specs by path for a visual check, but there is no ready way to seed and capture match states; it took a temporary spec (removed).
 - PAF-296: `pnpm typecheck` covers `e2e/`, so a locale key removed before Unit 7 rewrites the specs breaks the gate. `matches.detail.accepted`, `matches.management.removed` and `matchRegistration.request.joinedPlayingBadge` are now unused by the app and kept only for those specs: remove them with Unit 7.
+- PAF-297: `pnpm typecheck` still needs `matchRegistration.aria.roster`, `roster.groupTitle`, `roster.fillingTitle`, `badges.playing` and `badges.guest`, now unused by the app and read only by `e2e/`: remove them with Unit 7, which must also move roster checks to `/players`.
+- PAF-297: a jsdom test passed while a real browser lost focus to `body` after removing a player; focus behaviour around dialogs needs a browser check.
+- PAF-297: typecheck, not a grep for `s.<key>`, is what finds users of a shared styles object: `MatchReconfirmationPanel` imports `matchRegistrationStyles` as `card`.

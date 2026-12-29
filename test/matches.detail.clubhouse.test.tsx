@@ -22,10 +22,18 @@ vi.mock('@tanstack/react-router', async (original) => ({
   Link: ({
     children,
     to,
+    params,
     hash,
     ...props
-  }: import('react').ComponentProps<'a'> & { to: string; hash?: string }) => (
-    <a href={hash ? `#${hash}` : to} {...props}>
+  }: import('react').ComponentProps<'a'> & {
+    to: string;
+    params?: { eventId: string };
+    hash?: string;
+  }) => (
+    <a
+      href={`${params ? to.replace('$eventId', params.eventId) : to}${hash ? `#${hash}` : ''}`}
+      {...props}
+    >
       {children}
     </a>
   )
@@ -169,8 +177,10 @@ describe('match detail hero', () => {
     expect(within(also).getByRole('link', { name: 'Group 1' })).toBeTruthy();
     expect(
       within(also).getByRole('link', { name: detailCopy.allPlayers }).getAttribute('href')
-    ).toBe('#match-players');
-    expect(document.getElementById('match-players')).toBeTruthy();
+    ).toBe(`/matches/${EVENT_ID}/players`);
+    expect(within(also).getByRole('link', { name: 'Group 1' }).getAttribute('href')).toBe(
+      `/matches/${EVENT_ID}/players#group-1`
+    );
     expect(heading.compareDocumentPosition(also) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -402,14 +412,37 @@ describe('every state has a way forward', () => {
   });
 });
 
+describe('the way to the players page', () => {
+  const allPlayers = () => screen.queryByRole('link', { name: detailCopy.allPlayers });
+
+  it('is offered with a single group, which has no "Also playing"', () => {
+    mount(
+      detail({ accepted_count: 4, playing_count: 4, reserve_count: 0, maximum_registrations: 4 })
+    );
+    expect(screen.queryByRole('region', { name: detailCopy.alsoPlaying })).toBeNull();
+    expect(allPlayers()?.getAttribute('href')).toBe(`/matches/${EVENT_ID}/players`);
+  });
+
+  it('is left out when nobody is registered or the players cannot be read', () => {
+    mount(detail({ accepted_count: 0, playing_count: 0, reserve_count: 0, group_count: 0 }));
+    expect(allPlayers()).toBeNull();
+    cleanup();
+    mount(detail(), none, 'en', { roster: null });
+    expect(allPlayers()).toBeNull();
+  });
+
+  it("leads from the caller's place card to their group", () => {
+    mount(detail({ accepted_count: 4, playing_count: 4, reserve_count: 0 }), accepted());
+    expect(
+      screen.getByRole('link', { name: en.matchRegistration.place.seeGroup }).getAttribute('href')
+    ).toBe(`/matches/${EVENT_ID}/players#group-1`);
+  });
+});
+
 describe('sentence-case copy', () => {
   const keys: Array<(tree: typeof en) => string> = [
     (tree) => tree.matchRegistration.badges.playing,
-    (tree) => tree.matchRegistration.badges.reserve,
-    (tree) => tree.matchRegistration.badges.reserveNotPlaying,
     (tree) => tree.matchRegistration.badges.guest,
-    (tree) => tree.matchRegistration.badges.creator,
-    (tree) => tree.matchRegistration.badges.member,
     (tree) => tree.matchRegistration.roster.groupTitle,
     (tree) => tree.matchRegistration.roster.reserveTitle,
     (tree) => tree.matchRegistration.roster.notPlayingTitle,

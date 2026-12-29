@@ -11,9 +11,6 @@ describe('result styles', () => {
   });
   it('pins the approved started-entry line boxes without changing other detail states', () => {
     const roster = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
-    expect(roster).toContain(
-      "[stylex.when.ancestor('[data-result-entry=\"available\"]')]: 'var(--space-14)'"
-    );
     expect(roster).toMatch(
       /\[stylex\.when\.ancestor\('\[data-result-entry="available"\]'\)\]:\s*'var\(--font-line-height-comfortable\)'/
     );

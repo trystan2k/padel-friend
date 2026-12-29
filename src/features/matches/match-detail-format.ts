@@ -8,7 +8,8 @@ const MINUTE_MS = 60_000;
 /** From this hour of the match's day, "today" reads "tonight". */
 const EVENING_HOUR = 18;
 
-function shortDate(instant: string, locale: string, timeZone: string): string {
+/** "Sat, Sep 28". */
+export function matchDate(instant: string, locale: string, timeZone: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
@@ -22,7 +23,7 @@ const daysAhead = (asOf: string, instant: string, timeZone: string) =>
 
 /** "Tomorrow, Sat, Sep 28"; "Today, …"; otherwise the date alone. */
 export function matchDay(asOf: string, startsAt: string, locale: string, timeZone: string): string {
-  const date = shortDate(startsAt, locale, timeZone);
+  const date = matchDate(startsAt, locale, timeZone);
   const days = daysAhead(asOf, startsAt, timeZone);
   if (days !== 0 && days !== 1) return date;
   const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
@@ -36,7 +37,7 @@ export function startedDay(
   locale: string,
   timeZone: string
 ): string | null {
-  return daysAhead(asOf, startsAt, timeZone) === 0 ? null : shortDate(startsAt, locale, timeZone);
+  return daysAhead(asOf, startsAt, timeZone) === 0 ? null : matchDate(startsAt, locale, timeZone);
 }
 
 /** The time of "Until 12:00"; null without a duration. */

@@ -1,13 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
-import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
 import { useEffect, useRef, useState } from 'react';
 import { MatchEditPage } from './MatchEditPage';
 import { MatchReconfirmationPanel } from './MatchReconfirmationPanel';
 import { useTranslation } from 'react-i18next';
-import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import {
   canRegisterAgain,
@@ -17,7 +15,6 @@ import {
   registrationChoice
 } from './MatchRegistrationPanel';
 import { MatchInvitationPanel } from './MatchInvitationPanel';
-import { MatchRosterCard } from './MatchRosterCard';
 import { MatchPairsSection } from './MatchPairsSection';
 import { MatchOrganizerActions } from './MatchOrganizerActions';
 import {
@@ -33,13 +30,12 @@ import type {
   MatchRosterEntry,
   MyMatchRegistration
 } from './match-registration-model';
-import { matchesStyles as s } from './matches.styles';
-import { eventWaitingFor } from './match-card-model';
 import { forecastPlace, heroGroup, rosterGroups, signUpClosed } from './match-detail-model';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { FindAnotherMatch } from './match-join-bar';
 import { useCommunityJoin, type MatchCommunity } from './MatchCommunityJoin';
 import { MatchOverview } from './MatchOverview';
+import { MatchRegistrationLoadError, MatchUnavailable } from './MatchReadFailure';
 import { MatchChangeOfPlans, MatchOrganizerRole, MatchPlaceStatus } from './MatchPlaceStatus';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
@@ -80,7 +76,6 @@ export function MatchDetailPage({
   invitation = null,
   community = null,
   managementParticipants = [],
-  managementError = false,
   management = null,
   proposals = [],
   proposalsError = false,
@@ -102,7 +97,6 @@ export function MatchDetailPage({
   /** Read only for a members-only match with registration open. */
   community?: MatchCommunity | null;
   managementParticipants?: ManagementParticipant[];
-  managementError?: boolean;
   management?: MatchEventManagement | null;
   proposals?: ResultProposal[];
   proposalsError?: boolean;
@@ -133,17 +127,7 @@ export function MatchDetailPage({
       : new URL(`/matches/${eventId}`, window.location.origin).toString();
   const copied = feedback?.id === eventId && feedback.copied;
   const shareError = feedback?.id === eventId && feedback.failed;
-  if (!event)
-    return (
-      <main {...stylex.props(s.page)}>
-        {loadError ? (
-          <LoadError title={t('matches.error')} headingLevel={1} onRetry={onRetry} />
-        ) : (
-          <output>{t('matches.unavailable')}</output>
-        )}
-        <TextLink to="/matches">{t('matches.back')}</TextLink>
-      </main>
-    );
+  if (!event) return <MatchUnavailable loadError={loadError} onRetry={onRetry} />;
   const unavailable =
     event.status === 'cancelled' ? 'cancelled' : managementUnavailableReason(management);
   async function share() {
@@ -209,7 +193,6 @@ export function MatchDetailPage({
           callerOrder
         });
   const hero = groups && !cancelled ? heroGroup(groups, callerOrder) : null;
-  const canRemove = management?.actions.remove.allowed === true && !cancelled;
   // Pairs follow the player list: only its readers see them.
   const canManagePairs = management?.is_organizer === true && !event.is_past;
   const pairsVisible =
@@ -236,7 +219,7 @@ export function MatchDetailPage({
       )}
     </>
   );
-  // The organizer's tools and the player list, after everything a player reads.
+  // The organizer's tools, after everything a player reads.
   const lowerPanels = (
     <>
       {placed && <MatchChangeOfPlans event={event} registration={registration} />}
@@ -249,33 +232,6 @@ export function MatchDetailPage({
           canManage={canManagePairs}
           courtAbove={hero?.number}
         />
-      )}
-      {canRemove && managementError && (
-        <p role="alert">{t('matches.management.errors.unavailable')}</p>
-      )}
-      {!cancelled && (canRemove || (roster !== null && roster.length > 0)) && (
-        <div id="match-players" {...stylex.props(shell.anchor)}>
-          <MatchRosterCard
-            eventId={eventId}
-            roster={roster ?? []}
-            waiting={eventWaitingFor(event)}
-            participants={
-              canRemove
-                ? managementParticipants.filter(
-                    () =>
-                      registration !== null &&
-                      registration.state !== 'none' &&
-                      (registration.state !== 'accepted' || registration.attempt_id !== undefined)
-                  )
-                : undefined
-            }
-            callerOrder={
-              registration && 'accepted_order' in registration ? registration.accepted_order : null
-            }
-            disabled={event.is_past || Date.parse(event.registration_cutoff_at) <= asOf}
-            started={event.is_past}
-          />
-        </div>
       )}
       {management && (!unavailable || unavailable === 'closed') && (
         <MatchOrganizerActions
@@ -387,6 +343,7 @@ export function MatchDetailPage({
             matchRegistrationIsFull(event)
           }
           onRetry={onRetry}
+          canManagePlayers={management?.actions.remove.allowed === true}
           role={
             placed && organizerAway ? (
               <MatchOrganizerRole
@@ -439,17 +396,7 @@ export function MatchDetailPage({
         </MatchOverview>
         {registrationError ? (
           <>
-            <section
-              role="alert"
-              aria-labelledby="match-registration-error-heading"
-              {...stylex.props(shell.card)}
-            >
-              <h2 id="match-registration-error-heading" {...stylex.props(shell.title)}>
-                {t('matchRegistration.loadError.title')}
-              </h2>
-              <p {...stylex.props(shell.copy)}>{t('matchRegistration.loadError.body')}</p>
-              <Button onClick={onRetry}>{t('matchRegistration.loadError.retry')}</Button>
-            </section>
+            <MatchRegistrationLoadError onRetry={onRetry} />
             {lowerPanels}
           </>
         ) : registration && !cancelled ? (

@@ -2302,6 +2302,18 @@
       "reserve": "You're on the reserve list",
       "reservePlace": "You're on the reserve list, place {{position}}",
       "filling": "Your group is filling"
+    },
+    "players": {
+      "title": "Players",
+      "back": "Back to the match",
+      "average": "Average {{average}}",
+      "playing_one": "{{count}} playing",
+      "playing_other": "{{count}} playing",
+      "reserve_one": "{{count}} reserve",
+      "reserve_other": "{{count}} reserve",
+      "notPlayingReason": "Closed before a group filled",
+      "emptyTitle": "No players yet",
+      "emptyBody": "Nobody is registered for this match."
     }
   },
   "matchCreate": {
@@ -2512,35 +2524,20 @@
       "joinedPlayingBadge": "Joined · Playing · Group {{group}}"
     },
     "roster": {
-      "title": "Players in this match",
-      "manageTitle": "Participants · Manage roster",
       "awaitingTitle": "Awaiting reconfirmation",
       "awaitingStatus": "Not playing · Awaiting reconfirmation",
       "awaitingNote": "Awaiting players keep capacity and queue order, but are not assigned to quartets until they reconfirm.",
-      "playerDetail": "Level {{level}} · {{placement}}",
-      "playerDetailUnrated": "No level · {{placement}}",
-      "playingLabel": "Playing",
       "groupTitle": "Group {{group}}",
       "reserveTitle": "Reserve queue",
       "fillingTitle": "Group {{group}} · filling",
-      "fifo": "FIFO · first to join",
       "notPlayingTitle": "Not playing",
       "you": "You",
-      "orderNote": "Accepted order is server-authoritative. Reserves keep FIFO position.",
-      "authoritativeNote": "Accepted order is server-authoritative. Guests never become members.",
-      "playerFallback": "Player",
-      "level": "Level {{level}}",
-      "position": "#{{position}}",
-      "count_one": "{{count}} player",
-      "count_other": "{{count}} players"
+      "orderNote": "In order of approval. The order never changes.",
+      "playerFallback": "Player"
     },
     "badges": {
       "playing": "Playing",
-      "reserve": "Reserve",
-      "reserveNotPlaying": "Reserve · not playing",
-      "guest": "Public guest",
-      "creator": "Creator",
-      "member": "Member"
+      "guest": "Public guest"
     },
     "queue": {
       "joinTitle": "Join requests",

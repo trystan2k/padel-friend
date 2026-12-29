@@ -99,7 +99,13 @@ export function MatchPlaceStatus({
 
   const time = (instant: string) => startTime(instant, locale, event.timezone);
   const groupLink = (
-    <ButtonLink size="sm" variant="secondary" to="." hash="match-players">
+    <ButtonLink
+      size="sm"
+      variant="secondary"
+      to="/matches/$eventId/players"
+      params={{ eventId: event.event_id }}
+      hash={status && 'group' in status ? `group-${status.group}` : undefined}
+    >
       {t('matchRegistration.place.seeGroup')}
     </ButtonLink>
   );

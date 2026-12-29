@@ -50,7 +50,7 @@ export function PlayerRow(props: PlayerRowProps) {
         />
       )}
       <div {...stylex.props(styles.text)}>
-        <span {...stylex.props(styles.name)}>{name}</span>
+        <span {...stylex.props(styles.name, props.tone === 'open' && styles.freeName)}>{name}</span>
         {note && <span {...stylex.props(styles.note)}>{note}</span>}
         {badge}
       </div>

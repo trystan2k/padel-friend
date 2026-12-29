@@ -2302,6 +2302,18 @@
       "reserve": "Você está na lista de reservas",
       "reservePlace": "Você está na lista de reservas, posição {{position}}",
       "filling": "Seu grupo está se formando"
+    },
+    "players": {
+      "title": "Jogadores",
+      "back": "Voltar à partida",
+      "average": "Média {{average}}",
+      "playing_one": "{{count}} jogando",
+      "playing_other": "{{count}} jogando",
+      "reserve_one": "{{count}} na reserva",
+      "reserve_other": "{{count}} na reserva",
+      "notPlayingReason": "Fechou antes de completar um grupo",
+      "emptyTitle": "Ainda não há jogadores",
+      "emptyBody": "Ninguém se inscreveu nesta partida."
     }
   },
   "matchCreate": {
@@ -2512,35 +2524,20 @@
       "joinedPlayingBadge": "Entrou · Jogando · Grupo {{group}}"
     },
     "roster": {
-      "title": "Jogadores nesta partida",
-      "manageTitle": "Participantes · Gerenciar jogadores",
       "awaitingTitle": "Aguardando reconfirmação",
       "awaitingStatus": "Fora de jogo · Aguardando reconfirmação",
       "awaitingNote": "Jogadores aguardando reconfirmação mantêm a vaga e a ordem na fila, mas não entram em quartetos até reconfirmarem.",
-      "playerDetail": "Nível {{level}} · {{placement}}",
-      "playerDetailUnrated": "Sem nível · {{placement}}",
-      "playingLabel": "Jogando",
       "groupTitle": "Grupo {{group}}",
       "reserveTitle": "Fila de reserva",
       "fillingTitle": "Grupo {{group}} · em formação",
-      "fifo": "FIFO · primeiro a entrar",
       "notPlayingTitle": "Sem jogar",
       "you": "Você",
-      "orderNote": "A ordem de inscrição é definida pelo servidor. Reservas mantêm a posição FIFO.",
-      "authoritativeNote": "A ordem aceita é definida pelo servidor. Convidados nunca viram membros.",
-      "playerFallback": "Jogador",
-      "level": "Nível {{level}}",
-      "position": "#{{position}}",
-      "count_one": "{{count}} jogador",
-      "count_other": "{{count}} jogadores"
+      "orderNote": "Por ordem de aprovação. A ordem nunca muda.",
+      "playerFallback": "Jogador"
     },
     "badges": {
       "playing": "Jogando",
-      "reserve": "Reserva",
-      "reserveNotPlaying": "Reserva · sem jogar",
-      "guest": "Convidado público",
-      "creator": "Criador",
-      "member": "Membro"
+      "guest": "Convidado público"
     },
     "queue": {
       "joinTitle": "Solicitações de participação",

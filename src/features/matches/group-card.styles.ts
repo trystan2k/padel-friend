@@ -4,6 +4,8 @@ import * as stylex from '@stylexjs/stylex';
 export const groupCardStyles = stylex.create({
   card: {
     gap: 0,
+    // A linked group stops clear of the sticky top bar.
+    scrollMarginBlockStart: 'calc(var(--space-40) + var(--space-24))',
     paddingBlockStart: 'var(--space-14)',
     paddingBlockEnd: 'var(--space-8)',
     paddingInline: 0,

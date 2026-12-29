@@ -18,7 +18,8 @@ export function MatchParticipantActions({
   name,
   disabled = false,
   label,
-  xstyle
+  xstyle,
+  onRemove
 }: {
   eventId: string;
   attemptId: string;
@@ -29,6 +30,8 @@ export function MatchParticipantActions({
   label?: string;
   /** Layout of the player's own trigger. */
   xstyle?: StyleXStyles;
+  /** Called when the organizer confirms a removal: the row can go before the command answers. */
+  onRemove?: () => void;
 }) {
   const { t } = useTranslation();
   const controller = useMatchManagement(eventId);
@@ -127,7 +130,10 @@ export function MatchParticipantActions({
         feedback={controller.feedback}
         name={displayName}
         returnFocus={trigger}
-        onConfirm={(reason) => controller.depart(attemptId, { userId: targetUserId, reason })}
+        onConfirm={(reason) => {
+          onRemove?.();
+          return controller.depart(attemptId, { userId: targetUserId, reason });
+        }}
       />
       {!open && (
         <output aria-live="polite">{controller.feedback ? t(controller.feedback) : null}</output>
