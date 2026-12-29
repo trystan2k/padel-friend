@@ -2569,7 +2569,7 @@
     },
     "feedback": {
       "rankedMembersOnly": "Ranked matches are only open to active community members.",
-      "accepted": "Your place is confirmed.",
+      "accepted": "You've joined the match.",
       "pending": "Request sent to the organizer.",
       "approved": "Request approved.",
       "rejected": "Request declined.",

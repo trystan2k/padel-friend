@@ -151,7 +151,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const ninthPage = await w.openAs(w.players[7]!);
   await w.f.open(ninthPage, eventId);
   await ninthPage.getByRole('button', { name: en.matchRegistration.join.button }).click();
-  await expect(ninthPage.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
+  await expect(ninthPage.getByText(en.matchRegistration.feedback.accepted)).toHaveCount(1);
   await expect(organizerPage.getByText(fill(m.detail.pill.needs_other, { count: 3 }))).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });

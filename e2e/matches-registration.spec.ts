@@ -535,7 +535,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     ).toBeVisible();
 
     await page.getByRole('button', { name: en.matchRegistration.join.button }).click();
-    await expect(page.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.feedback.accepted)).toHaveCount(1);
     // Second accepted of two: the group is filling until a quartet completes.
     await expect(
       page.getByText(fill(en.matches.detail.pill.needs_other, { count: 2 }))
@@ -625,7 +625,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
       page.getByText(fill(en.matches.detail.approval.outside, { level: '6.50' }))
     ).toBeVisible();
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
-    await expect(page.getByText(en.matchRegistration.feedback.pending)).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.feedback.pending)).toHaveCount(1);
     // Badge render is the authoritative signal; the default 5s budget loses to saturated workers.
     await expect(placeTitle(page, en.matchRegistration.place.pendingTitle)).toBeVisible({
       timeout: 15_000
@@ -696,7 +696,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await waitForHydratedPage(page);
     await expect(page.getByText(en.matches.detail.approval.guests)).toBeVisible();
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
-    await expect(page.getByText(en.matchRegistration.feedback.pending)).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.feedback.pending)).toHaveCount(1);
 
     await creatorPage.reload();
     await waitForHydratedPage(creatorPage);
@@ -800,7 +800,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.goto(`/matches/${eventId}`);
     await waitForHydratedPage(page);
     await page.getByRole('button', { name: en.matchRegistration.join.button }).click();
-    await expect(page.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
+    await expect(page.getByText(en.matchRegistration.feedback.accepted)).toHaveCount(1);
     await expect(
       placeTitle(page, en.matchRegistration.place.inGroupTitle, { group: 2 })
     ).toBeVisible({

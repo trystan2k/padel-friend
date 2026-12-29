@@ -2569,7 +2569,7 @@
     },
     "feedback": {
       "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
-      "accepted": "Tu lugar está confirmado.",
+      "accepted": "Te has apuntado al partido.",
       "pending": "Solicitud enviada al organizador.",
       "approved": "Solicitud aprobada.",
       "rejected": "Solicitud rechazada.",

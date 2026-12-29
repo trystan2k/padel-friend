@@ -1,4 +1,6 @@
 /** @vitest-environment jsdom */
+import * as stylex from '@stylexjs/stylex';
+import { accessibilityStyles } from '../src/components/accessibility.styles';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
@@ -285,6 +287,28 @@ describe('match registration panel', () => {
     );
     expect(mocks.submit).toHaveBeenCalledWith({ data: { event_id: EVENT_ID } });
     expect(mocks.invalidate).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a join', 'accepted', accepted({ participation: 'reserve' }), 'accepted'],
+    ['a request', 'pending', pending, 'pending']
+  ] as const)('tells screen readers once about %s, showing no line', async (...row) => {
+    const [, status, registration, key] = row;
+    mocks.submit.mockResolvedValue({ status, registration });
+    mount(event(), none);
+    const before = screen.getAllByRole('status');
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: en.matchRegistration.join.button }));
+    const message = en.matchRegistration.feedback[key];
+    await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
+    const node = screen.getByText(message);
+    expect(node.className).toBe(stylex.props(accessibilityStyles.visuallyHidden).className);
+    expect(node.getAttribute('aria-live')).toBe('polite');
+    // The same polite region as before the join, so the change is heard.
+    expect(before).toContain(node);
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(message).not.toContain('confirmed');
   });
 
   it('renders the request CTA for an out-of-range caller and announces the pending request', async () => {

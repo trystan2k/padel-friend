@@ -45,7 +45,7 @@ test('a join in one client reaches the organizer view without a reload', async (
   const joiner = await f.page(f.members[8]!);
   await f.open(joiner, eventId);
   await joiner.getByRole('button', { name: copies.en.matchRegistration.join.button }).click();
-  await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toBeVisible();
+  await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toHaveCount(1);
 
   await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { accessibilityStyles } from '../../components/accessibility.styles';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingFor, matchEventCounts } from './match-model';
@@ -176,11 +177,14 @@ export function MatchRegistrationPanel({
 
   const now = useState(() => Date.now())[0];
 
+  // The status card shows a success, so it is only announced.
+  const success =
+    controller.feedback?.kind === 'accepted' || controller.feedback?.kind === 'pending'
+      ? t(`matchRegistration.feedback.${controller.feedback.kind}`)
+      : null;
   const feedbackMessage = (() => {
     const feedback = controller.feedback;
-    if (!feedback) return null;
-    if (feedback.kind === 'accepted') return t('matchRegistration.feedback.accepted');
-    if (feedback.kind === 'pending') return t('matchRegistration.feedback.pending');
+    if (!feedback || feedback.kind === 'accepted' || feedback.kind === 'pending') return null;
     if (feedback.kind === 'offline') return t('matchRegistration.feedback.offline');
     return t(matchRegistrationErrorKey(feedback.code));
   })();
@@ -243,10 +247,22 @@ export function MatchRegistrationPanel({
     />
   );
 
+  // Stays mounted while the bar changes, or screen readers would miss the change.
+  const announcement = (
+    <output
+      key="announcement"
+      aria-live="polite"
+      {...stylex.props(accessibilityStyles.visuallyHidden)}
+    >
+      {success}
+    </output>
+  );
+
   if (registration.state === 'none' || again)
     return (
       <>
         {lowerPanels}
+        {announcement}
         <MatchJoinBar
           action={action}
           label={
@@ -284,6 +300,7 @@ export function MatchRegistrationPanel({
   return (
     <>
       {lowerPanels}
+      {announcement}
       {onShare ? (
         <StickyActions data-match-action-bar="" helper={helper} xstyle={shell.actionBar}>
           <Button onClick={onShare}>{t('matches.detail.share')}</Button>
