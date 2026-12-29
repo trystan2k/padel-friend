@@ -33,11 +33,13 @@ function stubLayout() {
     return this.tagName === 'NAV' ? 81 + layout.rowOfLast * 74 : 70;
   });
   const resizes: (() => void)[] = [];
+  const boxes: (string | undefined)[] = [];
   vi.stubGlobal(
     'ResizeObserver',
     class {
       constructor(private readonly callback: () => void) {}
-      observe() {
+      observe(_target: Element, options?: ResizeObserverOptions) {
+        boxes.push(options?.box);
         resizes.push(this.callback);
         this.callback();
       }
@@ -46,7 +48,7 @@ function stubLayout() {
       }
     }
   );
-  return { layout, resize: () => resizes.forEach((callback) => callback()) };
+  return { layout, boxes, resize: () => resizes.forEach((callback) => callback()) };
 }
 
 const published = () => document.documentElement.style.getPropertyValue('--tab-bar-height');
@@ -107,5 +109,11 @@ describe('TabBar', () => {
     resize();
     unmount();
     expect(published()).toBe('');
+  });
+
+  it('observes the border box, where a safe-area change shows', () => {
+    const { boxes } = stubLayout();
+    render(<TabBar label="Main" items={items('me')} />);
+    expect(boxes).toEqual(['border-box']);
   });
 });

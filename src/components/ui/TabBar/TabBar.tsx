@@ -70,7 +70,8 @@ export function TabBar({ label, items }: { label: string; items: readonly TabBar
         root.style.setProperty('--tab-bar-height', `${nav.offsetHeight}px`);
       else root.style.removeProperty('--tab-bar-height');
     });
-    observer.observe(nav);
+    // The border box: a safe-area change moves only the padding.
+    observer.observe(nav, { box: 'border-box' });
     return () => {
       observer.disconnect();
       root.style.removeProperty('--tab-bar-height');

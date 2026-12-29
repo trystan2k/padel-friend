@@ -133,6 +133,8 @@ Keep the stale notice and hide "You are offline." while it shows. The stale noti
 - **Badge:** minimum height instead of fixed height, `--radius-full`, and the same end anchor, so it grows over the button and not off the screen.
 - Do not rely on `em` container queries for these two. Browser text scaling may enlarge text without changing `em`.
 
+The tab bar no longer scrolls: it wraps to two rows when labels do not fit (owner decision after verification, finding F25). This replaces the scrolling described above, in Unit 2 and in the risks.
+
 ## Design map
 
 All frames below exist. **No new token is needed.**

@@ -63,3 +63,5 @@ Close what the Matches redesign (PAF-284) left open: large text, two flaky suite
 
 - The migration must run before the Worker is deployed; the old wording shows until then. The dev database does not have it yet.
 - Open observations are in `docs/plan/PAF-410-findings.md` (F4–F8, F14–F20), including three integration files that failed once.
+
+Review of the verification fixes: F28–F30 fixed (safe-area height, plan note, redundant check), F31 observed.

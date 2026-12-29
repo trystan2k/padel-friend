@@ -32,6 +32,11 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F26 | minor | required | src/locales/es `matches.detail.hero.anyLevel` | Level box read "Cualquiera / nivel" | fixed | implementer | 4 | Verification. Now "Cualquier / nivel"; pt-BR and en were right |
 | F27 | minor | required | src/features/matches/PastMatches.tsx | "You are offline." sat below the Past list | fixed | implementer | 4 | Verification. Now above it, as on the other tabs. Test in `matches.past.ui` |
 
+| F28 | minor | required | src/components/ui/TabBar/TabBar.tsx | Wrapped bar height stale after a safe-area-only change | fixed | orchestrator | 5 | Code and UX review. Observes the border box; `ui.tab-bar` |
+| F29 | nit | related | plan, Large text | Plan still described the scrolling bar | fixed | orchestrator | 5 | Note added |
+| F30 | nit | optional | src/features/notifications/notification-row-text.ts | Participation check duplicated `placeLabel` | fixed | orchestrator | 5 | Removed |
+| F31 | nit | optional | tab-bar.styles.ts | Create sits off-centre when two tabs wrap | observed | – | 5 | Occurs at 200% in pt-BR 320/360 and en 360 (3+2); otherwise 4+1. All five visible, meets the owner rule |
+
 ## Checked with nothing to fix
 
 - Accessibility tree: one `h1`; `h2` sections, `h3` cards; `main`, skip link, two named navigations; current tab and view marked; chips are a named group of checkboxes; cards are named by venue; actions name their venue; pills are lists; loading, result count, answers and stale or error notices are live regions.
