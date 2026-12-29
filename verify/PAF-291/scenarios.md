@@ -45,6 +45,19 @@ No scenario is preview only.
 | --- | --- | --- |
 | local-8 | setup error | 03 seed: the highest level must not be below the current one |
 | local-9 | 10/10 passed | Inputs not yet committed (`dirty`) |
+| local-10 | 10/10 passed | Final local run, code `9c6b0647` (`4610f4c8` plus these inputs), clean tree |
+
+No app defect failed an assertion in `local-10`.
+
+Design comparison, 390 light and dark, `local-10` (this replaces the `local-7` differences below):
+
+- `PNmYG`, `Za6r4`, `t1ywa`, `iMmhW`: **match**. The success lines are gone and the "Pairs" card is under
+  the hero. The organizer's rejoined page is a new screen with the court and no status card.
+- Create form with a refused range: no frame planned for this issue, not compared. Seen in both themes.
+- Every other frame keeps its `local-7` verdict: its screenshots are unchanged apart from match times.
+- Still not covered: `Za6r4` approved into a group, approved as reserve and expired; `xC04T` "Not playing"
+  and "Awaiting reconfirmation"; `JLqMT` "checking your request" has no frame.
+- Still seen: at 200% text, player names break mid-word on Players and in the group row.
 
 ### Local runs, code `71aed1b6`, uncommitted inputs (`dirty`)
 
@@ -56,8 +69,6 @@ No scenario is preview only.
 | local-4 | 7/10 | 01 helper says "one more"; 07 needs a played time; 08 confirm button is behind "Review changed terms" |
 | local-5, local-6 | 9/10 | 07: played-time field locator; approving player was on the submitter's team (seed order) |
 | local-7 | 10/10 passed | – |
-
-The final local run on a clean tree is still to do, after the commit.
 
 ### App defect (not caught by an approved assertion)
 
