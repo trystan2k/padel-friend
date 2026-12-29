@@ -18,7 +18,7 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F12 | minor | required | src/features/matches/MatchCard.tsx, src/features/home/NextMatchCard.tsx | "Group 1" splits across lines after the court note | fixed | implementer | 2 | UX review |
 | F13 | nit | related | Pencil `xC04T` `r55Xm` | Copied layer names do not match the players shown | fixed | implementer | 2 | UX review |
 | F14 | nit | optional | src/features/home/HomeSections.tsx | Filling group uses `calendar` on Home, `hourglass` elsewhere | observed | – | 2 | Same icon as the reserve row on Home; amber `hourglass` already means reconfirm |
-| F15 | nit | optional | supabase/migrations/20261229090000_notification_group_filling.sql | A delayed reserve push ignores the recipient's current place | observed | – | 2 | Stale reserve pushes were possible before; skipping or rewording them is a product choice |
+| F15 | nit | optional | supabase/migrations/20261229090000_notification_group_filling.sql | A delayed reserve push ignores the recipient's current place | fixed | implementer | 6 | OpenCode review; owner approved. See F33 |
 | F16 | nit | required | notification texts | A notice stored as "reserve" keeps its old title after the player is promoted | fixed | implementer | 4 | Owner asked for it after verification. See F23 |
 | F17 | nit | optional | `matchRegistration` approval texts | Some texts still speak of a "queue position" set at approval time | observed | – | 2 | About join order, not the reserve wording |
 | F18 | nit | unrelated | integration suite | `player.rating.races`, `matches.add-player` and `release-integrity` failed once in a full run and passed on rerun | observed | – | 2 | Cause not identified |
@@ -37,6 +37,9 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F30 | nit | optional | src/features/notifications/notification-row-text.ts | Participation check duplicated `placeLabel` | fixed | orchestrator | 5 | Removed |
 | F31 | nit | optional | tab-bar.styles.ts | Create sits off-centre when two tabs wrap | observed | – | 5 | Occurs at 200% in pt-BR 320/360 and en 360 (3+2); otherwise 4+1. All five visible, meets the owner rule |
 | F32 | minor | required | src/components/ui/SectionHeader/section-header.styles.ts `title` | At 200% text a section title broke inside a word beside its link ("Decemb / er" on Past) | fixed | implementer | 6 | Owner asked for it. The title could shrink below its longest word; now the link moves under it, and only a word wider than the row breaks. Same boxes at 100%. `matches.large-text.styles` failed first; browser at 320/360/390, en/es/pt-BR, light/dark |
+| F33 | minor | required | src/features/notifications/push-dispatch.server.ts | A reserve push sent after the recipient moved up was still titled reserve or filling | fixed | implementer | 6 | OpenCode review; owner approved. `prepare_notification_push` returns the recipient's place (20261229100000); the title follows the inbox: "You joined the match" when playing, filling only while still on the roster. `push.dispatch`, `push.outbox` failed first |
+| F34 | nit | optional | pwa.styles.ts, tab-bar.styles.ts | The bar height formula was written twice | fixed | implementer | 6 | OpenCode review. Shared by `tab-bar.stylex.ts` (`defineConsts`); built CSS compared |
+| F35 | nit | optional | src/components/ui/TabBar/TabBar.tsx | `--tab-bar-height` is set only after hydration | dismissed | – | 6 | OpenCode review. `AppShell` renders after `<Outlet/>` (`_protected.tsx`), so the clearance is last in flow and its growth moves no visible content. CSS cannot know the wrap before measuring; the suggested change is equivalent to the current one |
 
 ## Checked with nothing to fix
 

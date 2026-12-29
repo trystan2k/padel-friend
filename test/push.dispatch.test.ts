@@ -99,8 +99,24 @@ describe('durable Push dispatcher', () => {
       { playing_count: 4, maximum_registrations: 7 },
       'Estás en la lista de reserva'
     ],
-    ['the numbers are absent', {}, 'Estás en la lista de reserva']
-  ])('titles a reserve push when %s, without sending the numbers', async (_case, seats, title) => {
+    ['the numbers are absent', {}, 'Estás en la lista de reserva'],
+    [
+      'the recipient still waits for a group',
+      { playing_count: 4, maximum_registrations: 8, caller_participation: 'reserve' },
+      'Tu grupo se está formando'
+    ],
+    ['the recipient now plays', { caller_participation: 'playing' }, 'Te uniste al partido'],
+    [
+      'the recipient now plays and another group fits',
+      { playing_count: 4, maximum_registrations: 8, caller_participation: 'playing' },
+      'Te uniste al partido'
+    ],
+    [
+      'the recipient has left',
+      { playing_count: 4, maximum_registrations: 8, caller_participation: null },
+      'Estás en la lista de reserva'
+    ]
+  ])('titles a reserve push when %s, sending only the title', async (_case, seats, title) => {
     const { rpc, client } = fixture();
     const send = vi
       .fn<(...args: unknown[]) => Promise<{ status: number; retryAfter: string | null }>>()

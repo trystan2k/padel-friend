@@ -51,11 +51,15 @@ describe('large text layouts', () => {
     expect(rule(styles, 'list')).toContain("flexWrap: 'wrap'");
     expect(rule(styles, 'bar')).not.toContain('overflow');
     expect(rule(styles, 'tab')).toContain("minWidth: 'calc(var(--space-40) + var(--space-4))'");
-    expect(rule(styles, 'clearance')).toContain('minHeight: realBarHeight');
+    expect(rule(styles, 'clearance')).toContain('minHeight: tabBar.height');
     expect(rule(styles, 'clearance')).not.toMatch(/\bheight:/);
-    expect(styles).toContain('`var(--tab-bar-height, ${barHeight})`');
-    expect(styles).toContain('`calc(${realBarHeight} + var(--space-12))`');
-    expect(read('features/pwa/pwa.styles.ts')).toContain('var(--tab-bar-height,');
+    expect(read('components/ui/TabBar/tab-bar.stylex.ts')).toContain(
+      "'var(--tab-bar-height, calc("
+    );
+    expect(styles).toContain('`calc(${tabBar.height} + var(--space-12))`');
+    expect(read('features/pwa/pwa.styles.ts')).toContain(
+      '`calc(${tabBar.height} + var(--space-16))`'
+    );
   });
   it('lets the unread badge grow with its count', () => {
     const badge = rule(read('components/ui/IconButton/icon-button.styles.ts'), 'badge');

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { tabBar } from '../../components/ui/TabBar/tab-bar.stylex';
 
 export const pwaStyles = stylex.create({
   // Frame nFLou: a Card holding a GlyphTile header and a Button.
@@ -24,8 +25,7 @@ export const pwaStyles = stylex.create({
     // Rises above the bottom navigation when the protected shell is mounted.
     insetBlockEnd: {
       default: 'max(var(--space-16), env(safe-area-inset-bottom))',
-      [stylex.when.ancestor(':has([data-app-nav])')]:
-        'calc(var(--tab-bar-height, calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))) + var(--space-16))'
+      [stylex.when.ancestor(':has([data-app-nav])')]: `calc(${tabBar.height} + var(--space-16))`
     },
     zIndex: 30,
     boxSizing: 'border-box',

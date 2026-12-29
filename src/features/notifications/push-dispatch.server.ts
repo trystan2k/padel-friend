@@ -41,14 +41,25 @@ function decodePrepared(value: Json): Prepared {
       category !== 'leagues')
   )
     throw new Error('PUSH_INVALID_JOB');
-  const { playing_count: playing, maximum_registrations: maximum } = value;
-  const kind = typeof value.kind === 'string' ? value.kind : null;
-  // The numbers only choose the title; they never enter the payload.
-  const filling =
-    kind === 'match_registration_reserve' &&
-    typeof playing === 'number' &&
-    (maximum === null || typeof maximum === 'number') &&
-    waitingFor({ playing, maximum }) === 'group';
+  const {
+    playing_count: playing,
+    maximum_registrations: maximum,
+    caller_participation: participation
+  } = value;
+  let kind = typeof value.kind === 'string' ? value.kind : null;
+  // A reserve notice reads as the recipient's place at send time, as in the inbox. The place and
+  // the numbers only choose the title; they never enter the payload.
+  if (kind === 'match_registration_reserve') {
+    if (participation === 'playing') kind = 'match_registration_joined';
+    else if (
+      // Null: no longer on the roster. Absent: the database is not migrated yet.
+      participation !== null &&
+      typeof playing === 'number' &&
+      (maximum === null || typeof maximum === 'number') &&
+      waitingFor({ playing, maximum }) === 'group'
+    )
+      kind = 'match_registration_filling';
+  }
   return {
     subscription: {
       endpoint: s.endpoint,
@@ -59,7 +70,7 @@ function decodePrepared(value: Json): Prepared {
     },
     category,
     attempt: value.attempt,
-    kind: filling ? 'match_registration_filling' : kind,
+    kind,
     subject: typeof value.subject === 'string' ? value.subject : null
   };
 }
