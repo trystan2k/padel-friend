@@ -241,7 +241,10 @@ export const publishMatchEvent = createServerFn({ method: 'POST' })
       emitDiagnostic('match.create', 'rejected', { code: error.message });
       throw toClientError(error);
     }
-    if (error?.message === 'MATCH_EVENT_CREATE_RATE_LIMITED') {
+    if (
+      error?.message === 'MATCH_EVENT_CREATE_RATE_LIMITED' ||
+      error?.message === 'MATCH_LEVEL_EXCLUDES_ORGANIZER'
+    ) {
       emitDiagnostic('match.create', 'rejected', { code: error.message });
       throw toClientError(error);
     }

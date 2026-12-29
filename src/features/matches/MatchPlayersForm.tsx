@@ -25,6 +25,11 @@ const customFormat = 'custom';
  * Maximum registrations input are one field (maximumRegistrations); Registration is the draft
  * visibility; Level range chips and the minimum/maximum inputs are the level restriction and range.
  */
+/** A range has to include the organizer's level; an organizer without one is not limited. */
+export function excludesLevel(level: number | null | undefined, min: number, max: number): boolean {
+  return level != null && (level < min || level > max);
+}
+
 export function MatchPlayersForm({
   value,
   change,
@@ -36,7 +41,7 @@ export function MatchPlayersForm({
   levelDefaults: MatchCreationOptions['level_defaults'];
   errors: Record<string, string>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [customLevel, setCustomLevel] = useState(false);
   const suggested =
     levelDefaults?.min == null || levelDefaults.max == null
@@ -47,6 +52,11 @@ export function MatchPlayersForm({
     : !customLevel && suggested?.min === value.minLevel && suggested.max === value.maxLevel
       ? 'suggested'
       : 'custom';
+  const level = levelDefaults?.level;
+  const excluded =
+    value.minLevel !== '' &&
+    value.maxLevel !== '' &&
+    excludesLevel(level, Number(value.minLevel), Number(value.maxLevel));
   const formatValue =
     value.maximumRegistrations === ''
       ? customFormat
@@ -130,6 +140,16 @@ export function MatchPlayersForm({
           </RadioGroup>
         )}
       </ChoiceField>
+      {value.levelRestriction && level != null && (
+        <p {...stylex.props(s.muted)}>
+          {t('matchCreate.players.levelRangeHelp', {
+            level: new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 2
+            }).format(level)
+          })}
+        </p>
+      )}
       {value.levelRestriction && (
         <div {...stylex.props(s.levels)}>
           <MatchDetailTextField
@@ -137,7 +157,7 @@ export function MatchPlayersForm({
             type="number"
             value={value.minLevel}
             onChange={(next) => change('minLevel', next)}
-            error={errors.minLevel}
+            error={errors.minLevel ?? (excluded ? 'levelExcludesOrganizer' : undefined)}
             constraints={{ step: 0.5, min: 0, max: 7 }}
           />
           <MatchDetailTextField

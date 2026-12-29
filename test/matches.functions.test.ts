@@ -670,6 +670,12 @@ describe('publishMatchEvent database error tokens', () => {
     expect(await publishRejectedWith('MATCH_LEAGUE_CLOSED')).toBe('MATCH_LEAGUE_CLOSED');
   });
 
+  it('passes the organizer level refusal through so the form can explain it', async () => {
+    expect(await publishRejectedWith('MATCH_LEVEL_EXCLUDES_ORGANIZER')).toBe(
+      'MATCH_LEVEL_EXCLUDES_ORGANIZER'
+    );
+  });
+
   it.each(['MATCH_LEAGUE_NOT_REGISTERED', 'MATCH_LEAGUE_', 'SOME_OTHER_DB_TOKEN', '23505x'])(
     'never exposes the unregistered token %s',
     async (token) => {

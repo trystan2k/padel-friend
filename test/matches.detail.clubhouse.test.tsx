@@ -838,41 +838,14 @@ describe('the organizer', () => {
   it.each([
     ['outside the range', 6],
     ['unknown', null]
-  ])('is not promised a place on rejoining with a level %s', (_case, callerLevel) => {
+  ])('is offered their place back with a level %s', (_case, callerLevel) => {
     mount(detail({ caller_eligibility: 'creator' }), away, 'en', { isCreator: true, callerLevel });
     expect(rejoin()).toBeTruthy();
-    expect(bar().getByText(detailCopy.action.ownApproval)).toBeTruthy();
-    expect(screen.queryByText(detailCopy.yourPlace)).toBeNull();
-    expect(screen.queryByText(/With you|fill the court|You play once/)).toBeNull();
-  });
-
-  it('is told their own request waits for them, with a way to it', () => {
-    const own: MyMatchRegistration = {
-      state: 'pending',
-      event_id: EVENT_ID,
-      registration_source: 'member',
-      requested_at: null
-    };
-    mount(detail({ caller_eligibility: 'creator' }), own, 'en', {
-      isCreator: true,
-      queue: {
-        event_id: EVENT_ID,
-        accepted_count: 6,
-        playing_count: 4,
-        reserve_count: 2,
-        maximum_registrations: 8,
-        registration_cutoff_at: '2030-10-20T08:00:00.000Z',
-        requests: []
-      }
-    });
-    const place = en.matchRegistration.place;
-    expect(screen.getByRole('heading', { name: place.ownPendingTitle })).toBeTruthy();
-    expect(screen.getByText(place.ownPendingHeld)).toBeTruthy();
-    expect(screen.queryByText(place.pendingTitle)).toBeNull();
-    const link = screen.getByRole('link', { name: place.reviewRequest });
-    expect(document.querySelector(link.getAttribute('href')!)?.textContent).toBe(
-      en.matchRegistration.queue.joinTitle
-    );
+    expect(screen.getAllByText(detailCopy.yourPlace).length).toBeGreaterThan(0);
+    expect(bar().queryByText(detailCopy.action.noPlaceHeld)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: en.matchRegistration.join.requestButton })
+    ).toBeNull();
   });
 
   it('is told when the player list for their tools could not be read', async () => {

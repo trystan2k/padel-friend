@@ -2203,7 +2203,6 @@
         "withYouReady": "Com você, o grupo fica completo.",
         "ifLeaves": "Você joga se alguém sair.",
         "noPlaceHeld": "Nenhuma vaga é reservada até o organizador aprovar.",
-        "ownApproval": "Seu nível não está confirmado dentro da faixa, então isto envia um pedido para você aprovar. Nenhuma vaga é reservada até lá.",
         "noGroup": "Um grupo precisa de quatro jogadores, então não dá para formar nenhum nesta partida.",
         "closed": "As inscrições estão encerradas. Os grupos são finais.",
         "limit": "Esta partida atingiu o limite.",
@@ -2337,7 +2336,8 @@
       },
       "levelRange": "Faixa de nível",
       "anyLevel": "Qualquer nível",
-      "customRange": "Faixa personalizada"
+      "customRange": "Faixa personalizada",
+      "levelRangeHelp": "A faixa precisa incluir o seu nível, {{level}}."
     },
     "competition": {
       "legend": "Competição",
@@ -2467,7 +2467,8 @@
       "rateLimited": "Você publicou partidas demais hoje. Tente novamente mais tarde.",
       "offline": "Você está sem conexão. Nada foi publicado. Reconecte e tente novamente.",
       "unconfirmed": "Não foi possível confirmar que a partida foi publicada. Tentar de novo é seguro: não será criada duplicata.",
-      "optionsUnavailable": "Não foi possível carregar as opções de criação. Tente novamente."
+      "optionsUnavailable": "Não foi possível carregar as opções de criação. Tente novamente.",
+      "levelExcludesOrganizer": "A faixa de nível precisa incluir o seu próprio nível."
     }
   },
   "matchRegistration": {
@@ -2487,10 +2488,6 @@
       "notPlayingBody": "As inscrições fecharam antes de seu grupo completar.",
       "pendingTitle": "Aguardando o organizador",
       "pendingBody": "Enviado {{when}}. Nenhuma vaga é reservada até a aprovação.",
-      "ownPendingTitle": "Sua solicitação precisa da sua aprovação",
-      "ownPendingBody": "Enviada {{when}}. Nenhuma vaga é reservada até você aprová-la.",
-      "ownPendingHeld": "Nenhuma vaga é reservada até você aprová-la.",
-      "reviewRequest": "Revisar solicitações",
       "approvedTitle": "Aprovado: você está no grupo {{group}}",
       "approvedBody": "O organizador aceitou às {{time}}.",
       "approvedReserveTitle": "Aprovado: você é o reserva {{position}}",
@@ -2574,7 +2571,6 @@
       "rankedMembersOnly": "Partidas ranqueadas só estão abertas a membros ativos da comunidade.",
       "accepted": "Seu lugar está confirmado.",
       "pending": "Solicitação enviada ao organizador.",
-      "ownPending": "Solicitação enviada. Ela aguarda a sua aprovação.",
       "approved": "Solicitação aprovada.",
       "rejected": "Solicitação recusada.",
       "offline": "Você está offline. Reconecte para continuar.",

@@ -299,25 +299,6 @@ describe('match registration panel', () => {
     );
   });
 
-  it("announces the organizer's own request as waiting for them", async () => {
-    mocks.submit.mockResolvedValue({ status: 'pending', registration: pending });
-    render(
-      <I18nextProvider i18n={createI18n('en')}>
-        <MatchRegistrationPanel
-          {...panelProps({ ownApproval: true })}
-          event={event({ caller_eligibility: 'creator', caller_requires_approval: true })}
-          registration={none}
-        />
-      </I18nextProvider>
-    );
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: en.matchRegistration.join.requestButton }));
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(en.matchRegistration.feedback.ownPending)
-    );
-  });
-
   it('requests approval for an out-of-range invitee while preserving invitation-only for an in-range invitee', () => {
     mount(
       event({

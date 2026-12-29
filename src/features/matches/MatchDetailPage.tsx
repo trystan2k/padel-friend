@@ -196,13 +196,9 @@ export function MatchDetailPage({
     event.min_level === null ||
     event.max_level === null ||
     (callerLevel !== null && callerLevel >= event.min_level && callerLevel <= event.max_level);
-  // The server never flags the organizer for approval, yet outside the range it only takes a
-  // request from them.
-  const ownApproval = event.caller_eligibility === 'creator' && !levelFits;
-  const asCaller = ownApproval ? { ...event, caller_requires_approval: true } : event;
   const action =
     registration && !cancelled
-      ? registrationChoice(asCaller, registration, matchRegistrationAction(asCaller, asOf))
+      ? registrationChoice(event, registration, matchRegistrationAction(event, asOf))
       : null;
   // A refused or closed management read blocks the button; "closed" is the panel's own state. A
   // started match refuses every command to every reader, and still owes them what became of them.
@@ -356,10 +352,9 @@ export function MatchDetailPage({
           callerLevel={callerLevel}
           joined={joined}
           forecast={forecast}
-          canAct={canAct && !ownApproval}
+          canAct={canAct}
           showClaim={
-            (canAct && !ownApproval) ||
-            (forCommunity && communityHoldsPlace(communityJoin.state, levelFits))
+            canAct || (forCommunity && communityHoldsPlace(communityJoin.state, levelFits))
           }
           pairsVisible={pairsVisible}
           communityName={
@@ -398,7 +393,6 @@ export function MatchDetailPage({
               registration={registration}
               isOrganizer={isCreator}
               canRegisterAgain={again}
-              requestsShown={isCreator && !unavailable && (queue !== null || queueError)}
               paired={
                 hero !== null &&
                 hero.players.some((player) => player.accepted_order === callerOrder) &&
@@ -442,7 +436,7 @@ export function MatchDetailPage({
           </>
         ) : registration && !cancelled && !started ? (
           <MatchRegistrationPanel
-            event={asCaller}
+            event={event}
             registration={registration}
             unavailable={unavailable}
             onShare={inBar ? () => void share() : undefined}
@@ -460,7 +454,6 @@ export function MatchDetailPage({
                   ? callerLevel
                   : null,
               levelFits,
-              ownApproval,
               formable: canFormGroup(event.maximum_registrations ?? null)
             }}
             community={communityJoin}

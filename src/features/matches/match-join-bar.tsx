@@ -20,8 +20,6 @@ export type JoinPlacement = {
   levelFits: boolean;
   /** False when the maximum is under four, so nobody can ever play. */
   formable: boolean;
-  /** The organizer isn't inside the level range: joining sends a request they approve themselves. */
-  ownApproval: boolean;
 };
 
 /**
@@ -75,7 +73,7 @@ export function MatchJoinBar({
   feedback: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const { forecast, completes, fittingLevel, levelFits, formable, ownApproval } = placement;
+  const { forecast, completes, fittingLevel, levelFits, formable } = placement;
   const locale = i18n.resolvedLanguage ?? i18n.language;
 
   const { helper, button } = ((): { helper?: string; button: ReactNode } => {
@@ -99,8 +97,7 @@ export function MatchJoinBar({
         return { helper: t('matches.detail.action.limit'), button: another };
       case 'request':
         return {
-          helper:
-            noGroup ?? t(`matches.detail.action.${ownApproval ? 'ownApproval' : 'noPlaceHeld'}`),
+          helper: noGroup ?? t('matches.detail.action.noPlaceHeld'),
           button: submit(t('matchRegistration.join.requestButton'))
         };
       case 'join':

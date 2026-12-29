@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next';
 import { MatchDetailsForm } from './MatchDetailsForm';
 import { MatchInviteePicker } from './MatchInviteePicker';
-import { MatchPlayersForm } from './MatchPlayersForm';
+import { excludesLevel, MatchPlayersForm } from './MatchPlayersForm';
 import { MatchPhotoUpload } from './MatchPhotoUpload';
 import { MatchReview } from './MatchReview';
 import { createMatchStyles as s } from './create-match.styles';
@@ -456,6 +456,8 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
         min > max
       )
         next.minLevel = 'invalidLevelRange';
+      else if (excludesLevel(options.level_defaults?.level, min, max))
+        next.minLevel = 'levelExcludesOrganizer';
     }
     if (
       value.price !== '' &&
@@ -566,7 +568,8 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
         MATCH_SAVED_VENUE_UNAVAILABLE: 'savedVenueUnavailable',
         MATCH_INVITEE_UNAVAILABLE: 'inviteeUnavailable',
         MATCH_PHOTO_UNAVAILABLE: 'photoUnauthorized',
-        MATCH_EVENT_CREATE_RATE_LIMITED: 'rateLimited'
+        MATCH_EVENT_CREATE_RATE_LIMITED: 'rateLimited',
+        MATCH_LEVEL_EXCLUDES_ORGANIZER: 'levelExcludesOrganizer'
       };
       setError(isTransportFailure(cause) ? 'unconfirmed' : (mapped[code] ?? 'publishFailed'));
     } finally {

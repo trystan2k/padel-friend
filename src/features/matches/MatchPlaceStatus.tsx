@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
-import { ButtonAnchor, ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { startTime } from '../home/home-format';
@@ -56,14 +56,11 @@ export function MatchPlaceStatus({
   registration,
   isOrganizer,
   canRegisterAgain,
-  requestsShown,
   paired
 }: {
   event: MatchEventDetail;
   registration: MyMatchRegistration;
   isOrganizer: boolean;
-  /** The join requests are further down this page, to be linked to. */
-  requestsShown: boolean;
   /** The sticky bar offers the place again, so the card offers no other way. */
   canRegisterAgain: boolean;
   /** The hero already draws the caller's set pairs, so a plain place needs no card. */
@@ -239,31 +236,16 @@ export function MatchPlaceStatus({
           mark: { tone: 'red', icon: 'user-x' },
           action: canRegisterAgain ? undefined : another
         };
-      case 'pending': {
-        const when = status.requestedAt && sentAgo(locale, status.requestedAt, event.as_of);
-        const mark = { tone: 'amber', icon: 'hourglass' } as const;
-        // The organizer's own request waits for nobody but them.
-        if (isOrganizer)
-          return {
-            title: t('matchRegistration.place.ownPendingTitle'),
-            body: when
-              ? t('matchRegistration.place.ownPendingBody', { when })
-              : t('matchRegistration.place.ownPendingHeld'),
-            mark,
-            action: requestsShown ? (
-              <ButtonAnchor size="sm" variant="secondary" href="#match-requests-heading">
-                {t('matchRegistration.place.reviewRequest')}
-              </ButtonAnchor>
-            ) : undefined
-          };
+      case 'pending':
         return {
           title: t('matchRegistration.place.pendingTitle'),
-          body: when
-            ? t('matchRegistration.place.pendingBody', { when })
+          body: status.requestedAt
+            ? t('matchRegistration.place.pendingBody', {
+                when: sentAgo(locale, status.requestedAt, event.as_of)
+              })
             : t('matches.detail.action.noPlaceHeld'),
-          mark
+          mark: { tone: 'amber', icon: 'hourglass' }
         };
-      }
       case 'declined':
         return {
           title: t('matchRegistration.place.declinedTitle'),

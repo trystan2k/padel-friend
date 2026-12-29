@@ -138,7 +138,7 @@ describe.skipIf(!environment.env)('Ranked members-only admission', { timeout: 30
       `insert into public.community_members(community_id,user_id,role,status,valid_from,activated_at)
          values (${sqlText(world.communityId)},${sqlText(requester.id)},'member','active',now()-interval '1 day',now()-interval '1 day')`
     );
-    const restricted = { restriction_enabled: true, min_level: 6.5, max_level: 7 };
+    const restricted = { restriction_enabled: true, min_level: 3.5, max_level: 4.5 };
     const pendingFor = async (eventId: string) => {
       const [row] = await sqlRows(
         `select current_attempt_id::text as attempt, lifecycle::text as lifecycle from public.match_event_registrations

@@ -650,6 +650,17 @@ describe('create match wizard', () => {
     expect(screen.queryByText('MATCH_EVENT_CREATE_RATE_LIMITED')).toBeNull();
   });
 
+  it('says why when the server refuses a range that excludes the organizer', async () => {
+    const user = userEvent.setup();
+    mocks.publish.mockRejectedValueOnce(new Error('MATCH_LEVEL_EXCLUDES_ORGANIZER'));
+    await mount();
+    await fillRequired(user);
+    await attachPhoto(user);
+    await goReview(user);
+    await user.click(button(en.matchCreate.publish));
+    expect(await screen.findByText(en.matchCreate.errors.levelExcludesOrganizer)).toBeTruthy();
+  });
+
   it('publishes corrected details after a rejection with a fresh publication identity', async () => {
     const user = userEvent.setup();
     mocks.publish
@@ -1092,6 +1103,43 @@ describe('create match wizard — Base UI controls (wHaAb, vAxZh)', () => {
     await user.click(radio('2.0–4.0'));
     expect(input(en.matchCreate.fields.minLevel).value).toBe('2');
     expect(input(en.matchCreate.fields.maxLevel).value).toBe('4');
+  });
+
+  it("says the range has to include the organizer's level and blocks one that does not", async () => {
+    const user = userEvent.setup();
+    await mount();
+    await fillRequired(user);
+    await attachPhoto(user);
+    await user.click(button(en.matchCreate.next));
+    const help = en.matchCreate.players.levelRangeHelp.replace('{{level}}', '3.0');
+    expect(screen.getByText(help)).toBeTruthy();
+    const min = input(en.matchCreate.fields.minLevel);
+    await user.clear(min);
+    await user.type(min, '3.5');
+    expect(screen.getByText(en.matchCreate.errors.levelExcludesOrganizer)).toBeTruthy();
+    expect(min.getAttribute('aria-invalid')).toBe('true');
+    await user.click(button(en.matchCreate.next));
+    await user.click(button(en.matchCreate.next));
+    await user.click(button(en.matchCreate.publish));
+    await waitFor(() => expect(stepLabel()).toBe(stepText('en', 2, en.matchCreate.steps.players)));
+    expect(mocks.publish).not.toHaveBeenCalled();
+  });
+
+  it('does not limit the range of an organizer without a level', async () => {
+    mocks.options.mockResolvedValue(
+      makeMatchCreationOptions({
+        ...options(),
+        level_defaults: { min: null, max: null, level: null }
+      })
+    );
+    const user = userEvent.setup();
+    await mount();
+    await user.click(button(en.matchCreate.next));
+    await user.click(radio(en.matchCreate.players.customRange));
+    await user.type(input(en.matchCreate.fields.minLevel), '6');
+    await user.type(input(en.matchCreate.fields.maxLevel), '7');
+    expect(screen.queryByText(en.matchCreate.errors.levelExcludesOrganizer)).toBeNull();
+    expect(screen.queryByText(/has to include your level/)).toBeNull();
   });
 
   it('returns a publish-time level error to the Players step and focuses its control', async () => {

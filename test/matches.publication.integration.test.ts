@@ -265,6 +265,45 @@ describe('match event publication integration', () => {
       });
       expect(restrictedWithoutRating.error?.code).toBe('23514');
 
+      // A level range has to include the organizer's own level (3.2).
+      for (const [min_level, max_level] of [
+        ['3.5', '5'],
+        ['1', '3']
+      ]) {
+        const excluded = await publishWithPhoto({
+          restriction_enabled: 'true',
+          min_level,
+          max_level
+        });
+        expect(excluded.result.error).toMatchObject({
+          code: '23514',
+          message: 'MATCH_LEVEL_EXCLUDES_ORGANIZER'
+        });
+      }
+      // An organizer without a level is not limited.
+      const unratedEvent = crypto.randomUUID();
+      const unratedPhoto = `${publicCommunity}/${unratedEvent}/${carol.id}/${crypto.randomUUID()}.png`;
+      expect(
+        (
+          await carol.client.storage
+            .from('match-event-photos')
+            .upload(unratedPhoto, png, { contentType: 'image/png' })
+        ).error
+      ).toBeNull();
+      uploadedKeys.push(unratedPhoto);
+      const unratedRange = await carol.client.rpc('publish_match_event', {
+        p_event_id: unratedEvent,
+        p_input: {
+          ...baseInput(),
+          photo_path: unratedPhoto,
+          restriction_enabled: 'true',
+          min_level: '6',
+          max_level: '7'
+        },
+        p_invitee_ids: []
+      });
+      expect(unratedRange.error).toBeNull();
+
       // The canonical valid publish succeeds and stores every derived value.
       const base = await publishWithPhoto({
         price: '12.50',

@@ -79,8 +79,6 @@ export const matchRegistrationStyles = stylex.create({
     ':empty': { display: 'none' }
   },
   queue: { display: 'grid', gap: 'var(--space-8)' },
-  // Linked to from the organizer's own request.
-  linkedTitle: { scrollMarginBlockStart: 'var(--space-16)' },
   queueHeader: {
     display: 'flex',
     flexWrap: 'wrap',

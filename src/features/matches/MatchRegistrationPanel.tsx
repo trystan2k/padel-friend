@@ -94,7 +94,7 @@ export function matchRegistrationAction(
   // is open to the community.
   if (event.caller_eligibility === 'creator') {
     if (event.visibility !== 'community_open') return 'none';
-    return event.caller_requires_approval ? 'request' : 'join';
+    return 'join';
   }
   if (event.caller_is_invited && event.visibility === 'invite_only') return 'invited';
   const eligibility = event.caller_eligibility;
@@ -180,8 +180,7 @@ export function MatchRegistrationPanel({
     const feedback = controller.feedback;
     if (!feedback) return null;
     if (feedback.kind === 'accepted') return t('matchRegistration.feedback.accepted');
-    if (feedback.kind === 'pending')
-      return t(`matchRegistration.feedback.${placement.ownApproval ? 'ownPending' : 'pending'}`);
+    if (feedback.kind === 'pending') return t('matchRegistration.feedback.pending');
     if (feedback.kind === 'offline') return t('matchRegistration.feedback.offline');
     return t(matchRegistrationErrorKey(feedback.code));
   })();

@@ -57,10 +57,6 @@ describe('large text layouts', () => {
       "gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7em), 1fr))'"
     );
   });
-  it('keeps a linked request heading clear of the edge it scrolls to', () => {
-    const styles = read('features/matches/match-registration.styles.ts');
-    expect(styles).toContain("linkedTitle: { scrollMarginBlockStart: 'var(--space-16)' }");
-  });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
     expect(rule(card, 'details')).toContain('fontSize');
