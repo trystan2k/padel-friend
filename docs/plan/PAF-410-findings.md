@@ -24,6 +24,8 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F18 | nit | unrelated | integration suite | `player.rating.races`, `matches.add-player` and `release-integrity` failed once in a full run and passed on rerun | observed | – | 2 | Cause not identified |
 | F19 | nit | optional | Home next match clock | At doubled font size on 360px the time breaks ("22:0 / 0") | observed | – | 2 | Home, not the Matches tabs; this change does not touch the clock |
 | F20 | nit | unrelated | match detail roster, pt-BR | Level shows "3.2" while Home shows "3,20" | observed | – | 2 | Existing number formatting, not changed here |
+| F21 | minor | required | src/features/matches/match-model.ts `waitingFor` | "Group filling" could show after the cutoff, before the cutoff job runs | dismissed | – | 3 | OpenCode review. Unreachable: `match_registration_roster` (20261021204000) reads `reserve_not_playing` once `registration_cutoff_at <= now()`, job or no job, so no reader gets `reserve` past the cutoff. Gating on `registration_open` would also hide it in full matches |
+| F22 | nit | optional | src/components/ui/TabBar/tab-bar.styles.ts `documentInset` | Root scroll padding gains 12px at normal text size too | dismissed | – | 3 | OpenCode review. Intended (plan, Unit 2): only changes where focused fields and anchors stop, and covers the taller bar at large text, which tokens cannot measure |
 
 ## Checked with nothing to fix
 
