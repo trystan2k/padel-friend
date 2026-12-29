@@ -50412,6 +50412,148 @@
                               "content": "Calle de Alcalá 120"
                             }
                           }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "VVsca",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "E7Edi6",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "F0zeXk",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "A0BVMX",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "z0Rzwz",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "dTLsP",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "W2uFRD",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "XRpew",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "o4lAH4",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "ZXFBH",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "dpU5A",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "sw2nQ",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
                         }
                       ]
                     },
@@ -51646,44 +51788,6 @@
                           }
                         },
                         {
-                          "id": "EDLlK",
-                          "type": "ref",
-                          "ref": "EzZsJ",
-                          "name": "Place · Your group is filling",
-                          "width": "fill_container",
-                          "descendants": {
-                            "wJqvy": {
-                              "content": "Your group is filling"
-                            },
-                            "o4VDcc": {
-                              "content": "We'll notify you when your group is complete."
-                            },
-                            "rSiSW": {
-                              "enabled": false
-                            },
-                            "agbc3": {
-                              "enabled": true,
-                              "fill": "$surface2"
-                            },
-                            "agbc3/XKbO9": {
-                              "enabled": false,
-                              "fill": "$text",
-                              "content": "2"
-                            },
-                            "agbc3/KY0qN": {
-                              "enabled": true,
-                              "icon": "hourglass",
-                              "fill": "$text"
-                            },
-                            "E6x33I": {
-                              "enabled": true
-                            },
-                            "E6x33I/gNXY4": {
-                              "content": "Leave match"
-                            }
-                          }
-                        },
-                        {
                           "id": "A8brzO",
                           "type": "ref",
                           "ref": "EzZsJ",
@@ -51794,7 +51898,7 @@
                               "content": "The organizer removed you"
                             },
                             "o4VDcc": {
-                              "content": "The reason is in your notifications."
+                              "content": "Reason: We could not confirm your payment for this court."
                             },
                             "rSiSW": {
                               "enabled": false
@@ -51838,6 +51942,39 @@
                             "agbc3/KY0qN": {
                               "icon": "hourglass",
                               "fill": "$text"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Find another match"
+                            }
+                          }
+                        },
+                        {
+                          "id": "D9ChKQ",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · You left this match",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "You left this match"
+                            },
+                            "o4VDcc": {
+                              "content": "Reason: We could not confirm your payment for this court.",
+                              "enabled": false
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$surface2"
+                            },
+                            "agbc3/KY0qN": {
+                              "fill": "$text",
+                              "icon": "user-minus"
                             },
                             "E6x33I": {
                               "enabled": true
@@ -52005,110 +52142,63 @@
                           }
                         },
                         {
-                          "type": "frame",
-                          "id": "r55Xm",
-                          "name": "Group filling",
+                          "id": "G74DCD",
+                          "type": "ref",
+                          "ref": "L40TsO",
+                          "name": "Group 3 · filling",
                           "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": "$space-12",
-                          "children": [
-                            {
-                              "id": "IRfgM",
-                              "type": "ref",
-                              "ref": "J0aEXm",
-                              "name": "Section header",
-                              "width": "fill_container",
-                              "descendants": {
-                                "GDmJT": {
-                                  "content": "Group 3 · filling"
-                                },
-                                "T8vX9Z": {
-                                  "enabled": false
-                                }
+                          "descendants": {
+                            "MxYXj": {
+                              "content": "Group 3"
+                            },
+                            "QrSoJ": {
+                              "content": "Needs 2 more"
+                            },
+                            "dxazw/YTPNS/u8nnli": {
+                              "content": "IL"
+                            },
+                            "dxazw/kx80c": {
+                              "content": "Inês Lima"
+                            },
+                            "dxazw/R3Onc": {
+                              "content": "3.65"
+                            },
+                            "kyCb6/YTPNS/u8nnli": {
+                              "content": "DV"
+                            },
+                            "kyCb6/kx80c": {
+                              "content": "Diego Vega"
+                            },
+                            "kyCb6/R3Onc": {
+                              "content": "3.50"
+                            },
+                            "JHK1A/YTPNS": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
                               }
                             },
-                            {
-                              "id": "qUE7K",
-                              "type": "ref",
-                              "ref": "sq1zf",
-                              "name": "List card",
-                              "width": "fill_container",
-                              "descendants": {
-                                "msxwG": {
-                                  "height": "fit_content",
-                                  "children": [
-                                    {
-                                      "id": "C4Jwxr",
-                                      "type": "ref",
-                                      "ref": "uP7tg",
-                                      "name": "Player · Inês Lima",
-                                      "width": "fill_container",
-                                      "descendants": {
-                                        "qMRp6": {
-                                          "enabled": false,
-                                          "content": "1"
-                                        },
-                                        "YTPNS/u8nnli": {
-                                          "content": "IL"
-                                        },
-                                        "kx80c": {
-                                          "content": "Inês Lima"
-                                        },
-                                        "R3Onc": {
-                                          "content": "3.65"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "c6VGyB",
-                                      "type": "ref",
-                                      "ref": "tXXtl",
-                                      "name": "Row divider",
-                                      "width": "fill_container"
-                                    },
-                                    {
-                                      "id": "t7N5V",
-                                      "type": "ref",
-                                      "ref": "uP7tg",
-                                      "name": "Player · Diego Vega",
-                                      "width": "fill_container",
-                                      "descendants": {
-                                        "qMRp6": {
-                                          "enabled": false,
-                                          "content": "2"
-                                        },
-                                        "YTPNS/u8nnli": {
-                                          "content": "DV"
-                                        },
-                                        "kx80c": {
-                                          "content": "Diego Vega"
-                                        },
-                                        "R3Onc": {
-                                          "content": "3.50"
-                                        }
-                                      }
-                                    }
-                                  ]
-                                }
+                            "JHK1A/kx80c": {
+                              "content": "Free",
+                              "fill": "$muted"
+                            },
+                            "JHK1A/R3Onc": {
+                              "enabled": false
+                            },
+                            "u5JWEQ/YTPNS": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
                               }
                             },
-                            {
-                              "type": "text",
-                              "id": "oGet2",
-                              "x": 0,
-                              "y": 150,
-                              "name": "Queue note",
-                              "enabled": false,
-                              "width": "fill_container(350)",
-                              "fill": "$muted",
-                              "fontFamily": "$font-family-body",
-                              "fontSize": "$font-size-14",
-                              "fontWeight": "$font-weight-regular",
-                              "lineHeight": "$line-height-comfortable",
-                              "content": "In order of approval. The order never changes.",
-                              "textGrowth": "fixed-width"
+                            "u5JWEQ/kx80c": {
+                              "content": "Free",
+                              "fill": "$muted"
+                            },
+                            "u5JWEQ/R3Onc": {
+                              "enabled": false
                             }
-                          ]
+                          }
                         },
                         {
                           "type": "frame",
@@ -54065,6 +54155,2532 @@
                           "content": "Cancel"
                         }
                       }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "HzvLP",
+              "name": "Row 4 — Limit, removed, declined and left",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "vZO5e",
+                  "name": "Match detail — limit reached",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "JQN0o",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OPvdY",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "o2qs9G",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "users"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Full"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "Full"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "AM"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Ana · 3.78"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "PL"
+                            },
+                            "P08ci/OFwCd": {
+                              "fill": "$heroCopy",
+                              "content": "Pedro · 3.55"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/ymOoW/EoKgz": {
+                              "content": "CD"
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$heroCopy",
+                              "content": "Carlos · 4.05"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/mMoCr/EoKgz": {
+                              "content": "LM"
+                            },
+                            "P08ci/M2sAV9": {
+                              "fill": "$heroCopy",
+                              "content": "Laura · 3.40"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "Group average 3.70"
+                            }
+                          }
+                        },
+                        {
+                          "id": "zADgQ",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "8"
+                            },
+                            "J38WI": {
+                              "content": "playing"
+                            },
+                            "ouYxo": {
+                              "content": "2.5–5.0"
+                            },
+                            "YeVg9": {
+                              "content": "level"
+                            },
+                            "O6smEB": {
+                              "content": "€8.50"
+                            },
+                            "z2v2bt": {
+                              "content": "per player"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ZGHNx",
+                          "name": "Also playing",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "DPQW7",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Also playing"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "reuqY",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "mqPw6",
+                                      "type": "ref",
+                                      "ref": "D94nY",
+                                      "name": "Group row",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "fwXva": {
+                                          "variant": {
+                                            "taken": "4",
+                                            "you": "no"
+                                          }
+                                        },
+                                        "jnNwe": {
+                                          "content": "Group 2 · 3.64"
+                                        },
+                                        "nKoG8": {
+                                          "content": "Miguel, Sofía, Javier, Marta"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "PRiKB",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i5Cvo",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "f6xRME",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "zgC5Y",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "w74sEZ",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "cRHOc",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "XIBMB",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "dSyfk",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "Jtcuj",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "t4L2k",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "j5zy9",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "IEobM",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "L5q3vb",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "dPTS5",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "This match has reached its limit."
+                        },
+                        "MEgSU": {
+                          "variant": {
+                            "style": "secondary",
+                            "size": "lg"
+                          }
+                        },
+                        "MEgSU/HPnjc": {
+                          "content": "Find another match"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "L54S5",
+                  "name": "Match detail — removed by organizer",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "dPmM0",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vMXEz",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "k0Ib5x",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "lock"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Closed"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "Full"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "AM"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Ana · 3.78"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "PL"
+                            },
+                            "P08ci/OFwCd": {
+                              "fill": "$heroCopy",
+                              "content": "Pedro · 3.55"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/ymOoW/EoKgz": {
+                              "content": "CD"
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$heroCopy",
+                              "content": "Carlos · 4.05"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/mMoCr/EoKgz": {
+                              "content": "LM"
+                            },
+                            "P08ci/M2sAV9": {
+                              "fill": "$heroCopy",
+                              "content": "Laura · 3.40"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "Group average 3.70"
+                            }
+                          }
+                        },
+                        {
+                          "id": "bl8iA",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · The organizer removed you",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "The organizer removed you"
+                            },
+                            "o4VDcc": {
+                              "content": "Reason: We could not confirm your payment for this court."
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$redSoft"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "user-x",
+                              "fill": "$red"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Find another match"
+                            }
+                          }
+                        },
+                        {
+                          "id": "MIfgG",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "8"
+                            },
+                            "J38WI": {
+                              "content": "playing"
+                            },
+                            "ouYxo": {
+                              "content": "2.5–5.0"
+                            },
+                            "YeVg9": {
+                              "content": "level"
+                            },
+                            "O6smEB": {
+                              "content": "€8.50"
+                            },
+                            "z2v2bt": {
+                              "content": "per player"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "TmOqv",
+                          "name": "Also playing",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "sAtDy",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Also playing"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "aUy6I",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "VK7cf",
+                                      "type": "ref",
+                                      "ref": "D94nY",
+                                      "name": "Group row",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "fwXva": {
+                                          "variant": {
+                                            "taken": "4",
+                                            "you": "no"
+                                          }
+                                        },
+                                        "jnNwe": {
+                                          "content": "Group 2 · 3.64"
+                                        },
+                                        "nKoG8": {
+                                          "content": "Miguel, Sofía, Javier, Marta"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "k1yJU",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Qtqv7",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "k3zVv0",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "BfWz3",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "oyca5",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "Nmlyz",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "dsqk9",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "iNlgI",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "D9jcYA",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "syFS7",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "QK7Dl",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "pczdA",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "qxcxx",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "rnFT7",
+                  "name": "Match detail — removed by organizer, can rejoin",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "l3LQh7",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "SwTTc",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "skvT6",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "highlight"
+                              }
+                            },
+                            "WSGnx/A4uWt": {
+                              "icon": "star"
+                            },
+                            "WSGnx/cuCVX": {
+                              "content": "Ranked"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 2"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "MR"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Miguel · 3.71"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "ST"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Sofía · 3.96"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "With you, the group averages 3.83"
+                            }
+                          }
+                        },
+                        {
+                          "id": "vpeKY",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · The organizer removed you",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "The organizer removed you"
+                            },
+                            "o4VDcc": {
+                              "content": "Reason: We could not confirm your payment for this court."
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$redSoft"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "user-x",
+                              "fill": "$red"
+                            },
+                            "E6x33I": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "id": "hxs9g",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "2.5–5.0"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€8.50"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "22:30"
+                            },
+                            "z2v2bt": {
+                              "content": "closes tonight"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ZwWaM",
+                          "name": "Also playing",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Dq27d",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Also playing"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "kr67G",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "Absr3",
+                                      "type": "ref",
+                                      "ref": "D94nY",
+                                      "name": "Group row",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "fwXva": {
+                                          "variant": {
+                                            "taken": "4",
+                                            "you": "no"
+                                          }
+                                        },
+                                        "jnNwe": {
+                                          "content": "Group 1 · 3.70"
+                                        },
+                                        "nKoG8": {
+                                          "content": "Ana, Pedro, Carlos, Laura"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "Zkro2",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "va893": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "UMAn7": {
+                              "content": "Calle de Alcalá 120"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "zWjCZ",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "u2fSF",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "pLlUA",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "PTHc0",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "D23UU",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "OzBUL",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "qzOwM",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "ohubJ",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "oOvTq",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "OXW2d",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "v8Vsac",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "oFGeh",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "SKQMu",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "Your 3.82 fits. You play once the group has four."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Rejoin"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NWqBP",
+                  "name": "Match detail — request declined",
+                  "context": "Not ranked and in a public community, so players outside it can ask to play; the organizer always approves them. Approval for members too depends on With your approval in Create match (planned, D6). Without it, a member inside the level range joins directly, as in fo8Zn.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "d10r0z",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "BHEMv",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "eqVYV",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "smile"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Friendly"
+                            },
+                            "U9prD": {
+                              "content": "12:00"
+                            },
+                            "v0mF6": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "WtMAm": {
+                              "content": "Until 13:30 · just for fun"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "IV"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Inés · 3.56"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "HM"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Hugo · 3.54"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "users"
+                            },
+                            "rmeUR": {
+                              "content": "You and one more fill the court"
+                            }
+                          }
+                        },
+                        {
+                          "id": "LtY7M",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · The organizer declined",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "The organizer declined"
+                            },
+                            "o4VDcc": {
+                              "content": "There may be another match at your level."
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$redSoft"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "x",
+                              "fill": "$red"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Find another match"
+                            }
+                          }
+                        },
+                        {
+                          "id": "Xta3q",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "Any"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€7.00"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "Sat 10:00"
+                            },
+                            "z2v2bt": {
+                              "content": "closes"
+                            }
+                          }
+                        },
+                        {
+                          "id": "TkebM",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "JVYwl",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Inés approves each player",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "user-check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Inés approves each player"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Guests can ask to play"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "DmlUx",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "i8hzWq": {
+                              "enabled": false
+                            },
+                            "va893": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "UMAn7": {
+                              "content": "Avenida de Burgos 48"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h1D97E",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Wc5w4",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "Htxax",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "zcQZJ",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Inés Vidal"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "LWmtt",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "O4MvH",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "oYXqF",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "Q0OLSE",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "d1b5d",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "hMmz7",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "NbCJm",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "R6KmD",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "fNUlq",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "No place is held until the organizer approves."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Request again"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Lo5ki",
+                  "name": "Match detail — left the match, can rejoin",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "TC9Wp",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eHkAt",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "V6FB3Y",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "highlight"
+                              }
+                            },
+                            "WSGnx/A4uWt": {
+                              "icon": "star"
+                            },
+                            "WSGnx/cuCVX": {
+                              "content": "Ranked"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 2"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "MR"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Miguel · 3.71"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "ST"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Sofía · 3.96"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "With you, the group averages 3.83"
+                            }
+                          }
+                        },
+                        {
+                          "id": "yOJY5",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · You left this match",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "You left this match"
+                            },
+                            "o4VDcc": {
+                              "enabled": false
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$surface2"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "user-minus",
+                              "fill": "$text"
+                            },
+                            "E6x33I": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "id": "u64Qr",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "2.5–5.0"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€8.50"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "22:30"
+                            },
+                            "z2v2bt": {
+                              "content": "closes tonight"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "L6sov",
+                          "name": "Also playing",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "vjfG7",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Also playing"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "Seujp",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "lVAkQ",
+                                      "type": "ref",
+                                      "ref": "D94nY",
+                                      "name": "Group row",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "fwXva": {
+                                          "variant": {
+                                            "taken": "4",
+                                            "you": "no"
+                                          }
+                                        },
+                                        "jnNwe": {
+                                          "content": "Group 1 · 3.70"
+                                        },
+                                        "nKoG8": {
+                                          "content": "Ana, Pedro, Carlos, Laura"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "XQVBL",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "va893": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "UMAn7": {
+                              "content": "Calle de Alcalá 120"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "JiV5F",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "rrk5b",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "FIZ7p",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "p7eD3K",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "YDing",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "nP9pj",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "A4PoUi",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "ykg7B",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "BNpax",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "bQlLF",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "DeN9K",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "s6XYo",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "viyFT",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "Your 3.82 fits. You play once the group has four."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Rejoin"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "qdCyr",
+                  "name": "Match detail — left the match",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Iq4z5",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zFEBk",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "EW6Gy",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "lock"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Closed"
+                            },
+                            "U9prD": {
+                              "content": "10:30"
+                            },
+                            "v0mF6": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "WtMAm": {
+                              "content": "Until 12:00 · Autumn League"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "Full"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "AM"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Ana · 3.78"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "PL"
+                            },
+                            "P08ci/OFwCd": {
+                              "fill": "$heroCopy",
+                              "content": "Pedro · 3.55"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/ymOoW/EoKgz": {
+                              "content": "CD"
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$heroCopy",
+                              "content": "Carlos · 4.05"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/mMoCr/EoKgz": {
+                              "content": "LM"
+                            },
+                            "P08ci/M2sAV9": {
+                              "fill": "$heroCopy",
+                              "content": "Laura · 3.40"
+                            },
+                            "u777Be": {
+                              "icon": "scale"
+                            },
+                            "rmeUR": {
+                              "content": "Group average 3.70"
+                            }
+                          }
+                        },
+                        {
+                          "id": "YF8uQ",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · You left this match",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "You left this match"
+                            },
+                            "o4VDcc": {
+                              "enabled": false
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$surface2"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "user-minus",
+                              "fill": "$text"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Find another match"
+                            }
+                          }
+                        },
+                        {
+                          "id": "yZCbG",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "8"
+                            },
+                            "J38WI": {
+                              "content": "playing"
+                            },
+                            "ouYxo": {
+                              "content": "2.5–5.0"
+                            },
+                            "YeVg9": {
+                              "content": "level"
+                            },
+                            "O6smEB": {
+                              "content": "€8.50"
+                            },
+                            "z2v2bt": {
+                              "content": "per player"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ylIA5",
+                          "name": "Also playing",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "H2ArFt",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Also playing"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "pEYYU",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "yDMzQ",
+                                      "type": "ref",
+                                      "ref": "D94nY",
+                                      "name": "Group row",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "fwXva": {
+                                          "variant": {
+                                            "taken": "4",
+                                            "you": "no"
+                                          }
+                                        },
+                                        "jnNwe": {
+                                          "content": "Group 2 · 3.64"
+                                        },
+                                        "nKoG8": {
+                                          "content": "Miguel, Sofía, Javier, Marta"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "Y4Bfbj",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aU85Z",
+                          "name": "Details",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "C5G4yG",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Details"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "dbTWe",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "nfe1G",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Organizer",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Organizer"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Laura Martín"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "b21FEa",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "j9QTZ",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court booked",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court booked"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Yes"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "JDaJZ",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "AbcxR",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Court notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Court notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Court 3, indoor"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "LxZeX",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "RGT9v",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Payment",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Payment"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Pay the organizer at the club"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "wtwKh",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "A8BbU",
+                                      "type": "ref",
+                                      "ref": "a6Qyay",
+                                      "name": "Detail · Notes",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "zvMY8": {
+                                          "content": "Notes"
+                                        },
+                                        "d2Xb7": {
+                                          "content": "Please arrive 10 minutes early to warm up."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
                 }
