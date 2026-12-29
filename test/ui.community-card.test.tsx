@@ -23,4 +23,11 @@ describe('CommunityCard', () => {
     expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Joined');
   });
+
+  it('stands without an action', () => {
+    const { container } = render(<CommunityCard name="Club" meta="Members only" glyph="C" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.textContent).toBe('CClubMembers only');
+    expect(container.firstElementChild?.firstElementChild?.children).toHaveLength(2);
+  });
 });

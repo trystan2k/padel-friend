@@ -64,4 +64,24 @@ describe('CourtLineup', () => {
     expect(drawing?.querySelectorAll('svg')).toHaveLength(1);
     expect(drawing?.querySelector('ul')).toBeNull();
   });
+
+  it('reads one list of four in joining order, with the place to take in its own words', () => {
+    const { container } = render(
+      <CourtLineup
+        list="Group 2"
+        sides={[
+          { places: sides[0].places },
+          {
+            places: [
+              { free: true, claim: true, label: 'Your place' },
+              { free: true, label: 'Free' }
+            ]
+          }
+        ]}
+      />
+    );
+    expect(screen.getAllByRole('list')).toHaveLength(1);
+    expect(read('Group 2')).toEqual(['You, level 3.82', 'Ana, level 3.78', 'Your place', 'Free']);
+    expect(container.querySelector('[aria-hidden="true"]')?.textContent).toContain('Your place');
+  });
 });

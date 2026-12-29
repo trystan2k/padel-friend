@@ -15,6 +15,11 @@ type AvatarProps = {
       name?: never;
     }
   | {
+      /** The free place this player would take: dashed lime ring with a plus. */
+      tone: 'claim';
+      name?: never;
+    }
+  | {
       /** `court` is the neutral player on the dark green card. */
       tone?: 'player' | 'self' | 'court';
       name: string | null;
@@ -25,7 +30,7 @@ type AvatarProps = {
 export function Avatar({ name, size = 'md', tone = 'player', xstyle }: AvatarProps) {
   return (
     <span aria-hidden="true" {...stylex.props(styles.avatar, styles[size], styles[tone], xstyle)}>
-      {tone === 'open' ? (
+      {tone === 'open' || tone === 'claim' ? (
         <span {...stylex.props(styles.icon)}>
           <Icon name="plus" />
         </span>

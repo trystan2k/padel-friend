@@ -27,6 +27,15 @@ describe('Avatar', () => {
     expect(container.querySelector('svg')).not.toBeNull();
   });
 
+  it.each(['md', 'lg'] as const)('draws the %s place to take apart from a free one', (size) => {
+    const look = (tone: 'open' | 'claim') => {
+      const { container } = render(<Avatar tone={tone} size={size} />);
+      expect(container.querySelector('svg')).not.toBeNull();
+      return avatar(container)?.className;
+    };
+    expect(look('claim')).not.toBe(look('open'));
+  });
+
   it('has a distinct look per tone and size', () => {
     const looks = new Set(
       (['player', 'self', 'court'] as const).flatMap((tone) =>

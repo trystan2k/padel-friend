@@ -29,5 +29,12 @@ export const styles = stylex.create({
     backgroundColor: 'var(--color-green-deep)',
     color: 'var(--color-hero-copy)'
   },
+  claim: {
+    borderWidth: 'var(--border-width-lg)',
+    borderStyle: 'dashed',
+    borderColor: 'var(--color-lime)',
+    backgroundColor: 'var(--color-green-deep)',
+    color: 'var(--color-lime)'
+  },
   icon: { width: 'var(--space-18)', height: 'var(--space-18)' }
 });

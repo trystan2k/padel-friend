@@ -23,14 +23,14 @@ Folders are in `src/components/ui/` unless a path is given.
 | Notice | `pScvz` | `Notice` |
 | Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
 | Section header | `J0aEXm` | `SectionHeader` |
-| Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` and `xl` not built) |
+| Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` is the place the player would take; `xl` not built) |
 | Progress meter | `DsnQe` | `ProgressMeter` |
 | Court lineup | `uYBtd` | `CourtLineup` |
 | Home greeting | `EzerL` | `src/features/home/HomeGreeting.tsx` |
 | Next match card | `Ki9BG` | `src/features/home/NextMatchCard.tsx` (`planned`, `none`) |
 | Level card | `zIw09` | `src/features/home/LevelCard.tsx` |
 | Card | `RMese` | `Card` |
-| Place card | `EzZsJ` | `Card` (the match detail "Pairs" card) |
+| Place card | `EzZsJ` | `src/features/matches/PlaceCard.tsx` |
 | Bottom sheet | `DTXlk` | `BottomSheet` |
 | Switch row | `Ib8eu` | `SwitchRow` |
 | Notification row | `nRDvo` | `NotificationRow` (`image` fills the tile, e.g. the app icon) |
@@ -41,7 +41,12 @@ Folders are in `src/components/ui/` unless a path is given.
 | Load error | `koEMK` | `LoadError` |
 | Page intro | `kiJQa` | `PageHeading` |
 | Status intro | `HrGs7` | `StatusIntro` |
-| Match hero, pairs panel only | `o6etVb` | `src/features/matches/PairedCourt.tsx` (`CourtLineup` + balance line; `MatchPairsSection` on match detail) |
+| Match hero | `o6etVb` | `src/features/matches/MatchHero.tsx` (`PairedCourt.tsx` draws the court and balance line of set pairs) |
+| Stat strip | `OJlhR` | `StatStrip` |
+| Player row | `uP7tg` | `PlayerRow` (lists on match detail; `RosterRow` is only for the join request queue) |
+| Group row | `D94nY` | `src/features/matches/GroupRow.tsx` (inside a `ListCard`) |
+| Group card | `L40TsO` | `src/features/matches/GroupCard.tsx` |
+| Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
 | Divider | `f7cOJy` | `Divider` |
