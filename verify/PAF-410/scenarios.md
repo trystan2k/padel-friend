@@ -47,3 +47,6 @@ No scenario is preview only.
 - Fix round 1 of 3: owner asked to fix the five observed items in PR #133 (tab bar wraps, promoted notice title, "more needed" on a true queue, es level box, Past offline line). Scenario 08 now also requires all five tabs in view.
 - 2026-12-29, sha `f4de2387`, preview sign-off (preview-2): 12 passed; local-8 (clean tree) 12 passed. Design comparison at 390, light and dark, on preview-2, with `g76UL` for the normal-size tab bar (the two-row bar has no frame): no new difference. Result: OK with gaps.
 - 2026-12-29: owner validated the report (preview-2, local-8). Then asked to fix the Past month heading that breaks inside the word at 200% text.
+- Fix round 2 of 3: month heading fixed (commit `1daaf78e`, F32).
+- 2026-12-29, sha `1daaf78e`, preview attempts before sign-off. preview-3: stopped at setup (`user creation failed: verify.s05-p1`), no scenario ran. preview-4: 10 passed, 04 and 05 failed at sign-in of the "queued" account (auth token 200, then no response from `/dashboard` within 15s). Cause not proven; taken as environment error, likely a slow preview.
+- 2026-12-29, sha `1daaf78e`, preview sign-off (preview-5, fresh deploy): 12 passed; local-9 (clean tree) 12 passed. Design comparison at 390, light and dark, on preview-5: no new difference. Result: OK with gaps.
