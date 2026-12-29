@@ -79999,6 +79999,19 @@
                               }
                             },
                             {
+                              "type": "text",
+                              "id": "F6PGD",
+                              "name": "Level help",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "The range has to include your level, 3.82.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
                               "id": "eQGQI",
                               "type": "ref",
                               "ref": "fM4qP",
@@ -80011,6 +80024,442 @@
                     },
                     {
                       "id": "LgGGl",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "variant": {
+                            "style": "primary",
+                            "size": "lg"
+                          }
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Continue"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ekbYa",
+                  "name": "Create match — level range excludes you",
+                  "context": "Comes after the date because the leagues on offer depend on it. Friendly hides the Ranked row. Any level hides the range. Ranked on: members only. Ranked off or Friendly, in a public community: show the guests line from Create match — kind of match, unranked. Private community or Invited players only: no guests line. With your approval is planned (D6): hide it until the backend supports it.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "VelmV",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Create match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "bn8H5",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "y2r1OH",
+                          "type": "ref",
+                          "ref": "dfLnF",
+                          "name": "Stepper",
+                          "width": "fill_container",
+                          "descendants": {
+                            "n4XvU": {
+                              "variant": {
+                                "state": "done"
+                              }
+                            },
+                            "OSKQo": {
+                              "variant": {
+                                "state": "done"
+                              }
+                            },
+                            "EB0XQ": {
+                              "variant": {
+                                "state": "todo"
+                              }
+                            },
+                            "c7WPko": {
+                              "enabled": true,
+                              "variant": {
+                                "state": "todo"
+                              }
+                            },
+                            "pc3MK": {
+                              "content": "Step 2 of 4 · Rules"
+                            }
+                          }
+                        },
+                        {
+                          "id": "Lvfo0",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "What kind of match?"
+                            },
+                            "VEu9q": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "k2dxn",
+                          "name": "Type",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "DlQvZ",
+                              "type": "ref",
+                              "ref": "I2ZDyV",
+                              "name": "Match type",
+                              "width": "fill_container",
+                              "descendants": {
+                                "a4Z6t": {
+                                  "variant": {
+                                    "state": "off"
+                                  }
+                                },
+                                "a4Z6t/d05zQU": {
+                                  "content": "Friendly"
+                                },
+                                "cIh6q": {
+                                  "variant": {
+                                    "state": "on"
+                                  }
+                                },
+                                "cIh6q/m79UE": {
+                                  "content": "Competitive"
+                                },
+                                "c03ydw": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "Egjdb",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Ranked card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "GizYk",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "name": "Switch · Ranked",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "state": "on"
+                                      },
+                                      "descendants": {
+                                        "ouHsV": {
+                                          "content": "Ranked"
+                                        },
+                                        "m97hu": {
+                                          "content": "Counts for Autumn League"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aFewc",
+                          "name": "Groups",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "id": "SeomO",
+                              "type": "ref",
+                              "ref": "HbnBU",
+                              "name": "Players label",
+                              "width": "fill_container",
+                              "descendants": {
+                                "BEA00": {
+                                  "content": "Players"
+                                }
+                              }
+                            },
+                            {
+                              "id": "edQQo",
+                              "type": "ref",
+                              "ref": "I2ZDyV",
+                              "name": "Player count",
+                              "width": "fill_container",
+                              "descendants": {
+                                "a4Z6t": {
+                                  "variant": {
+                                    "state": "on"
+                                  }
+                                },
+                                "a4Z6t/m79UE": {
+                                  "content": "4"
+                                },
+                                "cIh6q": {
+                                  "variant": {
+                                    "state": "off"
+                                  }
+                                },
+                                "cIh6q/d05zQU": {
+                                  "content": "8"
+                                },
+                                "c03ydw": {
+                                  "variant": {
+                                    "state": "off"
+                                  }
+                                },
+                                "c03ydw/d05zQU": {
+                                  "content": "12"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "XaoRN",
+                              "name": "Caption",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "One group of four, you included.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AzTXX",
+                          "name": "Who can join",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "id": "vsA2Q",
+                              "type": "ref",
+                              "ref": "HbnBU",
+                              "name": "Who can join label",
+                              "width": "fill_container",
+                              "descendants": {
+                                "BEA00": {
+                                  "content": "Who can join"
+                                }
+                              }
+                            },
+                            {
+                              "id": "XRUsl",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Option · Any member",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "selected"
+                              },
+                              "descendants": {
+                                "qwbiX": {
+                                  "content": "Any member"
+                                },
+                                "ydTbV": {
+                                  "content": "They join until the match is full"
+                                }
+                              }
+                            },
+                            {
+                              "id": "oCH2F",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Option · With your approval",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "unselected"
+                              },
+                              "descendants": {
+                                "lo9f4": {
+                                  "content": "With your approval"
+                                },
+                                "qkIZA": {
+                                  "content": "You answer each request"
+                                }
+                              }
+                            },
+                            {
+                              "id": "yD4bS",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Option · Invited players only",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "unselected"
+                              },
+                              "descendants": {
+                                "lo9f4": {
+                                  "content": "Invited players only"
+                                },
+                                "qkIZA": {
+                                  "content": "Nobody else sees the match"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "nkR0d",
+                              "name": "Guests caption",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Ranked matches are for Northside members only.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sN4LK",
+                          "name": "Level",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "id": "U9gZe",
+                              "type": "ref",
+                              "ref": "HbnBU",
+                              "name": "Level label",
+                              "width": "fill_container",
+                              "descendants": {
+                                "BEA00": {
+                                  "content": "Level"
+                                }
+                              }
+                            },
+                            {
+                              "id": "P2M68I",
+                              "type": "ref",
+                              "ref": "I2ZDyV",
+                              "name": "Level limit",
+                              "width": "fill_container",
+                              "descendants": {
+                                "a4Z6t": {
+                                  "variant": {
+                                    "state": "off"
+                                  }
+                                },
+                                "a4Z6t/d05zQU": {
+                                  "content": "Any level"
+                                },
+                                "cIh6q": {
+                                  "variant": {
+                                    "state": "on"
+                                  }
+                                },
+                                "cIh6q/m79UE": {
+                                  "content": "Set a range"
+                                },
+                                "c03ydw": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "yDye8",
+                              "name": "Level help",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "The range has to include your level, 3.82.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "T6Hmn",
+                              "type": "ref",
+                              "ref": "fM4qP",
+                              "name": "Level range",
+                              "width": "fill_container",
+                              "descendants": {
+                                "xqp4g": {
+                                  "content": "4.5–6.0"
+                                },
+                                "NydPc": {
+                                  "x": 204,
+                                  "width": 69
+                                },
+                                "l1AH8": {
+                                  "x": 192
+                                },
+                                "Bxgy5": {
+                                  "x": 261
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "nF2Df",
+                              "name": "Level error",
+                              "width": "fill_container",
+                              "fill": "$red",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-semibold",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "The level range has to include your own level.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "Ox1AA",
                       "type": "ref",
                       "ref": "tsb3z",
                       "name": "Sticky actions",
@@ -91678,7 +92127,7 @@
         {
           "type": "frame",
           "id": "bgIh3",
-          "x": 27415,
+          "x": 27861,
           "y": -11476,
           "name": "Community Section",
           "theme": {
@@ -92774,7 +93223,7 @@
         {
           "type": "frame",
           "id": "zBIl8",
-          "x": 29203,
+          "x": 29649,
           "y": -11476,
           "name": "Me Section",
           "theme": {
@@ -97018,7 +97467,7 @@
         {
           "type": "frame",
           "id": "q5jgb",
-          "x": 31437,
+          "x": 31883,
           "y": -11476,
           "name": "Invited Player Section",
           "theme": {
@@ -100901,7 +101350,7 @@
         {
           "type": "frame",
           "id": "LttMu",
-          "x": 33721,
+          "x": 34167,
           "y": -11476,
           "name": "Level Review Section",
           "context": "The player who asks is Tomás Roca, not Thiago, so levels here don't have to match Thiago's.",
@@ -108741,7 +109190,7 @@
         {
           "type": "frame",
           "id": "XoIyd",
-          "x": 36005,
+          "x": 36451,
           "y": -11476,
           "name": "Result Repairs Section",
           "theme": {
@@ -114099,7 +114548,7 @@
         {
           "type": "frame",
           "id": "juQmy",
-          "x": 38289,
+          "x": 38735,
           "y": -11476,
           "name": "Community Admin Section",
           "theme": {
