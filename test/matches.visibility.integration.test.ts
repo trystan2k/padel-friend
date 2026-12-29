@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
-import { executeTrustedSql } from './helpers/sql-transport';
+import { executeTrustedSql, openDedicatedSqlConnection } from './helpers/sql-transport';
 
 const environment = localSupabaseEnv();
 type Env = NonNullable<typeof environment.env>;
@@ -13,6 +13,27 @@ async function fixtureSql(env: Env, sql: string): Promise<void> {
   void env;
   await executeTrustedSql(sql);
 }
+
+async function signUpActor(url: string, key: string, label: string): Promise<Actor> {
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const signup = await createClient(url, key, options).auth.signUp({
+    email: `${label}-${crypto.randomUUID()}@test.local`,
+    password: 'Password123!'
+  });
+  expect(signup.error).toBeNull();
+  const session = signup.data.session;
+  expect(session, 'local email confirmations must be disabled').not.toBeNull();
+  const client = createClient(url, key, {
+    ...options,
+    global: { headers: { Authorization: `Bearer ${session!.access_token}` } }
+  });
+  return { id: signup.data.user!.id, client };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const q = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 describe('match event visibility integration', () => {
   it('requires local Supabase in CI', () => {
@@ -26,23 +47,7 @@ describe('match event visibility integration', () => {
       const anonClient = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false }
       });
-      async function actor(label: string): Promise<Actor> {
-        const signupClient = createClient(url, key, {
-          auth: { persistSession: false, autoRefreshToken: false }
-        });
-        const signup = await signupClient.auth.signUp({
-          email: `${label}-${crypto.randomUUID()}@test.local`,
-          password: 'Password123!'
-        });
-        expect(signup.error).toBeNull();
-        const session = signup.data.session;
-        expect(session, 'local email confirmations must be disabled').not.toBeNull();
-        const client = createClient(url, key, {
-          auth: { persistSession: false, autoRefreshToken: false },
-          global: { headers: { Authorization: `Bearer ${session!.access_token}` } }
-        });
-        return { id: signup.data.user!.id, client };
-      }
+      const actor = (label: string) => signUpActor(url, key, label);
       const [
         creator,
         member,
@@ -99,7 +104,6 @@ describe('match event visibility integration', () => {
         const photo = matchPhotoFixture(communityId, eventId, creator!.id);
         return { communityId, visibility, eventId, photo };
       });
-      const q = (value: string) => `'${value.replaceAll("'", "''")}'`;
       await fixtureSql(
         environment.env!,
         `do $$ begin
@@ -219,6 +223,171 @@ describe('match event visibility integration', () => {
           expect((await actorInfo.client.from(table).delete()).error).not.toBeNull();
         }
       }
+    },
+    60000
+  );
+
+  it.skipIf(!environment.env)(
+    'returns the saved venue address only while the venue matches, and changes nothing else',
+    async () => {
+      const { url, key } = environment.env!;
+      const [organizer, member, admin, nonmember, invitee] = await Promise.all(
+        ['organizer', 'member', 'admin', 'nonmember', 'invitee'].map((label) =>
+          signUpActor(url, key, `venue_${label}`)
+        )
+      );
+      const publicCommunity = crypto.randomUUID();
+      const privateCommunity = crypto.randomUUID();
+      const mapsUrl = 'https://maps.google.com/maps/place/venue';
+      const multiline = 'Calle Mayor 1\nPortal B\n28013 Madrid';
+      const long = 'a'.repeat(300);
+      const fixture = (
+        name: string,
+        address: string | null,
+        expected: string | null,
+        community = publicCommunity
+      ) => {
+        const event = crypto.randomUUID();
+        const venue = crypto.randomUUID();
+        const photo = matchPhotoFixture(community, event, organizer!.id);
+        return { name, address, expected, community, event, venue, photo };
+      };
+      const cases = {
+        multiline: fixture('multiline', multiline, multiline),
+        long: fixture('long', long, long),
+        noAddress: fixture('noAddress', null, null),
+        renamed: fixture('renamed', 'Renamed street', null),
+        moved: fixture('moved', 'Moved street', null),
+        archived: fixture('archived', 'Archived street', 'Archived street'),
+        oneOff: fixture('oneOff', 'Unused street', null),
+        editedToOneOff: fixture('editedToOneOff', 'Former street', null),
+        privateInvite: fixture(
+          'privateInvite',
+          'Private street',
+          'Private street',
+          privateCommunity
+        )
+      };
+      const all = Object.values(cases);
+      const membership = (community: string, id: string, role: string) =>
+        `(${q(community)},${q(id)},'${role}','active',now()-interval '1 minute',now()-interval '1 minute')`;
+
+      await fixtureSql(
+        environment.env!,
+        `do $$ begin
+        insert into public.communities(id,name,visibility,created_by) values
+          (${q(publicCommunity)},'Venue public fixture','public',${q(organizer!.id)}),
+          (${q(privateCommunity)},'Venue private fixture','private',${q(organizer!.id)});
+        insert into public.community_members(community_id,user_id,role,status,valid_from,activated_at) values
+          ${[
+            membership(publicCommunity, organizer!.id, 'admin'),
+            membership(publicCommunity, member!.id, 'member'),
+            membership(publicCommunity, admin!.id, 'admin'),
+            membership(privateCommunity, organizer!.id, 'admin'),
+            membership(privateCommunity, admin!.id, 'admin')
+          ].join(',')};
+        insert into public.community_venues(id,community_id,name,address,maps_url,created_by) values
+          ${all
+            .map(({ venue, community, name, address }) => {
+              const street = address === null ? 'null' : q(address);
+              return `(${q(venue)},${q(community)},${q(name)},${street},${q(mapsUrl)},${q(organizer!.id)})`;
+            })
+            .join(',')};
+        ${all.map(({ photo }) => photo.sql).join('\n')}
+        insert into public.match_events(id,community_id,created_by,starts_at,timezone,event_type,visibility,team_assignment_mode,venue_name,maps_url,saved_venue_id,photo_path,registration_cutoff_at) values
+          ${all
+            .map(({ name, event, venue, community, photo }) => {
+              const visibility = name === 'privateInvite' ? 'invite_only' : 'community_open';
+              const savedVenue = name === 'oneOff' ? 'null' : q(venue);
+              return `(${q(event)},${q(community)},${q(organizer!.id)},now()+interval '2 days','UTC','friendly','${visibility}','POST_MATCH_TEAMS',${q(name)},${q(mapsUrl)},${savedVenue},${q(photo.path)},now()+interval '1 day')`;
+            })
+            .join(',')};
+        insert into public.match_event_invites(match_event_id,invitee_user_id,invited_by)
+          values (${q(cases.privateInvite.event)},${q(invitee!.id)},${q(organizer!.id)});
+        ${matchRegistrationFixtureHistory(all.map(({ event }) => event))}
+        update public.community_venues set name='New name' where id=${q(cases.renamed.venue)};
+        update public.community_venues set maps_url='https://maps.google.com/maps/place/other' where id=${q(cases.moved.venue)};
+        update public.community_venues set archived_at=now() where id=${q(cases.archived.venue)};
+        alter table public.match_events disable trigger match_event_immutable;
+        update public.match_events set saved_venue_id=null where id=${q(cases.editedToOneOff.event)};
+        alter table public.match_events enable trigger match_event_immutable;
+      end $$;`
+      );
+
+      const addresses: Record<string, unknown> = {};
+      for (const { name, event } of all) {
+        const read = await organizer!.client.rpc('get_match_event', { p_event_id: event });
+        expect(read.error).toBeNull();
+        expect(read.data).not.toHaveProperty('saved_venue_id');
+        addresses[name] = isRecord(read.data) ? read.data['venue_address'] : undefined;
+      }
+      expect(addresses).toEqual(
+        Object.fromEntries(all.map(({ name, expected }) => [name, expected]))
+      );
+
+      // Compare with the definition without the appended key, inside a rolled back transaction.
+      const callers = { organizer, member, admin, nonmember, invitee };
+      const compared = [cases.multiline, cases.privateInvite];
+      const connection = await openDedicatedSqlConnection();
+      try {
+        const readAll = async () => {
+          const results: Record<string, Record<string, unknown> | null> = {};
+          await connection.query('set local role authenticated');
+          for (const [caller, info] of Object.entries(callers)) {
+            await connection.query(
+              `select set_config('request.jwt.claims', '{"sub":"${info!.id}","role":"authenticated"}', true)`
+            );
+            for (const { name, event } of compared) {
+              const read = await connection.query(
+                `select public.get_match_event(${q(event)}) as event`
+              );
+              const value = read.rows[0]!['event'];
+              results[`${caller}:${name}`] = isRecord(value) ? value : null;
+            }
+          }
+          await connection.query('reset role');
+          return results;
+        };
+        await connection.query('begin');
+        const current = await readAll();
+        const definition = await connection.query(
+          `select pg_get_functiondef('public.get_match_event(uuid)'::regprocedure) as d`
+        );
+        const live = String(definition.rows[0]!['d']);
+        const previous = live.replace(
+          / \|\| pg_catalog\.jsonb_build_object\('venue_address'.*$/m,
+          ''
+        );
+        expect(previous).not.toContain('venue_address');
+        await connection.query(previous);
+        const before = await readAll();
+
+        const unreadable = Object.keys(before).filter((label) => before[label] === null);
+        expect(unreadable).toEqual(['member:privateInvite', 'nonmember:privateInvite']);
+        expect(current).toEqual(
+          Object.fromEntries(
+            Object.entries(before).map(([label, event]) => {
+              const found = compared.find(({ name }) => label.endsWith(`:${name}`));
+              return [label, event && { ...event, venue_address: found!.expected }];
+            })
+          )
+        );
+      } finally {
+        await connection.query('rollback').catch(() => undefined);
+        await connection.close();
+      }
+
+      const anonymous = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      const denied = await anonymous.rpc('get_match_event', { p_event_id: cases.multiline.event });
+      expect(denied.error).not.toBeNull();
+      expect(denied.data).toBeNull();
+      const hidden = await nonmember!.client.rpc('get_match_event', {
+        p_event_id: cases.privateInvite.event
+      });
+      expect(hidden.error).toBeNull();
+      expect(hidden.data).toBeNull();
     },
     60000
   );

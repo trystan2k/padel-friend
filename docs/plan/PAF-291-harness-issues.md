@@ -1,0 +1,3 @@
+- PAF-293: `scripts/test-populated-migration-up.mjs` refuses to run outside CI, so the plan's "confirm when running it" for `matches-upgrade-assertions.sql` can only be checked by reading it locally.
+- PAF-293: untracked scratch folder `.visual-tmp/` (parallel UI session) is picked up by `pnpm lint` and fails it.
+- PAF-292: unused components have no screen or gallery to render them and `playwright-cli` is not installed, so the visual check needed a temporary Vite page (`.visual-tmp/`, since removed; it is the folder in the line above).
