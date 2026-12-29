@@ -36,6 +36,7 @@ Unit 7: accessibility and text-scaling pass on Available, My matches and Past, 2
 | F29 | nit | related | plan, Large text | Plan still described the scrolling bar | fixed | orchestrator | 5 | Note added |
 | F30 | nit | optional | src/features/notifications/notification-row-text.ts | Participation check duplicated `placeLabel` | fixed | orchestrator | 5 | Removed |
 | F31 | nit | optional | tab-bar.styles.ts | Create sits off-centre when two tabs wrap | observed | – | 5 | Occurs at 200% in pt-BR 320/360 and en 360 (3+2); otherwise 4+1. All five visible, meets the owner rule |
+| F32 | minor | required | src/components/ui/SectionHeader/section-header.styles.ts `title` | At 200% text a section title broke inside a word beside its link ("Decemb / er" on Past) | fixed | implementer | 6 | Owner asked for it. The title could shrink below its longest word; now the link moves under it, and only a word wider than the row breaks. Same boxes at 100%. `matches.large-text.styles` failed first; browser at 320/360/390, en/es/pt-BR, light/dark |
 
 ## Checked with nothing to fix
 

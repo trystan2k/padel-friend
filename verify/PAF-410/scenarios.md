@@ -46,3 +46,4 @@ No scenario is preview only.
 - 2026-12-29, sha `8b9fadae`, preview sign-off (preview-1): 12 passed; local-7 (clean tree) 12 passed. Design comparison at 390, light and dark, on preview-1: same verdicts, no new difference. Result: OK with gaps.
 - Fix round 1 of 3: owner asked to fix the five observed items in PR #133 (tab bar wraps, promoted notice title, "more needed" on a true queue, es level box, Past offline line). Scenario 08 now also requires all five tabs in view.
 - 2026-12-29, sha `f4de2387`, preview sign-off (preview-2): 12 passed; local-8 (clean tree) 12 passed. Design comparison at 390, light and dark, on preview-2, with `g76UL` for the normal-size tab bar (the two-row bar has no frame): no new difference. Result: OK with gaps.
+- 2026-12-29: owner validated the report (preview-2, local-8). Then asked to fix the Past month heading that breaks inside the word at 200% text.

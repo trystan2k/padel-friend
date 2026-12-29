@@ -29,6 +29,12 @@ describe('large text layouts', () => {
     expect(rule(styles, 'places')).toContain("overflowWrap: 'normal'");
     expect(rule(styles, 'text')).toContain("minWidth: 'min-content'");
   });
+  it('moves a section link under the title before breaking a word of the title', () => {
+    const title = rule(read('components/ui/SectionHeader/section-header.styles.ts'), 'title');
+    expect(title).not.toContain('minWidth');
+    expect(title).toContain("maxWidth: '100%'");
+    expect(title).toContain("overflowWrap: 'break-word'");
+  });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
     expect(rule(card, 'details')).toContain('fontSize');
