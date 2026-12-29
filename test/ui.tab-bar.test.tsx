@@ -7,7 +7,7 @@ import { TabBar, type TabBarItem } from '../src/components/ui/TabBar/TabBar';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  vi.restoreAllMocks();
 });
 
 function items(active: string): TabBarItem[] {
@@ -20,12 +20,18 @@ function items(active: string): TabBarItem[] {
   }));
 }
 
-/** jsdom has no layout: records what would be scrolled and lets a test report a resize. */
-function stubScrolling() {
-  const scrolled: (string | null)[] = [];
-  Element.prototype.scrollIntoView = function () {
-    scrolled.push(this.getAttribute('href'));
-  };
+/** jsdom has no layout: each tab gets a row position, and a test reports a resize. */
+function stubLayout() {
+  const layout = { rowOfLast: 0 };
+  const tabs = () => [...document.querySelectorAll('[data-app-nav] li')];
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: Element) {
+    return this === tabs().at(-1) ? layout.rowOfLast * 74 : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+    this: Element
+  ) {
+    return this.tagName === 'NAV' ? 81 + layout.rowOfLast * 74 : 70;
+  });
   const resizes: (() => void)[] = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -40,8 +46,10 @@ function stubScrolling() {
       }
     }
   );
-  return { scrolled, resize: () => resizes.forEach((callback) => callback()) };
+  return { layout, resize: () => resizes.forEach((callback) => callback()) };
 }
+
+const published = () => document.documentElement.style.getPropertyValue('--tab-bar-height');
 
 describe('TabBar', () => {
   it('names the navigation and marks only the active tab current', () => {
@@ -85,13 +93,19 @@ describe('TabBar', () => {
     expect(screen.getAllByText('home')).toHaveLength(1);
   });
 
-  it('scrolls the active tab into view, again when the tab or the size changes', () => {
-    const { scrolled, resize } = stubScrolling();
-    const { rerender } = render(<TabBar label="Main" items={items('me')} />);
-    expect(scrolled).toEqual(['/me']);
+  it('publishes its height only while the tabs take two rows', () => {
+    const { layout, resize } = stubLayout();
+    const { unmount } = render(<TabBar label="Main" items={items('me')} />);
+    expect(published()).toBe('');
+    layout.rowOfLast = 1;
     resize();
-    expect(scrolled).toEqual(['/me', '/me']);
-    rerender(<TabBar label="Main" items={items('home')} />);
-    expect(scrolled).toEqual(['/me', '/me', '/home']);
+    expect(published()).toBe('155px');
+    layout.rowOfLast = 0;
+    resize();
+    expect(published()).toBe('');
+    layout.rowOfLast = 1;
+    resize();
+    unmount();
+    expect(published()).toBe('');
   });
 });

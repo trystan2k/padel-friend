@@ -39,14 +39,17 @@ describe('large text layouts', () => {
     expect(rule(home, 'details')).not.toMatch(/nowrap|ellipsis/);
     expect(home).not.toContain('courtNotes:');
   });
-  it('never makes a tab narrower than its label or the clearance shorter than the bar', () => {
+  it('wraps tabs that do not fit and clears the real height of the bar', () => {
     const styles = read('components/ui/TabBar/tab-bar.styles.ts');
     expect(rule(styles, 'item')).toContain("minWidth: 'max-content'");
-    expect(rule(styles, 'list')).toContain("minWidth: 'min-content'");
+    expect(rule(styles, 'list')).toContain("flexWrap: 'wrap'");
+    expect(rule(styles, 'bar')).not.toContain('overflow');
     expect(rule(styles, 'tab')).toContain("minWidth: 'calc(var(--space-40) + var(--space-4))'");
-    expect(rule(styles, 'clearance')).toContain('minHeight: barHeight');
+    expect(rule(styles, 'clearance')).toContain('minHeight: realBarHeight');
     expect(rule(styles, 'clearance')).not.toMatch(/\bheight:/);
-    expect(styles).toContain('`calc(${barHeight} + var(--space-12))`');
+    expect(styles).toContain('`var(--tab-bar-height, ${barHeight})`');
+    expect(styles).toContain('`calc(${realBarHeight} + var(--space-12))`');
+    expect(read('features/pwa/pwa.styles.ts')).toContain('var(--tab-bar-height,');
   });
   it('lets the unread badge grow with its count', () => {
     const badge = rule(read('components/ui/IconButton/icon-button.styles.ts'), 'badge');

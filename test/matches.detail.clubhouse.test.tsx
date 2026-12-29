@@ -169,6 +169,48 @@ describe('clubhouse match detail hero', () => {
     expect(screen.getByText(count, { selector: 'span' })).toBeTruthy();
   });
 
+  const countLine = (locale: Locale = 'en') =>
+    screen.getByText(new RegExp({ en, es, 'pt-BR': pt }[locale].matches.counts.groups_one))
+      .textContent;
+
+  it.each([
+    ['no further group fits', { maximum_registrations: 7 }],
+    [
+      'the reserve is empty and the match is full with players to reconfirm',
+      { accepted_count: 8, reserve_count: 0, maximum_registrations: 8 }
+    ],
+    [
+      'the reserve is empty and registration is closed',
+      { accepted_count: 4, reserve_count: 0, registration_open: false }
+    ]
+  ])('asks for no more players when %s', (_case, extra) => {
+    for (const locale of ['en', 'es', 'pt-BR'] as const) {
+      mount(detail(extra), none, locale);
+      const { moreNeeded_one, moreNeeded_other } = { en, es, 'pt-BR': pt }[locale].matches.counts;
+      expect(countLine(locale)).not.toContain(moreNeeded_one);
+      expect(countLine(locale)).not.toContain(moreNeeded_other);
+      cleanup();
+    }
+  });
+
+  it.each([
+    ['the group fits', {}],
+    ['there is no maximum', { maximum_registrations: null }],
+    ['players who must reconfirm can still complete it', { accepted_count: 8 }]
+  ])('says how many more are needed while %s', (_case, extra) => {
+    mount(detail(extra));
+    expect(countLine()).toContain(`2 ${en.matches.counts.moreNeeded_other}`);
+  });
+
+  it.each([
+    ['en', 'Any', 'level'],
+    ['es', 'Cualquier', 'nivel'],
+    ['pt-BR', 'Qualquer', 'nível']
+  ] as const)('reads an open level as one phrase in %s', (locale, value, label) => {
+    mount(detail({ restriction_enabled: false, min_level: null, max_level: null }), none, locale);
+    expect(screen.getByText(value, { selector: 'p' }).nextElementSibling?.textContent).toBe(label);
+  });
+
   it('shows truthful unavailable metrics instead of inventing them', () => {
     mount(
       detail({

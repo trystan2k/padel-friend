@@ -77,8 +77,9 @@ function matchText(
     kind === 'match_registration_playing' ||
     kind === 'match_registration_promoted' ||
     kind === 'match_registration_quartet_complete' ||
-    // A caller promoted since must not read a playing place under a reserve title.
-    (kind === 'match_registration_reserve' && context.caller_participation === 'reserve');
+    // A reserve notice is titled after the caller's place now; one who left has none to show.
+    (kind === 'match_registration_reserve' &&
+      (context.caller_participation === 'reserve' || context.caller_participation === 'playing'));
   const place = placed ? placeLabel(context, text) : null;
   if (kind === 'match_registration_playing' && place) return { title: place, meta: where };
   return { title, meta: line(place, where) };

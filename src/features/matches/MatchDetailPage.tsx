@@ -310,11 +310,11 @@ export function MatchDetailPage({
             · {event.group_count}{' '}
             {t('matches.counts.groups', {
               count: event.group_count
-            })}{' '}
-            · {event.more_needed}{' '}
-            {t('matches.counts.moreNeeded', {
-              count: event.more_needed
             })}
+            {groupFilling &&
+              ` · ${event.more_needed} ${t('matches.counts.moreNeeded', {
+                count: event.more_needed
+              })}`}
           </p>
           {event.caller_badge === 'creator' && callerAccepted && (
             <p {...stylex.props(shell.copy)}>{t('matches.detail.creatorAccepted')}</p>

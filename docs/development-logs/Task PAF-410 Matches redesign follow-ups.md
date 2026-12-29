@@ -27,6 +27,14 @@ Close what the Matches redesign (PAF-284) left open: large text, two flaky suite
 - Migration `20261229090000_notification_group_filling.sql` gives notifications the maximum (and the playing count for reserve pushes). Functions only; grants unchanged.
 - Accessibility pass fixes: seat label and clock at 200% text, offline state read on mount.
 
+### After verification (PR #133)
+
+- A promoted player's old reserve notice reads "You joined the match".
+- The match detail count line drops "more needed" when no group can fill.
+- The tab bar wraps to two rows when labels do not fit, instead of scrolling; content clearance follows its height.
+- Spanish level box reads "Cualquier nivel"; Past shows the offline line above its list.
+- Scenario 08 also asserts that all five destinations are in view. Findings F23–F27.
+
 ## Files changed
 
 - UI: `src/components/ui/{TabBar,IconButton}`, `src/features/{home,matches,notifications}`

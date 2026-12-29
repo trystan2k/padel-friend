@@ -5,6 +5,8 @@ const target = 'calc(var(--space-40) + var(--space-16))';
 // Frame g76UL "Tab bar": 24px icons, 6px top pad + 56px controls + the bottom inset, never below the home-indicator.
 const barHeight =
   'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))';
+// A wrapped bar is taller than any token can tell: TabBar publishes its height while it is.
+const realBarHeight = `var(--tab-bar-height, ${barHeight})`;
 // Community admin draws its own floating navigation instead of the tab bar.
 const adminNavClearance = `calc(${adminNav.clearance} + env(safe-area-inset-bottom))`;
 
@@ -23,13 +25,8 @@ export const tabBarStyles = stylex.create({
     zIndex: 5,
     paddingBlockStart: 'var(--space-6)',
     paddingBlockEnd: 'max(var(--space-18), env(safe-area-inset-bottom))',
-    // Inline room keeps the focus ring of the edge tabs inside the scroll container.
+    // Inline room keeps the focus ring of the edge tabs on the screen.
     paddingInline: 'var(--space-4)',
-    // When the labels no longer fit (large text, very narrow screens) the row scrolls instead of
-    // overlapping them or shrinking tabs under 44px.
-    overflowX: 'auto',
-    scrollPaddingInline: 'var(--space-4)',
-    scrollbarWidth: 'none',
     backgroundColor: 'var(--color-surface)',
     borderBlockStartWidth: 'var(--border-width-sm)',
     borderBlockStartStyle: 'solid',
@@ -37,13 +34,15 @@ export const tabBarStyles = stylex.create({
   },
   list: {
     display: 'flex',
+    // When the labels no longer fit (large text, very narrow screens) a second row starts, so
+    // every destination stays on the screen at full size.
+    flexWrap: 'wrap',
+    rowGap: 'var(--space-4)',
     alignItems: 'center',
     margin: 0,
     padding: 0,
     marginInline: 'auto',
     listStyle: 'none',
-    // Never narrower than its items, so a scrolled row keeps its end padding.
-    minWidth: 'min-content',
     maxWidth: 'calc(var(--space-40) * 12)'
   },
   item: {
@@ -107,7 +106,7 @@ export const tabBarStyles = stylex.create({
   // The bar's own box around a hidden label, so it grows with the text as the bar does.
   clearance: {
     boxSizing: 'border-box',
-    minHeight: barHeight,
+    minHeight: realBarHeight,
     paddingBlockStart: 'var(--space-6)',
     paddingBlockEnd: 'max(var(--space-18), env(safe-area-inset-bottom))',
     visibility: 'hidden',
@@ -123,7 +122,7 @@ export const tabBarStyles = stylex.create({
     scrollPaddingBlockEnd: {
       default: null,
       // The extra step covers the height the labels add with large text.
-      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': `calc(${barHeight} + var(--space-12))`,
+      ':has([data-app-nav]):not(:has([data-app-chrome="hidden"]))': `calc(${realBarHeight} + var(--space-12))`,
       // Community admin floats its own navigation.
       ':has([data-community-admin])': adminNavClearance
     }

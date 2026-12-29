@@ -9,7 +9,7 @@ import { AvailableEmpty } from './AvailableEmpty';
 import type { MatchesData } from './load-matches';
 import { MatchDays } from './MatchDays';
 import { matchListStyles as s } from './match-list.styles';
-import { LoadMoreMatches, MatchListStatus } from './MatchListStatus';
+import { LoadMoreMatches, MatchListOffline, MatchListStatus } from './MatchListStatus';
 import { filtersOf, searchKey, searchOf, type MatchesSearch } from './matches-search';
 import { useMatchListing } from './use-match-listing';
 import { useMatchesLocation } from './use-matches-location';
@@ -110,6 +110,7 @@ export function AvailableMatches({
       </output>
       <div {...stylex.props(s.content, s.afterFilters)}>
         {notices(listing.reread)}
+        <MatchListOffline listing={listing} />
         <MatchListStatus listing={listing} />
         {!listing.failed && listing.items.length === 0 && (
           <AvailableEmpty list={listing} level={level} onChoose={chooseFromCard} />

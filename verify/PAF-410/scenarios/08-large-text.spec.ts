@@ -140,10 +140,14 @@ for (const [locale, name] of [
         ).toBeLessThanOrEqual(width);
         expect(await navigationFaults(player), where).toEqual([]);
         await expectBadge(player, t.notifications.badge_other, width);
-        // The current tab of the bar is on the screen.
+        // The current tab of the bar is on the screen, and so is every other destination.
         await expect(player.locator('[data-app-nav] [aria-current="page"]')).toBeInViewport({
           ratio: 0.9
         });
+        const destinations = player.locator('[data-app-nav] a');
+        await expect(destinations).toHaveCount(5);
+        for (const destination of await destinations.all())
+          await expect(destination, where).toBeInViewport({ ratio: 0.99 });
         if (width === 390)
           await shot(player, `large-${path.split('/')[2] ?? 'available'}-${locale}`);
       }

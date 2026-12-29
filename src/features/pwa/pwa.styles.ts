@@ -25,7 +25,7 @@ export const pwaStyles = stylex.create({
     insetBlockEnd: {
       default: 'max(var(--space-16), env(safe-area-inset-bottom))',
       [stylex.when.ancestor(':has([data-app-nav])')]:
-        'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)) + var(--space-16))'
+        'calc(var(--tab-bar-height, calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom)))) + var(--space-16))'
     },
     zIndex: 30,
     boxSizing: 'border-box',

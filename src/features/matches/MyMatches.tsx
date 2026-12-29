@@ -19,7 +19,7 @@ import {
 import { matchListStyles as s } from './match-list.styles';
 import { MatchCard } from './MatchCard';
 import { MatchDays, zonesOf } from './MatchDays';
-import { LoadMoreMatches, MatchListStatus } from './MatchListStatus';
+import { LoadMoreMatches, MatchListOffline, MatchListStatus } from './MatchListStatus';
 import { mySections } from './my-matches-model';
 import { isSettledError, useInvitationResponse } from './use-invitation-response';
 import { useMatchListing } from './use-match-listing';
@@ -170,6 +170,7 @@ export function MyMatches({
   return (
     <div {...stylex.props(s.content, s.headGap)}>
       {notices(listing.reread)}
+      <MatchListOffline listing={listing} />
       <MatchListStatus listing={listing} />
       <output {...stylex.props(answer ? s.status : accessibilityStyles.visuallyHidden)}>
         {answer && (
