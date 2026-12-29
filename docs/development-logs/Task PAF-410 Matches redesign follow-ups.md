@@ -67,3 +67,5 @@ Close what the Matches redesign (PAF-284) left open: large text, two flaky suite
 Review of the verification fixes: F28–F30 fixed (safe-area height, plan note, redundant check), F31 observed.
 
 Month heading at 200% text (F32) fixed and verified again on `1daaf78e` (local-9, preview-5: 12/12) after two failed preview attempts of unproven cause.
+
+OpenCode review on PR #133: late reserve push title fixed (migration 20261229100000) and tab bar height shared; complete-check green on 0b32df7e. The verification report covers 1daaf78e.
