@@ -230,12 +230,17 @@ describe('Home dashboard', () => {
       places: { status: 'empty' },
       ...rest
     });
-  const place = (event_id: string, venue_name: string, places_left: number | null) => ({
+  const place = (
+    event_id: string,
+    venue_name: string,
+    count: number | null,
+    kind: 'places_left' | 'more_to_play' = 'places_left'
+  ) => ({
     event_id,
     venue_name,
     starts_at: '2030-06-08T10:00:00.000Z',
     timezone: 'Europe/Madrid',
-    places_left
+    seats: count === null ? null : { kind, count }
   });
   const region = (name: string) => screen.getByRole('region', { name });
   const nextCard = () => screen.getByRole('article');
@@ -306,8 +311,9 @@ describe('Home dashboard', () => {
     expect(within(article).getByText('Today, in 13 hours')).toBeTruthy();
     expect(article.querySelector('time')?.textContent).toBe('10:30 PM');
     expect(within(article).getByText('GMT-3')).toBeTruthy();
-    expect(within(article).getByText('Court 3')).toBeTruthy();
-    expect(within(article).getByText('· 6 players confirmed')).toBeTruthy();
+    // The count is a unit of its own, so it moves to the next line whole.
+    const count = within(article).getByText('6 players confirmed');
+    expect(count.parentElement?.textContent).toBe('Court 3\u00a0· 6 players confirmed');
     expect(within(article).getByRole('link', { name: 'Open match' }).getAttribute('href')).toBe(
       `/matches/${EVENT}`
     );
@@ -359,7 +365,9 @@ describe('Home dashboard', () => {
         .map((item) => item.textContent)
     ).toEqual(['Pedro Lima, level 3.55', 'Carlos Diaz, level 4.05']);
     expect(within(nextCard()).getByText('Even match: both pairs average 3.80')).toBeTruthy();
-    expect(within(nextCard()).getByText('Group 1 · 4/4 playing')).toBeTruthy();
+    const groupUnit = within(nextCard()).getByText('Group 1');
+    expect(groupUnit.parentElement?.textContent).toBe('Group 1\u00a0· 4/4 playing');
+    expect(within(nextCard()).getByText('4/4 playing').tagName).toBe('SPAN');
   });
 
   it('states both averages for uneven pairs and no balance with a missing level', () => {
@@ -387,8 +395,14 @@ describe('Home dashboard', () => {
     expect(within(nextCard()).queryByText(/average/)).toBeNull();
   });
 
-  it('shows the reserve place, and nothing when not registered or unavailable', () => {
+  it('tells a waiting player whether their group is still filling', () => {
     view(withNext({ line_up: { status: 'reserve', position: 2 } }));
+    expect(within(nextCard()).getByText('Your group is filling')).toBeTruthy();
+    expect(within(nextCard()).queryByText(/reserve list/)).toBeNull();
+  });
+
+  it('shows the reserve place, and nothing when not registered or unavailable', () => {
+    view(withNext({ line_up: { status: 'reserve', position: 2 }, maximum_registrations: 7 }));
     expect(within(nextCard()).getByText("You're on the reserve list, place 2")).toBeTruthy();
     for (const status of ['not_registered', 'unavailable'] as const) {
       cleanup();
@@ -428,6 +442,21 @@ describe('Home dashboard', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toBe('North ClubSat, Jun 8, 12:00 PM · 2 places left');
     expect(rows[1]!.textContent).toContain('1 place left');
+  });
+
+  it.each([
+    ['en', '4 more to play'],
+    ['es', 'faltan 4 para jugar'],
+    ['pt-BR', 'faltam 4 para jogar']
+  ] as const)('says in %s how many more a match with no maximum needs', (locale, text) => {
+    view(
+      noMatch({
+        places: { status: 'ok', value: [place(EVENT, 'North Club', 4, 'more_to_play')] }
+      }),
+      {},
+      locale
+    );
+    expect(screen.getByText(text, { exact: false })).toBeTruthy();
   });
 
   it.each([
@@ -538,7 +567,8 @@ describe('Home dashboard', () => {
               }),
               action('reconfirmation', { event_id: B }),
               action('organizer_requests', { count: 3 }),
-              action('reserve_standby')
+              action('reserve_standby'),
+              action('group_filling', { event_id: A })
             ]
           }
         }
@@ -550,7 +580,8 @@ describe('Home dashboard', () => {
       'Review result 6\u2060–\u20604, 4\u2060–\u20606From Pedro · due Sun 10:30 AM',
       'Reconfirm your placeCentre Court · Sat, Jun 8, 9:00 AM',
       '3 players want a placeSat, Jun 8, 9:00 AM',
-      "You're on the reserve listCentre Court · Sat, Jun 8, 9:00 AM"
+      "You're on the reserve listCentre Court · Sat, Jun 8, 9:00 AM",
+      'Your group is fillingCentre Court · Sat, Jun 8, 9:00 AM'
     ]);
     expect(links[1]!.getAttribute('href')).toBe(`/matches/${B}`);
     expect(links[0]!.querySelector('svg')).toBeTruthy();

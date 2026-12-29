@@ -96,6 +96,7 @@ export function MatchCard({
     closed: () => t('matches.detail.registrationClosed'),
     reconfirm: () => t('matches.pills.reconfirm'),
     playing: () => t('matches.pills.youreIn'),
+    filling: () => t('matches.pills.groupFilling'),
     reserve: () =>
       event.caller_reserve_position
         ? t('matches.pills.reservePlace', { position: event.caller_reserve_position })
@@ -148,15 +149,11 @@ export function MatchCard({
           </Heading>
           <p {...stylex.props(s.details, next && s.heroCopy)}>
             {courtNote || group ? (
-              <span {...stylex.props(s.where)}>
-                {courtNote && <span {...stylex.props(s.courtNote)}>{courtNote}</span>}
-                {group && (
-                  <span {...stylex.props(s.group)}>
-                    {courtNote && ' · '}
-                    {group}
-                  </span>
-                )}
-              </span>
+              <>
+                {courtNote}
+                {courtNote && group && '\u00a0· '}
+                {group && <span {...stylex.props(s.unit)}>{group}</span>}
+              </>
             ) : (
               <>
                 {event.restriction_enabled && event.min_level !== null && event.max_level !== null

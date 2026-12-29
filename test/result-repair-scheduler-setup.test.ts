@@ -37,7 +37,7 @@ describe('integration repair scheduler isolation', () => {
     mocks.query.mockResolvedValue({ rows: [] });
   });
 
-  it('pauses only repair and amendment jobs and restores their exact previous active settings', async () => {
+  it('pauses only repair, amendment and auto-confirm jobs and restores their exact previous active settings', async () => {
     const jobs = [
       { jobid: 12, active: true },
       { jobid: 13, active: false }
@@ -53,7 +53,8 @@ describe('integration repair scheduler isolation', () => {
         [
           'padel-friend-result-repair-claim',
           'padel-friend-result-repair-run',
-          'padel-friend-result-amendment-auto-accept'
+          'padel-friend-result-amendment-auto-accept',
+          'padel-friend-match-result-auto-confirm'
         ]
       ]
     );

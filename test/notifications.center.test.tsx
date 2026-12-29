@@ -441,6 +441,21 @@ describe('answering a place request', () => {
     );
   });
 
+  it.each([
+    [null, "Request approved. Mariana Costa's group is filling."],
+    [8, "Request approved. Mariana Costa's group is filling."],
+    [3, 'Request approved. Mariana Costa is on the reserve list.'],
+    [undefined, 'Request approved. Mariana Costa is on the reserve list.']
+  ])('names the place of a waiting player with a maximum of %s', async (maximum, message) => {
+    const item = request(1);
+    if (maximum !== undefined) item.matchContext!.maximum_registrations = maximum;
+    open(feed([item]), waiting([item]));
+    mocks.decide.mockResolvedValue(accepted('reserve'));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Approve' })));
+
+    expect(answerStatus()!.textContent).toBe(message);
+  });
+
   it('moves focus to the next group heading when the last request is answered', async () => {
     open(feed([pending, notice(3)]), waiting([pending]));
     mocks.decide.mockImplementation(async () => {

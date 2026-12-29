@@ -140,9 +140,33 @@ describe('clubhouse match detail hero', () => {
     expect(screen.getByText('4/8')).toBeTruthy();
     expect(screen.getByText('2.5–5')).toBeTruthy();
     expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.getByText('Group 2 · filling')).toBeTruthy();
+    expect(screen.getByText('2 more to play')).toBeTruthy();
+    expect(screen.getByText('2/4')).toBeTruthy();
+    expect(screen.queryByText(en.matches.detail.hero.reserveQueue)).toBeNull();
+  });
+
+  it('keeps the reserve row for a match where no further group fits', () => {
+    mount(detail({ maximum_registrations: 7 }));
     expect(screen.getByText(en.matches.detail.hero.reserveQueue)).toBeTruthy();
     expect(screen.getByText(en.matches.detail.hero.reserveQueueNote)).toBeTruthy();
     expect(screen.getByText('2', { selector: 'span' })).toBeTruthy();
+  });
+
+  it.each([
+    [null, 'Group 2 · filling', '0/4'],
+    [4, en.matches.detail.hero.reserveQueue, '0']
+  ])('shows the next group with a maximum of %s and nobody waiting', (maximum, title, count) => {
+    mount(
+      detail({
+        accepted_count: 4,
+        reserve_count: 0,
+        maximum_registrations: maximum,
+        registration_open: maximum === null
+      })
+    );
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByText(count, { selector: 'span' })).toBeTruthy();
   });
 
   it('shows truthful unavailable metrics instead of inventing them', () => {
@@ -160,7 +184,7 @@ describe('clubhouse match detail hero', () => {
     expect(screen.queryByText(en.matches.detail.hero.perPlayer)).toBeNull();
     expect(screen.getByText(en.matches.detail.hero.anyLevel)).toBeTruthy();
     expect(screen.getByText('4', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByText('0', { selector: 'span' })).toBeTruthy();
+    expect(screen.getByText('0/4', { selector: 'span' })).toBeTruthy();
   });
 
   it('keeps share in the header and the map link as an external fallback', () => {
@@ -257,9 +281,19 @@ describe('participation variants map to truthful actions', () => {
       }
     },
     {
-      name: 'reserve',
+      name: 'group filling',
       frame: 'xC04T / t1ywa',
       event: { caller_badge: 'reserve' },
+      registration: accepted({ participation: 'reserve', position: 6, accepted_order: 6 }),
+      check: () => {
+        expect(cta(join.button)).toBeNull();
+        expect(screen.getByText('Joined · Group filling')).toBeTruthy();
+      }
+    },
+    {
+      name: 'reserve',
+      frame: 'xC04T / t1ywa',
+      event: { caller_badge: 'reserve', maximum_registrations: 7 },
       registration: accepted({ participation: 'reserve', position: 6, accepted_order: 6 }),
       check: () => {
         expect(cta(join.button)).toBeNull();

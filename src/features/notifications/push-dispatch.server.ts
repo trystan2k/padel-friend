@@ -1,6 +1,7 @@
 import { emitDiagnostic } from '../../lib/diagnostics.server';
 import { getAdminClient, type AdminClient } from '../../lib/supabase/admin.server';
 import type { Json } from '../../lib/supabase/database.types';
+import { waitingFor } from '../matches/match-model';
 import {
   classifyPushResponse,
   pushPayload,
@@ -40,6 +41,14 @@ function decodePrepared(value: Json): Prepared {
       category !== 'leagues')
   )
     throw new Error('PUSH_INVALID_JOB');
+  const { playing_count: playing, maximum_registrations: maximum } = value;
+  const kind = typeof value.kind === 'string' ? value.kind : null;
+  // The numbers only choose the title; they never enter the payload.
+  const filling =
+    kind === 'match_registration_reserve' &&
+    typeof playing === 'number' &&
+    (maximum === null || typeof maximum === 'number') &&
+    waitingFor({ playing, maximum }) === 'group';
   return {
     subscription: {
       endpoint: s.endpoint,
@@ -50,7 +59,7 @@ function decodePrepared(value: Json): Prepared {
     },
     category,
     attempt: value.attempt,
-    kind: typeof value.kind === 'string' ? value.kind : null,
+    kind: filling ? 'match_registration_filling' : kind,
     subject: typeof value.subject === 'string' ? value.subject : null
   };
 }

@@ -206,7 +206,32 @@ describe('actionable items', () => {
       ['result_review', 2],
       ['reconfirmation', null],
       ['organizer_requests', 3],
-      ['reserve_standby', null]
+      ['group_filling', null]
+    ]);
+  });
+
+  it('ranks a filling group and a reserve queue alike, by start', () => {
+    const waiting = { caller_badge: 'reserve' as const, playing_count: 4 };
+    const items = deriveActions(
+      [
+        upcoming(A, {
+          ...waiting,
+          maximum_registrations: 8,
+          starts_at: '2030-06-03T10:00:00.000Z'
+        }),
+        upcoming(B, {
+          ...waiting,
+          maximum_registrations: 7,
+          starts_at: '2030-06-02T10:00:00.000Z'
+        })
+      ],
+      [],
+      new Map(),
+      new Map()
+    );
+    expect(items.map(({ kind, event_id }) => [kind, event_id])).toEqual([
+      ['reserve_standby', B],
+      ['group_filling', A]
     ]);
   });
 
@@ -422,21 +447,31 @@ describe('open places', () => {
         venue_name: rows[0]!.venue_name,
         starts_at: rows[0]!.starts_at,
         timezone: rows[0]!.timezone,
-        places_left: 3
+        seats: { kind: 'more_to_play', count: 3 }
       }
     ]);
   });
 
+  const toPlay = (count: number) => ({ kind: 'more_to_play', count });
+  const left = (count: number) => ({ kind: 'places_left', count });
   it.each([
-    [{ playing_count: 0, reserve_count: 0 }, 4],
-    [{ playing_count: 4, reserve_count: 0 }, null],
-    [{ playing_count: 4, reserve_count: 1, maximum_registrations: 7 }, null],
-    [{ playing_count: 4, reserve_count: 3, maximum_registrations: 11 }, 1],
-    [{ playing_count: 8, reserve_count: 2, maximum_registrations: 15 }, 2]
-  ])('counts the places of the filling group for %o', (counts, places) => {
-    // `more_needed` is deliberately wrong: it is not a source for places left.
-    expect(openPlacesOf([row({ ...counts, more_needed: 9 })])[0]!.places_left).toBe(places);
-  });
+    [0, 0, null, toPlay(4)],
+    [4, 0, null, toPlay(4)],
+    [4, 0, 8, left(4)],
+    [4, 1, 7, null],
+    [4, 3, 11, left(1)],
+    [8, 2, 15, left(2)]
+  ])(
+    'counts the places with %i playing, %i waiting and a maximum of %s',
+    (playing_count, reserve_count, maximum_registrations, seats) => {
+      // `more_needed` is deliberately wrong: it is not a source for places left.
+      const counts = { playing_count, reserve_count, maximum_registrations };
+      const accepted_count = playing_count + reserve_count;
+      expect(openPlacesOf([row({ ...counts, accepted_count, more_needed: 9 })])[0]!.seats).toEqual(
+        seats
+      );
+    }
+  );
 });
 
 describe('level trend', () => {

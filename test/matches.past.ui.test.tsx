@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { createI18n, type Locale } from '../src/i18n/config';
+import en from '../src/locales/en/translation.json';
 import type { MatchesData } from '../src/features/matches/load-matches';
 import type { PastData } from '../src/features/matches/PastMatches';
 import type { ResultToReview } from '../src/features/matches/match-contracts';
@@ -261,6 +262,27 @@ describe('Past tab', () => {
     expect(screen.getByRole('link', { name: 'Venue 1' })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Showing saved results');
     expect(screen.queryByText('Some results may be missing.')).toBeNull();
+  });
+
+  it('says one thing about being offline at a time', () => {
+    const connect = (value: boolean) => {
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, value });
+      fireEvent(window, new Event(value ? 'online' : 'offline'));
+    };
+    const shown: Props = { items: [played], organized: { items: [organizedEvent(1)] } };
+    const { rerender } = mount(shown);
+    // The list is current: only the offline line.
+    connect(false);
+    expect(screen.getByText(en.matches.offline)).toBeTruthy();
+    expect(screen.queryByText(en.matches.stale)).toBeNull();
+    // A lost read: only the stale notice.
+    rerender(view({ organized: { failed: true, lost: true } }));
+    expect(screen.getByText(en.matches.stale)).toBeTruthy();
+    expect(screen.queryByText(en.matches.offline)).toBeNull();
+    connect(true);
+    rerender(view(shown));
+    expect(screen.queryByText(en.matches.stale)).toBeNull();
+    expect(screen.queryByText(en.matches.offline)).toBeNull();
   });
 
   it('keeps history and organized events when the review read fails', () => {

@@ -224,7 +224,7 @@ describe('match list surfaces', () => {
   it.each([
     ['creator', ['Organizer', 'Competitive']],
     ['playing', ["You're in", 'Competitive']],
-    ['reserve', ['Reserve', 'Competitive']],
+    ['reserve', ['Group filling', 'Competitive']],
     ['reserve_not_playing', ['Not playing', 'Competitive']],
     ['reconfirmation_required', ['Reconfirm', 'Competitive']],
     ['invited', ["You're invited", 'Competitive']]
@@ -241,6 +241,7 @@ describe('match list surfaces', () => {
       items: [
         {
           ...event(4, 9, 'creator'),
+          maximum_registrations: 10,
           caller_participation: 'reserve',
           caller_reserve_position: 3
         },
@@ -260,6 +261,29 @@ describe('match list surfaces', () => {
     expect(pillTexts(reserve!)).toEqual(['Reserve #3', 'Organizer', 'Competitive']);
     expect(pillTexts(invited!)).toEqual(['Pedro invited you', 'Competitive']);
   });
+  it.each([
+    [null, 'Group filling', copy.detail.fillingNotice, '3 more to play'],
+    [7, 'Reserve #1', copy.detail.reserveNotice, 'Reserve open']
+  ])(
+    'tells a waiting player what they wait for with a maximum of %s',
+    (maximum, pill, note, seats) => {
+      mount({
+        entry: 'my',
+        items: [
+          {
+            ...event(6, 5),
+            maximum_registrations: maximum,
+            caller_participation: 'reserve',
+            caller_reserve_position: 1
+          }
+        ]
+      });
+      const card = screen.getByRole('article');
+      expect(pillTexts(card)).toContain(pill);
+      expect(card.textContent).toContain(note);
+      expect(card.textContent).toContain(seats);
+    }
+  );
   it('sets current tab, has no unsupported controls, and only shows load more for a cursor', () => {
     mount({ items: [event(4, 4)], cursor: 'next' });
     expect(
@@ -383,10 +407,11 @@ describe('match list surfaces', () => {
     expect(mocks.invalidate).toHaveBeenCalledOnce();
   });
   it('recovers pagination when the browser reports reconnection', async () => {
-    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
     mocks.list.mockRejectedValueOnce(new Error('offline'));
     const user = userEvent.setup();
     mount({ items: [event(26, 0)], cursor: 'cursor' });
+    // No event yet: the failed page is what reports it.
+    online(false);
     await user.click(screen.getByRole('button', { name: copy.loadMore }));
     expect(await screen.findByText(copy.offline)).toBeTruthy();
     mocks.list.mockResolvedValueOnce({ items: [event(27, 1)], next_cursor: null });
@@ -459,7 +484,7 @@ describe('match list surfaces', () => {
     view.rerender(
       page(
         pageData({
-          items: [event(50, 8)],
+          items: [{ ...event(50, 8), maximum_registrations: 10 }],
           cursor: 'fresh-page',
           asOf: freshSnapshot,
           filters: { today: true }
@@ -732,7 +757,10 @@ describe('clubhouse match list structure', () => {
     const card = screen.getByRole('article');
     expect(card.textContent).toContain('Today, in 10 hours');
     expect(card.textContent).toContain('Tue, Oct 20, 8:30 PM');
-    expect(card.textContent).toContain('Court 3 · Group 1');
+    // The group is a unit of its own, so it never splits after the court note.
+    expect(within(card).getByText('Group 1').parentElement?.textContent).toBe(
+      'Court 3\u00a0· Group 1'
+    );
     expect(card.textContent).toContain('4/4 playing');
     expect(card.querySelectorAll('[data-seat="self"]')).toHaveLength(1);
     const buttons = within(card).getAllByRole('button');
@@ -829,6 +857,44 @@ describe('available filters', () => {
     expect(chip('Today').getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText(copy.offline)).toBeTruthy();
     expect(screen.getByRole('article')).toBeTruthy();
+  });
+  it('says one thing about being offline at a time', () => {
+    const connect = (value: boolean) => {
+      online(value);
+      fireEvent(window, new Event(value ? 'online' : 'offline'));
+    };
+    const current = pageData({ items: [event(1, 1)] });
+    const view = mount({ items: [event(1, 1)] });
+    // The list is current: only the offline line.
+    connect(false);
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    // A lost read: only the stale notice.
+    const lost = pageData({ failed: true });
+    lost.list.lost = true;
+    view.rerender(page(lost));
+    expect(screen.getByText(copy.stale)).toBeTruthy();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+    connect(true);
+    view.rerender(page(current));
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+  });
+  it('says it is offline when the connection dropped before the page listened', () => {
+    online(false);
+    mount({ items: [event(1, 1)] });
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+  });
+  it.each([
+    ['the first read', true],
+    ['only the chrome read', false]
+  ])('says it is offline when a mounted tab loses %s', (_, failed) => {
+    online(false);
+    const lost = pageData(failed ? { failed } : { items: [event(1, 1)] });
+    lost.list.lost = true;
+    render(page(lost));
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
   });
   it('keeps the old list and restores the chip when the new one is lost offline', () => {
     const view = mount({ items: [event(1, 1)] });

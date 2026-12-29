@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { decideMatchRegistration } from '../matches/match-registration.functions';
+import { waitingFor } from '../matches/match-model';
 import type { MatchRegistrationDecision } from '../matches/match-registration.validators';
 import type { AttentionItem } from './use-notification-attention';
 
@@ -33,9 +34,10 @@ export function useAnswerPlaceRequest({
   const running = useRef(false);
 
   const answer = async (item: AttentionItem, decision: MatchRegistrationDecision) => {
-    const eventId = item.matchContext?.match_event_id;
-    const attemptId = item.matchContext?.registration_attempt_id;
-    if (running.current || !eventId || !attemptId) return 'ignored' as const;
+    const context = item.matchContext;
+    const eventId = context?.match_event_id;
+    const attemptId = context?.registration_attempt_id;
+    if (running.current || !context || !eventId || !attemptId) return 'ignored' as const;
     running.current = true;
     setPendingId(item.id);
     setFailure(null);
@@ -46,14 +48,20 @@ export function useAnswerPlaceRequest({
         data: { event_id: eventId, attempt_id: attemptId, decision }
       });
       if (result.status !== 'error') {
-        const name = item.matchContext?.requester_display_name;
+        const name = context.requester_display_name;
+        // Read with the list; approving a waiting player leaves `playing_count` unchanged.
+        const { playing_count: playing, maximum_registrations: maximum } = context;
+        const waiting =
+          maximum !== undefined && waitingFor({ playing, maximum }) === 'group'
+            ? 'filling'
+            : 'reserve';
         const outcome =
           result.status === 'rejected'
             ? 'declined'
             : result.registration.participation === 'playing'
               ? 'playing'
               : result.registration.participation === 'reserve'
-                ? 'reserve'
+                ? waiting
                 : 'approved';
         setAnnouncement(
           t(`notifications.answer.${outcome}`, {

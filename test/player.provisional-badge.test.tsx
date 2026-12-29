@@ -72,6 +72,7 @@ describe('badge surfaces', () => {
         <MatchRosterCard
           eventId="event"
           callerOrder={null}
+          waiting="queue"
           roster={[
             entry({}),
             entry({ accepted_order: 2, display_name: 'Ana Real', is_provisional: false })
@@ -101,6 +102,7 @@ describe('badge surfaces', () => {
         <MatchRosterCard
           eventId="event"
           callerOrder={null}
+          waiting="queue"
           roster={[]}
           participants={[participant]}
         />

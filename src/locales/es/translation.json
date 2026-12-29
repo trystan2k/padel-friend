@@ -695,6 +695,7 @@
       "playing_other": "{{count}} jugadores confirmados",
       "notPlaying": "Sin jugar",
       "reserve": "Estás en la lista de reservas, puesto {{position}}",
+      "filling": "Tu grupo se está formando",
       "players": "Jugadores de tu grupo",
       "you": "Tú",
       "free": "Libre",
@@ -721,7 +722,8 @@
       "reconfirmation": "Reconfirma tu plaza",
       "organizerRequests_one": "{{count}} jugador quiere una plaza",
       "organizerRequests_other": "{{count}} jugadores quieren una plaza",
-      "reserveStandby": "Estás en la lista de reservas"
+      "reserveStandby": "Estás en la lista de reservas",
+      "groupFilling": "Tu grupo se está formando"
     },
     "ranking": {
       "title": "Clasificación",
@@ -777,7 +779,9 @@
     "places": {
       "title": "Plazas para tu nivel",
       "left_one": "queda {{count}} plaza",
-      "left_other": "quedan {{count}} plazas"
+      "left_other": "quedan {{count}} plazas",
+      "moreToPlay_one": "falta {{count}} para jugar",
+      "moreToPlay_other": "faltan {{count}} para jugar"
     },
     "level": {
       "change": "{{delta}} último partido",
@@ -877,7 +881,8 @@
       "match_registration_rejected": "Rechazaron tu solicitud",
       "match_registration_playing": "Juegas",
       "match_registration_reserve": "Estás en la lista de reserva",
-      "match_registration_promoted": "Se liberó una plaza para ti",
+      "match_registration_filling": "Tu grupo se está formando",
+      "match_registration_promoted": "Has pasado a jugar",
       "match_registration_quartet_complete": "Tu cuarteto está completo",
       "match_registration_expired": "Inscripción cerrada",
       "match_registration_not_playing": "No juegas",
@@ -1101,6 +1106,7 @@
       "match_registration_rejected": "Solicitud rechazada",
       "match_registration_playing": "Estás jugando",
       "match_registration_reserve": "Te uniste a la lista de reserva",
+      "match_registration_filling": "Tu grupo se está formando",
       "match_registration_promoted": "Has pasado a jugar",
       "match_registration_quartet_complete": "Tu cuarteto está completo",
       "match_registration_expired": "Inscripción cerrada",
@@ -1203,9 +1209,11 @@
       "registrationPlayingTitle": "Estás jugando · Grupo {{group}}",
       "registrationPlayingBody": "Tu plaza en {{event}} está confirmada. El Grupo {{group}} juega primero.",
       "registrationReserveBody": "Eres el nº {{position}} de la lista de reserva para {{event}}.",
-      "registrationReservePromotedBody": "Estabas en la lista de reserva de {{event}}; desde entonces ascendiste al Grupo {{group}}.",
+      "registrationReservePromotedBody": "Te inscribiste en {{event}} y esperaste una plaza; ahora estás en el Grupo {{group}}.",
+      "registrationFillingBody": "Te avisaremos cuando tu grupo esté completo.",
+      "registrationApprovedFillingBody": "Tu grupo se está formando en {{event}}. Aprobado a las {{time}}.",
       "registrationReserveNotPlayingBody": "Estabas en la lista de reserva de {{event}}; la inscripción ya cerró y no juegas.",
-      "registrationReservePastBody": "Te uniste a la lista de reserva de {{event}}. Tu posición actual se muestra en el partido.",
+      "registrationReservePastBody": "Te inscribiste en {{event}}. Tu plaza actual se muestra en el partido.",
       "registrationPromotedBody": "Tu cuarteto se completó. Ahora eres del Grupo {{group}}.",
       "registrationQuartetCompleteBody": "El Grupo {{group}} está completo — 4 jugadores confirmados para {{event}}.",
       "invitationAcceptedBody": "Se aceptó una invitación. La inscripción sigue las reglas normales de elegibilidad y cola.",
@@ -1239,6 +1247,7 @@
       },
       "playingGroup": "Estás jugando · Grupo {{group}}",
       "reserveNumber": "Reserva n.º {{position}}",
+      "groupFilling": "Grupo en formación",
       "scoreFrom": "{{score}} de {{name}}",
       "due": "antes del {{when}}",
       "seeLevel": "Consulta tu nuevo nivel"
@@ -1255,6 +1264,7 @@
     "answer": {
       "playing": "Solicitud aprobada. {{name}} juega.",
       "reserve": "Solicitud aprobada. {{name}} está en reserva.",
+      "filling": "Solicitud aprobada. El grupo de {{name}} se está formando.",
       "approved": "Solicitud aprobada.",
       "declined": "Solicitud rechazada.",
       "alreadyResolved": "Esta solicitud ya se respondió.",
@@ -2085,7 +2095,9 @@
       "groups_one": "grupo",
       "groups_other": "grupos",
       "moreNeeded_one": "falta",
-      "moreNeeded_other": "faltan"
+      "moreNeeded_other": "faltan",
+      "waiting_one": "en espera",
+      "waiting_other": "en espera"
     },
     "card": {
       "creator": "Creador",
@@ -2152,7 +2164,8 @@
         "reserveQueueNote": "Por orden de llegada",
         "shareHeader": "Compartir"
       },
-      "reserveNotice": "Te avisaremos si queda una plaza libre."
+      "reserveNotice": "Te avisaremos si queda una plaza libre.",
+      "fillingNotice": "Te avisaremos cuando tu grupo esté completo."
     },
     "seats": {
       "playing": "4/4 jugando",
@@ -2167,6 +2180,7 @@
       "reconfirm": "Reconfirmar",
       "youreIn": "Estás dentro",
       "reservePlace": "Reserva n.º {{position}}",
+      "groupFilling": "Grupo en formación",
       "invitedBy": "{{name}} te ha invitado",
       "organizer": "Organizador",
       "approval": "Aprobación"
@@ -2225,7 +2239,8 @@
       "declined": "Invitación rechazada",
       "sent": "Enviado al organizador",
       "reserve": "Estás en la lista de reserva",
-      "reservePlace": "Estás en la lista de reserva, puesto {{position}}"
+      "reservePlace": "Estás en la lista de reserva, puesto {{position}}",
+      "filling": "Tu grupo se está formando"
     }
   },
   "matchCreate": {
@@ -2438,6 +2453,8 @@
       "joinedPlayingBadge": "Se unió · Jugando · Grupo {{group}}",
       "joinedPlayingCopy": "Se unió a las {{when}} · tu plaza se confirmó al instante.",
       "joinedReserveBadge": "Inscrito · Reserva n.º {{position}}",
+      "joinedFillingBadge": "Inscrito · Grupo en formación",
+      "createdFillingBadge": "Creador · Grupo en formación",
       "joinedReserveCopy": "Se unió a las {{when}} · plaza FIFO, primer reserva si se libera un hueco.",
       "createdPlayingBadge": "Creador · Jugando · Grupo {{group}}",
       "createdPlayingCopy": "Creaste este partido · tu plaza está confirmada.",
@@ -2462,6 +2479,7 @@
       "playingLabel": "Jugando",
       "groupTitle": "Grupo {{group}}",
       "reserveTitle": "Cola de reserva",
+      "fillingTitle": "Grupo {{group}} · en formación",
       "fifo": "FIFO · primero en entrar",
       "notPlayingTitle": "Sin jugar",
       "you": "Tú",
@@ -2485,7 +2503,7 @@
       "joinTitle": "Solicitudes de participación",
       "requests_one": "{{count}} solicitud",
       "requests_other": "{{count}} solicitudes",
-      "emptyCopy": "No hay solicitudes pendientes. Aprobar a un invitado fija su posición en la cola en ese momento.",
+      "emptyCopy": "No hay solicitudes pendientes. Cuando apruebas a un invitado, ocupa el siguiente puesto en orden.",
       "title": "Solicitudes de entrada",
       "subtitle_one": "{{event}} · {{count}} por revisar",
       "subtitle_other": "{{event}} · {{count}} por revisar",
@@ -2493,7 +2511,7 @@
       "count_one": "{{count}} solicitud",
       "count_other": "{{count}} solicitudes",
       "fifoTitle": "La aprobación define la posición en la cola",
-      "fifoCopy": "Cuando apruebas a un invitado, entra en la cola de Jugando / Reserva en ese momento.",
+      "fifoCopy": "Cuando apruebas a un invitado, ocupa el siguiente puesto en orden.",
       "typeGuest": "Invitado público",
       "typeOutOfRange": "Fuera de rango",
       "typeUnrated": "Sin nivel",

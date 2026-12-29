@@ -192,8 +192,13 @@ export function PlacesSection({
                       place.timezone,
                       place.timezone !== timezone
                     ),
-                    place.places_left !== null &&
-                      t('home.places.left', { count: place.places_left })
+                    place.seats &&
+                      t(
+                        place.seats.kind === 'places_left'
+                          ? 'home.places.left'
+                          : 'home.places.moreToPlay',
+                        { count: place.seats.count }
+                      )
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -214,6 +219,7 @@ const ACTION_ICON: Record<HomeAction['kind'], { icon: IconName; tone: 'amber' | 
   result_review: { icon: 'clipboard-check', tone: 'amber' },
   reconfirmation: { icon: 'hourglass', tone: 'amber' },
   organizer_requests: { icon: 'user-plus', tone: 'green' },
+  group_filling: { icon: 'calendar', tone: 'green' },
   reserve_standby: { icon: 'calendar', tone: 'green' }
 };
 
@@ -258,6 +264,8 @@ function actionCopy(
       return { title: t('home.actions.reconfirmation'), meta: venueDate };
     case 'organizer_requests':
       return { title: t('home.actions.organizerRequests', { count: item.count ?? 1 }), meta: date };
+    case 'group_filling':
+      return { title: t('home.actions.groupFilling'), meta: venueDate };
     default:
       return { title: t('home.actions.reserveStandby'), meta: venueDate };
   }

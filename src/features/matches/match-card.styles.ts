@@ -44,7 +44,8 @@ export const styles = stylex.create({
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: '10em',
-    minWidth: 0
+    // Never narrower than the clock, which does not wrap: the court moves under instead.
+    minWidth: 'min-content'
   },
   countdown: {
     margin: 0,
@@ -84,19 +85,8 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  // The court note is free text: it takes one line and gives way to the group. With large text
-  // or a very narrow card it wraps instead of being cut.
-  where: {
-    display: 'flex',
-    flexWrap: { default: 'nowrap', '@container (max-width: 15em)': 'wrap' },
-    minWidth: 0
-  },
-  courtNote: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: { default: 'nowrap', '@container (max-width: 15em)': 'normal' }
-  },
+  // Moves to the next line whole, and still wraps when it alone is wider than the card.
+  unit: { display: 'inline-block' },
   inviter: {
     display: 'inline-block',
     // Against the card, not the pill: a percentage would not limit the pill's own width.
@@ -106,16 +96,16 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     verticalAlign: 'bottom'
   },
-  group: { flexShrink: 0, whiteSpace: 'pre' },
   heroCopy: { color: 'var(--color-hero-copy)' },
   places: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: 'var(--space-6)',
-    // The court's 88px, wider once the label's longest words need it.
-    fontSize: 'var(--font-size-13)',
-    width: 'max(calc(var(--space-40) + var(--space-40) + var(--space-8)), 6.5em)'
+    // The court's 88px, wider once the label's longest word needs it. Sized by the content, because
+    // browser text scaling enlarges text without changing `em`.
+    width: 'min-content',
+    overflowWrap: 'normal'
   },
   placesLabel: {
     color: 'var(--color-green-ink)',

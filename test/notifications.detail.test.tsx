@@ -857,6 +857,54 @@ describe('notification detail page', () => {
     expect(screen.queryByText(copy.match.registrationReserveNotPlayingBody)).toBeNull();
   });
 
+  it.each([
+    [
+      'match_registration_reserve',
+      copy.kinds.match_registration_filling,
+      copy.match.registrationFillingBody
+    ],
+    [
+      'match_registration_approved',
+      copy.kinds.match_registration_approved,
+      'Your group is filling in Open court. Approved at'
+    ]
+  ])('reads %s as a filling group while another group fits', async (kind, title, body) => {
+    mountPage(
+      { ...availableMatch, kind, created_at: '2026-10-15T12:00:00.000Z' },
+      matchContext('Open court', {
+        caller_participation: 'reserve',
+        caller_accepted_order: 5,
+        playing_count: 4,
+        maximum_registrations: 8
+      })
+    );
+
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByText(body, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(/reserve queue|Reserve ·/)).toBeNull();
+  });
+
+  it('keeps the queue position when no further group fits', async () => {
+    mountPage(
+      { ...availableMatch, kind: 'match_registration_reserve' },
+      matchContext('Full court', {
+        caller_participation: 'reserve',
+        caller_accepted_order: 5,
+        playing_count: 4,
+        maximum_registrations: 7
+      })
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: copy.kinds.match_registration_reserve })
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        fill(copy.match.registrationReserveBody, { position: 1, event: 'Full court' })
+      )
+    ).toBeTruthy();
+  });
+
   it('uses historical wording for a caller promoted since the reserve alert', async () => {
     mountPage(
       { ...availableMatch, kind: 'match_registration_reserve' },

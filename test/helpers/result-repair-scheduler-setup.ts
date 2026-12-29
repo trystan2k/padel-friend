@@ -4,13 +4,15 @@ import { discoverTestDatabaseUrl } from '../../scripts/integration-db-url.mjs';
 const JOB_NAMES = [
   'padel-friend-result-repair-claim',
   'padel-friend-result-repair-run',
-  'padel-friend-result-amendment-auto-accept'
+  'padel-friend-result-amendment-auto-accept',
+  'padel-friend-match-result-auto-confirm'
 ];
 type SchedulerJob = { jobid: number; active: boolean };
 
 /**
- * Keep real cron from claiming test-owned repair jobs and auto-accepting test-owned amendments
- * (which rewrites rating and statistics revisions mid-test); restore exact prior settings afterward.
+ * Keep real cron from claiming test-owned repair jobs, auto-accepting test-owned amendments
+ * (which rewrites rating and statistics revisions mid-test) and processing test-owned overdue
+ * result proposals before the test does; restore exact prior settings afterward.
  */
 export default async function setupResultRepairScheduler(): Promise<
   (() => Promise<void>) | undefined

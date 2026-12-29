@@ -71,6 +71,8 @@ export const NOTIFICATION_PRESENTATION: Readonly<Record<NotificationKind, Presen
   match_registration_quartet_complete: row('users', 'green'),
   match_registration_promoted: row('arrow-up', 'green'),
   match_registration_reserve: row('list-ordered', 'neutral'),
+  // Never stored: a reserve notice shown while the caller's group can still be completed.
+  match_registration_filling: row('hourglass', 'neutral'),
   match_registration_rejected: row('x', 'red'),
   match_registration_expired: row('lock', 'neutral'),
   match_registration_not_playing: row('calendar-x', 'neutral'),

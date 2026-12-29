@@ -18,11 +18,42 @@ describe('large text layouts', () => {
     expect(rule(styles, 'body')).toContain("containerType: 'inline-size'");
     expect(styles).toContain("'@container (max-width: 13em)': 'column'");
   });
-  it('moves the court under the text by text size and lets the court note wrap', () => {
+  it('moves the court under the text by text size', () => {
     const styles = read('features/matches/match-card.styles.ts');
     expect(styles).toContain("flexBasis: '10em'");
-    expect(styles).toContain("'@container (max-width: 15em)': 'normal'");
-    expect(styles).toContain('6.5em');
+  });
+  // Browser text scaling doubles the text without changing `em`, so neither column may rely on it.
+  it('never breaks a seat label inside a word or lets the clock reach the court', () => {
+    const styles = read('features/matches/match-card.styles.ts');
+    expect(rule(styles, 'places')).toContain("width: 'min-content'");
+    expect(rule(styles, 'places')).toContain("overflowWrap: 'normal'");
+    expect(rule(styles, 'text')).toContain("minWidth: 'min-content'");
+  });
+  it('never cuts the court note on a match card or on Home', () => {
+    const card = read('features/matches/match-card.styles.ts');
+    expect(rule(card, 'details')).toContain('fontSize');
+    expect(rule(card, 'details')).not.toMatch(/nowrap|ellipsis/);
+    expect(card).not.toMatch(/\b(where|courtNote):/);
+    const home = read('features/home/next-match-card.styles.ts');
+    expect(rule(home, 'details')).toContain('fontSize');
+    expect(rule(home, 'details')).not.toMatch(/nowrap|ellipsis/);
+    expect(home).not.toContain('courtNotes:');
+  });
+  it('never makes a tab narrower than its label or the clearance shorter than the bar', () => {
+    const styles = read('components/ui/TabBar/tab-bar.styles.ts');
+    expect(rule(styles, 'item')).toContain("minWidth: 'max-content'");
+    expect(rule(styles, 'list')).toContain("minWidth: 'min-content'");
+    expect(rule(styles, 'tab')).toContain("minWidth: 'calc(var(--space-40) + var(--space-4))'");
+    expect(rule(styles, 'clearance')).toContain('minHeight: barHeight');
+    expect(rule(styles, 'clearance')).not.toMatch(/\bheight:/);
+    expect(styles).toContain('`calc(${barHeight} + var(--space-12))`');
+  });
+  it('lets the unread badge grow with its count', () => {
+    const badge = rule(read('components/ui/IconButton/icon-button.styles.ts'), 'badge');
+    expect(badge).toContain("minHeight: 'var(--space-20)'");
+    expect(badge).not.toMatch(/\bheight:/);
+    expect(badge).toContain("borderRadius: 'var(--radius-full)'");
+    expect(badge).toContain("insetInlineEnd: 'calc(-1 * var(--space-4))'");
   });
   it('ellipsizes a long inviter name only', () => {
     expect(read('features/matches/match-card.styles.ts')).toMatch(

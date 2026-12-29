@@ -267,7 +267,7 @@ describe('home reads integration', () => {
         const open = await read(newcomer);
         expect(open.places).toMatchObject({
           status: 'ok',
-          value: [{ event_id: match.id, places_left: 3 }]
+          value: [{ event_id: match.id, seats: { kind: 'more_to_play', count: 3 } }]
         });
         for (const hidden of [restricted.id, inviteOnly.id])
           expect(JSON.stringify(open.places)).not.toContain(hidden);

@@ -425,11 +425,18 @@ describe('match detail surface', () => {
     expect(screen.getByText(/€12\.50/)).toBeTruthy();
     expect(screen.getByText(/Notes included: Bring water/)).toBeTruthy();
     expect(screen.getByText(/5 · Accepted/)).toBeTruthy();
-    expect(screen.getByText(/4 playing · 1 reserve · 1 group · 3 more needed/)).toBeTruthy();
+    expect(screen.getByText(/4 playing · 1 waiting · 1 group · 3 more needed/)).toBeTruthy();
     expect(screen.getByText(/No level restriction · Invite only/)).toBeTruthy();
     expect(screen.getByText(en.matches.detail.invitationInfo)).toBeTruthy();
     expect(screen.queryByText(/Club Hidden|saved_venue_id/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /accept|decline/i })).toBeNull();
+  });
+  it.each([
+    [{ maximum_registrations: 7 }, /4 playing · 1 reserve · 1 group/],
+    [{ reserve_count: 0, accepted_count: 4 }, /4 playing · 1 group/]
+  ])('words the count line for %o', (extra, line) => {
+    mount(event(11, extra));
+    expect(screen.getByText(line)).toBeTruthy();
   });
   it.each([
     ['pt-BR', '1 falta'],

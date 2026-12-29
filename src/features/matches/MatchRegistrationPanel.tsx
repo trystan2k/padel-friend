@@ -6,7 +6,7 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { matchEventCounts } from './match-model';
+import { matchEventCounts, waitingFor } from './match-model';
 import type { MatchEventDetail } from './match-contracts';
 import {
   matchRegistrationGroup,
@@ -169,6 +169,7 @@ export function MatchRegistrationPanel({
   const now = useState(() => Date.now())[0];
   const counts = eventCounts(event);
   const maximum = event.maximum_registrations;
+  const waiting = waitingFor({ playing: counts.playing, maximum });
   const timeZone = event.timezone;
 
   const feedbackMessage = (() => {
@@ -242,6 +243,7 @@ export function MatchRegistrationPanel({
           eventId={eventId}
           roster={roster}
           callerOrder={registration.accepted_order}
+          waiting={waiting}
           started={event.is_past}
         />
       );
@@ -256,6 +258,7 @@ export function MatchRegistrationPanel({
       <MatchRosterCard
         eventId={eventId}
         callerOrder={registration.accepted_order}
+        waiting={waiting}
         started={event.is_past}
         roster={[
           {
@@ -266,7 +269,12 @@ export function MatchRegistrationPanel({
             display_level: callerLevel,
             // The signed-in caller is never provisional; claim clears it first.
             is_provisional: false,
-            group_number: participation === 'playing' ? group : null,
+            group_number:
+              participation === 'playing'
+                ? group
+                : participation === 'reserve' && waiting === 'group'
+                  ? counts.playing / 4 + 1
+                  : null,
             reserve_position: reservePosition
           }
         ]}
@@ -318,25 +326,32 @@ export function MatchRegistrationPanel({
     const isCreatorSlot = registration.registration_source === 'creator';
     const isApproved = !isCreatorSlot && approvedWhen !== null;
     const joinedWhen = clockTime(i18n.language, registration.accepted_at, timeZone) ?? '';
+    const filling = participation === 'reserve' && waiting === 'group';
     const badgeLabel =
       participation === 'playing'
         ? isCreatorSlot
           ? t('matchRegistration.request.createdPlayingBadge', { group })
           : t('matchRegistration.request.joinedPlayingBadge', { group })
-        : participation === 'reserve'
+        : filling
           ? isCreatorSlot
-            ? t('matchRegistration.request.createdReserveBadge', { position: reservePosition })
-            : t('matchRegistration.request.joinedReserveBadge', { position: reservePosition })
-          : t('matchRegistration.badges.reserveNotPlaying');
-    const copy = isCreatorSlot
-      ? t('matchRegistration.place.creatorCopy')
-      : participation === 'reserve'
-        ? t('matchRegistration.place.reserveCopy', { position: reservePosition })
-        : participation === 'playing'
-          ? isApproved
-            ? t('matchRegistration.request.approvedPlayingCopy', { when: approvedWhen })
-            : t('matchRegistration.request.joinedPlayingCopy', { when: joinedWhen })
-          : t('matchRegistration.closed.detail');
+            ? t('matchRegistration.request.createdFillingBadge')
+            : t('matchRegistration.request.joinedFillingBadge')
+          : participation === 'reserve'
+            ? isCreatorSlot
+              ? t('matchRegistration.request.createdReserveBadge', { position: reservePosition })
+              : t('matchRegistration.request.joinedReserveBadge', { position: reservePosition })
+            : t('matchRegistration.badges.reserveNotPlaying');
+    const copy = filling
+      ? t('matches.detail.fillingNotice')
+      : isCreatorSlot
+        ? t('matchRegistration.place.creatorCopy')
+        : participation === 'reserve'
+          ? t('matchRegistration.place.reserveCopy', { position: reservePosition })
+          : participation === 'playing'
+            ? isApproved
+              ? t('matchRegistration.request.approvedPlayingCopy', { when: approvedWhen })
+              : t('matchRegistration.request.joinedPlayingCopy', { when: joinedWhen })
+            : t('matchRegistration.closed.detail');
     body = (
       <div {...stylex.props(s.body)}>
         <div {...stylex.props(s.badgeRow)}>

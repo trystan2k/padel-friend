@@ -297,7 +297,8 @@ describe.skipIf(!environment.env)('Ranked result eligibility', { timeout: 300_00
 
       // Past the deadline the scheduler records typed evidence instead of vanishing, and the
       // overdue Ranked proposal stays correctable rather than being pre-empted by finalization.
-      await setResultReviewDeadlineOffset(proposalId, 1, -60);
+      // Oldest possible deadline: the batch is oldest-first, so leftovers cannot push this one out.
+      await setResultReviewDeadlineOffset(proposalId, 1, -2_592_000);
       const run = await processDueMatchEventResults();
       expect(blockedItemsOf(run, proposalId)).toEqual([
         expect.objectContaining({ proposal_id: proposalId, code: 'MATCH_RESULT_RANKED_MEMBERSHIP' })

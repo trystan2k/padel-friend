@@ -28,6 +28,8 @@ import type {
   MyMatchRegistration
 } from './match-registration-model';
 import { matchesStyles as s } from './matches.styles';
+import { eventWaitingFor } from './match-card-model';
+import { fillingGroup } from './match-model';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
@@ -174,6 +176,18 @@ export function MatchDetailPage({
   const resultEntry =
     management?.correction.available && event.is_past && event.status !== 'cancelled';
   const cancelled = event.status === 'cancelled';
+  const waiting = eventWaitingFor(event);
+  // With players waiting, what they wait for decides; with none, whether a newcomer starts a group.
+  const groupFilling =
+    event.reserve_count > 0
+      ? waiting === 'group'
+      : fillingGroup({
+          playing: event.playing_count,
+          reserve: 0,
+          accepted: event.accepted_count,
+          maximum: event.maximum_registrations ?? null,
+          registrationOpen: event.registration_open
+        }) !== null;
   const levelRange =
     event.restriction_enabled && event.min_level !== null && event.max_level !== null
       ? `${event.min_level}–${event.max_level}`
@@ -201,13 +215,21 @@ export function MatchDetailPage({
         <div {...stylex.props(shell.reserveRow)}>
           <span {...stylex.props(shell.reserveText)}>
             <span {...stylex.props(shell.reserveTitle)}>
-              {t('matches.detail.hero.reserveQueue')}
+              {groupFilling
+                ? t('matchRegistration.roster.fillingTitle', {
+                    group: event.playing_count / 4 + 1
+                  })
+                : t('matches.detail.hero.reserveQueue')}
             </span>
             <span {...stylex.props(shell.reserveNote)}>
-              {t('matches.detail.hero.reserveQueueNote')}
+              {groupFilling
+                ? t('matches.seats.moreToPlay', { count: 4 - event.reserve_count })
+                : t('matches.detail.hero.reserveQueueNote')}
             </span>
           </span>
-          <span {...stylex.props(shell.reserveCount)}>{event.reserve_count}</span>
+          <span {...stylex.props(shell.reserveCount)}>
+            {groupFilling ? `${event.reserve_count}/4` : event.reserve_count}
+          </span>
         </div>
       )}
       {management?.actions.remove.allowed && !cancelled && (
@@ -216,6 +238,7 @@ export function MatchDetailPage({
           <MatchRosterCard
             eventId={eventId}
             roster={registration?.state === 'accepted' ? (roster ?? []) : []}
+            waiting={waiting}
             participants={managementParticipants.filter(
               () =>
                 registration !== null &&
@@ -279,10 +302,11 @@ export function MatchDetailPage({
             {t('matches.counts.playing', {
               count: event.playing_count
             })}{' '}
-            · {event.reserve_count}{' '}
-            {t('matches.counts.reserve', {
-              count: event.reserve_count
-            })}{' '}
+            {event.reserve_count > 0 &&
+              `· ${event.reserve_count} ${t(
+                waiting === 'group' ? 'matches.counts.waiting' : 'matches.counts.reserve',
+                { count: event.reserve_count }
+              )} `}
             · {event.group_count}{' '}
             {t('matches.counts.groups', {
               count: event.group_count

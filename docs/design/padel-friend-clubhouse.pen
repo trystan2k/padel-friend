@@ -11056,6 +11056,70 @@
                                   "enabled": false
                                 }
                               }
+                            },
+                            {
+                              "id": "G1Sk9",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match card · reserve queue",
+                              "width": 342,
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "10:30"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 2.5–5.0 · €8.50"
+                                },
+                                "qkkPg": {
+                                  "enabled": true
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "4",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "Reserve open"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q1ydr/xVpqM": {
+                                  "icon": "hourglass"
+                                },
+                                "Q1ydr/r4DTgK": {
+                                  "content": "Reserve #2"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q8h7D3/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q8h7D3/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                },
+                                "XU71e": {
+                                  "enabled": true,
+                                  "content": "We'll notify you if a place opens."
+                                }
+                              }
                             }
                           ]
                         }
@@ -28481,6 +28545,21 @@
                               ]
                             }
                           ]
+                        },
+                        {
+                          "id": "k08NgF",
+                          "type": "ref",
+                          "ref": "Ki9BG",
+                          "variant": {
+                            "match": "reserve"
+                          },
+                          "name": "Next match card · group filling example",
+                          "width": 342,
+                          "descendants": {
+                            "Q20YU": {
+                              "content": "Your group is filling"
+                            }
+                          }
                         }
                       ]
                     }
@@ -45060,6 +45139,41 @@
                                           "content": "You are now reserve #1"
                                         }
                                       }
+                                    },
+                                    {
+                                      "id": "FP0K0",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "S0rJXX",
+                                      "type": "ref",
+                                      "ref": "nRDvo",
+                                      "variant": {
+                                        "state": "read"
+                                      },
+                                      "name": "Notification · Your group is filling",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "rJHzx": {
+                                          "fill": "$surface2"
+                                        },
+                                        "rJHzx/VGdBt": {
+                                          "icon": "hourglass",
+                                          "fill": "$text"
+                                        },
+                                        "MC7TV": {
+                                          "content": "Your group is filling"
+                                        },
+                                        "AGAj6": {
+                                          "content": "2 hr"
+                                        },
+                                        "IaOTZ": {
+                                          "content": "Group filling · Sat 28 Sep, 10:30"
+                                        }
+                                      }
                                     }
                                   ]
                                 }
@@ -46705,7 +46819,7 @@
                               "id": "isbIF",
                               "type": "ref",
                               "ref": "sq1zf",
-                              "name": "Push preview · A place opened for you",
+                              "name": "Push preview · You moved up to playing",
                               "width": "fill_container",
                               "descendants": {
                                 "msxwG": {
@@ -46733,7 +46847,7 @@
                                           "enabled": false
                                         },
                                         "MC7TV": {
-                                          "content": "A place opened for you"
+                                          "content": "You moved up to playing"
                                         },
                                         "AGAj6": {
                                           "content": "Now"
@@ -48407,7 +48521,7 @@
                                   "icon": "hourglass"
                                 },
                                 "Q1ydr/r4DTgK": {
-                                  "content": "Reserve #3"
+                                  "content": "Group filling"
                                 },
                                 "Q8h7D3": {
                                   "enabled": true,
@@ -48426,7 +48540,7 @@
                                 },
                                 "XU71e": {
                                   "enabled": true,
-                                  "content": "We'll notify you if a place opens."
+                                  "content": "We'll notify you when your group is complete."
                                 }
                               }
                             }
@@ -51532,6 +51646,44 @@
                           }
                         },
                         {
+                          "id": "EDLlK",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · Your group is filling",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "Your group is filling"
+                            },
+                            "o4VDcc": {
+                              "content": "We'll notify you when your group is complete."
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$surface2"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false,
+                              "fill": "$text",
+                              "content": "2"
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "hourglass",
+                              "fill": "$text"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Leave match"
+                            }
+                          }
+                        },
+                        {
                           "id": "A8brzO",
                           "type": "ref",
                           "ref": "EzZsJ",
@@ -51542,7 +51694,7 @@
                               "content": "You're reserve 2"
                             },
                             "o4VDcc": {
-                              "content": "You play if someone leaves or a new group fills."
+                              "content": "You play if someone leaves."
                             },
                             "rSiSW": {
                               "enabled": false
@@ -51851,6 +52003,112 @@
                               "content": "3.62"
                             }
                           }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r55Xm",
+                          "name": "Group filling",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "IRfgM",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Group 3 · filling"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "qUE7K",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "C4Jwxr",
+                                      "type": "ref",
+                                      "ref": "uP7tg",
+                                      "name": "Player · Inês Lima",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "qMRp6": {
+                                          "enabled": false,
+                                          "content": "1"
+                                        },
+                                        "YTPNS/u8nnli": {
+                                          "content": "IL"
+                                        },
+                                        "kx80c": {
+                                          "content": "Inês Lima"
+                                        },
+                                        "R3Onc": {
+                                          "content": "3.65"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "c6VGyB",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "t7N5V",
+                                      "type": "ref",
+                                      "ref": "uP7tg",
+                                      "name": "Player · Diego Vega",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "qMRp6": {
+                                          "enabled": false,
+                                          "content": "2"
+                                        },
+                                        "YTPNS/u8nnli": {
+                                          "content": "DV"
+                                        },
+                                        "kx80c": {
+                                          "content": "Diego Vega"
+                                        },
+                                        "R3Onc": {
+                                          "content": "3.50"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "oGet2",
+                              "x": 0,
+                              "y": 150,
+                              "name": "Queue note",
+                              "enabled": false,
+                              "width": "fill_container(350)",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "In order of approval. The order never changes.",
+                              "textGrowth": "fixed-width"
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
@@ -62007,6 +62265,44 @@
                           }
                         },
                         {
+                          "id": "HlnAV",
+                          "type": "ref",
+                          "ref": "EzZsJ",
+                          "name": "Place · Your group is filling",
+                          "width": "fill_container",
+                          "descendants": {
+                            "wJqvy": {
+                              "content": "Your group is filling"
+                            },
+                            "o4VDcc": {
+                              "content": "The organizer said yes at 09:44. We'll notify you when your group is complete."
+                            },
+                            "rSiSW": {
+                              "enabled": false
+                            },
+                            "agbc3": {
+                              "enabled": true,
+                              "fill": "$surface2"
+                            },
+                            "agbc3/XKbO9": {
+                              "enabled": false,
+                              "fill": "$text",
+                              "content": "3"
+                            },
+                            "agbc3/KY0qN": {
+                              "enabled": true,
+                              "icon": "hourglass",
+                              "fill": "$text"
+                            },
+                            "E6x33I": {
+                              "enabled": true
+                            },
+                            "E6x33I/gNXY4": {
+                              "content": "Leave match"
+                            }
+                          }
+                        },
+                        {
                           "id": "FPB5M",
                           "type": "ref",
                           "ref": "EzZsJ",
@@ -62017,7 +62313,7 @@
                               "content": "Approved: you're reserve 3"
                             },
                             "o4VDcc": {
-                              "content": "The organizer said yes at 09:44. You play if someone leaves or a new group fills."
+                              "content": "The organizer said yes at 09:44. You play if someone leaves."
                             },
                             "rSiSW": {
                               "enabled": false

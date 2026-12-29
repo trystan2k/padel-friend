@@ -5422,6 +5422,7 @@ export type Database = {
           event_status: string
           event_type: Database["public"]["Enums"]["match_event_type"]
           match_event_id: string
+          maximum_registrations: number
           notification_id: string
           playing_count: number
           price_minor: number

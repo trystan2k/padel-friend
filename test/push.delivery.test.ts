@@ -78,6 +78,14 @@ describe('Push delivery contracts', () => {
       body: copy.push.message.matches.body
     });
   });
+  it.each([en, es, ptBR])(
+    'announces a move to playing with the in-app title, for a queue and a filled group',
+    (copy) => {
+      expect(copy.push.titles.match_registration_promoted).toBe(
+        copy.notifications.kinds.match_registration_promoted
+      );
+    }
+  );
   it.each([undefined, null, 'brand_new_kind', 'toString'])(
     'keeps the generic title for kind %s',
     (kind) => {

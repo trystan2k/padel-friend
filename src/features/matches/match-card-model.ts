@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { IconName } from '../../components/ui/Icon/Icon';
 import type { StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchCallerParticipation, MatchEventCard } from './match-contracts';
-import { seatSummary, type SeatSummary } from './match-model';
+import { seatSummary, waitingFor, type SeatSummary } from './match-model';
 
 /** Which list the card sits in: it decides which pills matter most. */
 export type MatchCardContext = 'available' | 'my';
@@ -12,6 +12,7 @@ export type MatchPillKey =
   | 'closed'
   | 'reconfirm'
   | 'playing'
+  | 'filling'
   | 'reserve'
   | 'notPlaying'
   | 'invited'
@@ -68,6 +69,16 @@ export function seatLabel(t: TFunction, { label }: SeatSummary): string {
       );
 }
 
+/** What a player in reserve waits for on this match. */
+export function eventWaitingFor(
+  event: Pick<MatchEventCard, 'playing_count' | 'maximum_registrations'>
+) {
+  return waitingFor({
+    playing: event.playing_count,
+    maximum: event.maximum_registrations ?? null
+  });
+}
+
 /** True only once the cutoff has passed: a full match also has `registration_open` false. */
 function cutoffPassed(event: MatchEventCard, asOf: string): boolean {
   return !event.registration_open && Date.parse(event.registration_cutoff_at) <= Date.parse(asOf);
@@ -80,7 +91,11 @@ function playerPill(event: MatchEventCard): MatchPill | null {
     case 'playing':
       return { key: 'playing', tone: 'positive', icon: 'circle-check' };
     case 'reserve':
-      return { key: 'reserve', tone: 'neutral', icon: 'hourglass' };
+      return {
+        key: eventWaitingFor(event) === 'group' ? 'filling' : 'reserve',
+        tone: 'neutral',
+        icon: 'hourglass'
+      };
     case 'reserve_not_playing':
       return { key: 'notPlaying', tone: 'neutral', icon: 'user-minus' };
     default: {
@@ -144,6 +159,7 @@ export function matchPills(
 }
 
 export type MatchNote =
+  | 'fillingNotice'
   | 'reserveNotice'
   | 'rankedMembersOnly'
   | 'guestApprovalRequired'
@@ -153,7 +169,9 @@ export type MatchNote =
 export function matchNote(event: MatchEventCard, pills: readonly MatchPill[]): MatchNote | null {
   if (event.status === 'cancelled') return null;
   const participation = callerParticipation(event);
-  if (participation !== null) return participation === 'reserve' ? 'reserveNotice' : null;
+  if (participation === 'reserve')
+    return eventWaitingFor(event) === 'group' ? 'fillingNotice' : 'reserveNotice';
+  if (participation !== null) return null;
   if (event.caller_eligibility === 'ranked_members_only') return 'rankedMembersOnly';
   if (!needsApproval(event) || pills.some((pill) => pill.key === 'approval')) return null;
   return event.caller_eligibility === 'out_of_range'

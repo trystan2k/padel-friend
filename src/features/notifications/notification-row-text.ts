@@ -5,7 +5,9 @@ import {
 } from '../matches/match-registration-model';
 import type { NotificationDto } from './notification-model';
 import {
+  notificationDisplayKind,
   notificationRosterPosition,
+  waitsForGroup,
   type MatchNotificationContext,
   type ResultNotificationContext
 } from './notification-target';
@@ -35,6 +37,7 @@ function placeLabel(context: MatchNotificationContext, { t }: RowTextContext): s
     const group = matchRegistrationGroup(order);
     return group === null ? null : t('notifications.row.playingGroup', { group });
   }
+  if (waitsForGroup(context)) return t('notifications.row.groupFilling');
   if (context.caller_participation === 'reserve') {
     const position = matchRegistrationReservePosition(order, context.playing_count);
     return position === null ? null : t('notifications.row.reserveNumber', { position });
@@ -122,7 +125,7 @@ export function notificationRowText(
   text: RowTextContext
 ): NotificationRowText {
   const { t } = text;
-  const title = t(`notifications.kinds.${item.kind}`, {
+  const title = t(`notifications.kinds.${notificationDisplayKind(item.kind, item.matchContext)}`, {
     defaultValue: t('notifications.generic')
   });
   if (item.matchContext) return matchText(item.kind, item.matchContext, title, text);

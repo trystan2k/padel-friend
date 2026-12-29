@@ -52,13 +52,33 @@ const awaiting: ManagementParticipant = {
   confirmed_generation: 1
 };
 
-function mount(extra: Partial<Parameters<typeof MatchRosterCard>[0]> = {}) {
+function mount({
+  waiting = 'queue',
+  ...extra
+}: Partial<Parameters<typeof MatchRosterCard>[0]> = {}) {
   return render(
     <I18nextProvider i18n={createI18n('en')}>
-      <MatchRosterCard eventId="event" callerOrder={1} roster={roster} {...extra} />
+      <MatchRosterCard
+        eventId="event"
+        callerOrder={1}
+        roster={roster}
+        waiting={waiting}
+        {...extra}
+      />
     </I18nextProvider>
   );
 }
+
+const waitingPlayer: MatchRosterEntry = {
+  ...roster[0]!,
+  accepted_order: 8,
+  display_name: 'Waiting Player',
+  display_level: 4.1,
+  participation: 'reserve',
+  registration_source: 'member',
+  group_number: null,
+  reserve_position: 1
+};
 
 describe('frame-driven roster card', () => {
   it.each([false, true])('groups cutoff reserves by participation (started=%s)', (started) => {
@@ -89,6 +109,46 @@ describe('frame-driven roster card', () => {
     expect(screen.queryByText('Management Host')).toBeNull();
     // The caller's initials come from their name, as on the court.
     expect(screen.getByText('MH').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('lists waiting players as the next group while it can fill, with their level and no queue', () => {
+    mount({ waiting: 'group', roster: [roster[0]!, waitingPlayer] });
+    const filling = screen.getByRole('heading', { name: 'Group 2 · filling' }).parentElement!;
+    expect(within(filling).getByText('Waiting Player')).toBeTruthy();
+    expect(within(filling).getByText('Group filling')).toBeTruthy();
+    expect(within(filling).getByLabelText('Level 4.1').textContent).toBe('4.1');
+    expect(screen.queryByText(/Reserve|#1|keep FIFO position/)).toBeNull();
+  });
+
+  it("takes the group number from a caller's lone row", () => {
+    mount({ waiting: 'group', roster: [{ ...waitingPlayer, group_number: 3 }] });
+    expect(screen.getByRole('heading', { name: 'Group 3 · filling' })).toBeTruthy();
+  });
+
+  it('keeps the queue place and order note for a true queue', () => {
+    mount({ roster: [roster[0]!, waitingPlayer] });
+    expect(screen.getByRole('heading', { name: 'Reserve queue' })).toBeTruthy();
+    expect(screen.getByText('#1')).toBeTruthy();
+    expect(screen.getByText(/Reserves keep FIFO position/)).toBeTruthy();
+  });
+
+  it.each([
+    ['group', 'Level 4.1 · Group filling'],
+    ['queue', 'Level 4.1 · Reserve #1']
+  ] as const)('tells the organizer a waiting player is in a %s', (waiting, detail) => {
+    mount({
+      waiting,
+      roster: [],
+      participants: [
+        {
+          ...awaiting,
+          display_level: 4.1,
+          participation: 'reserve',
+          confirmed_generation: 2
+        }
+      ]
+    });
+    expect(screen.getByText(detail)).toBeTruthy();
   });
 
   it('separates outstanding consent without losing queue order or exposing a self-remove action', () => {

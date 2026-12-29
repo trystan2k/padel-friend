@@ -1,6 +1,6 @@
 import { useRender } from '@base-ui/react/use-render';
 import * as stylex from '@stylexjs/stylex';
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { controlStyles } from '../control.styles';
 import { Icon, type IconName } from '../Icon/Icon';
 import { tabBarStyles as s } from './tab-bar.styles';
@@ -52,13 +52,38 @@ function Tab({ label, icon, active, primary = false, render }: Omit<TabBarItem, 
  * aside on screens that mark themselves `data-app-chrome="hidden"`.
  */
 export function TabBar({ label, items }: { label: string; items: readonly TabBarItem[] }) {
+  const list = useRef<HTMLUListElement>(null);
+  const tabs = items.filter((item) => !item.primary);
+  const activeKey = tabs.find((item) => item.active)?.key;
+
+  // A scrolled row (large text) keeps the current tab in view. The observer also reports once on
+  // observe, and again when the text size, the language or the width changes the row.
+  useEffect(() => {
+    const row = list.current;
+    const active = row?.querySelector(`[data-tab="${activeKey}"] > *`);
+    if (!row || !active) return undefined;
+    // jsdom has no scrollIntoView.
+    const reveal = () => active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (typeof ResizeObserver === 'undefined') {
+      reveal();
+      return undefined;
+    }
+    const observer = new ResizeObserver(reveal);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [activeKey]);
+
   return (
     <>
-      <div aria-hidden="true" {...stylex.props(s.clearance)} />
+      <div aria-hidden="true" {...stylex.props(s.clearance)}>
+        <div data-label={tabs[0]?.label} {...stylex.props(s.tab, s.clearanceLabel)}>
+          <span {...stylex.props(s.indicator)} />
+        </div>
+      </div>
       <nav data-app-nav aria-label={label} {...stylex.props(s.bar)}>
-        <ul {...stylex.props(s.list)}>
+        <ul ref={list} {...stylex.props(s.list)}>
           {items.map(({ key, ...item }) => (
-            <li key={key} {...stylex.props(s.item, item.primary && s.createItem)}>
+            <li key={key} data-tab={key} {...stylex.props(s.item, item.primary && s.createItem)}>
               <Tab {...item} />
             </li>
           ))}

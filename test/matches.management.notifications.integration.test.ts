@@ -184,6 +184,43 @@ describe('management notification SQL / renderer parity', () => {
     });
   });
 
+  it('returns the event maximum, and only to signed-in and service roles', async () => {
+    const recipient = await fixtures.member();
+    const event = await fixtures.event({ invites: [recipient], inviteOnly: true, capacity: 11 });
+    const id = crypto.randomUUID();
+    await fixtureSql(`insert into public.notifications(id,recipient_user_id,event_key,kind,category,target_type,target_id,community_id)
+      values ('${id}','${recipient.id}','paf410.maximum:${id}','match_registration_reserve','matches','match_event','${event.id}','${fixtures.communityId}');`);
+    const context = await recipient.client.rpc('get_my_match_notification_contexts', {
+      p_notification_ids: [id]
+    });
+    expect(context.error).toBeNull();
+    expect(context.data?.[0]?.maximum_registrations).toBe(11);
+
+    const [installed] = await sqlRows(`select p.prosecdef as definer, p.proconfig::text as config,
+        has_function_privilege('anon', p.oid, 'execute') as anon,
+        has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+        has_function_privilege('service_role', p.oid, 'execute') as service,
+        exists(select 1 from aclexplode(p.proacl) a where a.grantee = 0) as everyone,
+        pg_get_functiondef(p.oid) as definition
+      from pg_proc p
+      where p.oid = 'public.get_my_match_notification_contexts(uuid[])'::regprocedure`);
+    expect(installed).toMatchObject({
+      definer: true,
+      config: '{"search_path=\\"\\""}',
+      anon: false,
+      authenticated: true,
+      service: true,
+      everyone: false
+    });
+    // The rebuilt function keeps its checks.
+    for (const check of [
+      'assert_actor_not_provisional',
+      'can_read_match_event',
+      'n.recipient_user_id=auth.uid()'
+    ])
+      expect(String(installed!['definition'])).toContain(check);
+  });
+
   it('Ranked/League change creates exactly one consent request per accepted player per effective edit', async () => {
     const league = await insertLeague({
       communityId: fixtures.communityId,

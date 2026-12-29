@@ -69,16 +69,17 @@ export type HomeMatches = { next: HomeNextMatch | null; available: HomeMatchCard
  */
 export type HomeOpenMatches = { count: number; exact: boolean };
 
-/** An open match at the caller's level. `places_left` is null when no group is filling. */
+/** An open match at the caller's level. `seats` is null when no group is filling. */
 export type HomePlace = Pick<
   HomeMatchCard,
   'event_id' | 'venue_name' | 'starts_at' | 'timezone'
-> & { places_left: number | null };
+> & { seats: { kind: 'places_left' | 'more_to_play'; count: number } | null };
 
 export type HomeActionKind =
   | 'result_review'
   | 'reconfirmation'
   | 'organizer_requests'
+  | 'group_filling'
   | 'reserve_standby';
 
 export type HomeAction = {

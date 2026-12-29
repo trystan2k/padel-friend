@@ -13,12 +13,15 @@ export function MatchRosterCard({
   roster,
   participants,
   callerOrder,
+  waiting,
   disabled = false
 }: {
   eventId: string;
   roster: MatchRosterEntry[];
   participants?: ManagementParticipant[];
   callerOrder: number | null;
+  /** What the players in reserve wait for. */
+  waiting: 'group' | 'queue';
   disabled?: boolean;
   started?: boolean;
 }) {
@@ -57,6 +60,10 @@ export function MatchRosterCard({
           : 'reserve';
     sections.set(key, [...(sections.get(key) ?? []), entry]);
   }
+  // A filling group follows the complete ones. A caller's lone row carries its own number.
+  const fillingNumber =
+    sections.get('reserve')?.[0]?.group_number ??
+    [...sections.keys()].filter((key) => key.startsWith('group-')).length + 1;
   const awaiting = participants?.filter(requiresMatchReconfirmation) ?? [];
   const renderRow = (entry: MatchRosterEntry, awaitingConsent = false) => {
     const own = entry.accepted_order === callerOrder;
@@ -66,13 +73,17 @@ export function MatchRosterCard({
     const participant = participants?.find(
       (player) => player.accepted_order === entry.accepted_order
     );
+    const filling = entry.participation === 'reserve' && waiting === 'group';
     const placement = awaitingConsent
       ? t('matchRegistration.roster.awaitingTitle')
       : entry.participation === 'playing'
         ? t('matchRegistration.roster.playingLabel')
-        : entry.reserve_position === null
-          ? t('matchRegistration.badges.reserve')
-          : t('matchRegistration.place.reservePosition', { position: entry.reserve_position });
+        : filling
+          ? t('matches.pills.groupFilling')
+          : entry.reserve_position === null
+            ? t('matchRegistration.badges.reserve')
+            : t('matchRegistration.place.reservePosition', { position: entry.reserve_position });
+    const showsLevel = entry.participation === 'playing' || filling;
     return (
       <div
         key={entry.accepted_order}
@@ -98,9 +109,11 @@ export function MatchRosterCard({
               {t(
                 entry.participation === 'playing'
                   ? 'matchRegistration.badges.playing'
-                  : entry.participation === 'reserve'
-                    ? 'matchRegistration.badges.reserve'
-                    : 'matchRegistration.badges.reserveNotPlaying'
+                  : filling
+                    ? 'matches.pills.groupFilling'
+                    : entry.participation === 'reserve'
+                      ? 'matchRegistration.badges.reserve'
+                      : 'matchRegistration.badges.reserveNotPlaying'
               )}
             </span>
           )}
@@ -138,13 +151,13 @@ export function MatchRosterCard({
         ) : !participants ? (
           <span
             aria-label={
-              entry.participation === 'playing' && entry.display_level !== null
+              showsLevel && entry.display_level !== null
                 ? t('matchRegistration.roster.level', { level: entry.display_level })
                 : undefined
             }
             {...stylex.props(s.meta)}
           >
-            {entry.participation === 'playing'
+            {showsLevel
               ? entry.display_level
               : entry.reserve_position === null
                 ? t('matchRegistration.badges.reserve')
@@ -170,11 +183,11 @@ export function MatchRosterCard({
           <h3 {...stylex.props(s.rosterTitle)}>
             {key.startsWith('group-')
               ? t('matchRegistration.roster.groupTitle', { group: Number(key.slice(6)) })
-              : t(
-                  key === 'notPlaying'
-                    ? 'matchRegistration.roster.notPlayingTitle'
-                    : 'matchRegistration.roster.reserveTitle'
-                )}
+              : key === 'notPlaying'
+                ? t('matchRegistration.roster.notPlayingTitle')
+                : waiting === 'group'
+                  ? t('matchRegistration.roster.fillingTitle', { group: fillingNumber })
+                  : t('matchRegistration.roster.reserveTitle')}
           </h3>
           {players.map((entry) => renderRow(entry))}
         </div>
@@ -199,7 +212,9 @@ export function MatchRosterCard({
           )}
         </div>
       )}
-      <p {...stylex.props(s.note)}>{t('matchRegistration.roster.orderNote')}</p>
+      {waiting === 'queue' && (
+        <p {...stylex.props(s.note)}>{t('matchRegistration.roster.orderNote')}</p>
+      )}
       {awaiting.length > 0 && (
         <p {...stylex.props(s.note)}>{t('matchRegistration.roster.awaitingNote')}</p>
       )}

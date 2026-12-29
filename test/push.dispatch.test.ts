@@ -83,6 +83,48 @@ describe('durable Push dispatcher', () => {
       expect.objectContaining({ title: 'Actualización de Padel Friend' })
     );
   });
+  it.each([
+    [
+      'another group fits',
+      { playing_count: 4, maximum_registrations: 8 },
+      'Tu grupo se está formando'
+    ],
+    [
+      'there is no maximum',
+      { playing_count: 4, maximum_registrations: null },
+      'Tu grupo se está formando'
+    ],
+    [
+      'no further group fits',
+      { playing_count: 4, maximum_registrations: 7 },
+      'Estás en la lista de reserva'
+    ],
+    ['the numbers are absent', {}, 'Estás en la lista de reserva']
+  ])('titles a reserve push when %s, without sending the numbers', async (_case, seats, title) => {
+    const { rpc, client } = fixture();
+    const send = vi
+      .fn<(...args: unknown[]) => Promise<{ status: number; retryAfter: string | null }>>()
+      .mockResolvedValue({ status: 201, retryAfter: null });
+    const prepared = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name, args) => {
+      const result = await prepared(name, args);
+      if (name !== 'prepare_notification_push') return result;
+      return {
+        data: { ...Object(result.data), kind: 'match_registration_reserve', ...seats },
+        error: null
+      };
+    });
+    await dispatchNotificationPush(client, keyring, send);
+    const payload = JSON.parse(String(send.mock.calls[0]![1]));
+    expect(Object.keys(payload).sort()).toEqual([
+      'body',
+      'category',
+      'notificationId',
+      'title',
+      'version'
+    ]);
+    expect(payload.title).toBe(title);
+  });
   it.each([404, 410])(
     'retires only HTTP %s device while second device succeeds',
     async (status) => {

@@ -129,7 +129,7 @@ async function readPlaces(
   asOf: string,
   firstPage: Promise<MatchEventRpcListRow[]>
 ): Promise<{ places: HomePlace[]; open: HomeOpenMatches }> {
-  const hasPlace = ({ places_left }: HomePlace) => (places_left ?? 0) > 0;
+  const hasPlace = ({ seats }: HomePlace) => seats !== null;
   let batch = await firstPage;
   const found = openPlacesOf(batch);
   let exact = batch.length < LIST_LIMIT;

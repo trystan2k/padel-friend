@@ -198,16 +198,27 @@ describe('My matches sections', () => {
     expect(pills(screen.getByRole('article'))[0]).toBe(copy.badges.invited);
   });
 
-  it('shows the reserve note until the player no longer waits', () => {
+  it('shows the waiting note that fits until the player no longer waits', () => {
     mount({
       items: [
         match(1, { caller_participation: 'reserve', caller_reserve_position: 3 }),
-        match(2, { caller_participation: 'reserve_not_playing' })
+        match(2, {
+          ...matchCountScenario({ accepted: 7 }),
+          maximum_registrations: 7,
+          caller_participation: 'reserve',
+          caller_reserve_position: 3
+        }),
+        match(3, { caller_participation: 'reserve_not_playing' })
       ]
     });
-    const [reserve, out] = screen.getAllByRole('article');
-    expect(reserve?.textContent).toContain(copy.detail.reserveNotice);
+    const [filling, queued, out] = screen.getAllByRole('article');
+    expect(pills(filling!)[0]).toBe(copy.pills.groupFilling);
+    expect(filling?.textContent).toContain(copy.detail.fillingNotice);
+    expect(filling?.textContent).not.toContain(copy.detail.reserveNotice);
+    expect(pills(queued!)[0]).toBe('Reserve #3');
+    expect(queued?.textContent).toContain(copy.detail.reserveNotice);
     expect(out?.textContent).not.toContain(copy.detail.reserveNotice);
+    expect(out?.textContent).not.toContain(copy.detail.fillingNotice);
   });
 
   it('does not repeat a match after Load more', async () => {
@@ -244,9 +255,20 @@ describe('answering an invitation from the list', () => {
   it.each([
     ['playing', accepted('playing'), { caller_participation: 'playing' }, copy.pills.youreIn],
     [
-      'reserve',
+      'group filling',
       accepted('reserve'),
       { caller_participation: 'reserve', caller_reserve_position: 2 },
+      copy.reply.filling
+    ],
+    [
+      'reserve queue',
+      accepted('reserve'),
+      {
+        ...matchCountScenario({ accepted: 6 }),
+        maximum_registrations: 7,
+        caller_participation: 'reserve',
+        caller_reserve_position: 2
+      },
       "You're on the reserve list, place 2"
     ],
     ['reconfirming', accepted(null), {}, copy.reply.accepted],
@@ -272,8 +294,11 @@ describe('answering an invitation from the list', () => {
     mocks.respond.mockResolvedValue(accepted('reserve'));
     mount(list(two), list([invited(2)]));
     await userEvent.setup().click(button('accept', 1));
-    await said(copy.reply.reserve);
+    // Without the row, nothing tells a filling group from a queue.
+    await said(copy.reply.accepted);
     expect(screen.queryByText(copy.pills.youreIn)).toBeNull();
+    expect(screen.queryByText(copy.reply.reserve)).toBeNull();
+    expect(screen.queryByText(copy.reply.filling)).toBeNull();
   });
 
   it('removes a declined card even when the list cannot be re-read', async () => {
@@ -405,6 +430,29 @@ describe('answering an invitation from the list', () => {
     expect(button('accept', 1)).toBe(document.activeElement);
     expect(button('decline', 1)).toBeTruthy();
     expect(mocks.invalidate).not.toHaveBeenCalled();
+  });
+
+  it('says one thing about being offline at a time', () => {
+    const connect = (value: boolean) => {
+      online(value);
+      fireEvent(window, new Event(value ? 'online' : 'offline'));
+    };
+    const view = mount(list(two));
+    // The list is current: only the offline line.
+    connect(false);
+    expect(screen.getByText(copy.offline)).toBeTruthy();
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    // A lost read: only the stale notice.
+    const unanswered = data({});
+    unanswered.list.failed = true;
+    unanswered.list.lost = true;
+    view.rerender(page(unanswered));
+    expect(screen.getByText(copy.stale)).toBeTruthy();
+    expect(screen.queryByText(copy.offline)).toBeNull();
+    connect(true);
+    view.rerender(page(data(list(two))));
+    expect(screen.queryByText(copy.stale)).toBeNull();
+    expect(screen.queryByText(copy.offline)).toBeNull();
   });
 
   it('sends nothing offline and says it could not save', async () => {

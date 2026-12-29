@@ -695,6 +695,7 @@
       "playing_other": "{{count}} players confirmed",
       "notPlaying": "Not playing",
       "reserve": "You're on the reserve list, place {{position}}",
+      "filling": "Your group is filling",
       "players": "Players in your group",
       "you": "You",
       "free": "Free",
@@ -721,7 +722,8 @@
       "reconfirmation": "Reconfirm your place",
       "organizerRequests_one": "{{count}} player wants a place",
       "organizerRequests_other": "{{count}} players want a place",
-      "reserveStandby": "You're on the reserve list"
+      "reserveStandby": "You're on the reserve list",
+      "groupFilling": "Your group is filling"
     },
     "ranking": {
       "title": "Ranking",
@@ -777,7 +779,9 @@
     "places": {
       "title": "Places at your level",
       "left_one": "{{count}} place left",
-      "left_other": "{{count}} places left"
+      "left_other": "{{count}} places left",
+      "moreToPlay_one": "{{count}} more to play",
+      "moreToPlay_other": "{{count}} more to play"
     },
     "level": {
       "change": "{{delta}} last match",
@@ -877,7 +881,8 @@
       "match_registration_rejected": "Your request was declined",
       "match_registration_playing": "You’re playing",
       "match_registration_reserve": "You’re on the reserve list",
-      "match_registration_promoted": "A place opened for you",
+      "match_registration_filling": "Your group is filling",
+      "match_registration_promoted": "You moved up to playing",
       "match_registration_quartet_complete": "Your quartet is complete",
       "match_registration_expired": "Registration closed",
       "match_registration_not_playing": "You’re not playing",
@@ -1101,6 +1106,7 @@
       "match_registration_rejected": "Request declined",
       "match_registration_playing": "You’re playing",
       "match_registration_reserve": "You joined the reserve list",
+      "match_registration_filling": "Your group is filling",
       "match_registration_promoted": "You moved up to playing",
       "match_registration_quartet_complete": "Your quartet is complete",
       "match_registration_expired": "Registration closed",
@@ -1203,9 +1209,11 @@
       "registrationPlayingTitle": "You’re Playing · Group {{group}}",
       "registrationPlayingBody": "Your place in {{event}} is confirmed. Group {{group}} plays first.",
       "registrationReserveBody": "You’re #{{position}} in the reserve queue for {{event}}.",
-      "registrationReservePromotedBody": "You were in the reserve queue for {{event}}; you have since been promoted to Group {{group}}.",
+      "registrationReservePromotedBody": "You joined {{event}} and waited for a place; you are now in Group {{group}}.",
+      "registrationFillingBody": "We'll notify you when your group is complete.",
+      "registrationApprovedFillingBody": "Your group is filling in {{event}}. Approved at {{time}}.",
       "registrationReserveNotPlayingBody": "You were in the reserve queue for {{event}}; registration has since closed and you are no longer playing.",
-      "registrationReservePastBody": "You joined the reserve queue for {{event}}. Your current placement is shown on the match.",
+      "registrationReservePastBody": "You joined {{event}}. Your current place is shown on the match.",
       "registrationPromotedBody": "Your quartet filled. You’re now Group {{group}}.",
       "registrationQuartetCompleteBody": "Group {{group}} is full — 4 players confirmed for {{event}}.",
       "invitationAcceptedBody": "An invitation was accepted. Registration follows ordinary eligibility and queue rules.",
@@ -1239,6 +1247,7 @@
       },
       "playingGroup": "You’re playing · Group {{group}}",
       "reserveNumber": "Reserve #{{position}}",
+      "groupFilling": "Group filling",
       "scoreFrom": "{{score}} from {{name}}",
       "due": "due {{when}}",
       "seeLevel": "See your new level"
@@ -1255,6 +1264,7 @@
     "answer": {
       "playing": "Request approved. {{name}} is playing.",
       "reserve": "Request approved. {{name}} is on the reserve list.",
+      "filling": "Request approved. {{name}}'s group is filling.",
       "approved": "Request approved.",
       "declined": "Request declined.",
       "alreadyResolved": "This request was already answered.",
@@ -2085,7 +2095,9 @@
       "groups_one": "group",
       "groups_other": "groups",
       "moreNeeded_one": "more needed",
-      "moreNeeded_other": "more needed"
+      "moreNeeded_other": "more needed",
+      "waiting_one": "waiting",
+      "waiting_other": "waiting"
     },
     "card": {
       "creator": "Creator",
@@ -2152,7 +2164,8 @@
         "reserveQueueNote": "First come, first in",
         "shareHeader": "Share"
       },
-      "reserveNotice": "We'll notify you if a place opens."
+      "reserveNotice": "We'll notify you if a place opens.",
+      "fillingNotice": "We'll notify you when your group is complete."
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2167,6 +2180,7 @@
       "reconfirm": "Reconfirm",
       "youreIn": "You're in",
       "reservePlace": "Reserve #{{position}}",
+      "groupFilling": "Group filling",
       "invitedBy": "{{name}} invited you",
       "organizer": "Organizer",
       "approval": "Approval"
@@ -2225,7 +2239,8 @@
       "declined": "Invitation declined",
       "sent": "Sent to the organizer",
       "reserve": "You're on the reserve list",
-      "reservePlace": "You're on the reserve list, place {{position}}"
+      "reservePlace": "You're on the reserve list, place {{position}}",
+      "filling": "Your group is filling"
     }
   },
   "matchCreate": {
@@ -2438,6 +2453,8 @@
       "joinedPlayingBadge": "Joined · Playing · Group {{group}}",
       "joinedPlayingCopy": "Joined at {{when}} · your place was confirmed instantly.",
       "joinedReserveBadge": "Joined · Reserve #{{position}}",
+      "joinedFillingBadge": "Joined · Group filling",
+      "createdFillingBadge": "Creator · Group filling",
       "joinedReserveCopy": "Joined at {{when}} · FIFO place, first reserve if a slot opens.",
       "createdPlayingBadge": "Creator · Playing · Group {{group}}",
       "createdPlayingCopy": "You created this match · your place is confirmed.",
@@ -2462,6 +2479,7 @@
       "playingLabel": "Playing",
       "groupTitle": "Group {{group}}",
       "reserveTitle": "Reserve queue",
+      "fillingTitle": "Group {{group}} · filling",
       "fifo": "FIFO · first to join",
       "notPlayingTitle": "Not playing",
       "you": "You",
@@ -2485,7 +2503,7 @@
       "joinTitle": "Join requests",
       "requests_one": "{{count}} request",
       "requests_other": "{{count}} requests",
-      "emptyCopy": "No pending requests. Approving a guest sets their queue position at that time.",
+      "emptyCopy": "No pending requests. When you approve a guest, they take the next place in order.",
       "title": "Join requests",
       "subtitle_one": "{{event}} · {{count}} to review",
       "subtitle_other": "{{event}} · {{count}} to review",
@@ -2493,7 +2511,7 @@
       "count_one": "{{count}} request",
       "count_other": "{{count}} requests",
       "fifoTitle": "Approval sets the queue position",
-      "fifoCopy": "When you approve a guest, they join the Playing / Reserve queue at that time.",
+      "fifoCopy": "When you approve a guest, they take the next place in order.",
       "typeGuest": "Public guest",
       "typeOutOfRange": "Out of range",
       "typeUnrated": "No level",

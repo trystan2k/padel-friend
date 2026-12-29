@@ -5,13 +5,21 @@ import {
   openDedicatedSqlConnection,
   queryTrustedSql
 } from './helpers/sql-transport';
+import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 
 // Global claimant contracts run serially. Every fixture and queue-isolation change rolls back.
 describe('transactional Push outbox', () => {
-  async function check(body: string, category = 'community', kind = 'community_invitation') {
-    const user = randomUUID();
-    const notification = randomUUID();
-    const device = randomUUID();
+  const fixtureIds = () => ({
+    user: randomUUID(),
+    notification: randomUUID(),
+    device: randomUUID()
+  });
+  async function check(
+    body: string,
+    category = 'community',
+    kind = 'community_invitation',
+    { user, notification, device } = fixtureIds()
+  ) {
     const result = await executeTrustedSql(`begin;
       update public.notification_push_jobs set next_attempt_at = now() + interval '2 days' where status = 'pending';
       insert into auth.users(id, email) values ('${user}', '${user}@example.test');
@@ -36,6 +44,60 @@ describe('transactional Push outbox', () => {
       if data->>'subject' is not null then raise exception 'subject %', data->>'subject'; end if;
     `)
     ).resolves.toBeUndefined();
+  });
+
+  // The event is created inside the rolled-back transaction, so no other suite sees it.
+  // The notification and device ids double as the community and event ids.
+  const seats = (
+    kind: string,
+    assertion: string,
+    { maximum = '8', cutoff = `now()+interval '7 days'` } = {}
+  ) => {
+    const ids = fixtureIds();
+    const photo = matchPhotoFixture(ids.notification, ids.device, ids.user);
+    return check(
+      `
+      ${photo.sql}
+      insert into public.communities(id,name,visibility,created_by) values (n,'Push seats fixture','public',u);
+      insert into public.match_events(id,community_id,created_by,starts_at,timezone,event_type,visibility,team_assignment_mode,
+        venue_name,maps_url,photo_path,restriction_enabled,maximum_registrations,registration_cutoff_at)
+        values (s,n,u,now()+interval '10 days','UTC','friendly','community_open','POST_MATCH_TEAMS',
+          'Push court','https://maps.google.com/maps/place/push','${photo.path}',false,${maximum},${cutoff});
+      update public.notifications set target_id=s, target_type='match_event', community_id=n where id=n;
+      select * into j from public.claim_notification_push_jobs(25) where notification_id=n; token:=j.claim_token;
+      perform public.materialize_notification_push(n,token);
+      data:=public.prepare_notification_push(n,s,token);
+      if data is null then raise exception 'not prepared'; end if;
+      ${assertion}
+    `,
+      'matches',
+      kind,
+      ids
+    );
+  };
+  const noSeats = `if data ? 'playing_count' or data ? 'maximum_registrations' then raise exception 'numbers %', data; end if;`;
+
+  it('adds the playing count and maximum to an open reserve notice', async () => {
+    await expect(
+      seats(
+        'match_registration_reserve',
+        `if data->'playing_count' is distinct from '0'::jsonb or data->'maximum_registrations' is distinct from '8'::jsonb then raise exception 'numbers %', data; end if;`
+      )
+    ).resolves.toBeUndefined();
+    await expect(
+      seats(
+        'match_registration_reserve',
+        `if data->'maximum_registrations' is distinct from 'null'::jsonb then raise exception 'numbers %', data; end if;`,
+        { maximum: 'null' }
+      )
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['another kind', 'match_registration_approved', {}],
+    ['closed registration', 'match_registration_reserve', { cutoff: `now()-interval '1 minute'` }]
+  ])('adds no numbers for %s', async (_case, kind, options) => {
+    await expect(seats(kind, noSeats, options)).resolves.toBeUndefined();
   });
 
   it('enqueues atomically once, materializes once, excludes future enrollment and missing preferences', async () => {

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../components/ui/Avatar/Avatar';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -7,6 +7,7 @@ import { CourtLineup, type CourtPlace } from '../../components/ui/CourtLineup/Co
 import { Icon } from '../../components/ui/Icon/Icon';
 import { IconButtonAnchor } from '../../components/ui/IconButton/IconButtonLink';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { waitingFor } from '../matches/match-model';
 import { shortNames } from '../matches/match-pairs';
 import { courtPairs, PairedCourt } from '../matches/PairedCourt';
 import { formatDisplayLevel } from '../player/rating-config';
@@ -73,7 +74,10 @@ function LineUp({ event }: { event: HomeNextMatch }) {
   if (lineUp.status === 'reserve')
     return (
       <p {...stylex.props(s.reserve)}>
-        {t('home.nextMatch.reserve', { position: lineUp.position })}
+        {waitingFor({ playing: event.playing_count, maximum: event.maximum_registrations }) ===
+        'group'
+          ? t('home.nextMatch.filling')
+          : t('home.nextMatch.reserve', { position: lineUp.position })}
       </p>
     );
   if (lineUp.status === 'not_playing')
@@ -118,9 +122,7 @@ function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { varian
     fullGroup
       ? t('home.nextMatch.fullGroup')
       : t('home.nextMatch.playing', { count: event.playing_count + event.reserve_count })
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  ].filter((detail) => typeof detail === 'string');
   const courtNotes = event.court_notes?.trim();
 
   return (
@@ -148,8 +150,13 @@ function Planned({ event, asOf, timezone }: Extract<NextMatchCardProps, { varian
           {event.venue_name}
         </h3>
         <p {...stylex.props(s.details)}>
-          {courtNotes && <span {...stylex.props(s.courtNotes)}>{courtNotes}</span>}
-          <span>{courtNotes ? `· ${details}` : details}</span>
+          {courtNotes}
+          {details.map((detail, index) => (
+            <Fragment key={detail}>
+              {(index > 0 || courtNotes) && '\u00a0· '}
+              <span {...stylex.props(s.unit)}>{detail}</span>
+            </Fragment>
+          ))}
         </p>
       </div>
       <LineUp event={event} />

@@ -322,6 +322,8 @@ reserve_count = N mod 4
 
 The accepted-registration order is authoritative for Playing vs Reserve.
 
+A waiting player is shown as "group filling" while another group of four fits under the maximum, and as "reserve" only when no further group fits.
+
 A public-community guest request does not receive an accepted-registration position until the creator approves it.
 
 ## 7.7 Team Assignment Modes
@@ -919,6 +921,8 @@ playable_groups = floor(accepted_registration_count / 4)
 confirmed_players = playable_groups * 4
 reserve_players = accepted_registration_count % 4
 ```
+
+A waiting player is shown as "group filling" while another group of four fits under the maximum, and as "reserve" only when no further group fits.
 
 ## 15.11 Reserve Promotion
 

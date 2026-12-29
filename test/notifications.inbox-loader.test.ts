@@ -72,7 +72,8 @@ describe('notification row text', () => {
     currency: null,
     caller_roster_position: 6
   };
-  const meta = (kind: string, extra: Partial<MatchNotificationContext>) =>
+  const meta = (kind: string, extra: Partial<MatchNotificationContext>) => row(kind, extra).meta;
+  const row = (kind: string, extra: Partial<MatchNotificationContext>) =>
     notificationRowText(
       {
         id: '1',
@@ -88,7 +89,7 @@ describe('notification row text', () => {
         locale: 'en',
         timeZone: 'UTC'
       }
-    ).meta;
+    );
 
   it('names a reserve place only while the caller still holds it', () => {
     expect(meta('match_registration_reserve', { caller_participation: 'reserve' })).toContain(
@@ -97,6 +98,31 @@ describe('notification row text', () => {
     expect(meta('match_registration_reserve', { caller_participation: 'playing' })).toMatch(
       /^Arena/
     );
+  });
+
+  it.each(['match_registration_reserve', 'match_registration_approved'])(
+    'reads %s as a filling group while another group fits, without a queue number',
+    (kind) => {
+      for (const maximum_registrations of [null, 8]) {
+        const text = row(kind, { caller_participation: 'reserve', maximum_registrations });
+        expect(text.meta).toContain('notifications.row.groupFilling · Arena');
+        expect(text.title).toBe(
+          kind === 'match_registration_reserve'
+            ? 'notifications.kinds.match_registration_filling'
+            : 'notifications.kinds.match_registration_approved'
+        );
+      }
+    }
+  );
+
+  it.each([
+    ['no further group fits', { maximum_registrations: 7 }],
+    ['the context has no maximum field', {}],
+    ['the match is cancelled', { maximum_registrations: 8, event_status: 'cancelled' }]
+  ])('keeps the reserve wording when %s', (_case, extra) => {
+    const text = row('match_registration_reserve', { caller_participation: 'reserve', ...extra });
+    expect(text.title).toBe('notifications.kinds.match_registration_reserve');
+    expect(text.meta).toContain('notifications.row.reserveNumber:2');
   });
 
   it('says how an answered request ended', () => {

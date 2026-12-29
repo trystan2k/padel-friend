@@ -97,6 +97,8 @@ export function useMatchListing(
     if (typeof window === 'undefined') return undefined;
     window.addEventListener('online', online);
     window.addEventListener('offline', offlineEvent);
+    // The connection can drop before this listens: the event is then never heard.
+    if (isOffline()) offlineEvent();
     return () => {
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offlineEvent);
@@ -150,6 +152,8 @@ export function useMatchListing(
     ...shown,
     loading,
     offline,
+    /** The last read got no response, so the page says that it shows saved results. */
+    stale: listing.latest !== listing.source,
     /** True when the tap cannot reach the server; the offline notice then shows. */
     blocked: () => {
       const now = isOffline();
