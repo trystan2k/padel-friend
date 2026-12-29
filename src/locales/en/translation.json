@@ -1645,7 +1645,6 @@
       "proposedOther": "Proposed score · {{outcome}}",
       "reviewUnavailable": "Proposal review is not available yet.",
       "matrixTeams": "Teams",
-      "matrixSet": "S{{number}}",
       "title": "Record result",
       "steps": {
         "players": "Players",
@@ -2003,8 +2002,7 @@
         "leagueClosed": "The selected League is already closed.",
         "leagueFriendly": "Friendly matches cannot belong to a League.",
         "rankedNonmembersAccepted": "Accepted players who are not active members must be resolved before switching to Ranked."
-      },
-      "removed": "The organizer removed you from this match."
+      }
     },
     "invitations": {
       "title": "Your match invitation",
@@ -2205,7 +2203,8 @@
         "ifLeaves": "You play if someone leaves.",
         "noPlaceHeld": "No place is held until the organizer approves.",
         "closed": "Registration is closed. Groups are final.",
-        "limit": "This match has reached its limit."
+        "limit": "This match has reached its limit.",
+        "started": "Players and details can't change now."
       },
       "community": {
         "hosts": "Hosts this match · members only",
@@ -2226,7 +2225,8 @@
       "outOfRangeApprovalRequired": "Approval required for your level",
       "guestApprovalRequired": "Guest approval required",
       "fillingNotice": "We'll notify you when your group is complete.",
-      "accepted": "Accepted"
+      "startedToday": "Started today",
+      "yourGroup": "Your group"
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2509,7 +2509,6 @@
     },
     "aria": {
       "status": "Registration status",
-      "roster": "Match roster",
       "queue": "Join requests"
     },
     "join": {
@@ -2520,24 +2519,17 @@
       "copy": "This match reached its maximum of {{maximum}} registrations. Ask the organizer if a place opens."
     },
     "request": {
-      "requestAgain": "Request again",
-      "joinedPlayingBadge": "Joined · Playing · Group {{group}}"
+      "requestAgain": "Request again"
     },
     "roster": {
       "awaitingTitle": "Awaiting reconfirmation",
       "awaitingStatus": "Not playing · Awaiting reconfirmation",
       "awaitingNote": "Awaiting players keep capacity and queue order, but are not assigned to quartets until they reconfirm.",
-      "groupTitle": "Group {{group}}",
       "reserveTitle": "Reserve queue",
-      "fillingTitle": "Group {{group}} · filling",
       "notPlayingTitle": "Not playing",
       "you": "You",
       "orderNote": "In order of approval. The order never changes.",
       "playerFallback": "Player"
-    },
-    "badges": {
-      "playing": "Playing",
-      "guest": "Public guest"
     },
     "queue": {
       "joinTitle": "Join requests",

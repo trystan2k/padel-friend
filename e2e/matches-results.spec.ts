@@ -38,6 +38,7 @@ test('assign two groups and submit only one pending result', async ({ browserNam
   expect(rosterBefore).toHaveLength(8);
   const page = await f.page(f.creator);
   await f.open(page, id);
+  await expect(page.getByText(copies.en.matches.detail.action.started)).toBeVisible();
   await page.getByRole('link', { name: r.title, exact: true }).click();
   await waitForHydratedPage(page);
   await page.getByRole('combobox', { name: r.groupLabel, exact: true }).selectOption('2');

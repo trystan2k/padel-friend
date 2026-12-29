@@ -9,12 +9,6 @@ describe('result styles', () => {
     }
     expect(styles).not.toContain('--palette-');
   });
-  it('pins the approved started-entry line boxes without changing other detail states', () => {
-    const roster = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
-    expect(roster).toMatch(
-      /\[stylex\.when\.ancestor\('\[data-result-entry="available"\]'\)\]:\s*'var\(--font-line-height-comfortable\)'/
-    );
-  });
   it('reserves the shared tokenized locale/theme gutter beside translated titles', () => {
     const styles = readFileSync('src/features/matches/match-result.styles.ts', 'utf8');
     expect(styles).toMatch(

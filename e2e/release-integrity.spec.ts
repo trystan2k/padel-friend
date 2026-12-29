@@ -145,13 +145,14 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   // organizer watches a mounted roster that must converge without a reload.
   await w.joinInOrder(eventId, w.players.slice(0, 7));
   const organizerPage = await w.openAs(w.organizer);
-  await w.f.open(organizerPage, eventId);
-  await expect(organizerPage.getByText(`8 · ${m.detail.accepted}`)).toBeVisible();
+  await organizerPage.goto(`/matches/${eventId}/players`);
+  await waitForHydratedPage(organizerPage);
+  await expect(organizerPage.getByText(fill(m.players.playing_other, { count: 8 }))).toBeVisible();
   const ninthPage = await w.openAs(w.players[7]!);
   await w.f.open(ninthPage, eventId);
   await ninthPage.getByRole('button', { name: en.matchRegistration.join.button }).click();
   await expect(ninthPage.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
-  await expect(organizerPage.getByText(`9 · ${m.detail.accepted}`)).toBeVisible({
+  await expect(organizerPage.getByText(fill(m.players.reserve_one, { count: 1 }))).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
 

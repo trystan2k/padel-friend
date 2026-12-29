@@ -17,7 +17,7 @@ import { startTime } from '../home/home-format';
 import { formatDisplayLevel } from '../player/rating-config';
 import { GroupRow } from './GroupRow';
 import type { MatchEventDetail } from './match-contracts';
-import { closingDay, endTime, matchDay, otherZoneName } from './match-detail-format';
+import { closingDay, endTime, matchDay, otherZoneName, startedDay } from './match-detail-format';
 import {
   groupAverage,
   heroGroup,
@@ -94,6 +94,8 @@ export function MatchOverview({
   const zone = event.timezone;
   const cancelled = event.status === 'cancelled';
   const closed = !cancelled && signUpClosed(event);
+  // Frame iXRPp: no price, level range, closing time or terms once the match began.
+  const started = !cancelled && event.is_past;
   const friendly = event.event_type === 'friendly';
   const level = (value: number) => formatDisplayLevel(value, locale);
   // A range reads "2.5–5.0": a second decimal only when the organizer set one.
@@ -143,12 +145,18 @@ export function MatchOverview({
           : { free: true, label: t('matches.detail.free') }
       );
     const [first, second, third, fourth] = places;
+    const name = t('matches.card.group', { number: group.number });
+    const mine = group.number === own?.number;
+    const seatsLine =
+      group.complete || group.placesLeft === 0
+        ? t(`matches.seats.${mine ? 'playing' : 'full'}`)
+        : t('matches.seats.placesLeft', { count: group.placesLeft });
     return {
-      title: t('matches.card.group', { number: group.number }),
-      places:
-        group.complete || group.placesLeft === 0
-          ? t(`matches.seats.${group.number === own?.number ? 'playing' : 'full'}`)
-          : t('matches.seats.placesLeft', { count: group.placesLeft }),
+      ...(started
+        ? mine
+          ? { title: t('matches.detail.yourGroup'), places: name }
+          : { title: name }
+        : { title: name, places: seatsLine }),
       court: pairs
         ? { pairs }
         : {
@@ -218,14 +226,16 @@ export function MatchOverview({
 
   const pill = ((): { tone: StatusBadgeTone; icon: IconName; text: string } => {
     if (cancelled) return { tone: 'neutral', icon: 'ban', text: t('matches.management.cancelled') };
-    if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
-    if (own && !own.complete && own.placesLeft > 0)
-      return {
-        tone: 'warning',
-        icon: 'hourglass',
-        text: t('matches.detail.pill.needs', { count: own.placesLeft })
-      };
-    if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
+    if (!started) {
+      if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
+      if (own && !own.complete && own.placesLeft > 0)
+        return {
+          tone: 'warning',
+          icon: 'hourglass',
+          text: t('matches.detail.pill.needs', { count: own.placesLeft })
+        };
+      if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
+    }
     if (event.competition_status === 'ranked')
       return { tone: 'highlight', icon: 'star', text: t('matches.competition.ranked') };
     if (event.competition_status === 'unranked')
@@ -333,7 +343,13 @@ export function MatchOverview({
     <>
       <MatchHero
         headingId="match-detail-heading"
-        date={capitalizeFirst(matchDay(event.as_of, event.starts_at, locale, zone), locale)}
+        date={capitalizeFirst(
+          started
+            ? (startedDay(event.as_of, event.starts_at, locale, zone) ??
+                t('matches.detail.startedToday'))
+            : matchDay(event.as_of, event.starts_at, locale, zone),
+          locale
+        )}
         pill={
           <StatusBadge tone={pill.tone} icon={pill.icon}>
             {pill.text}
@@ -356,7 +372,7 @@ export function MatchOverview({
         />
       )}
       {communityName !== null && <MatchCommunityCard name={communityName} />}
-      {!cancelled && !joined && <StatStrip facts={facts()} />}
+      {!cancelled && !started && !joined && <StatStrip facts={facts()} />}
       {role}
       {(approval || levelChanges) && (
         <ListCard>
@@ -488,14 +504,16 @@ export function MatchOverview({
           label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
         }}
       />
-      <MatchDetailsCard
-        event={event}
-        price={
-          joined && !cancelled && matchPrice
-            ? t('matches.detail.details.perPlayer', { price: money(matchPrice) })
-            : null
-        }
-      />
+      {!started && (
+        <MatchDetailsCard
+          event={event}
+          price={
+            joined && !cancelled && matchPrice
+              ? t('matches.detail.details.perPlayer', { price: money(matchPrice) })
+              : null
+          }
+        />
+      )}
     </>
   );
 }

@@ -1646,7 +1646,6 @@
       "reviewUnavailable": "La revisión de propuestas aún no está disponible.",
       "matrixTeams": "Equipos",
       "court": "Pista",
-      "matrixSet": "S{{number}}",
       "title": "Registrar resultado",
       "steps": {
         "players": "Jugadores",
@@ -2003,8 +2002,7 @@
         "leagueClosed": "La Liga seleccionada ya está cerrada.",
         "leagueFriendly": "Los partidos amistosos no pueden pertenecer a una Liga.",
         "rankedNonmembersAccepted": "Los jugadores aceptados que no son miembros activos deben resolverse antes de cambiar a Clasificatorio."
-      },
-      "removed": "El organizador te eliminó de este partido."
+      }
     },
     "invitations": {
       "title": "Tu invitación al partido",
@@ -2205,7 +2203,8 @@
         "ifLeaves": "Juegas si alguien se va.",
         "noPlaceHeld": "No se reserva plaza hasta que el organizador apruebe.",
         "closed": "La inscripción está cerrada. Los grupos son definitivos.",
-        "limit": "Este partido ha llegado a su límite."
+        "limit": "Este partido ha llegado a su límite.",
+        "started": "Los jugadores y los detalles ya no se pueden cambiar."
       },
       "community": {
         "hosts": "Organiza este partido · solo miembros",
@@ -2226,7 +2225,8 @@
       "outOfRangeApprovalRequired": "Se requiere aprobación para tu nivel",
       "guestApprovalRequired": "Se requiere aprobación para invitados",
       "fillingNotice": "Te avisaremos cuando tu grupo esté completo.",
-      "accepted": "Aceptado"
+      "startedToday": "Ha empezado hoy",
+      "yourGroup": "Tu grupo"
     },
     "seats": {
       "playing": "4/4 jugando",
@@ -2509,7 +2509,6 @@
     },
     "aria": {
       "status": "Estado de la inscripción",
-      "roster": "Alineación del partido",
       "queue": "Solicitudes de entrada"
     },
     "join": {
@@ -2520,24 +2519,17 @@
       "copy": "Este partido alcanzó su máximo de {{maximum}} inscripciones. Pregunta al organizador si se libera una plaza."
     },
     "request": {
-      "requestAgain": "Solicitar de nuevo",
-      "joinedPlayingBadge": "Se unió · Jugando · Grupo {{group}}"
+      "requestAgain": "Solicitar de nuevo"
     },
     "roster": {
       "awaitingTitle": "Pendiente de reconfirmación",
       "awaitingStatus": "Sin jugar · Pendiente de reconfirmación",
       "awaitingNote": "Los jugadores pendientes conservan su plaza y orden en la cola, pero no se asignan a cuartetos hasta que reconfirmen.",
-      "groupTitle": "Grupo {{group}}",
       "reserveTitle": "Cola de reserva",
-      "fillingTitle": "Grupo {{group}} · en formación",
       "notPlayingTitle": "Sin jugar",
       "you": "Tú",
       "orderNote": "Por orden de aprobación. El orden no cambia nunca.",
       "playerFallback": "Jugador"
-    },
-    "badges": {
-      "playing": "Jugando",
-      "guest": "Invitado público"
     },
     "queue": {
       "joinTitle": "Solicitudes de participación",

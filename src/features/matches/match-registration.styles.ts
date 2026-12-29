@@ -63,11 +63,6 @@ export const matchRegistrationStyles = stylex.create({
   note: {
     margin: 0,
     fontSize: 'var(--font-size-13)',
-    lineHeight: {
-      default: 'inherit',
-      [stylex.when.ancestor('[data-result-entry="available"]')]:
-        'var(--font-line-height-comfortable)'
-    },
     color: 'var(--color-muted)'
   },
   actions: { display: 'grid', gap: 'var(--space-8)', justifyItems: 'stretch' },

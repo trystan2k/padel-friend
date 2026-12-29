@@ -9,6 +9,7 @@ import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { MatchResultPending } from './MatchResultPending';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
+import { MatchResultScoreboard } from './MatchResultScoreboard';
 import { MatchResultTeams, resultSetWins } from './MatchResultFacts';
 import type { ResultProposal, ResultRejectionReason } from './match-result-model';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
@@ -181,33 +182,7 @@ export function MatchResultReview({
           <div {...stylex.props(s.facts)}>
             <MatchResultTeams teams={proposal.teams} />
             <section aria-label={t('matches.results.setScores')}>
-              <table {...stylex.props(s.scoresTable)}>
-                <caption {...stylex.props(s.srOnly)}>{t('matches.results.setScores')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" {...stylex.props(s.scoreHeading)}>
-                      {t('matches.results.teams.team_a')}
-                    </th>
-                    <th scope="col" {...stylex.props(s.scoreHeading)}>
-                      {t('matches.results.sets')}
-                    </th>
-                    <th scope="col" {...stylex.props(s.scoreHeading)}>
-                      {t('matches.results.teams.team_b')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {proposal.sets.map((set) => (
-                    <tr key={set.position}>
-                      <td {...stylex.props(s.scoreCell)}>{set.team_a_games}</td>
-                      <th scope="row" {...stylex.props(s.scoreCell, s.setRowHeading)}>
-                        {t('matches.results.setNumber', { number: set.position })}
-                      </th>
-                      <td {...stylex.props(s.scoreCell)}>{set.team_b_games}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <MatchResultScoreboard proposal={proposal} />
               <p {...stylex.props(s.impactCopy)}>
                 {t(`matches.results.outcome.${proposal.classification}`, {
                   winnerSets: Math.max(wins.team_a, wins.team_b),

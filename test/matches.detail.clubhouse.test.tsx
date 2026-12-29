@@ -412,6 +412,153 @@ describe('every state has a way forward', () => {
   });
 });
 
+describe('the started match', () => {
+  const EIGHT_HOURS = 8 * 60 * 60 * 1000;
+  const startedMatch = (extra: Partial<MatchEventDetail> = {}) => {
+    const now = new Date('2026-10-20T20:00:00Z');
+    return detail({
+      as_of: now.toISOString(),
+      starts_at: '2026-10-20T10:30:00.000Z',
+      registration_cutoff_at: new Date(now.getTime() - EIGHT_HOURS * 2).toISOString(),
+      is_past: true,
+      registration_open: false,
+      accepted_count: 8,
+      playing_count: 8,
+      reserve_count: 0,
+      group_count: 2,
+      event_type: 'competitive',
+      competition_status: 'ranked',
+      league_name: 'Autumn League',
+      result_summary: {
+        ...makeMatchDetail().result_summary,
+        expected_group_count: 2,
+        unsubmitted_group_count: 2
+      },
+      ...extra
+    });
+  };
+  const mountStarted = (
+    event = startedMatch(),
+    props: Partial<Parameters<typeof MatchDetailPage>[0]> = {}
+  ) =>
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchDetailPage
+          event={event}
+          registration={accepted({ accepted_order: 1, position: 1 })}
+          callerLevel={3.2}
+          management={makeMatchManagement()}
+          roster={rosterOf(event)}
+          {...props}
+        />
+      </I18nextProvider>
+    );
+  const recorder = makeMatchManagement({
+    correction: { available: true, target: 'record_result', event_id: EVENT_ID }
+  });
+  const recordLink = () => screen.queryByRole('link', { name: en.matches.results.title });
+
+  it('shows the own group and the others, without terms, place cards or a bar', () => {
+    mountStarted();
+    expect(screen.getByText(detailCopy.startedToday)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: detailCopy.yourGroup })).toBeTruthy();
+    expect(screen.getByText('Group 1', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText(en.matches.competition.ranked)).toBeTruthy();
+    expect(region(detailCopy.alsoPlaying)).toBeTruthy();
+    expect(screen.queryByText(detailCopy.facts.perPlayer)).toBeNull();
+    expect(screen.queryByRole('region', { name: detailCopy.details.title })).toBeNull();
+    expect(screen.queryByText(en.matchRegistration.place.plansTitle)).toBeNull();
+    expect(screen.queryByText(en.matches.management.unavailable.started)).toBeNull();
+    expect(bars()).toHaveLength(0);
+    expect(recordLink()).toBeNull();
+  });
+
+  it('offers "Record result" in the bar only with the result permission', () => {
+    mountStarted(undefined, { management: recorder });
+    expect(bar().getByText(detailCopy.action.started)).toBeTruthy();
+    expect(recordLink()?.getAttribute('href')).toBe(`/matches/${EVENT_ID}/record`);
+  });
+
+  it('names the date once the match day is over', () => {
+    mountStarted(startedMatch({ as_of: '2026-11-12T09:00:00.000Z' }));
+    expect(screen.queryByText(detailCopy.startedToday)).toBeNull();
+    expect(screen.getByText('Tue, Oct 20')).toBeTruthy();
+  });
+
+  it('tells a reserve who did not play, with a way on', () => {
+    const event = startedMatch({
+      accepted_count: 5,
+      playing_count: 4,
+      reserve_count: 0,
+      reserve_not_playing_count: 1,
+      group_count: 1
+    });
+    mountStarted(event, {
+      registration: accepted({
+        participation: 'reserve_not_playing',
+        accepted_order: 5,
+        position: 5
+      })
+    });
+    expect(
+      screen.getByRole('heading', { name: en.matchRegistration.place.notPlayingTitle })
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: detailCopy.action.findAnother })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Group 1' })).toBeTruthy();
+  });
+
+  // A pending row is only a read from just before the cutoff: it may not still promise an answer.
+  it.each([
+    [
+      'pending request',
+      {
+        state: 'pending',
+        event_id: EVENT_ID,
+        registration_source: 'member',
+        requested_at: '2026-10-18T09:00:00.000Z'
+      },
+      en.matchRegistration.place.expiredTitle
+    ],
+    [
+      'declined request',
+      {
+        state: 'rejected',
+        event_id: EVENT_ID,
+        registration_source: 'member',
+        resolved_at: '2026-10-18T10:00:00.000Z'
+      },
+      en.matchRegistration.place.declinedTitle
+    ]
+  ] as const)('tells a %s how it ended, with a way on', (_case, registration, title) => {
+    mountStarted(undefined, { registration });
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.queryByText(en.matchRegistration.place.pendingTitle)).toBeNull();
+    expect(screen.queryByRole('button', { name: /request|join/i })).toBeNull();
+    expect(screen.getByRole('link', { name: detailCopy.action.findAnother })).toBeTruthy();
+  });
+
+  it('drops an accepted invitation, which has nothing left to point at', () => {
+    mountStarted(undefined, {
+      invitation: {
+        invitation_id: EVENT_ID,
+        status: 'accepted',
+        effective_status: 'accepted',
+        expires_at: '2026-10-20T08:00:00.000Z',
+        responded_at: '2026-10-18T09:00:00.000Z'
+      }
+    });
+    expect(screen.queryByText(en.matches.invitations.pendingApproval)).toBeNull();
+    expect(screen.queryByText(en.matches.invitations.accepted)).toBeNull();
+  });
+
+  it('never reads a failed result read as "no result yet"', () => {
+    mountStarted(undefined, { proposalsError: true, management: recorder });
+    expect(screen.getByText(en.matches.results.errors.unavailable)).toBeTruthy();
+    expect(screen.queryByText(detailCopy.startedToday)).toBeNull();
+    expect(screen.queryByText(detailCopy.action.started)).toBeNull();
+  });
+});
+
 describe('the way to the players page', () => {
   const allPlayers = () => screen.queryByRole('link', { name: detailCopy.allPlayers });
 
@@ -441,9 +588,6 @@ describe('the way to the players page', () => {
 
 describe('sentence-case copy', () => {
   const keys: Array<(tree: typeof en) => string> = [
-    (tree) => tree.matchRegistration.badges.playing,
-    (tree) => tree.matchRegistration.badges.guest,
-    (tree) => tree.matchRegistration.roster.groupTitle,
     (tree) => tree.matchRegistration.roster.reserveTitle,
     (tree) => tree.matchRegistration.roster.notPlayingTitle,
     (tree) => tree.matchRegistration.place.plansTitle,

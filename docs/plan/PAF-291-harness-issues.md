@@ -8,3 +8,6 @@
 - PAF-297: `pnpm typecheck` still needs `matchRegistration.aria.roster`, `roster.groupTitle`, `roster.fillingTitle`, `badges.playing` and `badges.guest`, now unused by the app and read only by `e2e/`: remove them with Unit 7, which must also move roster checks to `/players`.
 - PAF-297: a jsdom test passed while a real browser lost focus to `body` after removing a player; focus behaviour around dialogs needs a browser check.
 - PAF-297: typecheck, not a grep for `s.<key>`, is what finds users of a shared styles object: `MatchReconfirmationPanel` imports `matchRegistrationStyles` as `card`.
+- PAF-298: `docs/design/padel-friend-clubhouse.pen` changed on disk during the session (new frame `W24p2` "Match detail — one group") although the session only read it; check it before committing.
+- PAF-298: `e2e/privacy-requests.spec.ts` happy path failed once in the full run (case stayed `executing` after the worker sweep) and passed on rerun with no change.
+- PAF-298: visual baselines have no platform suffix, so `fo8Zn-light.png` was generated on macOS and is first compared with Linux rendering in CI.

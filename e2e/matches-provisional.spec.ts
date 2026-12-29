@@ -88,7 +88,13 @@ test('owner adds an unregistered player, success copy is uniform and the roster 
   await expect(dialog).toHaveCount(0);
   const success = fill(a.success, { name: 'Marta Provisional' });
   await expect(page.getByText(success, { exact: true })).toBeVisible();
-  await expect(page.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1);
+  // The badge is on the Players page.
+  const players = async () => {
+    await page.goto(`/matches/${id}/players`);
+    await waitForHydratedPage(page);
+    await expect(page.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1);
+  };
+  await players();
   const rows = await sql(
     `select p.is_provisional::text, r.lifecycle::text from auth.users u
        join public.player_profiles p on p.user_id=u.id
@@ -98,12 +104,13 @@ test('owner adds an unregistered player, success copy is uniform and the roster 
   expect(rows).toEqual([{ is_provisional: 'true', lifecycle: 'accepted' }]);
 
   // A registered email yields the same copy and exposes no branch: no badge, no extra row.
+  await f.open(page, id);
   const known = await add(page, 'Known Player', f.members[0]!.email, '4');
   await expect(known).toHaveCount(0);
   await expect(
     page.getByText(fill(a.success, { name: 'Known Player' }), { exact: true })
   ).toBeVisible();
-  await expect(page.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1);
+  await players();
 });
 
 const MAILPIT_URL = testMailpitUrl();
@@ -160,6 +167,8 @@ test('added player opens the invitation, claims the prefilled profile and gains 
   added.push(email);
   const dialog = await add(organizer, 'Carla Convidada', email, '3.5');
   await expect(dialog).toHaveCount(0);
+  await organizer.goto(`/matches/${id}/players`);
+  await waitForHydratedPage(organizer);
   await expect(organizer.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1);
   const userId = String(
     (await sql(`select id::text from auth.users where email='${email}'`))[0]?.id

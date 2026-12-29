@@ -1,5 +1,4 @@
 import { serializeMatchFixtureSql, withDeadlockRetry } from './match-fixture-sql';
-import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   expect,
@@ -11,6 +10,7 @@ import {
 } from '@playwright/test';
 import { spawnTestSql, testSupabaseConfig } from './test-supabase-config';
 import { waitForHydratedPage } from './auth-helpers';
+import { en, fill } from './matches-management-fixtures';
 
 // PAF-5.6 functional E2E (PAF-83): real registration/FIFO journeys against the fresh
 // preview with real local Supabase actors — direct join, out-of-range and guest requests
@@ -21,111 +21,6 @@ import { waitForHydratedPage } from './auth-helpers';
 // and intentionally absent here. Cleanup follows the house pattern: every actor signs up
 // through the @test.local domain, so the global-setup prune owns these rows; browser
 // contexts are closed below.
-
-type Copy = {
-  auth: { loginEmailLabel: string; loginPasswordLabel: string; loginSubmit: string };
-  matches: {
-    unavailable: string;
-    detail: {
-      title: string;
-      barTitle: string;
-      visibility: { community_open: string; invite_only: string };
-      accepted: string;
-      participation: string;
-      guestApprovalRequired: string;
-      outOfRangeApprovalRequired: string;
-    };
-    teamMode: { PREDEFINED_TEAMS: string; POST_MATCH_TEAMS: string };
-  };
-  matchCreate: {
-    title: string;
-    next: string;
-    readyTitle: string;
-    publish: string;
-    steps: { players: string; teams: string };
-    fields: {
-      date: string;
-      startTime: string;
-      visibility: string;
-      venueName: string;
-      mapsUrl: string;
-      price: string;
-      maximumRegistrations: string;
-      photo: string;
-    };
-    photo: { remove: string };
-  };
-  matchRegistration: {
-    place: { creatorCopy: string; closedCopy: string; closedNote: string };
-    join: {
-      sectionTitle: string;
-      button: string;
-      capacity_other: string;
-      levelRange: string;
-      requestButton: string;
-    };
-    full: { badge: string; detail: string; button: string };
-    closed: {
-      badge: string;
-      rosterCount: string;
-      button: string;
-    };
-    request: {
-      pendingBadge: string;
-      approvedPlayingBadge: string;
-      approvedReserveBadge: string;
-      joinedPlayingBadge: string;
-      joinedFillingBadge: string;
-      createdPlayingBadge: string;
-      createdPlayingCopy: string;
-      declinedBadge: string;
-      declinedCopy: string;
-      requestAgain: string;
-      expiredBadge: string;
-      expiredCopy: string;
-    };
-    roster: {
-      groupTitle: string;
-      fillingTitle: string;
-      notPlayingTitle: string;
-      orderNote: string;
-      you: string;
-      count_one: string;
-      count_other: string;
-    };
-    badges: { playing: string; reserveNotPlaying: string; guest: string };
-    queue: {
-      title: string;
-      empty: string;
-      typeGuest: string;
-      typeOutOfRange: string;
-      approveLabel: string;
-      declineLabel: string;
-    };
-    feedback: {
-      accepted: string;
-      pending: string;
-      approved: string;
-      rejected: string;
-      full: string;
-    };
-    aria: { roster: string };
-  };
-  notifications: {
-    kinds: Record<string, string>;
-    match: {
-      openEvent: string;
-      registrationPlayingTitle: string;
-      registrationPromotedBody: string;
-      registrationExpiredBody: string;
-      registrationNotPlayingBody: string;
-    };
-  };
-};
-
-const en: Copy = JSON.parse(
-  readFileSync(new URL('../src/locales/en/translation.json', import.meta.url), 'utf8')
-);
 
 const password = 'Password123!';
 const config = localConfig();
@@ -147,14 +42,6 @@ function localConfig() {
 
 function rand(): string {
   return crypto.randomUUID().slice(0, 8);
-}
-
-/** i18n interpolation for en templates, e.g. `fill(template, { group: 2 })`. */
-function fill(template: string, values: Record<string, string | number>): string {
-  return Object.entries(values).reduce(
-    (text, [key, value]) => text.replaceAll(`{{${key}}}`, String(value)),
-    template
-  );
 }
 
 /** A real, decodable 1x1 PNG (70 bytes) — the same fixture photo the sibling suites use. */
@@ -456,23 +343,27 @@ async function publishMatchViaUi(
 }
 
 // ---------------------------------------------------------------------------
-// Registration-surface locators. The roster is the caller's named region, the
-// queue is creator-only, and the participation strip carries the counts.
+// Registration-surface locators. The detail page draws the caller's place in a
+// card below the hero; the full roster is on the Players page, one region per
+// group; the queue is creator-only.
 // ---------------------------------------------------------------------------
 
-function rosterSection(page: Page): Locator {
-  return page.getByRole('region', { name: en.matchRegistration.aria.roster });
+async function openPlayers(page: Page, eventId: string): Promise<void> {
+  await page.goto(`/matches/${eventId}/players`);
+  await waitForHydratedPage(page);
+}
+
+function groupRegion(page: Page, number: number): Locator {
+  return page.getByRole('region', { name: fill(en.matches.card.group, { number }), exact: true });
+}
+
+function placeTitle(page: Page, title: string, values: Record<string, number> = {}): Locator {
+  return page.getByRole('heading', { name: fill(title, values), exact: true });
 }
 
 function requestQueueSection(page: Page): Locator {
   return page.locator('section').filter({
     has: page.getByRole('heading', { name: en.matchRegistration.queue.title })
-  });
-}
-
-function participationSection(page: Page): Locator {
-  return page.locator('section').filter({
-    has: page.getByRole('heading', { name: en.matches.detail.participation })
   });
 }
 
@@ -636,40 +527,22 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
 
     await page.goto(`/matches/${eventId}`);
     await waitForHydratedPage(page);
+    await expect(page.getByRole('heading', { level: 1, name: family.venue })).toBeVisible();
+    // Truthful pre-join facts: the level range, and what joining gives.
+    await expect(page.getByText('2.7–4.7', { exact: true })).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole('region', { name: family.venue, exact: true })
-        .getByText(en.matches.detail.visibility.community_open, { exact: true })
-    ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: en.matchRegistration.join.sectionTitle })
-    ).toBeVisible();
-    // Capacity and level range are the truthful pre-join facts (creator accepted first).
-    await expect(
-      page.getByText(fill(en.matchRegistration.join.capacity_other, { remaining: 15, maximum: 16 }))
-    ).toBeVisible();
-    await expect(
-      page.getByText(fill(en.matchRegistration.join.levelRange, { min: 2.7, max: 4.7, level: 3.2 }))
+      page.getByText(fill(en.matches.detail.action.fits, { level: '3.20' }))
     ).toBeVisible();
 
     await page.getByRole('button', { name: en.matchRegistration.join.button }).click();
     await expect(page.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
-    // Direct join (F27): a member accepted instantly through the CTA carries the
-    // JOINED badge — organizer approval wording is reserved for real decisions.
-    // Second accepted of two: the first group is filling until a quartet completes.
-    // Post-mutation refetch flips: same loaded-worker race as the pending badge budget below.
-    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible({
-      timeout: 15_000
-    });
+    // Second accepted of two: the group is filling until a quartet completes.
+    await expect(
+      page.getByText(fill(en.matches.detail.pill.needs_other, { count: 2 }))
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: en.matchRegistration.join.button })).toHaveCount(
       0
     );
-    await expect(
-      participationSection(page).getByText(`2 · ${en.matches.detail.accepted}`)
-    ).toBeVisible({ timeout: 15_000 });
 
     // Two more in-range members join; the fourth acceptance promotes all four.
     for (const actor of [family.member2!, family.member3!]) {
@@ -679,35 +552,20 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
 
     await page.reload();
     await waitForHydratedPage(page);
-    // The member's own placement comes from the direct join (F27): JOINED wording.
     await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 1 }))
+      placeTitle(page, en.matchRegistration.place.inGroupTitle, { group: 1 })
     ).toBeVisible();
-    const roster = rosterSection(page);
-    await expect(
-      roster.getByRole('heading', {
-        name: fill(en.matchRegistration.roster.groupTitle, { group: 1 })
-      })
-    ).toBeVisible();
-    // Frame-driven roster renders player rows, not the former count summary.
+    await openPlayers(page, eventId);
+    const group = groupRegion(page, 1);
+    await expect(group.getByRole('listitem')).toHaveCount(4);
     for (const name of [
       family.creator!.displayName,
       family.member2!.displayName,
       family.member3!.displayName
     ]) {
-      await expect(roster.getByText(name, { exact: true })).toBeVisible();
+      await expect(group.getByText(name, { exact: true })).toBeVisible();
     }
-    await expect(
-      roster.getByText(en.matchRegistration.badges.playing, { exact: true })
-    ).toHaveCount(4);
-    await expect(roster.getByText(en.matchRegistration.roster.you, { exact: true })).toBeVisible();
-    await expect(
-      roster.getByText(en.matchRegistration.badges.playing, { exact: true }).first()
-    ).toBeVisible();
-    await expect(
-      participationSection(page).getByText(`4 · ${en.matches.detail.accepted}`)
-    ).toBeVisible();
-    await expect(participationSection(page).getByText(/4 playing · 1 group/)).toBeVisible();
+    await expect(group.getByText(en.matchRegistration.roster.you, { exact: true })).toBeVisible();
 
     const detail = await detailData(member, eventId);
     expect(detail).toMatchObject({
@@ -748,7 +606,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.getByRole('link', { name: en.notifications.match.openEvent }).click();
     await expect(page).toHaveURL(new RegExp(`/matches/${eventId}$`));
     await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 1 }))
+      placeTitle(page, en.matchRegistration.place.inGroupTitle, { group: 1 })
     ).toBeVisible();
   });
 
@@ -764,14 +622,14 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.goto(`/matches/${eventId}`);
     await waitForHydratedPage(page);
     await expect(
-      page.getByText(en.matches.detail.outOfRangeApprovalRequired).first()
+      page.getByText(fill(en.matches.detail.approval.outside, { level: '6.50' }))
     ).toBeVisible();
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
     await expect(page.getByText(en.matchRegistration.feedback.pending)).toBeVisible();
     // Badge render is the authoritative signal; the default 5s budget loses to saturated workers.
-    await expect(
-      page.getByText(en.matchRegistration.request.pendingBadge, { exact: true })
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(placeTitle(page, en.matchRegistration.place.pendingTitle)).toBeVisible({
+      timeout: 15_000
+    });
 
     expect(
       await notificationRows(family.creator!, 'match_registration_requested', eventId)
@@ -779,12 +637,10 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
 
     await creatorPage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(creatorPage);
-    // F27: the creator's own slot is neither an approval nor a direct join —
-    // CREATOR badge with the timestampless copy (order 1, Group 1).
+    // The organizer's own place has no decision time to show.
     await expect(
-      creatorPage.getByText(fill(en.matchRegistration.request.createdPlayingBadge, { group: 1 }))
+      placeTitle(creatorPage, en.matchRegistration.place.inGroupTitle, { group: 1 })
     ).toBeVisible();
-    await expect(creatorPage.getByText(en.matchRegistration.place.creatorCopy)).toBeVisible();
     const card = requestQueueSection(creatorPage)
       .locator('li')
       .filter({ hasText: requester.displayName });
@@ -805,17 +661,13 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
 
     // FIFO: approval behind the four earlier acceptances lands the requester in
     // the second group, still filling — request time reserved nothing.
-    // Genuine approval journey (F27): the creator decision wrote approved_at, so
-    // the APPROVED wording is the honest expectation here.
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible();
-    const roster = rosterSection(page);
-    const filling = roster.getByRole('heading', {
-      name: fill(en.matchRegistration.roster.fillingTitle, { group: 2 })
-    });
-    await expect(filling).toBeVisible();
-    await expect(filling.locator('..').locator(':scope > div')).toHaveCount(1);
+    await expect(placeTitle(page, en.matchRegistration.place.fillingTitle)).toBeVisible();
+    await openPlayers(page, eventId);
+    const filling = groupRegion(page, 2);
+    await expect(filling.getByText(en.matchRegistration.roster.you, { exact: true })).toBeVisible();
+    await expect(filling.getByText(en.matches.detail.free, { exact: true })).toHaveCount(3);
 
     expect(await notificationRows(requester, 'match_registration_approved', eventId)).toHaveLength(
       1
@@ -842,7 +694,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
 
     await page.goto(`/matches/${eventId}`);
     await waitForHydratedPage(page);
-    await expect(page.getByText(en.matches.detail.guestApprovalRequired).first()).toBeVisible();
+    await expect(page.getByText(en.matches.detail.approval.guests)).toBeVisible();
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
     await expect(page.getByText(en.matchRegistration.feedback.pending)).toBeVisible();
 
@@ -862,17 +714,11 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
       .click();
     await expect(creatorPage.getByText(en.matchRegistration.feedback.approved)).toBeVisible();
 
-    // The guest is marked as a guest everywhere and still holds no membership row.
-    // Genuine approval journey (F27): the queue decision wrote approved_at, so
-    // the APPROVED wording is asserted here — the approval state must stay covered.
+    // The approved guest holds a place and still no membership row.
     expect(await communityMembershipCount(family.communityId!, guest.id)).toBe(0);
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(page.getByText(en.matchRegistration.request.joinedFillingBadge)).toBeVisible();
-    const roster = rosterSection(page);
-    await expect(
-      roster.getByText(en.matchRegistration.badges.guest, { exact: true }).first()
-    ).toBeVisible();
+    await expect(placeTitle(page, en.matchRegistration.place.fillingTitle)).toBeVisible();
 
     expect(await notificationRows(guest, 'match_registration_approved', eventId)).toHaveLength(1);
 
@@ -955,24 +801,21 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await waitForHydratedPage(page);
     await page.getByRole('button', { name: en.matchRegistration.join.button }).click();
     await expect(page.getByText(en.matchRegistration.feedback.accepted)).toBeVisible();
-    // Direct join (F27): the eighth acceptance is an instant CTA join — JOINED.
     await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 2 }))
-    ).toBeVisible();
+      placeTitle(page, en.matchRegistration.place.inGroupTitle, { group: 2 })
+    ).toBeVisible({
+      timeout: 15_000
+    });
 
-    await expect(participationSection(page).getByText(/8 playing · 2 groups/)).toBeVisible();
-    const roster = rosterSection(page);
-    for (const group of [1, 2]) {
-      await expect(
-        roster.getByRole('heading', {
-          name: fill(en.matchRegistration.roster.groupTitle, { group })
-        })
-      ).toBeVisible();
-    }
+    await openPlayers(page, eventId);
     await expect(
-      roster.getByText(en.matchRegistration.badges.playing, { exact: true })
-    ).toHaveCount(8);
-    await expect(roster.getByText(en.matchRegistration.roster.you, { exact: true })).toBeVisible();
+      page.getByText(fill(en.matches.players.playing_other, { count: 8 }))
+    ).toBeVisible();
+    for (const group of [1, 2])
+      await expect(groupRegion(page, group).getByRole('listitem')).toHaveCount(4);
+    await expect(
+      groupRegion(page, 2).getByText(en.matchRegistration.roster.you, { exact: true })
+    ).toBeVisible();
 
     expect(await detailData(host, eventId)).toMatchObject({
       accepted_count: 8,
@@ -1013,7 +856,7 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.getByRole('link', { name: en.notifications.match.openEvent }).click();
     await expect(page).toHaveURL(new RegExp(`/matches/${eventId}$`));
     await expect(
-      page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 2 }))
+      placeTitle(page, en.matchRegistration.place.inGroupTitle, { group: 2 })
     ).toBeVisible();
   });
 

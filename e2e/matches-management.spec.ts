@@ -88,18 +88,19 @@ test('invite acceptance joins ordinary FIFO as Reserve', async () => {
     accepted_order: '7',
     participation_status: 'reserve'
   });
+  // Seventh accepted: drawn in the filling second group.
   await expect(
-    page
-      .getByRole('region', { name: en.matchRegistration.aria.roster })
-      .getByText(en.matchRegistration.roster.you, { exact: true })
-  ).toBeVisible({ timeout: 15_000 });
+    page.getByRole('list', { name: fill(en.matches.detail.groupPlayers, { number: 2 }) })
+  ).toContainText(en.home.nextMatch.you, { timeout: 15_000 });
   const creatorPage = await f.page(f.creator);
   await f.notice(creatorPage, f.creator, 'match_invitation_accepted', id);
   await f.rpc(f.members[6]!, 'submit_match_registration', { p_match_event_id: id });
   await page.reload();
   await waitForHydratedPage(page);
   await expect(
-    page.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 2 }))
+    page.getByRole('heading', {
+      name: fill(en.matchRegistration.place.inGroupTitle, { group: 2 })
+    })
   ).toBeVisible();
   expect((await roster(id)).filter((row) => row.participation_status === 'playing')).toHaveLength(
     8
@@ -137,7 +138,8 @@ test('creator removal promotes earliest Reserve with audited reason', async () =
   const reserve = f.members[7]!;
   const before = await roster(id);
   const page = await f.page(f.creator);
-  await f.open(page, id);
+  await page.goto(`/matches/${id}/players`);
+  await waitForHydratedPage(page);
   await page
     .getByRole('button', { name: fill(m.participantActions, { name: target.name }) })
     .click();
@@ -180,13 +182,17 @@ test('creator removal promotes earliest Reserve with audited reason', async () =
   await expect(
     targetPage.getByText(fill(m.removalReason, { reason }), { exact: true })
   ).toBeVisible();
-  await expect(targetPage.getByText(m.removed, { exact: true })).toBeVisible();
+  await expect(
+    targetPage.getByRole('heading', { name: en.matchRegistration.place.removedTitle })
+  ).toBeVisible();
   const reservePage = await f.page(reserve);
   await f.open(reservePage, id);
   await reservePage.reload();
   await waitForHydratedPage(reservePage);
   await expect(
-    reservePage.getByText(fill(en.matchRegistration.request.joinedPlayingBadge, { group: 2 }))
+    reservePage.getByRole('heading', {
+      name: fill(en.matchRegistration.place.inGroupTitle, { group: 2 })
+    })
   ).toBeVisible();
   const otherPage = await f.page(f.members[2]!);
   const response = await otherPage.goto(`/matches/${id}`);
@@ -200,6 +206,8 @@ test('creator removal promotes earliest Reserve with audited reason', async () =
   }
   expect(body).not.toContain(await f.attempt(id, target));
   expect(body).not.toContain(reason);
+  await otherPage.goto(`/matches/${id}/players`);
+  await waitForHydratedPage(otherPage);
   await expect(
     otherPage.getByRole('button', { name: fill(m.participantActions, { name: target.name }) })
   ).toHaveCount(0);

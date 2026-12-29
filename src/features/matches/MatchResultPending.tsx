@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ResultProposal, ResultSubmission } from './match-result-model';
 import { MatchResultTeams, resultSetWins } from './MatchResultFacts';
+import { MatchResultScoreboard } from './MatchResultScoreboard';
 import { matchResultStyles as s } from './match-result.styles';
 
 export function MatchResultPending({
@@ -132,50 +133,8 @@ export function MatchResultPending({
       {facts && (
         <>
           <MatchResultTeams teams={facts.teams} />
-          <section {...stylex.props(s.proposed)} aria-label={t('matches.results.setScores')}>
-            <table {...stylex.props(s.scoreMatrix)}>
-              <thead>
-                <tr>
-                  <th scope="col" {...stylex.props(s.matrixTeamHead)}>
-                    {t('matches.results.matrixTeams')}
-                  </th>
-                  {[1, 2, 3].map((position) => (
-                    <th scope="col" key={position} {...stylex.props(s.matrixHead)}>
-                      {t('matches.results.matrixSet', { number: position })}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(['team_a', 'team_b'] as const).map((side) => (
-                  <tr key={side}>
-                    <th scope="row" {...stylex.props(s.matrixTeam)}>
-                      <span {...stylex.props(s.label, s.matrixTeamLabel)}>
-                        {t(`matches.results.teams.${side}`)}
-                      </span>
-                      <br />
-                      <span {...stylex.props(s.matrixName)}>
-                        {facts.teams[side]
-                          .map(
-                            (player) =>
-                              (player.display_name ?? t('matches.results.unknownPlayer')).split(
-                                ' '
-                              )[0] +
-                              (player.is_provisional ? ` (${t('player.provisional.badge')})` : '')
-                          )
-                          .join(' + ')}
-                      </span>
-                    </th>
-                    {[1, 2, 3].map((position) => (
-                      <td key={position} {...stylex.props(s.matrixCell)}>
-                        {facts.sets.find((set) => set.position === position)?.[`${side}_games`] ??
-                          '—'}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <section {...stylex.props(s.form)} aria-label={t('matches.results.setScores')}>
+            <MatchResultScoreboard proposal={facts} />
             <p {...stylex.props(s.copy)}>
               {t(
                 wins.team_a !== wins.team_b && facts.classification !== 'incomplete'

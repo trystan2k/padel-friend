@@ -6,11 +6,6 @@ import * as stylex from '@stylexjs/stylex';
 const target = 'calc(var(--space-40) + var(--space-4))';
 
 export const matchDetailShellStyles = stylex.create({
-  // The result-entry state keeps its PAF-8 gutter until the results units (U15/U16) adapt it.
-  resultEntryPage: {
-    paddingInlineStart: 'var(--space-18)',
-    paddingInlineEnd: 'var(--space-18)'
-  },
   // The top bar owns the chrome (data-route-chrome="navigation"), so the page carries no chip inset.
   page: {
     boxSizing: 'border-box',

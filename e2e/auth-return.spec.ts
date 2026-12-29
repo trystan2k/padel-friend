@@ -34,9 +34,6 @@ type LocaleCopy = {
   matches: {
     detail: {
       title: string;
-      barTitle: string;
-      shareUrl: string;
-      visibility: { community_open: string };
     };
   };
   matchCreate: {
@@ -358,16 +355,14 @@ test.describe.serial('shared match link returns to the exact event', () => {
     const creatorPage = shared.page!;
     const eventId = shared.eventId!;
     const sharedPath = `/matches/${eventId}`;
-    const detailHeading = en.matches.detail.barTitle;
-    const venueLine = en.matches.detail.visibility.community_open;
+    // The page's heading is the start time and the venue.
+    const detailHeading = new RegExp(shared.venue!);
 
-    // The displayed share value is relative; share/copy still use the canonical absolute URL.
-    // The creator signs out
+    // The shared link is the page's own address. The creator signs out
     // immediately afterwards: no part of the journey depends on an idle session.
     await creatorPage.goto(sharedPath);
     await waitForHydratedPage(creatorPage);
-    const shareValue = await creatorPage.getByLabel(en.matches.detail.shareUrl).inputValue();
-    expect(shareValue).toBe(sharedPath);
+    expect(new URL(creatorPage.url()).pathname).toBe(sharedPath);
     await creatorPage.goto('/me');
     await waitForHydratedPage(creatorPage);
     await creatorPage.getByRole('button', { name: en.signOut }).click();
@@ -385,7 +380,6 @@ test.describe.serial('shared match link returns to the exact event', () => {
     );
     expect(new URL(page.url()).pathname).toBe(sharedPath);
     await expect(page.getByRole('heading', { level: 1, name: detailHeading })).toBeVisible();
-    await expect(page.getByText(venueLine, { exact: true })).toBeVisible();
 
     // OAuth-callback test path: the real PKCE handshake against local GoTrue, with the
     // email magic link standing in for the unconfigured Google provider hop. The browser
@@ -426,7 +420,6 @@ test.describe.serial('shared match link returns to the exact event', () => {
     await page.goto(callbackLocation!);
     expect(new URL(page.url()).pathname).toBe(sharedPath);
     await expect(page.getByRole('heading', { level: 1, name: detailHeading })).toBeVisible();
-    await expect(page.getByText(venueLine, { exact: true })).toBeVisible();
   });
 
   test('a fresh signup returns through onboarding to the shared event; no next reaches the dashboard', async ({
@@ -434,8 +427,7 @@ test.describe.serial('shared match link returns to the exact event', () => {
   }) => {
     test.setTimeout(240_000);
     const sharedPath = `/matches/${shared.eventId!}`;
-    const detailHeading = en.matches.detail.barTitle;
-    const venueLine = en.matches.detail.visibility.community_open;
+    const detailHeading = new RegExp(shared.venue!);
     const freshContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 1,
@@ -473,7 +465,6 @@ test.describe.serial('shared match link returns to the exact event', () => {
       // Landed on the exact authorized event (public community_open, readable nonmember).
       expect(new URL(fresh.url()).pathname).toBe(sharedPath);
       await expect(fresh.getByRole('heading', { level: 1, name: detailHeading })).toBeVisible();
-      await expect(fresh.getByText(venueLine, { exact: true })).toBeVisible();
 
       // Without a next, the same flow still reaches the dashboard.
       const plain = await plainContext.newPage();

@@ -4,6 +4,7 @@ import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
 import { useEffect, useRef, useState } from 'react';
 import { MatchEditPage } from './MatchEditPage';
+import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { MatchReconfirmationPanel } from './MatchReconfirmationPanel';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -59,6 +60,12 @@ export async function shareMatchLink(
   if (!platform.clipboard) throw new Error('SHARE_UNAVAILABLE');
   await platform.clipboard.writeText(url);
   return 'copied' as const;
+}
+
+/** A result recorded elsewhere replaces the started page without a reload. */
+function StartedRefresh({ eventId }: { eventId: string }) {
+  useRouteRefresh({ scope: `match:${eventId}` });
+  return null;
 }
 
 export function MatchDetailPage({
@@ -146,11 +153,10 @@ export function MatchDetailPage({
     return (
       <MatchEditPage event={event} version={management.version} onClose={() => setEditing(false)} />
     );
-  if (
-    (proposals.length > 0 || (event.result_summary.expected_group_count > 0 && event.is_past)) &&
-    event.status !== 'cancelled' &&
-    !proposalsForbidden
-  )
+  // A failed read is never "no result yet": only a read that found nothing shows the started page.
+  const resultUnread =
+    proposalsError && event.is_past && event.result_summary.expected_group_count > 0;
+  if ((proposals.length > 0 || resultUnread) && event.status !== 'cancelled' && !proposalsForbidden)
     return (
       <MatchResultDetail
         event={event}
@@ -161,15 +167,20 @@ export function MatchDetailPage({
         corrections={corrections}
       />
     );
-  const resultEntry =
-    management?.correction.available && event.is_past && event.status !== 'cancelled';
   const cancelled = event.status === 'cancelled';
+  // Frame iXRPp: nothing about getting or leaving a place; only the result is left to do.
+  const started = event.is_past && !cancelled;
   const joined =
     registration?.state === 'accepted' || registration?.state === 'reconfirmation_required';
   const callerOrder = registration?.state === 'accepted' ? registration.accepted_order : null;
+  // Once started, only an invitation that ended without a place is still worth telling.
+  const invitationShown =
+    !cancelled &&
+    (!started ||
+      invitation?.effective_status === 'declined' ||
+      invitation?.effective_status === 'expired');
   // An invited caller answers the invitation in the sticky bar, so no Join / request action competes with it.
-  const invitationPending =
-    invitation !== null && !cancelled && invitation.effective_status === 'pending';
+  const invitationPending = invitationShown && invitation?.effective_status === 'pending';
   const action =
     registration && !cancelled
       ? registrationChoice(event, registration, matchRegistrationAction(event, asOf))
@@ -206,6 +217,7 @@ export function MatchDetailPage({
     (registration?.state === 'withdrawn' || registration?.state === 'removed_by_creator');
   const inBar =
     placed &&
+    !started &&
     registration.state === 'accepted' &&
     registration.participation !== 'reserve_not_playing';
   const shareFeedback = (
@@ -264,8 +276,10 @@ export function MatchDetailPage({
       registration.state
     ) ||
       (registration.state === 'accepted' && registration.participation === 'reserve_not_playing'));
+  // The started page already says that the match began and nothing can change.
   const banner =
     unavailable &&
+    !(started && (unavailable === 'started' || unavailable === 'closed')) &&
     (!registration ||
       cancelled ||
       (unavailable === 'closed' && !saysClosed) ||
@@ -273,11 +287,7 @@ export function MatchDetailPage({
       ? unavailable
       : null;
   return (
-    <main
-      data-route-chrome="navigation"
-      data-result-entry={resultEntry ? 'available' : undefined}
-      {...stylex.props(stylex.defaultMarker(), shell.page)}
-    >
+    <main data-route-chrome="navigation" {...stylex.props(stylex.defaultMarker(), shell.page)}>
       <TopBar
         title={t('matches.detail.barTitle')}
         // The page's only `h1` is the hero's start time and venue.
@@ -292,17 +302,8 @@ export function MatchDetailPage({
         }
       />
       {!inBar && shareFeedback}
-      <div {...stylex.props(shell.groups, resultEntry && shell.resultEntryPage)}>
-        {resultEntry && management?.correction.available && (
-          <ButtonLink
-            size="sm"
-            to="/matches/$eventId/record"
-            params={{ eventId: management.correction.event_id }}
-            search={{ correctionProposalId: undefined, groupNumber: undefined }}
-          >
-            {t('matches.results.title')}
-          </ButtonLink>
-        )}
+      {started && <StartedRefresh eventId={eventId} />}
+      <div {...stylex.props(shell.groups)}>
         {proposalsError && (
           <section role="alert">
             <p>{t('matches.results.errors.unavailable')}</p>
@@ -348,7 +349,7 @@ export function MatchDetailPage({
             placed && organizerAway ? (
               <MatchOrganizerRole
                 note={
-                  action === 'closed'
+                  action === 'closed' && !started
                     ? t('matches.management.errors.closed')
                     : action === 'full'
                       ? t('matchRegistration.full.copy', { maximum: event.maximum_registrations })
@@ -373,7 +374,7 @@ export function MatchDetailPage({
             />
           )}
           {/* D3: the public-guest frames are reused for signed-in states only; this route stays under _protected. */}
-          {invitation && !cancelled && (
+          {invitation && invitationShown && (
             <MatchInvitationPanel
               key={event.event_id}
               eventId={event.event_id}
@@ -383,7 +384,7 @@ export function MatchDetailPage({
               actionSlot={actionBarSlot}
             />
           )}
-          {!cancelled && !unavailable && (
+          {!cancelled && !started && !unavailable && (
             <MatchReconfirmationPanel
               key={`${eventId}:${event.reconfirmation_generation ?? 0}`}
               event={event}
@@ -399,7 +400,7 @@ export function MatchDetailPage({
             <MatchRegistrationLoadError onRetry={onRetry} />
             {lowerPanels}
           </>
-        ) : registration && !cancelled ? (
+        ) : registration && !cancelled && !started ? (
           <MatchRegistrationPanel
             event={event}
             registration={registration}
@@ -425,6 +426,21 @@ export function MatchDetailPage({
           </MatchRegistrationPanel>
         ) : (
           lowerPanels
+        )}
+        {started && management?.correction.available && (
+          <StickyActions
+            data-match-action-bar=""
+            helper={t('matches.detail.action.started')}
+            xstyle={shell.actionBar}
+          >
+            <ButtonLink
+              to="/matches/$eventId/record"
+              params={{ eventId: management.correction.event_id }}
+              search={{ correctionProposalId: undefined, groupNumber: undefined }}
+            >
+              {t('matches.results.title')}
+            </ButtonLink>
+          </StickyActions>
         )}
         {cancelled && (
           <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>

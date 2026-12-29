@@ -88,7 +88,7 @@ export function MatchPlaceStatus({
     });
   }
 
-  const status = placeStatus({
+  const found = placeStatus({
     registration,
     playing: counts.playing,
     maximum: event.maximum_registrations ?? null,
@@ -96,6 +96,9 @@ export function MatchPlaceStatus({
     isOrganizer,
     moved: seen.moved
   });
+  // A request read just before the cutoff can't still be waiting once the match has started.
+  const status: PlaceStatus | null =
+    event.is_past && found?.kind === 'pending' ? { kind: 'expired' } : found;
 
   const time = (instant: string) => startTime(instant, locale, event.timezone);
   const groupLink = (
@@ -131,6 +134,15 @@ export function MatchPlaceStatus({
   const card = (():
     | (Omit<PlaceCardProps, 'level' | 'headingId' | 'body'> & { body?: string })
     | null => {
+    // After the start the hero draws a held place; only what became of the others still matters.
+    if (
+      event.is_past &&
+      (status?.kind === 'playing' ||
+        status?.kind === 'moved_up' ||
+        status?.kind === 'filling' ||
+        status?.kind === 'reserve')
+    )
+      return null;
     switch (status?.kind) {
       case 'playing':
         if (status.approvedAt)
@@ -320,7 +332,7 @@ export function MatchChangeOfPlans({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  if (registration.state !== 'accepted' || !registration.attempt_id) return null;
+  if (event.is_past || registration.state !== 'accepted' || !registration.attempt_id) return null;
   const counts = matchEventCounts(event);
   const status = placeStatus({
     registration,
