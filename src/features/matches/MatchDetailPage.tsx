@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Button } from '../../components/ui/Button/Button';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
 import { useEffect, useRef, useState } from 'react';
@@ -31,9 +32,15 @@ import type {
   MatchRosterEntry,
   MyMatchRegistration
 } from './match-registration-model';
-import { forecastPlace, heroGroup, rosterGroups, signUpClosed } from './match-detail-model';
+import {
+  canFormGroup,
+  forecastPlace,
+  heroGroup,
+  rosterGroups,
+  signUpClosed
+} from './match-detail-model';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
-import { FindAnotherMatch } from './match-join-bar';
+import { communityHoldsPlace, FindAnotherMatch } from './match-join-bar';
 import { useCommunityJoin, type MatchCommunity } from './MatchCommunityJoin';
 import { MatchOverview } from './MatchOverview';
 import { MatchRegistrationLoadError, MatchUnavailable } from './MatchReadFailure';
@@ -83,6 +90,7 @@ export function MatchDetailPage({
   invitation = null,
   community = null,
   managementParticipants = [],
+  managementError = false,
   management = null,
   proposals = [],
   proposalsError = false,
@@ -104,6 +112,8 @@ export function MatchDetailPage({
   /** Read only for a members-only match with registration open. */
   community?: MatchCommunity | null;
   managementParticipants?: ManagementParticipant[];
+  /** The organizer's own read of the players failed. */
+  managementError?: boolean;
   management?: MatchEventManagement | null;
   proposals?: ResultProposal[];
   proposalsError?: boolean;
@@ -181,12 +191,22 @@ export function MatchDetailPage({
       invitation?.effective_status === 'expired');
   // An invited caller answers the invitation in the sticky bar, so no Join / request action competes with it.
   const invitationPending = invitationShown && invitation?.effective_status === 'pending';
+  const levelFits =
+    !event.restriction_enabled ||
+    event.min_level === null ||
+    event.max_level === null ||
+    (callerLevel !== null && callerLevel >= event.min_level && callerLevel <= event.max_level);
+  // The server never flags the organizer for approval, yet outside the range it only takes a
+  // request from them.
+  const ownApproval = event.caller_eligibility === 'creator' && !levelFits;
+  const asCaller = ownApproval ? { ...event, caller_requires_approval: true } : event;
   const action =
     registration && !cancelled
-      ? registrationChoice(event, registration, matchRegistrationAction(event, asOf))
+      ? registrationChoice(asCaller, registration, matchRegistrationAction(asCaller, asOf))
       : null;
-  // A refused or closed management read blocks the button; "closed" is the panel's own state.
-  const blocked = unavailable !== null && unavailable !== 'closed';
+  // A refused or closed management read blocks the button; "closed" is the panel's own state. A
+  // started match refuses every command to every reader, and still owes them what became of them.
+  const blocked = !started && unavailable !== null && unavailable !== 'closed';
   const again = registration !== null && action !== null && canRegisterAgain(registration, action);
   const newcomer = (registration?.state === 'none' || again) && !invitationPending && !blocked;
   const canAct = newcomer && (action === 'join' || action === 'request');
@@ -222,9 +242,13 @@ export function MatchDetailPage({
     registration.participation !== 'reserve_not_playing';
   const shareFeedback = (
     <>
-      {copied && <output {...stylex.props(shell.shareStatus)}>{t('matches.detail.copied')}</output>}
+      {copied && (
+        <output {...stylex.props(shell.shareStatus, !inBar && shell.shareOutside)}>
+          {t('matches.detail.copied')}
+        </output>
+      )}
       {shareError && (
-        <div role="alert" {...stylex.props(shell.shareStatus)}>
+        <div role="alert" {...stylex.props(shell.shareStatus, !inBar && shell.shareOutside)}>
           <p {...stylex.props(shell.shareText)}>{t('matches.detail.copyFailed')}</p>
           <p {...stylex.props(shell.shareLink)}>{canonical}</p>
         </div>
@@ -235,6 +259,14 @@ export function MatchDetailPage({
   const lowerPanels = (
     <>
       {placed && <MatchChangeOfPlans event={event} registration={registration} />}
+      {managementError && !cancelled && (
+        <LoadError
+          title={t('matches.management.errors.unavailable')}
+          headingLevel={2}
+          afterAction
+          onRetry={onRetry}
+        />
+      )}
       {pairsVisible && (
         <MatchPairsSection
           eventId={eventId}
@@ -269,20 +301,16 @@ export function MatchDetailPage({
       )}
     </>
   );
-  // The closed layout already says registration is closed to a caller without a place.
-  const saysClosed =
-    registration !== null &&
-    (['none', 'rejected', 'expired', 'withdrawn', 'removed_by_creator'].includes(
-      registration.state
-    ) ||
-      (registration.state === 'accepted' && registration.participation === 'reserve_not_playing'));
-  // The started page already says that the match began and nothing can change.
+  // The hero's "Closed" pill and the started page already say these.
+  const saidAbove =
+    (started && (unavailable === 'started' || unavailable === 'closed')) ||
+    (!cancelled && unavailable === 'closed' && signUpClosed(event));
   const banner =
     unavailable &&
-    !(started && (unavailable === 'started' || unavailable === 'closed')) &&
+    !saidAbove &&
     (!registration ||
       cancelled ||
-      (unavailable === 'closed' && !saysClosed) ||
+      unavailable === 'closed' ||
       (management && (unavailable === 'started' || unavailable === 'result_protected')))
       ? unavailable
       : null;
@@ -328,8 +356,12 @@ export function MatchDetailPage({
           callerLevel={callerLevel}
           joined={joined}
           forecast={forecast}
-          canAct={canAct}
-          showClaim={canAct || (forCommunity && communityJoin.state.kind === 'join')}
+          canAct={canAct && !ownApproval}
+          showClaim={
+            (canAct && !ownApproval) ||
+            (forCommunity && communityHoldsPlace(communityJoin.state, levelFits))
+          }
+          pairsVisible={pairsVisible}
           communityName={
             forCommunity && communityJoin.state.kind !== 'read_failed'
               ? 'name' in communityJoin.state
@@ -366,6 +398,7 @@ export function MatchDetailPage({
               registration={registration}
               isOrganizer={isCreator}
               canRegisterAgain={again}
+              requestsShown={isCreator && !unavailable && (queue !== null || queueError)}
               paired={
                 hero !== null &&
                 hero.players.some((player) => player.accepted_order === callerOrder) &&
@@ -381,6 +414,13 @@ export function MatchDetailPage({
               invitation={invitation}
               timezone={event.timezone}
               pendingApproval={registration?.state === 'pending'}
+              obstacle={
+                matchRegistrationIsFull(event)
+                  ? 'full'
+                  : event.caller_eligibility === 'ranked_members_only'
+                    ? 'ranked_members_only'
+                    : undefined
+              }
               actionSlot={actionBarSlot}
             />
           )}
@@ -402,12 +442,13 @@ export function MatchDetailPage({
           </>
         ) : registration && !cancelled && !started ? (
           <MatchRegistrationPanel
-            event={event}
+            event={asCaller}
             registration={registration}
             unavailable={unavailable}
             onShare={inBar ? () => void share() : undefined}
             shareStatus={shareFeedback}
             invitationPending={invitationPending}
+            invitationUnread={invitation === null}
             placement={{
               forecast,
               completes: forecast?.kind === 'group' && event.reserve_count === 3,
@@ -417,7 +458,10 @@ export function MatchDetailPage({
                 event.max_level !== null &&
                 event.caller_eligibility === 'member'
                   ? callerLevel
-                  : null
+                  : null,
+              levelFits,
+              ownApproval,
+              formable: canFormGroup(event.maximum_registrations ?? null)
             }}
             community={communityJoin}
             onRetry={onRetry}

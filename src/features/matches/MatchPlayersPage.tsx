@@ -241,7 +241,10 @@ export function MatchPlayersPage({
     !cancelled &&
       [
         t('matches.players.playing', { count: event.playing_count }),
-        event.reserve_count > 0 && t('matches.players.reserve', { count: event.reserve_count })
+        // The players of a filling group are not a reserve queue.
+        groups !== null &&
+          groups.queue.length > 0 &&
+          t('matches.players.reserve', { count: groups.queue.length })
       ]
         .filter(Boolean)
         .join(', ')

@@ -78,7 +78,12 @@ export const matchRegistrationStyles = stylex.create({
     color: 'var(--color-muted)',
     ':empty': { display: 'none' }
   },
-  queue: { display: 'grid', gap: 'var(--space-8)' },
+  // Linked to from the organizer's own request: it stops below the sticky top bar.
+  queue: {
+    display: 'grid',
+    gap: 'var(--space-8)',
+    scrollMarginBlockStart: 'calc(var(--space-40) + var(--space-24))'
+  },
   queueHeader: {
     display: 'flex',
     flexWrap: 'wrap',

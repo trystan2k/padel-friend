@@ -43,7 +43,12 @@ export const matchDetailShellStyles = stylex.create({
   },
   // Mount point for the invitation's Accept / Decline bar: contents, so the bar is a direct item of the column.
   barSlot: { display: 'contents' },
-  shareStatus: { margin: 0, paddingInline: 'max(var(--space-20), env(safe-area-inset-left))' },
+  // The action bar insets its own content; outside it the feedback lines up with the page column.
+  shareStatus: { margin: 0 },
+  shareOutside: {
+    paddingInline: 'max(var(--space-20), env(safe-area-inset-left))',
+    paddingBlockEnd: 'var(--space-8)'
+  },
   shareText: { margin: 0 },
   // Selected whole with one tap, for a reader who has to copy it by hand.
   shareLink: { margin: 0, userSelect: 'all', overflowWrap: 'anywhere' },

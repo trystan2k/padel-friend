@@ -21,8 +21,11 @@ export function MatchInvitationPanel({
   invitation,
   timezone,
   pendingApproval = false,
+  obstacle,
   actionSlot
 }: {
+  /** Why accepting can't work right now, said before the player tries. */
+  obstacle?: 'full' | 'ranked_members_only';
   eventId: string;
   invitation: MatchInvitation;
   timezone: string;
@@ -100,6 +103,9 @@ export function MatchInvitationPanel({
           {t(`matches.invitations.${approval ? 'pendingApproval' : current}`)}
         </span>
         {errorKey && <span {...stylex.props(s.copy)}>{t(errorKey)}</span>}
+        {current === 'pending' && !errorKey && obstacle && (
+          <span {...stylex.props(s.copy)}>{t(MATCH_INVITATION_ERROR_COPY[obstacle])}</span>
+        )}
       </output>
       {offline && <p role="alert">{t('pwa.offline.unsent')}</p>}
       {current === 'pending' && (

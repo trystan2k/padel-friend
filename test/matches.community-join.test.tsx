@@ -58,6 +58,7 @@ const read: MatchCommunity = { status: 'ok', community: community(), membership:
 const match = (extra: Partial<MatchEventDetail> = {}) => {
   const startsAt = Date.now() + 9 * 60 * 60 * 1000;
   return makeMatchDetail({
+    as_of: new Date().toISOString(),
     starts_at: new Date(startsAt).toISOString(),
     registration_cutoff_at: new Date(startsAt - 60 * 60 * 1000).toISOString(),
     visibility: 'community_open',

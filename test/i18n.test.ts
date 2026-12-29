@@ -161,6 +161,19 @@ describe('localized SSR resources', () => {
     }
   });
 
+  it('uses one queue term and agrees in gender on match detail', () => {
+    const portuguese = pt.matches.detail;
+    expect(portuguese.competitive).toBe('competitiva');
+    const { insight, action } = portuguese;
+    for (const text of [insight.queue_one, insight.queue_other, insight.queueEmpty])
+      expect(text).toMatch(/^Lotada\./);
+    for (const text of [insight.queueEmpty, action.joinReserve])
+      expect(text).toContain('fila de reserva');
+    const spanish = es.matches.detail;
+    for (const text of [spanish.insight.queueEmpty, spanish.action.joinReserve])
+      expect(text).toContain('cola de reserva');
+  });
+
   it('keeps all locale translation keys in sync', () => {
     const locales = [
       { locale: 'pt-BR', translations: pt },

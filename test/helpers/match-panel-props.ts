@@ -15,6 +15,9 @@ export function panelProps(placement: Partial<JoinPlacement> = {}) {
       forecast: { kind: 'group', group: 2 },
       completes: false,
       fittingLevel: 3.82,
+      levelFits: true,
+      formable: true,
+      ownApproval: false,
       ...placement
     } satisfies JoinPlacement,
     community,

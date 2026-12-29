@@ -2014,6 +2014,7 @@
       "expired": "Este convite expirou.",
       "cancelled": "Este convite foi cancelado.",
       "expiresAt": "Responda antes de {{deadline}}.",
+      "unread": "Não foi possível carregar seu convite.",
       "pendingApproval": "Convite aceito. Sua inscrição aguarda aprovação do organizador.",
       "errors": {
         "rankedMembersOnly": "Partidas ranqueadas só estão abertas a membros ativos da comunidade.",
@@ -2144,7 +2145,7 @@
       "free": "Livre",
       "until": "Até {{time}}",
       "justForFun": "só por diversão",
-      "competitive": "competitivo",
+      "competitive": "competitiva",
       "playersUnavailable": "Não é possível mostrar os jogadores agora",
       "pill": {
         "closed": "Encerrado",
@@ -2158,9 +2159,9 @@
         "closeToYou": "Média do grupo {{average}}, perto do seu {{level}}",
         "fillYou": "Você completa a quadra",
         "fillOneMore": "Você e mais um completam a quadra",
-        "queue_one": "Lotado. {{count}} jogador esperando.",
-        "queue_other": "Lotado. {{count}} jogadores esperando.",
-        "queueEmpty": "Lotado. Você seria o primeiro da fila."
+        "queue_one": "Lotada. {{count}} jogador esperando.",
+        "queue_other": "Lotada. {{count}} jogadores esperando.",
+        "queueEmpty": "Lotada. Você seria o primeiro da fila de reserva."
       },
       "facts": {
         "any": "Todos",
@@ -2196,12 +2197,14 @@
       },
       "action": {
         "findAnother": "Buscar outra partida",
-        "joinReserve": "Entrar na fila de espera",
+        "joinReserve": "Entrar na fila de reserva",
         "fits": "Seu {{level}} se encaixa.",
         "playOnceFour": "Você joga quando o grupo tiver quatro.",
         "withYouReady": "Com você, o grupo fica completo.",
         "ifLeaves": "Você joga se alguém sair.",
         "noPlaceHeld": "Nenhuma vaga é reservada até o organizador aprovar.",
+        "ownApproval": "Seu nível não está confirmado dentro da faixa, então isto envia um pedido para você aprovar. Nenhuma vaga é reservada até lá.",
+        "noGroup": "Um grupo precisa de quatro jogadores, então não dá para formar nenhum nesta partida.",
         "closed": "As inscrições estão encerradas. Os grupos são finais.",
         "limit": "Esta partida atingiu o limite.",
         "started": "Os jogadores e os detalhes não podem mais mudar."
@@ -2213,6 +2216,7 @@
         "ask": "Pedir para entrar em {{name}}",
         "thenGroup": "Entre na comunidade e você fica no grupo {{group}}.",
         "thenReserve": "Entre na comunidade e você fica como reserva {{position}}.",
+        "first": "Primeiro é preciso entrar na comunidade. Isso não reserva uma vaga na partida.",
         "checking": "{{name}} está analisando seu pedido",
         "inactive": "Sua participação em {{name}} está inativa, por isso você não pode entrar nesta partida.",
         "notOpen": "{{name}} não aceita novos membros.",
@@ -2483,6 +2487,10 @@
       "notPlayingBody": "As inscrições fecharam antes de seu grupo completar.",
       "pendingTitle": "Aguardando o organizador",
       "pendingBody": "Enviado {{when}}. Nenhuma vaga é reservada até a aprovação.",
+      "ownPendingTitle": "Seu pedido precisa da sua aprovação",
+      "ownPendingBody": "Enviado {{when}}. Nenhuma vaga é reservada até você aprovar.",
+      "ownPendingHeld": "Nenhuma vaga é reservada até você aprovar.",
+      "reviewRequest": "Ver pedidos",
       "approvedTitle": "Aprovado: você está no grupo {{group}}",
       "approvedBody": "O organizador aceitou às {{time}}.",
       "approvedReserveTitle": "Aprovado: você é o reserva {{position}}",
@@ -2504,7 +2512,7 @@
       "barComplete": "Seu grupo está completo.",
       "barFilling_one": "Você joga quando mais um jogador entrar.",
       "barFilling_other": "Você joga quando mais {{count}} jogadores entrarem.",
-      "openCopy": "Esta comunidade é aberta. Entre diretamente se mudar de ideia; sua vaga é confirmada na hora.",
+      "openCopy": "As inscrições estão abertas novamente.",
       "reservePosition": "Reserva nº {{position}}"
     },
     "aria": {

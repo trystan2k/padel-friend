@@ -275,7 +275,9 @@ describe('match detail surface', () => {
         />
       </I18nextProvider>
     );
-    expect(screen.getByText(en.matches.management.unavailable.cutoff)).toBeTruthy();
+    // The hero's pill says it once; the card says what that means for the place.
+    expect(screen.getByText(en.matches.detail.pill.closed)).toBeTruthy();
+    expect(screen.queryByText(en.matches.management.unavailable.cutoff)).toBeNull();
     expect(screen.getByText(en.matchRegistration.place.plansClosed)).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.matches.management.leave })).toBeNull();
   });

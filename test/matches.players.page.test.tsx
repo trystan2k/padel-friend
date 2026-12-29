@@ -213,6 +213,14 @@ describe('players page content', () => {
     expect(rows('Group 2')).toHaveLength(4);
     expect(rows('Group 2')[3]!.textContent).toBe(en.matches.detail.free);
     expect(screen.queryByRole('heading', { name: roster.reserveTitle })).toBeNull();
+    // The players of the filling group are not a reserve queue.
+    expect(screen.getByText(/ · 4 playing$/)).toBeTruthy();
+    expect(screen.queryByText(/reserve$/)).toBeNull();
+  });
+
+  it('counts no reserve when the players could not be read', () => {
+    mount({ event: detail({ accepted_count: 6, reserve_count: 2 }), roster: null });
+    expect(screen.getByText(/ · 4 playing$/)).toBeTruthy();
   });
 
   it("highlights the caller as You and keeps the caller's own initials", () => {

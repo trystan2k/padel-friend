@@ -1,0 +1,23 @@
+# PAF-291 findings
+
+| id | severity | scope | location | title | status | owner | iteration | disposition evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 | major | required | src/features/matches/MatchOverview.tsx:121 | Set pairs shown to callers outside the match | fixed | implementer | 1 | `pairsVisible` reaches the court; tests: non-member and player (`matches.detail.clubhouse` "set pairs") |
+| F2 | major | required | src/features/matches/match-join-bar.tsx:124 | Community step promises a place despite approval or level | fixed | implementer | 1 | Neutral helper and no "Your place" on court/queue when approval, or level outside/unknown; 4 cases + instant case |
+| F3 | major | required | src/features/matches/MatchRegistrationPanel.tsx:196 | Pending invitation competes with a second sticky bar | fixed | implementer | 1 | Join bar suppressed for every action; invitation panel says full / members only; tests for full, ranked, removed-then-reinvited |
+| F4 | minor | required | src/features/matches/MatchDetailPage.tsx:186 | Stale action at cutoff is a dead end | fixed | implementer | 1 | `matchRegistrationAction` uses the later of mount time and `event.as_of`; tests: left player and organizer across cutoff |
+| F5 | minor | required | src/features/matches/MatchRegistrationPanel.tsx:192 | Declined or unread invitation leaves no action | fixed | implementer | 1 | Declined → "Find another match"; unread → message + Retry; test that locked the old case replaced |
+| F6 | minor | required | src/routes/_protected.matches.$eventId.tsx:194 | Organizer player-read failure silent on detail | fixed | implementer | 1 | `LoadError` with Retry above organizer tools; component and route tests |
+| F7 | minor | required | src/features/matches/match-detail-model.ts:187 | Maximum under four says a reserve can play | fixed | implementer | 1 | `canFormGroup`: bar and reserve card say no group can form; queue insight dropped; tests |
+| F8 | minor | related | src/features/matches/MatchPlaceStatus.tsx:257 | Expired card promises an instant place | fixed | implementer | 1 | `openCopy` now "Registration is open again." in en, es, pt-BR |
+| F9 | major | required | src/features/matches/MatchDetailPage.tsx | Organizer outside or without a level is promised a place on rejoin | fixed | implementer | 1 | Integration: server returns `pending` for both. Action is `request`, own-approval helper, no "Your place" or fill insight; 2 cases failed before |
+| F10 | minor | required | src/features/matches/MatchPlaceStatus.tsx | Organizer's own request says "Waiting for the organizer" | fixed | implementer | 1 | Own title and body in en, es, pt-BR, "Review requests" link to the queue; component test failed before |
+| U1 | critical | required | src/features/matches/group-row.styles.ts:23 | Group row unreadable at 200%; "Your place" cut | fixed | implementer | 1 | Row wraps (`flex: 1 1 8em`), names wrap, claim label wraps; checked at 195px and 390px, `$TMPDIR/PAF-291-design/u1-*.png`, no horizontal overflow; style tests |
+| U2 | major | required | src/features/matches/MatchDetailPage.tsx:189 | No place status after the match starts | fixed | implementer | 1 | `started` no longer blocks `placed`; started tests use a `started` management fixture |
+| U3 | major | required | src/features/matches/MatchPlayersPage.tsx:244 | Filling-group players counted as reserve | fixed | implementer | 1 | Summary counts `groups.queue`, omitted without roster; unit tests; two E2E specs updated and green |
+| U4 | major | required | src/features/matches/MatchRegistrationPanel.tsx:94 | Organizer who left has no Rejoin | fixed | implementer | 1 | `creator` joins on community-open matches only; integration test: server accepts there, refuses invite-only with `MATCH_REGISTRATION_INVITE_ONLY` (no Rejoin offered) |
+| U5 | minor | required | src/features/matches/MatchDetailPage.tsx:273 | Closed stated three times | fixed | implementer | 1 | No `closed` banner when the hero shows the Closed pill; test |
+| U6 | minor | required | src/locales/pt-BR, es | Inconsistent gender and queue terms | fixed | implementer | 1 | "competitiva", "Lotada", "fila de reserva", "cola de reserva"; `i18n.test` |
+| U7 | nit | required | src/features/matches/match-detail-shell.styles.ts:46 | Share feedback misaligned | fixed | implementer | 1 | Padding only outside the bar, `--space-8` below; style test |
+| U8 | minor | optional | src/features/matches/GroupRow.tsx:33 | Average not named for screen readers | observed | – | 1 | UX review |
+| U9 | minor | unrelated | src/features/matches/MatchStatusBanner.tsx:38 | Cancelled copy mentions management to players | observed | – | 1 | Pre-existing |

@@ -19,6 +19,7 @@ import { GroupRow } from './GroupRow';
 import type { MatchEventDetail } from './match-contracts';
 import { closingDay, endTime, matchDay, otherZoneName, startedDay } from './match-detail-format';
 import {
+  canFormGroup,
   groupAverage,
   heroGroup,
   matchFacts,
@@ -56,6 +57,8 @@ type MatchOverviewProps = {
   canAct: boolean;
   /** The place is drawn as the caller's: they can take it, now or after joining the community. */
   showClaim: boolean;
+  /** Set pairs are told to the players of the match and to its organizer only. */
+  pairsVisible: boolean;
   /** The community card, for a members-only match the caller can't join yet. */
   communityName: string | null;
   /** The page is at its limit of registrations. */
@@ -79,6 +82,7 @@ export function MatchOverview({
   forecast,
   canAct,
   showClaim,
+  pairsVisible,
   communityName,
   full,
   onRetry,
@@ -123,7 +127,7 @@ export function MatchOverview({
         display_name: player.display_name,
         level: player.display_level,
         is_self: player.accepted_order === callerOrder,
-        pair: player.planned_team ?? null
+        pair: pairsVisible ? (player.planned_team ?? null) : null
       }))
     );
     const short = names(group.players);
@@ -195,6 +199,8 @@ export function MatchOverview({
           text: t(`matches.detail.insight.${insight.others === 0 ? 'fillYou' : 'fillOneMore'}`)
         };
       case 'queue_only':
+        // With no group to wait for, the bar says so instead.
+        if (!canFormGroup(event.maximum_registrations ?? null)) return undefined;
         return {
           icon: 'hourglass',
           text:

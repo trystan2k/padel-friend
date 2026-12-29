@@ -2014,6 +2014,7 @@
       "expired": "This invitation has expired.",
       "cancelled": "This invitation was cancelled.",
       "expiresAt": "Respond before {{deadline}}.",
+      "unread": "We couldn't load your invitation.",
       "pendingApproval": "Invitation accepted. Your registration awaits organizer approval.",
       "errors": {
         "rankedMembersOnly": "Ranked matches are only open to active community members.",
@@ -2202,6 +2203,8 @@
         "withYouReady": "With you, the group is ready.",
         "ifLeaves": "You play if someone leaves.",
         "noPlaceHeld": "No place is held until the organizer approves.",
+        "ownApproval": "Your level isn't confirmed inside the range, so this sends a request for you to approve. No place is held until then.",
+        "noGroup": "A group needs four players, so this match can't form one.",
         "closed": "Registration is closed. Groups are final.",
         "limit": "This match has reached its limit.",
         "started": "Players and details can't change now."
@@ -2213,6 +2216,7 @@
         "ask": "Ask to join {{name}}",
         "thenGroup": "Join the community, then you're in Group {{group}}.",
         "thenReserve": "Join the community, then you're reserve {{position}}.",
+        "first": "Joining the community comes first. It doesn't hold a place in the match.",
         "checking": "{{name}} is checking your request",
         "inactive": "Your membership in {{name}} is inactive, so you can't join this match.",
         "notOpen": "{{name}} isn't open to new members.",
@@ -2483,6 +2487,10 @@
       "notPlayingBody": "Registration closed before your group filled.",
       "pendingTitle": "Waiting for the organizer",
       "pendingBody": "Sent {{when}}. No place is held until they approve.",
+      "ownPendingTitle": "Your request needs your approval",
+      "ownPendingBody": "Sent {{when}}. No place is held until you approve it.",
+      "ownPendingHeld": "No place is held until you approve it.",
+      "reviewRequest": "Review requests",
       "approvedTitle": "Approved: you're in Group {{group}}",
       "approvedBody": "The organizer said yes at {{time}}.",
       "approvedReserveTitle": "Approved: you're reserve {{position}}",
@@ -2504,7 +2512,7 @@
       "barComplete": "Your group is complete.",
       "barFilling_one": "You play once one more player joins.",
       "barFilling_other": "You play once {{count}} more players join.",
-      "openCopy": "This community is open. Join directly if you change your mind; your place is confirmed instantly.",
+      "openCopy": "Registration is open again.",
       "reservePosition": "Reserve #{{position}}"
     },
     "aria": {

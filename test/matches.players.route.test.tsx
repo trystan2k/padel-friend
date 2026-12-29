@@ -13,10 +13,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
 import en from '../src/locales/en/translation.json';
 import { makeMatchDetail } from './helpers/match-fixtures';
+import { makeMatchManagement } from './helpers/match-management-capabilities';
 
 const mocks = vi.hoisted(() => ({
   event: vi.fn<() => Promise<unknown>>(),
-  roster: vi.fn<() => Promise<unknown>>()
+  roster: vi.fn<() => Promise<unknown>>(),
+  management: vi.fn<() => Promise<unknown>>()
 }));
 vi.mock('../src/features/matches/matches.functions', () => ({ getMatchEvent: mocks.event }));
 vi.mock('../src/features/matches/match-registration.functions', () => ({
@@ -27,7 +29,7 @@ vi.mock('../src/features/matches/match-registration.functions', () => ({
   decideMatchRegistration: async () => ({ status: 'error', code: 'unavailable' })
 }));
 vi.mock('../src/features/matches/match-management.functions', () => ({
-  getMatchEventManagement: async () => ({ status: 'error' }),
+  getMatchEventManagement: mocks.management,
   listMatchEventManagementParticipants: async () => ({ status: 'error' })
 }));
 vi.mock('../src/features/matches/match-invitation.functions', () => ({
@@ -87,6 +89,7 @@ function open(path: string) {
 
 beforeEach(() => {
   window.scrollTo = () => undefined;
+  mocks.management.mockResolvedValue({ status: 'error' });
   const starts = Date.now() + 86_400_000;
   mocks.event.mockResolvedValue({
     status: 'ok',
@@ -145,6 +148,18 @@ describe('players route', () => {
     await userEvent.click(await screen.findByRole('link', { name: en.matches.players.back }));
     await screen.findByRole('link', { name: en.matches.detail.allPlayers });
     expect(router.state.location.pathname).toBe(`/matches/${EVENT_ID}`);
+  });
+
+  it('tells the organizer on match detail that their player list failed to load', async () => {
+    mocks.management.mockResolvedValue({
+      status: 'ok',
+      value: makeMatchManagement({ is_organizer: true })
+    });
+    open(`/matches/${EVENT_ID}`);
+    const title = await screen.findByRole('heading', {
+      name: en.matches.management.errors.unavailable
+    });
+    expect(title.closest('[role="alert"]')).toBeTruthy();
   });
 
   it('gives the screen of match detail when the match cannot be read', async () => {

@@ -6,6 +6,7 @@ export const groupRowStyles = stylex.create({
     boxSizing: 'border-box',
     position: 'relative',
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 'var(--space-12)',
     width: '100%',
@@ -20,11 +21,12 @@ export const groupRowStyles = stylex.create({
       outlineOffset: 'calc(-1 * var(--space-4))'
     }
   },
+  // Narrower than this, the text drops below the court, as on the place card.
   text: {
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-2)',
-    flex: 1,
+    flex: '1 1 8em',
     minWidth: 0
   },
   title: {
@@ -34,9 +36,7 @@ export const groupRowStyles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)'
   },
   names: {
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+    overflowWrap: 'anywhere',
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-regular)',

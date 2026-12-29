@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { readdirSync } from 'node:fs';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -126,7 +127,7 @@ function mount(
   event: MatchEventDetail,
   registration: MyMatchRegistration | null = none,
   locale: Locale = 'en',
-  props: { roster?: MatchRosterEntry[] | null; community?: MatchCommunity | null } = {}
+  props: Partial<Parameters<typeof MatchDetailPage>[0]> = {}
 ) {
   return render(
     <I18nextProvider i18n={createI18n(locale)}>
@@ -135,8 +136,8 @@ function mount(
         registration={registration}
         callerLevel={3.2}
         management={makeMatchManagement()}
-        roster={props.roster === undefined ? rosterOf(event) : props.roster}
-        community={props.community ?? null}
+        roster={rosterOf(event)}
+        {...props}
       />
     </I18nextProvider>
   );
@@ -399,11 +400,6 @@ describe('every state has a way forward', () => {
     expect(screen.getByText(detailCopy.community.hosts)).toBeTruthy();
   });
 
-  it('leaves the sticky bar to a pending invitation', () => {
-    mount(detail({ caller_is_invited: true, visibility: 'invite_only' }), none);
-    expect(bars()).toHaveLength(0);
-  });
-
   it('keeps the status card for a player with a place, and no join bar', () => {
     mount(detail(), accepted());
     expect(screen.getByRole('heading', { name: "You're in Group 1" })).toBeTruthy();
@@ -447,13 +443,28 @@ describe('the started match', () => {
           event={event}
           registration={accepted({ accepted_order: 1, position: 1 })}
           callerLevel={3.2}
-          management={makeMatchManagement()}
+          management={startedManagement()}
           roster={rosterOf(event)}
           {...props}
         />
       </I18nextProvider>
     );
-  const recorder = makeMatchManagement({
+  // What the server sends every reader once a match has begun.
+  const startedManagement = (extra: Parameters<typeof makeMatchManagement>[0] = {}) => {
+    const actions = makeMatchManagement().actions;
+    return makeMatchManagement({
+      phase: 'started',
+      actions: {
+        ...actions,
+        withdraw: { allowed: false, reason: 'started' },
+        edit: { allowed: false, reason: 'started' },
+        cancel: { allowed: false, reason: 'started' },
+        submit: { allowed: false, reason: 'started' }
+      },
+      ...extra
+    });
+  };
+  const recorder = startedManagement({
     correction: { available: true, target: 'record_result', event_id: EVENT_ID }
   });
   const recordLink = () => screen.queryByRole('link', { name: en.matches.results.title });
@@ -583,6 +594,318 @@ describe('the way to the players page', () => {
     expect(
       screen.getByRole('link', { name: en.matchRegistration.place.seeGroup }).getAttribute('href')
     ).toBe(`/matches/${EVENT_ID}/players#group-1`);
+  });
+});
+
+const northside: MatchCommunity = {
+  status: 'ok',
+  community: {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Northside Padel',
+    description: null,
+    logo_path: null,
+    city_label: null,
+    visibility: 'public',
+    join_policy: 'instant',
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    member_count: 4
+  },
+  membership: null
+};
+
+describe('set pairs', () => {
+  const paired = () => {
+    const event = detail({
+      team_assignment_mode: 'PREDEFINED_TEAMS',
+      accepted_count: 4,
+      reserve_count: 0,
+      maximum_registrations: 4
+    });
+    const roster = rosterOf(event).map((entry, index) => ({
+      ...entry,
+      planned_team: index < 2 ? ('team_a' as const) : ('team_b' as const)
+    }));
+    return { event, roster };
+  };
+  const oneList = () => screen.queryByRole('list', { name: 'Group 1 players' });
+
+  it('are not drawn for a reader outside the match', () => {
+    const { event, roster } = paired();
+    mount(event, none, 'en', { roster });
+    expect(oneList()).toBeTruthy();
+    expect(screen.queryByRole('list', { name: en.matches.results.teams.team_a })).toBeNull();
+  });
+
+  it('are drawn for a player of the match', () => {
+    const { event, roster } = paired();
+    mount(event, accepted(), 'en', { roster });
+    expect(oneList()).toBeNull();
+  });
+});
+
+describe('joining the community promises only a place the player can count on', () => {
+  const ranked = { caller_eligibility: 'ranked_members_only' } as const;
+  const approval: MatchCommunity = {
+    ...northside,
+    community: { ...northside.community!, join_policy: 'admin_approval' }
+  };
+
+  it.each([
+    ['the community approves members', approval, {}, 3.2],
+    ['the level is outside the range', northside, {}, 6],
+    ['the level is unknown', northside, {}, null]
+  ] as const)('says no place is held when %s', (_case, community, extra, callerLevel) => {
+    mount(detail({ ...ranked, ...extra }), none, 'en', { community, callerLevel });
+    expect(bar().getByText(detailCopy.community.first)).toBeTruthy();
+    expect(screen.queryByText(detailCopy.yourPlace)).toBeNull();
+  });
+
+  it('draws no queue place either', () => {
+    mount(detail({ ...ranked, maximum_registrations: 7 }), none, 'en', { community: approval });
+    expect(screen.queryByText(detailCopy.yourPlace)).toBeNull();
+    expect(bar().getByText(detailCopy.community.first)).toBeTruthy();
+  });
+
+  it('still names the place when joining is instant and the level fits', () => {
+    mount(detail(ranked), none, 'en', { community: northside });
+    expect(bar().getByText("Join the community, then you're in Group 2.")).toBeTruthy();
+    expect(screen.getAllByText(detailCopy.yourPlace).length).toBeGreaterThan(0);
+  });
+});
+
+describe('a maximum under four', () => {
+  const tiny = {
+    maximum_registrations: 3,
+    accepted_count: 1,
+    playing_count: 0,
+    reserve_count: 1,
+    group_count: 0
+  };
+
+  it('tells a newcomer no group can form, never that they play or queue', () => {
+    mount(detail(tiny));
+    expect(bar().getByText(detailCopy.action.noGroup)).toBeTruthy();
+    expect(screen.queryByText(detailCopy.action.ifLeaves)).toBeNull();
+    expect(screen.queryByText(/waiting|first in the queue/)).toBeNull();
+    expect(bar().getByRole('button', { name: en.matchRegistration.join.button })).toBeTruthy();
+  });
+
+  it('says the same on the reserve card', () => {
+    mount(detail(tiny), accepted({ participation: 'reserve', accepted_order: 1, position: 1 }));
+    expect(screen.getByRole('heading', { name: "You're reserve 1" })).toBeTruthy();
+    expect(screen.getByText(detailCopy.action.noGroup)).toBeTruthy();
+    expect(screen.queryByText(en.matchRegistration.place.reserveBody)).toBeNull();
+  });
+});
+
+describe('a pending invitation', () => {
+  const invitation = {
+    invitation_id: EVENT_ID,
+    status: 'pending',
+    effective_status: 'pending',
+    expires_at: '2030-10-20T08:00:00.000Z',
+    responded_at: null
+  } as const;
+  const invited = { caller_is_invited: true, visibility: 'invite_only' } as const;
+  const gone: MyMatchRegistration = {
+    state: 'removed_by_creator',
+    event_id: EVENT_ID,
+    attempt_id: EVENT_ID,
+    accepted_order: 2,
+    accepted_at: '2026-10-18T08:00:00.000Z',
+    left_at: null,
+    removal_reason: null,
+    registration_source: 'member'
+  };
+  const barButtons = () =>
+    [...document.querySelectorAll('[data-match-action-bar] button, [data-match-action-bar] a')].map(
+      (node) => node.textContent
+    );
+  const answer = [en.matches.invitations.accept, en.matches.invitations.decline];
+
+  it.each([
+    [
+      'the match is full',
+      { ...invited, accepted_count: 8, registration_open: false },
+      none,
+      en.matches.invitations.errors.full
+    ],
+    [
+      'the match is for members only',
+      { ...invited, caller_eligibility: 'ranked_members_only' as const },
+      none,
+      en.matches.invitations.errors.rankedMembersOnly
+    ],
+    ['the player was removed and invited again', invited, gone, null]
+  ] as const)('owns the only bar when %s', (_case, extra, registration, note) => {
+    mount(detail(extra), registration, 'en', { invitation });
+    expect(barButtons()).toEqual(answer);
+    expect(screen.queryAllByText(note ?? en.matches.invitations.errors.full)).toHaveLength(
+      note ? 1 : 0
+    );
+  });
+
+  it('gives a declined invitation another way on', () => {
+    mount(detail(invited), none, 'en', {
+      invitation: {
+        ...invitation,
+        status: 'declined',
+        effective_status: 'declined',
+        responded_at: '2026-10-18T09:00:00.000Z'
+      }
+    });
+    expect(barButtons()).toEqual([detailCopy.action.findAnother]);
+  });
+
+  it('offers a retry when the invitation could not be read', () => {
+    mount(detail(invited), none, 'en', { invitation: null });
+    expect(bar().getByText(en.matches.invitations.unread)).toBeTruthy();
+    expect(barButtons()).toEqual([en.matches.retry]);
+  });
+});
+
+describe('the cutoff passing while the page is open', () => {
+  const HOUR = 60 * 60 * 1000;
+  const left: MyMatchRegistration = {
+    state: 'withdrawn',
+    event_id: EVENT_ID,
+    attempt_id: EVENT_ID,
+    accepted_order: 2,
+    accepted_at: '2026-10-18T08:00:00.000Z',
+    left_at: null,
+    removal_reason: null,
+    registration_source: 'member'
+  };
+
+  function closeWhileOpen(isCreator: boolean) {
+    const before = detail();
+    const view = mount(before, left, 'en', { isCreator });
+    view.rerender(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchDetailPage
+          event={{
+            ...before,
+            as_of: new Date(Date.parse(before.registration_cutoff_at) + HOUR).toISOString(),
+            registration_open: false
+          }}
+          registration={left}
+          isCreator={isCreator}
+          management={makeMatchManagement()}
+          roster={rosterOf(before)}
+        />
+      </I18nextProvider>
+    );
+  }
+
+  it('leaves a player who left a way on', () => {
+    closeWhileOpen(false);
+    expect(screen.getByRole('link', { name: detailCopy.action.findAnother })).toBeTruthy();
+  });
+
+  it('tells the organizer who left that registration closed', () => {
+    closeWhileOpen(true);
+    expect(screen.getByText(en.matches.management.errors.closed)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.matches.management.reenter })).toBeNull();
+  });
+});
+
+describe('the organizer', () => {
+  const away: MyMatchRegistration = {
+    state: 'withdrawn',
+    event_id: EVENT_ID,
+    attempt_id: EVENT_ID,
+    accepted_order: 1,
+    accepted_at: '2026-10-18T08:00:00.000Z',
+    left_at: null,
+    removal_reason: null,
+    registration_source: 'creator'
+  };
+  const rejoin = () => screen.queryByRole('button', { name: en.matches.management.reenter });
+
+  it('who left can rejoin an open match', () => {
+    mount(detail({ caller_eligibility: 'creator' }), away, 'en', { isCreator: true });
+    expect(rejoin()).toBeTruthy();
+  });
+
+  it('is not offered a rejoin the server refuses on an invite-only match', () => {
+    mount(detail({ caller_eligibility: 'creator', visibility: 'invite_only' }), away, 'en', {
+      isCreator: true
+    });
+    expect(rejoin()).toBeNull();
+  });
+
+  it.each([
+    ['outside the range', 6],
+    ['unknown', null]
+  ])('is not promised a place on rejoining with a level %s', (_case, callerLevel) => {
+    mount(detail({ caller_eligibility: 'creator' }), away, 'en', { isCreator: true, callerLevel });
+    expect(rejoin()).toBeTruthy();
+    expect(bar().getByText(detailCopy.action.ownApproval)).toBeTruthy();
+    expect(screen.queryByText(detailCopy.yourPlace)).toBeNull();
+    expect(screen.queryByText(/With you|fill the court|You play once/)).toBeNull();
+  });
+
+  it('is told their own request waits for them, with a way to it', () => {
+    const own: MyMatchRegistration = {
+      state: 'pending',
+      event_id: EVENT_ID,
+      registration_source: 'member',
+      requested_at: null
+    };
+    mount(detail({ caller_eligibility: 'creator' }), own, 'en', {
+      isCreator: true,
+      queue: {
+        event_id: EVENT_ID,
+        accepted_count: 6,
+        playing_count: 4,
+        reserve_count: 2,
+        maximum_registrations: 8,
+        registration_cutoff_at: '2030-10-20T08:00:00.000Z',
+        requests: []
+      }
+    });
+    const place = en.matchRegistration.place;
+    expect(screen.getByRole('heading', { name: place.ownPendingTitle })).toBeTruthy();
+    expect(screen.getByText(place.ownPendingHeld)).toBeTruthy();
+    expect(screen.queryByText(place.pendingTitle)).toBeNull();
+    const link = screen.getByRole('link', { name: place.reviewRequest });
+    expect(document.querySelector(link.getAttribute('href')!)?.textContent).toBe(
+      en.matchRegistration.queue.joinTitle
+    );
+  });
+
+  it('is told when the player list for their tools could not be read', async () => {
+    const onRetry = vi.fn<() => void>();
+    mount(detail({ caller_eligibility: 'creator' }), accepted(), 'en', {
+      isCreator: true,
+      managementError: true,
+      onRetry
+    });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain(en.matches.management.errors.unavailable);
+    await userEvent.click(within(alert).getByRole('button', { name: en.loadError.retry }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe('a closed match', () => {
+  it('states that it is closed once above the bar', () => {
+    mount(
+      detail({ registration_cutoff_at: '2020-01-01T00:00:00.000Z', registration_open: false }),
+      accepted(),
+      'en',
+      {
+        management: makeMatchManagement({
+          actions: {
+            ...makeMatchManagement().actions,
+            withdraw: { allowed: false, reason: 'closed' }
+          }
+        })
+      }
+    );
+    expect(screen.getByText(detailCopy.pill.closed)).toBeTruthy();
+    expect(screen.queryByText(en.matches.detail.statusTitles.closed)).toBeNull();
   });
 });
 

@@ -2014,6 +2014,7 @@
       "expired": "Esta invitación ha caducado.",
       "cancelled": "Esta invitación fue cancelada.",
       "expiresAt": "Responde antes de {{deadline}}.",
+      "unread": "No hemos podido cargar tu invitación.",
       "pendingApproval": "Invitación aceptada. Tu inscripción espera la aprobación del organizador.",
       "errors": {
         "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
@@ -2160,7 +2161,7 @@
         "fillOneMore": "Tú y uno más completáis la pista",
         "queue_one": "Completo. {{count}} jugador en espera.",
         "queue_other": "Completo. {{count}} jugadores en espera.",
-        "queueEmpty": "Completo. Serías el primero en la lista de espera."
+        "queueEmpty": "Completo. Serías el primero en la cola de reserva."
       },
       "facts": {
         "any": "Todos",
@@ -2196,12 +2197,14 @@
       },
       "action": {
         "findAnother": "Buscar otro partido",
-        "joinReserve": "Apuntarme a la espera",
+        "joinReserve": "Unirme a la cola de reserva",
         "fits": "Tu {{level}} encaja.",
         "playOnceFour": "Juegas cuando el grupo tenga cuatro.",
         "withYouReady": "Contigo, el grupo está listo.",
         "ifLeaves": "Juegas si alguien se va.",
         "noPlaceHeld": "No se reserva plaza hasta que el organizador apruebe.",
+        "ownApproval": "Tu nivel no está confirmado dentro del rango, así que esto envía una solicitud que apruebas tú. No se reserva plaza hasta entonces.",
+        "noGroup": "Un grupo necesita cuatro jugadores, así que en este partido no se puede formar ninguno.",
         "closed": "La inscripción está cerrada. Los grupos son definitivos.",
         "limit": "Este partido ha llegado a su límite.",
         "started": "Los jugadores y los detalles ya no se pueden cambiar."
@@ -2213,6 +2216,7 @@
         "ask": "Pedir unirme a {{name}}",
         "thenGroup": "Únete a la comunidad y entrarás en el grupo {{group}}.",
         "thenReserve": "Únete a la comunidad y serás reserva {{position}}.",
+        "first": "Primero hay que unirse a la comunidad. Eso no reserva plaza en el partido.",
         "checking": "{{name}} está revisando tu solicitud",
         "inactive": "Tu membresía en {{name}} está inactiva, así que no puedes apuntarte a este partido.",
         "notOpen": "{{name}} no admite nuevos miembros.",
@@ -2483,6 +2487,10 @@
       "notPlayingBody": "La inscripción se cerró antes de que se completara tu grupo.",
       "pendingTitle": "Esperando al organizador",
       "pendingBody": "Enviada {{when}}. No se reserva plaza hasta que te apruebe.",
+      "ownPendingTitle": "Tu solicitud necesita tu aprobación",
+      "ownPendingBody": "Enviada {{when}}. No se reserva plaza hasta que la apruebes.",
+      "ownPendingHeld": "No se reserva plaza hasta que la apruebes.",
+      "reviewRequest": "Revisar solicitudes",
       "approvedTitle": "Aprobado: estás en el grupo {{group}}",
       "approvedBody": "El organizador aceptó a las {{time}}.",
       "approvedReserveTitle": "Aprobado: eres el reserva {{position}}",
@@ -2504,7 +2512,7 @@
       "barComplete": "Tu grupo está completo.",
       "barFilling_one": "Juegas cuando se apunte un jugador más.",
       "barFilling_other": "Juegas cuando se apunten {{count}} jugadores más.",
-      "openCopy": "Esta comunidad es abierta. Únete directamente si cambias de opinión; tu plaza se confirma al instante.",
+      "openCopy": "La inscripción vuelve a estar abierta.",
       "reservePosition": "Reserva n.º {{position}}"
     },
     "aria": {

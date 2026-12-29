@@ -35,6 +35,22 @@ describe('large text layouts', () => {
     expect(title).toContain("maxWidth: '100%'");
     expect(title).toContain("overflowWrap: 'break-word'");
   });
+  it('wraps a group row instead of squeezing or cutting its names', () => {
+    const styles = read('features/matches/group-row.styles.ts');
+    expect(rule(styles, 'row')).toContain("flexWrap: 'wrap'");
+    expect(rule(styles, 'text')).toContain("flex: '1 1 8em'");
+    expect(styles).not.toMatch(/nowrap|ellipsis/);
+  });
+  it('wraps the claimed place on the court', () => {
+    const styles = read('components/ui/CourtLineup/court-lineup.styles.ts');
+    expect(rule(styles, 'claimName')).toContain("whiteSpace: 'normal'");
+  });
+  it('insets the share feedback only outside the action bar', () => {
+    const styles = read('features/matches/match-detail-shell.styles.ts');
+    expect(rule(styles, 'shareStatus')).not.toContain('padding');
+    expect(styles).toContain('shareOutside: {');
+    expect(styles).toContain("paddingBlockEnd: 'var(--space-8)'");
+  });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
     expect(rule(card, 'details')).toContain('fontSize');

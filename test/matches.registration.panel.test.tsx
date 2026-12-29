@@ -463,14 +463,17 @@ describe('match registration panel', () => {
     ).toBe('invited');
   });
 
-  it('renders nothing for an invited caller with no registration row', () => {
-    // The invitation sentence is owned by the detail page's participation
-    // section (matches.detail.invitationInfo); the panel must not repeat it.
-    const { container } = mount(
+  it('renders nothing while an invited caller still has to answer', () => {
+    const { container } = mountPending(
       event({ caller_is_invited: true, visibility: 'invite_only' }),
-      none
+      true
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it('gives an invited caller with nothing left to answer another way on', () => {
+    mount(event({ caller_is_invited: true, visibility: 'invite_only' }), none);
+    expect(screen.getByRole('link', { name: en.matches.detail.action.findAnother })).toBeTruthy();
   });
 });
 

@@ -12,14 +12,9 @@ type Fixtures = Awaited<ReturnType<typeof resultFixtures>>;
 const CONVERGENCE_BUDGET_MS = 15_000;
 const m = copies.en.matches;
 // The Players page's summary line is where a mounted client sees the counts.
-const playing = (count: number, reserve = 0) =>
-  new RegExp(
-    `· ${fill(m.players.playing_other, { count })}${
-      reserve
-        ? `, ${fill(reserve === 1 ? m.players.reserve_one : m.players.reserve_other, { count: reserve })}`
-        : ''
-    }$`
-  );
+const playing = (count: number) => new RegExp(`· ${fill(m.players.playing_other, { count })}$`);
+// A player alone in a filling group is not a reserve: the group's card says what it needs.
+const oneInFillingGroup = fill(m.detail.pill.needs_other, { count: 3 });
 async function openPlayers(page: Page, eventId: string) {
   await page.goto(`/matches/${eventId}/players`);
   await waitForHydratedPage(page);
@@ -52,7 +47,7 @@ test('a join in one client reaches the organizer view without a reload', async (
   await joiner.getByRole('button', { name: copies.en.matchRegistration.join.button }).click();
   await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toBeVisible();
 
-  await expect(organizer.getByText(playing(4, 1))).toBeVisible({
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
 });
@@ -72,7 +67,8 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   await expect(group(reservePage, 3)).toBeVisible();
   const organizer = await f.page(f.creator);
   await openPlayers(organizer, eventId);
-  await expect(organizer.getByText(playing(8, 1))).toBeVisible();
+  await expect(organizer.getByText(playing(8))).toBeVisible();
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible();
 
   // Real withdrawal by a Playing member of the first quartet.
   const leaverPage = await f.page(leaver);
@@ -85,7 +81,9 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   await expect(leaverPage.getByRole('dialog')).toHaveCount(0);
 
   // FIFO: the Reserve moves into the second quartet, in the organizer's and the Reserve's view alike.
-  await expect(organizer.getByText(playing(8))).toBeVisible({ timeout: CONVERGENCE_BUDGET_MS });
+  await expect(organizer.getByText(oneInFillingGroup)).toHaveCount(0, {
+    timeout: CONVERGENCE_BUDGET_MS
+  });
   await expect(reservePage.getByRole('heading', { name: reg.place.movedUpTitle })).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });

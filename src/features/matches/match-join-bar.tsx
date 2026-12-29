@@ -16,7 +16,21 @@ export type JoinPlacement = {
   completes: boolean;
   /** The caller's level, when the match has a range it was checked against. */
   fittingLevel: number | null;
+  /** Whether the caller's level is known to need no organizer approval once they are a member. */
+  levelFits: boolean;
+  /** False when the maximum is under four, so nobody can ever play. */
+  formable: boolean;
+  /** The organizer isn't inside the level range: joining sends a request they approve themselves. */
+  ownApproval: boolean;
 };
+
+/**
+ * Whether joining the community leads straight to a place: not when the community has to approve
+ * the member, nor when the organizer has to approve their level.
+ */
+export function communityHoldsPlace(state: CommunityJoin['state'], levelFits: boolean): boolean {
+  return state.kind === 'join' && !state.approval && levelFits;
+}
 
 export function FindAnotherMatch() {
   const { t } = useTranslation();
@@ -41,9 +55,12 @@ export function MatchJoinBar({
   disabled,
   onSubmit,
   onRetry,
-  feedback
+  feedback,
+  invitationUnread = false
 }: {
   action: MatchRegistrationAction;
+  /** The caller is invited, but the invitation to answer could not be read. */
+  invitationUnread?: boolean;
   /** "Rejoin" or "Request again", for a caller who had a place or a request before. */
   label?: string;
   placement: JoinPlacement;
@@ -58,7 +75,7 @@ export function MatchJoinBar({
   feedback: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const { forecast, completes, fittingLevel } = placement;
+  const { forecast, completes, fittingLevel, levelFits, formable, ownApproval } = placement;
   const locale = i18n.resolvedLanguage ?? i18n.language;
 
   const { helper, button } = ((): { helper?: string; button: ReactNode } => {
@@ -68,6 +85,13 @@ export function MatchJoinBar({
       </Button>
     );
     const another = <FindAnotherMatch />;
+    const retry = (
+      <Button variant="secondary" onClick={() => void onRetry()}>
+        {t('matches.retry')}
+      </Button>
+    );
+    const noGroup = formable ? undefined : t('matches.detail.action.noGroup');
+    if (invitationUnread) return { helper: t('matches.invitations.unread'), button: retry };
     switch (action) {
       case 'closed':
         return { helper: t('matches.detail.action.closed'), button: another };
@@ -75,10 +99,12 @@ export function MatchJoinBar({
         return { helper: t('matches.detail.action.limit'), button: another };
       case 'request':
         return {
-          helper: t('matches.detail.action.noPlaceHeld'),
+          helper:
+            noGroup ?? t(`matches.detail.action.${ownApproval ? 'ownApproval' : 'noPlaceHeld'}`),
           button: submit(t('matchRegistration.join.requestButton'))
         };
       case 'join':
+        if (noGroup) return { helper: noGroup, button: submit(t('matchRegistration.join.button')) };
         if (forecast?.kind === 'reserve')
           return {
             helper: t('matches.detail.action.ifLeaves'),
@@ -103,14 +129,7 @@ export function MatchJoinBar({
         if (state.kind === 'members_only')
           return { helper: t('matches.detail.community.membersOnly'), button: another };
         if (state.kind === 'read_failed')
-          return {
-            helper: t('matches.detail.community.readFailed'),
-            button: (
-              <Button variant="secondary" onClick={() => void onRetry()}>
-                {t('matches.retry')}
-              </Button>
-            )
-          };
+          return { helper: t('matches.detail.community.readFailed'), button: retry };
         const { name } = state;
         if (state.kind !== 'join')
           return {
@@ -121,11 +140,15 @@ export function MatchJoinBar({
             button: another
           };
         return {
-          helper: forecast
-            ? forecast.kind === 'group'
-              ? t('matches.detail.community.thenGroup', { group: forecast.group })
-              : t('matches.detail.community.thenReserve', { position: forecast.position })
-            : undefined,
+          helper:
+            noGroup ??
+            (!forecast
+              ? undefined
+              : !communityHoldsPlace(state, levelFits)
+                ? t('matches.detail.community.first')
+                : forecast.kind === 'group'
+                  ? t('matches.detail.community.thenGroup', { group: forecast.group })
+                  : t('matches.detail.community.thenReserve', { position: forecast.position })),
           button: (
             <Button onClick={community.join} disabled={disabled} busy={community.pending}>
               {t(`matches.detail.community.${state.approval ? 'ask' : 'join'}`, { name })}

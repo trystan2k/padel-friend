@@ -36,7 +36,6 @@ export function GroupRow({ title, names, taken, you, seatsLabel, render }: Group
             <span id={`${id}-title`} {...stylex.props(s.title)}>
               {title}
             </span>
-            {/* The ellipsis is visual only: the whole text stays in the document. */}
             <span id={`${id}-names`} {...stylex.props(s.names)}>
               {names.join(', ')}
             </span>

@@ -34,6 +34,11 @@ export type MatchRosterGroups = {
   awaiting: ManagementParticipant[];
 };
 
+/** Under four registrations nobody ever plays: there is no group to wait for. */
+export function canFormGroup(maximum: number | null): boolean {
+  return maximum === null || maximum >= 4;
+}
+
 /** No group can fill any more. `registration_open` is also false at the limit, so it can't tell. */
 export function signUpClosed(
   event: Pick<MatchEventDetail, 'is_past' | 'registration_cutoff_at' | 'as_of'>

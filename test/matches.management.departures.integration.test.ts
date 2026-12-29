@@ -276,6 +276,56 @@ describe('match management departures integration', () => {
       replayed: true
     });
   });
+  it('lets an organizer who left join again, except on an invite-only match', async () => {
+    const rejoin = async (inviteOnly: boolean) => {
+      const event = await f.event({ inviteOnly });
+      const left = await f.rpc(f.creator, 'withdraw_match_registration', {
+        p_match_event_id: event.id,
+        p_attempt_id: await f.latestAttemptId(event.id, f.creator.id),
+        p_request_id: crypto.randomUUID()
+      });
+      expect(left.error).toBeNull();
+      // The page has to treat this value as a way back in.
+      const detail = await f.rpc(f.creator, 'get_match_event', { p_event_id: event.id });
+      expect(asRecord(detail.data).caller_eligibility).toBe('creator');
+      return f.rpc(f.creator, 'submit_match_registration', { p_match_event_id: event.id });
+    };
+    const open = await rejoin(false);
+    expect(open.error).toBeNull();
+    expect(open.data).toMatchObject({ lifecycle: 'accepted' });
+    expect((await rejoin(true)).error?.message).toBe('MATCH_REGISTRATION_INVITE_ONLY');
+  });
+  it('turns a rejoin by an organizer not inside the level range into a request', async () => {
+    // Fixture range is 6–7: first no level at all, then a level outside it.
+    const unrated = await f.member();
+    const outside = await f.member();
+    const onboarded = await outside.client.rpc('onboard_player', {
+      p_display_name: 'Outside Organizer',
+      p_preferred_side: 'EITHER',
+      p_initial_level: 3.2
+    });
+    expect(onboarded.error).toBeNull();
+    for (const organizer of [unrated, outside]) {
+      const event = await f.event({ organizer, restricted: true });
+      const left = await f.rpc(organizer, 'withdraw_match_registration', {
+        p_match_event_id: event.id,
+        p_attempt_id: await f.latestAttemptId(event.id, organizer.id),
+        p_request_id: crypto.randomUUID()
+      });
+      expect(left.error).toBeNull();
+      const detail = await f.rpc(organizer, 'get_match_event', { p_event_id: event.id });
+      // The projection does not warn about it: the page has to compare the level itself.
+      expect(asRecord(detail.data)).toMatchObject({
+        caller_eligibility: 'creator',
+        caller_requires_approval: false
+      });
+      const joined = await f.rpc(organizer, 'submit_match_registration', {
+        p_match_event_id: event.id
+      });
+      expect(joined.error).toBeNull();
+      expect(joined.data).toMatchObject({ lifecycle: 'pending' });
+    }
+  });
   it('removes one of eight into four Playing and three Reserve, preserving ordinals and exact effects', async () => {
     const members = await Promise.all(Array.from({ length: 7 }, () => f.member()));
     const event = await f.event({ accepted: members });

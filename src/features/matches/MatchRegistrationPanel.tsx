@@ -39,7 +39,9 @@ export type MatchRegistrationEvent = Pick<
   | 'min_level'
   | 'max_level'
   | 'visibility'
->;
+> &
+  // When the server last read the match, which may be after the page was opened.
+  Partial<Pick<MatchEventDetail, 'as_of'>>;
 
 export function matchRegistrationCutoffPassed(
   event: Pick<MatchRegistrationEvent, 'registration_cutoff_at'>,
@@ -84,9 +86,16 @@ export function matchRegistrationAction(
   event: MatchRegistrationEvent,
   now: number
 ): MatchRegistrationAction {
-  if (event.is_past || matchRegistrationCutoffPassed(event, now)) return 'closed';
+  const clock = event.as_of ? Math.max(now, Date.parse(event.as_of)) : now;
+  if (event.is_past || matchRegistrationCutoffPassed(event, clock)) return 'closed';
   if (event.caller_eligibility === 'ranked_members_only') return 'ranked_members_only';
   if (matchRegistrationIsFull(event)) return 'full';
+  // The organizer who left: the server takes them back without an invitation only while the match
+  // is open to the community.
+  if (event.caller_eligibility === 'creator') {
+    if (event.visibility !== 'community_open') return 'none';
+    return event.caller_requires_approval ? 'request' : 'join';
+  }
   if (event.caller_is_invited && event.visibility === 'invite_only') return 'invited';
   const eligibility = event.caller_eligibility;
   if (event.caller_requires_approval) return 'request';
@@ -133,6 +142,7 @@ export function MatchRegistrationPanel({
   registration,
   unavailable = null,
   invitationPending = false,
+  invitationUnread = false,
   placement,
   community,
   onRetry,
@@ -145,6 +155,8 @@ export function MatchRegistrationPanel({
   unavailable?: ManagementErrorCode | null;
   /** A pending invitation owns the sticky bar (Accept / Decline), so Join / request steps aside (frame Fyhbv). */
   invitationPending?: boolean;
+  /** No invitation came back for this match: an invited caller has to read it again. */
+  invitationUnread?: boolean;
   placement: JoinPlacement;
   community: CommunityJoin;
   onRetry: () => void | Promise<void>;
@@ -187,14 +199,11 @@ export function MatchRegistrationPanel({
     matchButton.current?.focus();
   }, [action, community.joinedName]);
 
-  // An invited caller has no registration row yet: the invitation panel is all there is.
   const lowerPanels = <Fragment key="lower-panels">{children}</Fragment>;
-  if (registration.state === 'none' && action === 'invited') return lowerPanels;
-
-  // Frame Fyhbv: an invited caller with no place yet answers in the sticky bar, so no Join / request
-  // control competes with it.
-  const answersInvitation = invitationPending && (action === 'join' || action === 'request');
-  if (answersInvitation && registration.state === 'none') return lowerPanels;
+  const again = canRegisterAgain(registration, action);
+  // Frame Fyhbv: an invited caller with no place answers in the sticky bar, so no other bar
+  // competes with it.
+  if (invitationPending && (registration.state === 'none' || again)) return lowerPanels;
 
   const rejected = controller.feedback?.kind === 'error' ? controller.feedback.code : null;
   const blocked =
@@ -234,7 +243,6 @@ export function MatchRegistrationPanel({
     />
   );
 
-  const again = canRegisterAgain(registration, action) && !answersInvitation;
   if (registration.state === 'none' || again)
     return (
       <>
@@ -256,6 +264,9 @@ export function MatchRegistrationPanel({
           onSubmit={controller.submit}
           onRetry={onRetry}
           feedback={feedback}
+          invitationUnread={
+            invitationUnread && registration.state === 'none' && action === 'invited'
+          }
         />
       </>
     );

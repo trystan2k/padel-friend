@@ -59,7 +59,7 @@ function PlayerPlace({ place }: { place: CourtPlace }) {
         <Avatar tone={self ? 'self' : 'court'} name={place.name} />
       )}
       <span {...stylex.props(styles.label)}>
-        <span {...stylex.props(styles.name)}>{place.label}</span>
+        <span {...stylex.props(styles.name, claim && styles.claimName)}>{place.label}</span>
         {!place.free && place.level && (
           <span {...stylex.props(styles.level)}> · {place.level.text}</span>
         )}
