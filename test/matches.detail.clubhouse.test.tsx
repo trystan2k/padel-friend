@@ -637,6 +637,33 @@ describe('set pairs', () => {
     expect(screen.queryByRole('list', { name: en.matches.results.teams.team_a })).toBeNull();
   });
 
+  it("puts the organizer's Pairs card directly below the hero", () => {
+    const { event, roster } = paired();
+    mount(event, accepted(), 'en', {
+      roster,
+      isCreator: true,
+      management: makeMatchManagement({ is_organizer: true }),
+      managementParticipants: roster.map((entry, index) => ({
+        user_id: `player-${index}`,
+        registration_id: `registration-${index}`,
+        attempt_id: `attempt-${index}`,
+        display_name: entry.display_name,
+        display_level: entry.display_level,
+        lifecycle: 'accepted' as const,
+        participation: 'playing' as const,
+        accepted_order: entry.accepted_order,
+        is_provisional: false,
+        has_planned_pair: true
+      }))
+    });
+    const card = screen.getByRole('region', { name: en.matches.pairs.title });
+    expect(
+      card.parentElement?.previousElementSibling?.contains(
+        screen.getByRole('heading', { level: 1 })
+      )
+    ).toBe(true);
+  });
+
   it('are drawn for a player of the match', () => {
     const { event, roster } = paired();
     mount(event, accepted(), 'en', { roster });

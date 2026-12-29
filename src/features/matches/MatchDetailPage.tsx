@@ -251,7 +251,17 @@ export function MatchDetailPage({
       )}
     </>
   );
-  // The organizer's tools, after everything a player reads.
+  const pairs = pairsVisible && (
+    <MatchPairsSection
+      eventId={eventId}
+      roster={roster}
+      participants={managementParticipants}
+      callerOrder={callerOrder}
+      canManage={canManagePairs}
+      courtAbove={hero?.number}
+    />
+  );
+  // The organizer's tools, after everything a player reads; setting pairs sits below the hero.
   const lowerPanels = (
     <>
       {placed && <MatchChangeOfPlans event={event} registration={registration} />}
@@ -263,16 +273,7 @@ export function MatchDetailPage({
           onRetry={onRetry}
         />
       )}
-      {pairsVisible && (
-        <MatchPairsSection
-          eventId={eventId}
-          roster={roster}
-          participants={managementParticipants}
-          callerOrder={callerOrder}
-          canManage={canManagePairs}
-          courtAbove={hero?.number}
-        />
-      )}
+      {!canManagePairs && pairs}
       {management && (!unavailable || unavailable === 'closed') && (
         <MatchOrganizerActions
           eventId={eventId}
@@ -386,6 +387,7 @@ export function MatchDetailPage({
             ) : undefined
           }
         >
+          {canManagePairs && pairs}
           {placed && (
             <MatchPlaceStatus
               key={event.event_id}
