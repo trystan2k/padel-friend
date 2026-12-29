@@ -5,7 +5,17 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import type { MatchListing } from './use-match-listing';
 import { matchListStyles as s } from './match-list.styles';
 
-/** The read error and offline notices above a list. A failed read is never an empty state. */
+/**
+ * The offline line at the top of a tab. One offline message at a time: the page's stale notice,
+ * which also offers Retry, takes its place.
+ */
+export function MatchListOffline({ listing }: { listing: MatchListing }) {
+  const { t } = useTranslation();
+  if (!listing.offline || listing.stale) return null;
+  return <output {...stylex.props(s.meta)}>{t('matches.offline')}</output>;
+}
+
+/** The read error notice above a list. A failed read is never an empty state. */
 export function MatchListStatus({
   listing,
   message
@@ -15,11 +25,9 @@ export function MatchListStatus({
   message?: string;
 }) {
   const { t } = useTranslation();
-  const { failed, loadError, offline, stale } = listing;
+  const { failed, loadError, offline } = listing;
   return (
     <>
-      {/* One offline message at a time: the page's stale notice also offers Retry. */}
-      {offline && !stale && <output {...stylex.props(s.meta)}>{t('matches.offline')}</output>}
       {(failed || (loadError && !offline)) && (
         <Notice
           tone="error"

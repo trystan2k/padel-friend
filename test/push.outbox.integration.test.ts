@@ -51,9 +51,16 @@ describe('transactional Push outbox', () => {
   const seats = (
     kind: string,
     assertion: string,
-    { maximum = '8', cutoff = `now()+interval '7 days'` } = {}
+    { maximum = '8', cutoff = `now()+interval '7 days'`, others = 0 } = {}
   ) => {
     const ids = fixtureIds();
+    // Accepted after the recipient, who organizes the event and so holds the first place.
+    const players = Array.from({ length: others }, (_, index) => {
+      const player = randomUUID();
+      return `insert into auth.users(id,email) values ('${player}','${player}@example.test');
+        insert into public.match_event_registrations(match_event_id,user_id,accepted_at,accepted_order,registration_source)
+          values (s,'${player}',now(),${index + 2},'member');`;
+    }).join('\n');
     const photo = matchPhotoFixture(ids.notification, ids.device, ids.user);
     return check(
       `
@@ -63,6 +70,7 @@ describe('transactional Push outbox', () => {
         venue_name,maps_url,photo_path,restriction_enabled,maximum_registrations,registration_cutoff_at)
         values (s,n,u,now()+interval '10 days','UTC','friendly','community_open','POST_MATCH_TEAMS',
           'Push court','https://maps.google.com/maps/place/push','${photo.path}',false,${maximum},${cutoff});
+      ${players}
       update public.notifications set target_id=s, target_type='match_event', community_id=n where id=n;
       select * into j from public.claim_notification_push_jobs(25) where notification_id=n; token:=j.claim_token;
       perform public.materialize_notification_push(n,token);
@@ -76,6 +84,32 @@ describe('transactional Push outbox', () => {
     );
   };
   const noSeats = `if data ? 'playing_count' or data ? 'maximum_registrations' then raise exception 'numbers %', data; end if;`;
+  const place = (participation: string | null) =>
+    `if not data ? 'caller_participation' or data->>'caller_participation' is distinct from ${participation ? `'${participation}'` : 'null'} then raise exception 'place %', data; end if;`;
+
+  it('tells whether the recipient of a reserve notice still waits or now plays', async () => {
+    await expect(seats('match_registration_reserve', place('reserve'))).resolves.toBeUndefined();
+    // The quartet completes, also after registration closes; no numbers are needed then.
+    await expect(
+      seats('match_registration_reserve', place('playing'), { others: 3 })
+    ).resolves.toBeUndefined();
+    await expect(
+      seats('match_registration_reserve', `${place('playing')} ${noSeats}`, {
+        others: 3,
+        cutoff: `now()-interval '1 minute'`
+      })
+    ).resolves.toBeUndefined();
+    await expect(
+      seats(
+        'match_registration_reserve',
+        `update public.match_events set status='cancelled', cancelled_at=now(), cancelled_by=u, cancel_reason='Rain', version=version+1 where id=s;
+        update public.notification_push_deliveries set next_attempt_at=now() where notification_id=n;
+        data:=public.prepare_notification_push(n,s,token);
+        ${place(null)}`,
+        { others: 3 }
+      )
+    ).resolves.toBeUndefined();
+  });
 
   it('adds the playing count and maximum to an open reserve notice', async () => {
     await expect(
@@ -94,10 +128,14 @@ describe('transactional Push outbox', () => {
   });
 
   it.each([
-    ['another kind', 'match_registration_approved', {}],
+    ['another kind', 'match_registration_approved', { others: 3 }],
     ['closed registration', 'match_registration_reserve', { cutoff: `now()-interval '1 minute'` }]
   ])('adds no numbers for %s', async (_case, kind, options) => {
-    await expect(seats(kind, noSeats, options)).resolves.toBeUndefined();
+    const noPlace =
+      kind === 'match_registration_reserve'
+        ? ''
+        : `if data ? 'caller_participation' then raise exception 'place %', data; end if;`;
+    await expect(seats(kind, `${noSeats} ${noPlace}`, options)).resolves.toBeUndefined();
   });
 
   it('enqueues atomically once, materializes once, excludes future enrollment and missing preferences', async () => {

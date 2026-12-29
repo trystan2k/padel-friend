@@ -17,7 +17,7 @@ import type { HistoryView, StatisticsResponse } from '../statistics/statistics-h
 import type { MatchesData } from './load-matches';
 import type { MatchEventListItem, ResultsToReview, ResultToReview } from './match-contracts';
 import { matchListStyles as s } from './match-list.styles';
-import { LoadMoreMatches, MatchListStatus } from './MatchListStatus';
+import { LoadMoreMatches, MatchListOffline, MatchListStatus } from './MatchListStatus';
 import { useMatchListing } from './use-match-listing';
 
 export type PastData = {
@@ -141,6 +141,7 @@ export function PastMatches({
   return (
     <div {...stylex.props(s.content, s.headGap)}>
       {notices(organized.reread)}
+      <MatchListOffline listing={organized} />
       <ReviewSection reviews={reviews} now={now} />
       <MatchHistory
         key={filters.communityId}

@@ -106,13 +106,15 @@ describe('Clubhouse colour roles', () => {
 
 // Every var(--token) reference in src must name a generated token: an undefined variable makes
 // the declaration invalid at computed-value time and silently drops the style (F30 --space-22,
-// F31 --color-amber-ink). Only variables injected at runtime by a vendor are allowlisted, by exact name.
-const VENDOR_VARIABLES: Record<string, string> = {
+// F31 --color-amber-ink). Only variables injected at runtime are allowlisted, by exact name.
+const RUNTIME_VARIABLES: Record<string, string> = {
   // Base UI sets the trigger width on the popup (Positioner) at runtime.
   '--anchor-width': 'Base UI popup positioner',
   // Base UI Drawer sets these on the popup while the keyboard is open or the sheet is dragged.
   '--drawer-keyboard-inset': 'Base UI drawer popup',
-  '--drawer-swipe-movement-y': 'Base UI drawer popup'
+  '--drawer-swipe-movement-y': 'Base UI drawer popup',
+  // Measured height of a wrapped tab bar; every use has a token fallback.
+  '--tab-bar-height': 'TabBar'
 };
 const definedTokens = new Set(Object.keys(declarations(css)));
 
@@ -159,7 +161,7 @@ describe('CSS variable references', () => {
         readFileSync(file, 'utf8'),
         `src/${file.pathname.slice(root.pathname.length)}`,
         definedTokens,
-        VENDOR_VARIABLES
+        RUNTIME_VARIABLES
       )
     );
     expect(missing).toEqual([]);
@@ -183,9 +185,9 @@ describe('CSS variable references', () => {
     expect(findUndefinedTokens(source, 'x.ts', definedTokens, {})).toEqual([]);
   });
 
-  it('allows only the exact allowlisted vendor names', () => {
+  it('allows only the exact allowlisted runtime names', () => {
     const source = "a: 'var(--anchor-width)', b: 'var(--anchor-widthx)'";
-    expect(findUndefinedTokens(source, 'x.ts', definedTokens, VENDOR_VARIABLES)).toEqual([
+    expect(findUndefinedTokens(source, 'x.ts', definedTokens, RUNTIME_VARIABLES)).toEqual([
       'x.ts:1 --anchor-widthx'
     ]);
     expect(findUndefinedTokens(source, 'x.ts', definedTokens, {})).toHaveLength(2);

@@ -285,6 +285,21 @@ describe('Past tab', () => {
     expect(screen.queryByText(en.matches.offline)).toBeNull();
   });
 
+  it('puts the offline line above the lists, as the other two tabs do', () => {
+    mount({ items: [played], organized: { items: [organizedEvent(1)] } });
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+    fireEvent(window, new Event('offline'));
+    const offline = screen.getByText(en.matches.offline);
+    for (const below of [
+      screen.getByRole('link', { name: 'Won with Ana' }),
+      screen.getByRole('link', { name: 'Venue 1' })
+    ])
+      expect(
+        offline.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
+  });
+
   it('keeps history and organized events when the review read fails', () => {
     mount({
       items: [played],

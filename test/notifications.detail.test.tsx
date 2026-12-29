@@ -920,6 +920,12 @@ describe('notification detail page', () => {
         fill(copy.match.registrationReservePromotedBody, { group: 1, event: 'Promoted court' })
       )
     ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: copy.kinds.match_registration_joined })
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('heading', { name: copy.kinds.match_registration_reserve })
+    ).toBeNull();
     // The old present-tense copy clamped a promoted caller to a fabricated #1.
     expect(
       screen.queryByText(

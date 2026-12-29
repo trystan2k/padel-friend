@@ -557,14 +557,14 @@ export function waitsForGroup(context: MatchNotificationContext): boolean {
   );
 }
 
-/** The kind to show: a reserve notice reads as "group filling" while that is true. */
+/** The kind to show: a reserve notice reads as what the caller's place has since become. */
 export function notificationDisplayKind(
   kind: string,
   context: MatchNotificationContext | null | undefined
 ): string {
-  return kind === 'match_registration_reserve' && context && waitsForGroup(context)
-    ? 'match_registration_filling'
-    : kind;
+  if (kind !== 'match_registration_reserve' || !context) return kind;
+  if (context.caller_participation === 'playing') return 'match_registration_joined';
+  return waitsForGroup(context) ? 'match_registration_filling' : kind;
 }
 
 /** Checks the fields that can turn into an action; the rest passes through unchanged. */

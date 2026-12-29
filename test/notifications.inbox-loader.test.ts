@@ -95,9 +95,15 @@ describe('notification row text', () => {
     expect(meta('match_registration_reserve', { caller_participation: 'reserve' })).toContain(
       'notifications.row.reserveNumber:2 · Arena'
     );
-    expect(meta('match_registration_reserve', { caller_participation: 'playing' })).toMatch(
-      /^Arena/
+    expect(meta('match_registration_reserve', { caller_participation: 'playing' })).not.toContain(
+      'reserveNumber'
     );
+  });
+
+  it('tells a promoted player that they joined the match, with their group', () => {
+    const text = row('match_registration_reserve', { caller_participation: 'playing' });
+    expect(text.title).toBe('notifications.kinds.match_registration_joined');
+    expect(text.meta).toContain('notifications.row.playingGroup · Arena');
   });
 
   it.each(['match_registration_reserve', 'match_registration_approved'])(

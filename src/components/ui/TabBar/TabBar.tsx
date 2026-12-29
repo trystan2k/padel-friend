@@ -52,26 +52,31 @@ function Tab({ label, icon, active, primary = false, render }: Omit<TabBarItem, 
  * aside on screens that mark themselves `data-app-chrome="hidden"`.
  */
 export function TabBar({ label, items }: { label: string; items: readonly TabBarItem[] }) {
-  const list = useRef<HTMLUListElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const tabs = items.filter((item) => !item.primary);
-  const activeKey = tabs.find((item) => item.active)?.key;
 
-  // A scrolled row (large text) keeps the current tab in view. The observer also reports once on
-  // observe, and again when the text size, the language or the width changes the row.
+  // A wrapped bar (large text) tells the page its height, so nothing ends up under it. The
+  // observer reports on observe, and again when the text, the language or the width changes it.
   useEffect(() => {
-    const row = list.current;
-    const active = row?.querySelector(`[data-tab="${activeKey}"] > *`);
-    if (!row || !active) return undefined;
-    // jsdom has no scrollIntoView.
-    const reveal = () => active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    if (typeof ResizeObserver === 'undefined') {
-      reveal();
-      return undefined;
-    }
-    const observer = new ResizeObserver(reveal);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, [activeKey]);
+    const nav = bar.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      const rows = nav.querySelectorAll('li');
+      const first = rows[0];
+      const last = rows[rows.length - 1];
+      // Items are centred in their row, so only a lower row starts past the middle of the first.
+      if (first && last && last.offsetTop > first.offsetTop + first.offsetHeight / 2)
+        root.style.setProperty('--tab-bar-height', `${nav.offsetHeight}px`);
+      else root.style.removeProperty('--tab-bar-height');
+    });
+    // The border box: a safe-area change moves only the padding.
+    observer.observe(nav, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--tab-bar-height');
+    };
+  }, []);
 
   return (
     <>
@@ -80,8 +85,8 @@ export function TabBar({ label, items }: { label: string; items: readonly TabBar
           <span {...stylex.props(s.indicator)} />
         </div>
       </div>
-      <nav data-app-nav aria-label={label} {...stylex.props(s.bar)}>
-        <ul ref={list} {...stylex.props(s.list)}>
+      <nav ref={bar} data-app-nav aria-label={label} {...stylex.props(s.bar)}>
+        <ul {...stylex.props(s.list)}>
           {items.map(({ key, ...item }) => (
             <li key={key} data-tab={key} {...stylex.props(s.item, item.primary && s.createItem)}>
               <Tab {...item} />

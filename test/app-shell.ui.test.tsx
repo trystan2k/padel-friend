@@ -166,8 +166,9 @@ describe('protected shell wiring', () => {
   it('keeps the shared bar inset in sync across shell, scroll padding and the PWA banner', () => {
     const inset =
       'calc(var(--space-6) + var(--space-40) + var(--space-16) + max(var(--space-18), env(safe-area-inset-bottom))';
-    expect(read('src/components/ui/TabBar/tab-bar.styles.ts')).toContain(inset);
-    expect(read('src/features/pwa/pwa.styles.ts')).toContain(inset);
+    expect(read('src/components/ui/TabBar/tab-bar.stylex.ts')).toContain(inset);
+    expect(read('src/components/ui/TabBar/tab-bar.styles.ts')).toContain('tabBar.height');
+    expect(read('src/features/pwa/pwa.styles.ts')).toContain('tabBar.height');
     expect(read('src/routes/__root.tsx')).toContain('viewport-fit=cover');
   });
 });

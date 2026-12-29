@@ -27,6 +27,14 @@ Close what the Matches redesign (PAF-284) left open: large text, two flaky suite
 - Migration `20261229090000_notification_group_filling.sql` gives notifications the maximum (and the playing count for reserve pushes). Functions only; grants unchanged.
 - Accessibility pass fixes: seat label and clock at 200% text, offline state read on mount.
 
+### After verification (PR #133)
+
+- A promoted player's old reserve notice reads "You joined the match".
+- The match detail count line drops "more needed" when no group can fill.
+- The tab bar wraps to two rows when labels do not fit, instead of scrolling; content clearance follows its height.
+- Spanish level box reads "Cualquier nivel"; Past shows the offline line above its list.
+- Scenario 08 also asserts that all five destinations are in view. Findings F23–F27.
+
 ## Files changed
 
 - UI: `src/components/ui/{TabBar,IconButton}`, `src/features/{home,matches,notifications}`
@@ -55,3 +63,9 @@ Close what the Matches redesign (PAF-284) left open: large text, two flaky suite
 
 - The migration must run before the Worker is deployed; the old wording shows until then. The dev database does not have it yet.
 - Open observations are in `docs/plan/PAF-410-findings.md` (F4–F8, F14–F20), including three integration files that failed once.
+
+Review of the verification fixes: F28–F30 fixed (safe-area height, plan note, redundant check), F31 observed.
+
+Month heading at 200% text (F32) fixed and verified again on `1daaf78e` (local-9, preview-5: 12/12) after two failed preview attempts of unproven cause.
+
+OpenCode review on PR #133: late reserve push title fixed (migration 20261229100000) and tab bar height shared; complete-check green on 0b32df7e. The verification report covers 1daaf78e.

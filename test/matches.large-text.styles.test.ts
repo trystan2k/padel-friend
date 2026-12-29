@@ -29,6 +29,12 @@ describe('large text layouts', () => {
     expect(rule(styles, 'places')).toContain("overflowWrap: 'normal'");
     expect(rule(styles, 'text')).toContain("minWidth: 'min-content'");
   });
+  it('moves a section link under the title before breaking a word of the title', () => {
+    const title = rule(read('components/ui/SectionHeader/section-header.styles.ts'), 'title');
+    expect(title).not.toContain('minWidth');
+    expect(title).toContain("maxWidth: '100%'");
+    expect(title).toContain("overflowWrap: 'break-word'");
+  });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');
     expect(rule(card, 'details')).toContain('fontSize');
@@ -39,14 +45,21 @@ describe('large text layouts', () => {
     expect(rule(home, 'details')).not.toMatch(/nowrap|ellipsis/);
     expect(home).not.toContain('courtNotes:');
   });
-  it('never makes a tab narrower than its label or the clearance shorter than the bar', () => {
+  it('wraps tabs that do not fit and clears the real height of the bar', () => {
     const styles = read('components/ui/TabBar/tab-bar.styles.ts');
     expect(rule(styles, 'item')).toContain("minWidth: 'max-content'");
-    expect(rule(styles, 'list')).toContain("minWidth: 'min-content'");
+    expect(rule(styles, 'list')).toContain("flexWrap: 'wrap'");
+    expect(rule(styles, 'bar')).not.toContain('overflow');
     expect(rule(styles, 'tab')).toContain("minWidth: 'calc(var(--space-40) + var(--space-4))'");
-    expect(rule(styles, 'clearance')).toContain('minHeight: barHeight');
+    expect(rule(styles, 'clearance')).toContain('minHeight: tabBar.height');
     expect(rule(styles, 'clearance')).not.toMatch(/\bheight:/);
-    expect(styles).toContain('`calc(${barHeight} + var(--space-12))`');
+    expect(read('components/ui/TabBar/tab-bar.stylex.ts')).toContain(
+      "'var(--tab-bar-height, calc("
+    );
+    expect(styles).toContain('`calc(${tabBar.height} + var(--space-12))`');
+    expect(read('features/pwa/pwa.styles.ts')).toContain(
+      '`calc(${tabBar.height} + var(--space-16))`'
+    );
   });
   it('lets the unread badge grow with its count', () => {
     const badge = rule(read('components/ui/IconButton/icon-button.styles.ts'), 'badge');
