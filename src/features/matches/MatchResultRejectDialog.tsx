@@ -1,28 +1,36 @@
-import { useUpdateGuard } from '../pwa/update-guard';
-import { Dialog } from '@base-ui/react/dialog';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { Notice } from '../../components/ui/Notice/Notice';
-import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '../../components/ui/BottomSheet/BottomSheet';
 import { Button } from '../../components/ui/Button/Button';
-import { RESULT_REJECTION_REASONS } from './match-result.validators';
+import { RadioChip } from '../../components/ui/Chip/RadioChip';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { TextAreaField } from '../../components/ui/TextField/TextAreaField';
+import { useUpdateGuard } from '../pwa/update-guard';
 import type { ResultRejectionReason } from './match-result-model';
-import { matchResultReviewStyles as s } from './match-result.styles';
+import { matchResultDisputeStyles as s } from './match-result-dispute.styles';
+import { disputeReasonKey, singleLine, type pendingStakes } from './result-rules';
 
-const reasonCopy = {
-  SCORE_INCORRECT: 'scoreIncorrect',
-  TEAMS_INCORRECT: 'teamsIncorrect',
-  PLAYERS_INCORRECT: 'playersIncorrect',
-  GROUP_ASSIGNMENT_INCORRECT: 'groupAssignmentIncorrect',
-  MATCH_DID_NOT_HAPPEN: 'matchDidNotHappen',
-  MATCH_TYPE_INCORRECT: 'matchTypeIncorrect',
-  CLASSIFICATION_INCORRECT: 'classificationIncorrect',
-  OTHER: 'other'
-} satisfies Record<ResultRejectionReason, string>;
+// The order of the frame. The outcome follows from the sets, so "Score" covers
+// `CLASSIFICATION_INCORRECT`: old disputes keep the code and its text.
+const OFFERED = [
+  'SCORE_INCORRECT',
+  'TEAMS_INCORRECT',
+  'PLAYERS_INCORRECT',
+  'GROUP_ASSIGNMENT_INCORRECT',
+  'MATCH_TYPE_INCORRECT',
+  'MATCH_DID_NOT_HAPPEN',
+  'OTHER'
+] as const satisfies readonly ResultRejectionReason[];
 
+const NOTE_LIMIT = 500;
+
+/** Frame H6VcqC: the main problem, a note, and what a dispute does. */
 export function MatchResultRejectDialog({
-  groupNumber,
+  score,
   submitterName,
+  stakes,
   triggerRef,
   fallbackFocusRef,
   pending,
@@ -30,8 +38,10 @@ export function MatchResultRejectDialog({
   onClose,
   onSubmit
 }: {
-  groupNumber: number;
+  /** The games as the viewer reads them: "6–4, 4–6". */
+  score: string;
   submitterName: string;
+  stakes: ReturnType<typeof pendingStakes>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   pending: boolean;
@@ -41,167 +51,105 @@ export function MatchResultRejectDialog({
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const radioRef = useRef<HTMLInputElement>(null);
+  const reasonsRef = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [reasonCode, setReasonCode] = useState<ResultRejectionReason | null>(null);
   const [note, setNote] = useState('');
-  const [showReasonError, setShowReasonError] = useState(false);
-  const [noteError, setNoteError] = useState<'required' | 'tooLong' | 'invalid' | null>(null);
-  const reasonError = showReasonError && reasonCode === null;
+  const [reasonError, setReasonError] = useState(false);
+  const [noteError, setNoteError] = useState<'required' | 'tooLong' | null>(null);
+  const noteNeeded = reasonCode === 'OTHER';
 
   useUpdateGuard(pending || note.length > 0 || reasonCode !== null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = note.trim();
-    setShowReasonError(reasonCode === null);
+  async function submit() {
     if (reasonCode === null) {
-      radioRef.current?.focus();
+      setReasonError(true);
+      reasonsRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
       return;
     }
-    if (note.length > 500) {
-      setNoteError('tooLong');
+    const line = singleLine(note);
+    const problem = line.length > NOTE_LIMIT ? 'tooLong' : noteNeeded && !line ? 'required' : null;
+    if (problem) {
+      setNoteError(problem);
       noteRef.current?.focus();
       return;
     }
-    if (reasonCode === 'OTHER' && !trimmed) {
-      setNoteError('required');
-      noteRef.current?.focus();
-      return;
-    }
-    if (trimmed.length > 0 && /\p{Cc}/u.test(trimmed)) {
-      setNoteError('invalid');
-      noteRef.current?.focus();
-      return;
-    }
-    setNoteError(null);
-    if (await onSubmit(reasonCode, trimmed || null)) onClose();
+    if (await onSubmit(reasonCode, line || null)) onClose();
   }
 
   return (
-    <Dialog.Root
+    <BottomSheet
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
-      disablePointerDismissal={pending}
+      title={t('matches.results.dispute.title')}
+      description={t('matches.results.dispute.description', { score, name: submitterName })}
+      busy={pending}
+      returnFocus={triggerRef}
+      fallbackFocus={fallbackFocusRef}
+      actions={
+        <>
+          <Button busy={pending} focusableWhenDisabled onClick={() => void submit()}>
+            {t(pending ? 'matches.results.reject.submitting' : 'matches.results.dispute.send')}
+          </Button>
+          <Button variant="secondary" busy={pending} focusableWhenDisabled onClick={onClose}>
+            {t('matches.results.reject.cancel')}
+          </Button>
+        </>
+      }
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop {...stylex.props(s.reviewBackdrop)} />
-        <Dialog.Viewport {...stylex.props(s.sheetViewport)}>
-          <Dialog.Popup
-            initialFocus={radioRef}
-            finalFocus={() =>
-              triggerRef.current?.isConnected ? triggerRef.current : fallbackFocusRef.current
-            }
-            {...stylex.props(s.sheetPopup)}
-          >
-            <div aria-hidden="true" {...stylex.props(s.sheetGrabber)} />
-            <header {...stylex.props(s.dialogHeader)}>
-              <Dialog.Title {...stylex.props(s.sheetTitle)}>
-                {t('matches.results.reject.title')}
-              </Dialog.Title>
-              <Dialog.Description {...stylex.props(s.dialogDescription)}>
-                {t('matches.results.reject.context', {
-                  group: groupNumber,
-                  name: submitterName
-                })}
-              </Dialog.Description>
-            </header>
-            <form
-              noValidate
-              {...stylex.props(s.dialogForm)}
-              onSubmit={(event) => void submit(event)}
-            >
-              <fieldset
-                disabled={pending}
-                aria-describedby={reasonError ? `${id}-reason-error` : undefined}
-                {...stylex.props(s.reasonFieldset)}
-              >
-                <legend {...stylex.props(s.reasonLegend)}>
-                  {t('matches.results.reject.reasonLabel')}
-                </legend>
-                {RESULT_REJECTION_REASONS.map((reason, index) => (
-                  <label key={reason} {...stylex.props(s.sheetOption)}>
-                    <input
-                      ref={index === 0 ? radioRef : undefined}
-                      type="radio"
-                      name={`${id}-reason`}
-                      value={reason}
-                      required
-                      checked={reasonCode === reason}
-                      onChange={() => {
-                        setReasonCode(reason);
-                        setShowReasonError(false);
-                        setNoteError(null);
-                      }}
-                      {...stylex.props(s.reasonRadio)}
-                    />
-                    {t(`matches.results.reject.reasons.${reasonCopy[reason]}`)}
-                  </label>
-                ))}
-                {reasonError && (
-                  <p id={`${id}-reason-error`} role="alert" {...stylex.props(s.dialogError)}>
-                    {t('matches.results.reject.reasonRequired')}
-                  </p>
-                )}
-              </fieldset>
-              <label {...stylex.props(s.noteField)}>
-                <span>
-                  {t('matches.results.reject.noteLabel')}{' '}
-                  {reasonCode === 'OTHER' && (
-                    <span {...stylex.props(s.reasonRequired)}>
-                      {t('matches.results.reject.required')}
-                    </span>
-                  )}
-                </span>
-                <textarea
-                  ref={noteRef}
-                  id={`${id}-note`}
-                  value={note}
-                  maxLength={500}
-                  rows={3}
-                  disabled={pending}
-                  required={reasonCode === 'OTHER'}
-                  aria-invalid={noteError !== null || undefined}
-                  aria-describedby={noteError !== null ? `${id}-note-error` : `${id}-note-hint`}
-                  onChange={(event) => {
-                    setNote(event.target.value);
-                    setNoteError(null);
-                  }}
-                  {...stylex.props(s.noteInput)}
-                />
-              </label>
-              <p id={`${id}-note-hint`} {...stylex.props(s.dialogHint)}>
-                {t('matches.results.reject.noteHint')}
-              </p>
-              {noteError !== null && (
-                <p id={`${id}-note-error`} role="alert" {...stylex.props(s.dialogError)}>
-                  {t(
-                    `matches.results.reject.note${noteError[0]!.toUpperCase()}${noteError.slice(1)}`
-                  )}
-                </p>
-              )}
-              {feedbackMessage && (
-                <p role="alert" {...stylex.props(s.dialogError)}>
-                  {feedbackMessage}
-                </p>
-              )}
-              <Notice tone="warning">{t('matches.results.reject.autoConfirmNotice')}</Notice>
-              <div {...stylex.props(s.sheetActions)}>
-                <Button type="submit" variant="destructiveSolid" disabled={pending}>
-                  {t(
-                    pending ? 'matches.results.reject.submitting' : 'matches.results.reject.submit'
-                  )}
-                </Button>
-                <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>
-                  {t('matches.results.reject.cancel')}
-                </Dialog.Close>
-              </div>
-            </form>
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
+      <RadioGroup
+        ref={reasonsRef}
+        aria-label={t('matches.results.dispute.title')}
+        aria-describedby={reasonError ? `${id}-reason-error` : undefined}
+        disabled={pending}
+        value={reasonCode}
+        onValueChange={(value) => {
+          setReasonCode(value);
+          setReasonError(false);
+          setNoteError(null);
+        }}
+        {...stylex.props(s.reasons)}
+      >
+        {OFFERED.map((reason) => (
+          <RadioChip key={reason} value={reason}>
+            {t(`matches.results.dispute.options.${disputeReasonKey(reason)}`)}
+          </RadioChip>
+        ))}
+      </RadioGroup>
+      {reasonError && (
+        <p id={`${id}-reason-error`} role="alert" {...stylex.props(s.error)}>
+          {t('matches.results.reject.reasonRequired')}
+        </p>
+      )}
+      <TextAreaField
+        textareaRef={noteRef}
+        label={t(
+          `matches.results.dispute.${reasonCode === 'SCORE_INCORRECT' ? 'scoreQuestion' : 'noteQuestion'}`
+        )}
+        helper={t(`matches.results.dispute.${noteNeeded ? 'noteRequired' : 'noteOptional'}`)}
+        error={
+          noteError &&
+          t(`matches.results.reject.note${noteError === 'required' ? 'Required' : 'TooLong'}`)
+        }
+        value={note}
+        maxLength={NOTE_LIMIT}
+        required={noteNeeded}
+        disabled={pending}
+        onValueChange={(value) => {
+          setNote(value);
+          setNoteError(null);
+        }}
+      />
+      {feedbackMessage && (
+        <Notice tone="error" role="alert">
+          {feedbackMessage}
+        </Notice>
+      )}
+      <Notice tone="neutral">
+        {t(`matches.results.dispute.${stakes ? 'pauses' : 'pausesFriendly'}`)}
+      </Notice>
+    </BottomSheet>
   );
 }

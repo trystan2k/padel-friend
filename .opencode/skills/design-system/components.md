@@ -15,6 +15,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
 | Text link | `QFH5u` | `TextLink` (`TextButton` for an action with the same look) |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
+| Text area (frame only, field in `H6VcqC`, `CWJkF`) | none | `TextAreaField` (`TextField` over a textarea; `tall`, `counter`) |
 | Native select (no frame) | none | `SelectField` |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
 | Chip | `wtM71` | `Chip`, `CheckboxChip`, `RadioChip` |

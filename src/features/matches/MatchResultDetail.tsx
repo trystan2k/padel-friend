@@ -4,12 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultProposal } from './match-result-model';
 import { MatchResultCorrections, type ResultCorrectionsData } from './MatchResultCorrections';
 import { MatchResultReview } from './MatchResultReview';
+import type { SettledDecision } from './DisputeDecisionPage';
 import { resultScreenStyles } from './match-result-screen.styles';
 import { MatchResultRatingChanges } from './MatchResultRatingChanges';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
@@ -25,7 +27,8 @@ export function MatchResultDetail({
   canRecord,
   onRefresh,
   proposalsError = false,
-  corrections
+  corrections,
+  settled
 }: {
   event: MatchEventDetail;
   proposals: ResultProposal[];
@@ -33,6 +36,8 @@ export function MatchResultDetail({
   onRefresh: () => void | Promise<void>;
   proposalsError?: boolean;
   corrections?: ResultCorrectionsData;
+  /** The dispute the admin has just settled. */
+  settled?: SettledDecision;
 }) {
   const { t, i18n } = useTranslation();
   // The sticky action bar's mount point, for the one group that waits for the viewer.
@@ -131,6 +136,11 @@ export function MatchResultDetail({
         back={{ to: '/matches', label: t('matches.back') }}
       />
       <div {...stylex.props(shell.groups)}>
+        {settled && (
+          <Notice tone="success" render={<output />}>
+            {t(`matches.results.dispute.${settled === 'void' ? 'wasVoided' : 'kept'}`)}
+          </Notice>
+        )}
         {overview}
         {!(single && proposals[0]?.status === 'pending') && (
           <section
@@ -187,6 +197,7 @@ export function MatchResultDetail({
                       compact={expectedGroups > 1}
                       actionSlot={groupNumber === barGroup ? actionBarSlot : undefined}
                       callerId={callerId}
+                      disputes={corrections}
                       onRefresh={onRefresh}
                     />
                   )}
@@ -257,6 +268,7 @@ export function MatchResultDetail({
       timezone={event.timezone}
       asOf={event.as_of}
       callerId={callerId}
+      disputes={corrections}
       onRefresh={onRefresh}
       screen={{
         event,

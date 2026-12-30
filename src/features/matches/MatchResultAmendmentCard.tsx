@@ -15,6 +15,7 @@ import {
   reviewResultAmendment
 } from './result-amendment.functions';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
+import { pendingStakes, scoreText } from './result-rules';
 import { ResultCorrectionDialog } from './ResultCorrectionDialog';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 import { useCorrectionCommand } from './use-result-correction-command';
@@ -342,8 +343,9 @@ export function MatchResultAmendmentCard({
 
       {rejectOpen && candidate && (
         <MatchResultRejectDialog
-          groupNumber={amendment.group_number}
+          score={scoreText(candidate.sets, null)}
           submitterName={playerName(candidate.submitted_by)}
+          stakes={pendingStakes(event, candidate.sets)}
           triggerRef={rejectTrigger}
           fallbackFocusRef={card}
           pending={command.pending}

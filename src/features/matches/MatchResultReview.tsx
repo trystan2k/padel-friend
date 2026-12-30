@@ -11,7 +11,8 @@ import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
-import { RequestCorrection } from './MatchResultCorrections';
+import { RequestCorrection, type ResultCorrectionsData } from './MatchResultCorrections';
+import { DisputeFacts, MatchResultHalted, VoidedFacts } from './MatchResultDispute';
 import { MatchResultOutcome } from './MatchResultOutcome';
 import { MatchResultSent } from './MatchResultSent';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
@@ -22,13 +23,17 @@ import type { ResultProposal, ResultRejectionReason } from './match-result-model
 import { resultScreenStyles as screenStyles } from './match-result-screen.styles';
 import { canRequestResultCorrection } from './result-correction-entitlements';
 import {
+  disputeReasonKey,
   formatResultMoment,
   pendingStakes,
   resultMeaning,
   resultOutcome,
   resultPhase,
   resultView,
+  shortName,
   reviewClock,
+  scoreText,
+  viewerSide,
   whoCanAnswer
 } from './result-rules';
 import { ResultMeaning } from './ResultMeaning';
@@ -47,14 +52,6 @@ export type ResultScreen = {
   page: (card: ReactNode) => ReactNode;
 };
 
-function rejectionReasonKey(reason: ResultRejectionReason) {
-  return reason
-    .toLowerCase()
-    .split('_')
-    .map((part, index) => (index === 0 ? part : `${part[0]?.toUpperCase()}${part.slice(1)}`))
-    .join('');
-}
-
 export function MatchResultReview({
   eventId,
   proposal,
@@ -65,6 +62,7 @@ export function MatchResultReview({
   actionSlot,
   screen,
   callerId = null,
+  disputes,
   onRefresh
 }: {
   eventId: string;
@@ -81,22 +79,56 @@ export function MatchResultReview({
   screen?: ResultScreen;
   /** The viewer, for the helper and the screens. */
   callerId?: string | null;
+  /** The admin decisions of the match, and whether the viewer settles this dispute. */
+  disputes?: Pick<ResultCorrectionsData, 'resolutions' | 'isAdmin' | 'amendmentsError'>;
   onRefresh: () => void | Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const [rejectOpen, setRejectOpen] = useState(false);
   const rejectTrigger = useRef<HTMLButtonElement>(null);
   const resultCard = useRef<HTMLElement>(null);
+  const haltedHeading = useRef<HTMLHeadingElement>(null);
   const review = useMatchResultReview({ proposal, onRefresh });
   // "Done" leaves the screen for the normal match page.
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (done) resultCard.current?.focus();
   }, [done]);
+  const justDisputed =
+    review.feedback?.kind === 'recorded' &&
+    review.feedback.decision === 'reject' &&
+    review.feedback.version === proposal.version;
+  // Once the sheet is gone, the heading of the screen that explains the dispute takes focus.
+  useEffect(() => {
+    if (justDisputed && !rejectOpen) haltedHeading.current?.focus();
+  }, [justDisputed, rejectOpen]);
   const now = useResultClock(asOf, {
     subject: `${proposal.proposal_id}:${proposal.version}`,
     ticking: proposal.status === 'pending'
   });
+  const resolutions = disputes?.resolutions ?? [];
+  const voided = resultPhase(proposal, { now, resolutions }) === 'voided';
+  const resolution = voided
+    ? resolutions.find(
+        (item) =>
+          item.proposal_id === proposal.proposal_id && item.candidate_version === proposal.version
+      )
+    : undefined;
+  // Without the decisions a voided result looks disputed: offer nothing then.
+  const canSettle =
+    proposal.status === 'disputed' &&
+    !voided &&
+    disputes?.isAdmin === true &&
+    !disputes.amendmentsError;
+  const settleLink = canSettle && (
+    <ButtonLink
+      size="md"
+      to="/matches/$eventId/results/$proposalId/dispute"
+      params={{ eventId, proposalId: proposal.proposal_id }}
+    >
+      {t('matches.results.settle.link')}
+    </ButtonLink>
+  );
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const fullDate = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -130,8 +162,9 @@ export function MatchResultReview({
   })();
 
   const outcome = resultOutcome(proposal.teams, proposal.sets, null);
-  const statusLabel =
-    proposal.status === 'pending'
+  const statusLabel = voided
+    ? t('matches.results.pill.voided')
+    : proposal.status === 'pending'
       ? proposal.version > 1
         ? t('matches.results.lifecycleStatus.correctionPending')
         : t('matches.results.pending')
@@ -190,7 +223,7 @@ export function MatchResultReview({
                   ? t('matches.results.disputedBy', {
                       name: decision.reviewer_name ?? t('matches.results.unknownPlayer'),
                       reason: t(
-                        `matches.results.reject.reasons.${rejectionReasonKey(decision.reason_code)}`
+                        `matches.results.reject.reasons.${disputeReasonKey(decision.reason_code)}`
                       )
                     })
                   : t('matches.results.review.decisionRecorded', {
@@ -203,6 +236,46 @@ export function MatchResultReview({
         ))}
       </ol>
     </details>
+  );
+
+  // A disputed or voided result: why, what happens now, and what the viewer may do about it.
+  const halted = proposal.status === 'disputed' && (
+    <div {...stylex.props(s.compactLifecycle)}>
+      {voided ? (
+        <VoidedFacts
+          aria-label={t('matches.results.meaning.title')}
+          event={{
+            competition_status: screen?.event.competition_status ?? null,
+            league_name: screen?.event.league_name ?? null,
+            timezone
+          }}
+          resolution={resolution}
+        />
+      ) : (
+        <DisputeFacts
+          aria-label={t('matches.results.dispute.next')}
+          proposal={proposal}
+          callerId={callerId}
+          timezone={timezone}
+        />
+      )}
+      {settleLink}
+      {proposal.can_correct && !canSettle && (
+        <ButtonLink
+          variant="secondary"
+          size="md"
+          xstyle={s.correctionAction}
+          to="/matches/$eventId/record"
+          params={{ eventId }}
+          search={{
+            correctionProposalId: proposal.proposal_id,
+            groupNumber: proposal.group_number
+          }}
+        >
+          {t('matches.results.correctResult')}
+        </ButtonLink>
+      )}
+    </div>
   );
 
   const answer = whoCanAnswer(proposal, callerId);
@@ -220,10 +293,14 @@ export function MatchResultReview({
 
   const dialog = rejectOpen && (
     <MatchResultRejectDialog
-      groupNumber={proposal.group_number}
-      submitterName={submitterName}
+      score={scoreText(proposal.sets, viewerSide(proposal.teams, callerId))}
+      submitterName={shortName(proposal.submitted_by_name) ?? t('matches.results.unknownPlayer')}
+      stakes={pendingStakes(
+        screen?.event ?? { event_type: 'competitive', competition_status: null },
+        proposal.sets
+      )}
       triggerRef={rejectTrigger}
-      fallbackFocusRef={resultCard}
+      fallbackFocusRef={screen && justDisputed ? haltedHeading : resultCard}
       pending={review.pending}
       feedbackMessage={
         review.feedback?.kind === 'error'
@@ -255,11 +332,11 @@ export function MatchResultReview({
     >
       {compact || pending ? (
         <CompactResultSummary
-          eventId={eventId}
           proposal={proposal}
           statusLabel={statusLabel}
           timezone={timezone}
           asOf={asOf}
+          halted={halted}
         />
       ) : (
         <>
@@ -270,7 +347,8 @@ export function MatchResultReview({
             <span
               {...stylex.props(
                 s.statusBadge,
-                proposal.status === 'disputed' ? s.statusDisputed : s.statusConfirmed
+                proposal.status === 'disputed' ? s.statusDisputed : s.statusConfirmed,
+                voided && s.statusAwaiting
               )}
             >
               {statusLabel}
@@ -289,53 +367,21 @@ export function MatchResultReview({
           <div {...stylex.props(s.facts)}>
             <MatchResultTeams teams={proposal.teams} />
             <section aria-label={t('matches.results.setScores')}>
-              <MatchResultScoreboard proposal={proposal} />
-              <p {...stylex.props(s.impactCopy)}>
-                {t(`matches.results.outcome.${proposal.classification}`, {
-                  ...(outcome.code === 'win' && {
-                    winnerSets: outcome.winnerSets,
-                    loserSets: outcome.loserSets
-                  })
-                })}
-              </p>
+              <MatchResultScoreboard proposal={proposal} phase={voided ? 'voided' : undefined} />
+              {!voided && (
+                <p {...stylex.props(s.impactCopy)}>
+                  {t(`matches.results.outcome.${proposal.classification}`, {
+                    ...(outcome.code === 'win' && {
+                      winnerSets: outcome.winnerSets,
+                      loserSets: outcome.loserSets
+                    })
+                  })}
+                </p>
+              )}
             </section>
           </div>
           {proposal.status === 'disputed' ? (
-            <>
-              {proposal.dispute_evidence && (
-                <div>
-                  <p {...stylex.props(s.disputeCopy)}>
-                    {t('matches.results.disputedBy', {
-                      name:
-                        proposal.dispute_evidence.rejector_name ??
-                        t('matches.results.unknownPlayer'),
-                      reason: t(
-                        `matches.results.reject.reasons.${rejectionReasonKey(proposal.dispute_evidence.reason_code)}`
-                      )
-                    })}
-                  </p>
-                  {proposal.dispute_evidence.reason_note && (
-                    <p {...stylex.props(s.impactCopy)}>{proposal.dispute_evidence.reason_note}</p>
-                  )}
-                </div>
-              )}
-              <p {...stylex.props(s.impactCopy)}>{t('matches.results.disputedImpact')}</p>
-              {proposal.can_correct && (
-                <ButtonLink
-                  variant="secondary"
-                  size="md"
-                  xstyle={s.correctionAction}
-                  to="/matches/$eventId/record"
-                  params={{ eventId }}
-                  search={{
-                    correctionProposalId: proposal.proposal_id,
-                    groupNumber: proposal.group_number
-                  }}
-                >
-                  {t('matches.results.correctResult')}
-                </ButtonLink>
-              )}
-            </>
+            halted
           ) : (
             <>
               <p {...stylex.props(s.impactCopy)}>
@@ -369,7 +415,7 @@ export function MatchResultReview({
           )}
         </section>
       )}
-      {proposal.status !== 'confirmed' && (
+      {proposal.status !== 'confirmed' && !voided && (
         <MatchResultRankedBlocked eventId={eventId} proposal={proposal} recording={recording} />
       )}
       {feedbackCopy && !rejectOpen && review.feedback?.kind !== 'stale' && (
@@ -463,15 +509,19 @@ export function MatchResultReview({
     // The viewer's own yes, while the server's state still agrees with the answer it gave.
     const justApproved =
       recorded?.status === 'confirmed' || (recorded?.status === 'pending' && pending);
-    if (done || (!pending && !justApproved)) return page(card);
+    const disputed = proposal.status === 'disputed' || justDisputed;
+    if (done || (!pending && !justApproved && !disputed)) return page(card);
 
     const confirmed = justApproved && recorded?.status === 'confirmed';
-    const phase = resultPhase(proposal, { now });
+    const phase = resultPhase(proposal, { now, resolutions });
     const waiting = phase === 'ranked_blocked' ? phase : phase === 'confirming' ? phase : 'pending';
     const view = resultView(proposal, callerId);
     const outcomeShown = justApproved || (view === 'answered' && waiting !== 'confirming');
     const asking =
-      !outcomeShown && waiting !== 'confirming' && (view === 'check' || view === 'dispute_only');
+      !disputed &&
+      !outcomeShown &&
+      waiting !== 'confirming' &&
+      (view === 'check' || view === 'dispute_only');
     const scoreChanged = stale !== null;
     // After a change, the buttons come back only with the new score on screen.
     const actionable = asking && review.online && (!scoreChanged || canReviewCurrent);
@@ -479,7 +529,7 @@ export function MatchResultReview({
     const rejectShown = actionable && showReject;
     const moment = (instant: string, options?: { dateOnly: boolean }) =>
       formatResultMoment(instant, i18n.language, timezone, options);
-    const sent = !outcomeShown && !asking;
+    const sent = !disputed && !outcomeShown && !asking;
     const scoreboard = (
       <MatchResultScoreboard
         proposal={proposal}
@@ -492,13 +542,21 @@ export function MatchResultReview({
         ]
           .filter(Boolean)
           .join(' · ')}
-        phase={confirmed ? 'confirmed' : waiting}
+        phase={voided ? 'voided' : disputed ? 'disputed' : confirmed ? 'confirmed' : waiting}
       />
     );
     const notices = (
       <>
-        {!confirmed && <MatchResultRankedBlocked eventId={eventId} proposal={proposal} page />}
-        {scoreChanged && !confirmed && (
+        {!confirmed && !voided && (
+          <MatchResultRankedBlocked eventId={eventId} proposal={proposal} page />
+        )}
+        {disputed && disputes?.amendmentsError && (
+          // Without the decisions a voided result cannot be told from a disputed one.
+          <Notice tone="error" role="alert">
+            {t('matches.corrections.unavailable')}
+          </Notice>
+        )}
+        {scoreChanged && !confirmed && !disputed && (
           <Notice
             tone="warning"
             render={<output />}
@@ -534,7 +592,11 @@ export function MatchResultReview({
       >
         <TopBar
           titleAs="p"
-          title={t(sent ? 'matches.detail.barTitle' : 'matches.results.check.title')}
+          title={t(
+            sent || (disputed && !justDisputed)
+              ? 'matches.detail.barTitle'
+              : 'matches.results.check.title'
+          )}
           back={{ to: '/matches', label: t('matches.back') }}
         />
         <article
@@ -542,10 +604,46 @@ export function MatchResultReview({
           id={`result-group-${proposal.group_number}`}
           tabIndex={-1}
           aria-label={t('matches.results.group', { number: proposal.group_number })}
-          data-result-status={confirmed ? 'confirmed' : proposal.status}
+          data-result-status={confirmed ? 'confirmed' : disputed ? 'disputed' : proposal.status}
           {...stylex.props(screenStyles.content)}
         >
-          {outcomeShown ? (
+          {disputed ? (
+            <MatchResultHalted
+              headingRef={haltedHeading}
+              title={t(
+                voided
+                  ? 'matches.results.voided.heading'
+                  : justDisputed
+                    ? 'matches.results.dispute.sentHeading'
+                    : 'matches.results.dispute.stateHeading'
+              )}
+              body={t(
+                voided ? 'matches.results.voided.intro' : 'matches.results.dispute.sentIntro'
+              )}
+              sectionTitle={t(
+                voided ? 'matches.results.meaning.title' : 'matches.results.dispute.next'
+              )}
+              facts={
+                voided ? (
+                  <VoidedFacts
+                    aria-label={t('matches.results.meaning.title')}
+                    event={event}
+                    resolution={resolution}
+                  />
+                ) : (
+                  <DisputeFacts
+                    aria-label={t('matches.results.dispute.next')}
+                    proposal={proposal}
+                    callerId={callerId}
+                    timezone={timezone}
+                  />
+                )
+              }
+            >
+              {scoreboard}
+              {notices}
+            </MatchResultHalted>
+          ) : outcomeShown ? (
             <MatchResultOutcome
               event={event}
               proposal={proposal}
@@ -588,24 +686,27 @@ export function MatchResultReview({
               {notices}
             </MatchResultSent>
           )}
-          {!confirmed && proposal.can_correct && waiting === 'pending' && (
-            <ButtonLink
-              variant="secondary"
-              size="md"
-              to="/matches/$eventId/record"
-              params={{ eventId }}
-              search={{
-                correctionProposalId: proposal.proposal_id,
-                groupNumber: proposal.group_number
-              }}
-            >
-              {t('matches.results.correctResult')}
-            </ButtonLink>
-          )}
-          {!justApproved && history}
-          {!justApproved && details}
+          {!confirmed &&
+            proposal.can_correct &&
+            !canSettle &&
+            (disputed || waiting === 'pending') && (
+              <ButtonLink
+                variant="secondary"
+                size="md"
+                to="/matches/$eventId/record"
+                params={{ eventId }}
+                search={{
+                  correctionProposalId: proposal.proposal_id,
+                  groupNumber: proposal.group_number
+                }}
+              >
+                {t('matches.results.correctResult')}
+              </ButtonLink>
+            )}
+          {!justApproved && !disputed && history}
+          {!justApproved && !disputed && details}
         </article>
-        {(approveShown || rejectShown || message || outcomeShown) && (
+        {(approveShown || rejectShown || message || outcomeShown || disputed) && (
           <StickyActions data-match-action-bar="" helper={approveShown ? answerHelper : undefined}>
             {message && (
               <output
@@ -643,8 +744,10 @@ export function MatchResultReview({
                 {t('matches.results.check.wrong')}
               </Button>
             )}
-            {outcomeShown && (
+            {disputed && settleLink}
+            {(outcomeShown || disputed) && (
               <Button
+                variant={disputed && canSettle ? 'secondary' : 'primary'}
                 onClick={() => {
                   review.clearFeedback();
                   setDone(true);
@@ -748,17 +851,17 @@ function ReviewActionHost({
 }
 
 function CompactResultSummary({
-  eventId,
   proposal,
   statusLabel,
   timezone,
-  asOf
+  asOf,
+  halted
 }: {
-  eventId: string;
   proposal: ResultProposal;
   statusLabel: string;
   timezone: string;
   asOf: string;
+  halted: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const now = useResultClock(asOf, {
@@ -838,37 +941,7 @@ function CompactResultSummary({
           </p>
         </div>
       ) : proposal.status === 'disputed' ? (
-        <div {...stylex.props(s.compactLifecycle)}>
-          {proposal.dispute_evidence && (
-            <p {...stylex.props(s.disputeCopy)}>
-              {t('matches.results.disputedBy', {
-                name: proposal.dispute_evidence.rejector_name ?? t('matches.results.unknownPlayer'),
-                reason: t(
-                  `matches.results.reject.reasons.${rejectionReasonKey(proposal.dispute_evidence.reason_code)}`
-                )
-              })}
-            </p>
-          )}
-          {proposal.dispute_evidence?.reason_note && (
-            <p {...stylex.props(s.impactCopy)}>{proposal.dispute_evidence.reason_note}</p>
-          )}
-          <p {...stylex.props(s.impactCopy)}>{t('matches.results.disputedImpact')}</p>
-          {proposal.can_correct && (
-            <ButtonLink
-              variant="secondary"
-              size="md"
-              xstyle={s.correctionAction}
-              to="/matches/$eventId/record"
-              params={{ eventId }}
-              search={{
-                correctionProposalId: proposal.proposal_id,
-                groupNumber: proposal.group_number
-              }}
-            >
-              {t('matches.results.correctResult')}
-            </ButtonLink>
-          )}
-        </div>
+        halted
       ) : (
         <div {...stylex.props(s.compactLifecycle)}>
           <p {...stylex.props(s.impactCopy)}>

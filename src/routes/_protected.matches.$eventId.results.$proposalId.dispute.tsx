@@ -1,0 +1,33 @@
+import { createFileRoute, getRouteApi, useRouter } from '@tanstack/react-router';
+import { DisputeDecisionPage } from '../features/matches/DisputeDecisionPage';
+
+// No loader: match detail already read the match, its results and the admin flag, all server-side.
+const match = getRouteApi('/_protected/matches/$eventId');
+
+export const Route = createFileRoute('/_protected/matches/$eventId/results/$proposalId/dispute')({
+  component: () => {
+    const data = match.useLoaderData();
+    const { eventId, proposalId } = Route.useParams();
+    const router = useRouter();
+    return (
+      <DisputeDecisionPage
+        key={proposalId}
+        event={data.event}
+        loadError={data.failed}
+        proposalId={proposalId}
+        proposals={data.proposals}
+        proposalsError={data.proposalsError}
+        corrections={data.corrections}
+        onRefresh={() => router.invalidate()}
+        onSettled={(decision) =>
+          router.navigate({
+            to: '/matches/$eventId',
+            params: { eventId },
+            replace: true,
+            state: { disputeSettled: decision }
+          })
+        }
+      />
+    );
+  }
+});

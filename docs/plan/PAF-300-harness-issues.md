@@ -15,3 +15,7 @@
 - PAF-305: `docs/design/padel-friend-clubhouse.pen` changed on disk during the unit (the Pen app saved it) although the unit only read frames; left uncommitted and unreverted.
 - PAF-305: a ranked result screenshot still needs a League created by hand in a throwaway E2E spec.
 - PAF-305: the throwaway screenshot spec could not clean up its League (`league_events`, `league_projection_confirmations` restrict the delete); the test stack needed a reset afterwards.
+- PAF-306: each shell call starts fresh, so a variable exported earlier is gone; an unguarded `rm -f $SHOTS/*` expanded to `rm -f /*`. The sealed root volume refused every entry and nothing was removed. Use literal paths or `${VAR:?}` in cleanup commands.
+- PAF-306: full-page Playwright screenshots draw the sticky action bar and top bar in the middle of the page, which reads like an overlap in the visual check.
+- PAF-306: a ranked screenshot needs a League inserted by SQL and memberships back-dated in a throwaway spec; without the back-dating every screen shows the "Can't count as Ranked yet" block.
+- PAF-306: one `pnpm test:unit` run failed `test/community.requests-route.test.tsx` ("publishes a new generation per invalidated loader"), reported only 401 of 406 files and stalled the chain past 10 minutes; the next run passed 406/406 in 37 s. Cause not found, and the grep filter on that run dropped the details.

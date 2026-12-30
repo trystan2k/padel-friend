@@ -12,6 +12,7 @@ vi.mock('@tanstack/react-router', async (original) => {
     ...actual,
     useRouter: () => ({ invalidate: mocks.invalidate }),
     useChildMatches: () => false,
+    useRouterState: () => undefined,
     createFileRoute: () => (options: object) => ({
       options,
       useLoaderData: () => ({ event: null, failed: false })

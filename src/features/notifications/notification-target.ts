@@ -379,6 +379,8 @@ export function notificationResultHref(context: ResultNotificationContext): stri
   )
     throw new Error('INVALID_NOTIFICATION_RESULT_LOCATOR');
   const proposalId = validateMatchUuid(context.proposal_id);
+  if (context.caller_can_settle)
+    return `/matches/${encodeURIComponent(eventId)}/results/${encodeURIComponent(proposalId)}/dispute`;
   const query = new URLSearchParams({
     result_group: String(context.group_number),
     result_proposal: proposalId,

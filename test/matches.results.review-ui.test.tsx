@@ -53,6 +53,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
+import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { MatchResultDetail } from '../src/features/matches/MatchResultDetail';
 import { MatchResultReview } from '../src/features/matches/MatchResultReview';
 import { matchResultReviewStyles } from '../src/features/matches/match-result.styles';
@@ -405,9 +406,9 @@ describe('result lifecycle review UI', () => {
     const initial = makeProposal({ can_reject: true });
     const view = mount(initial);
     await userEvent.click(screen.getByRole('button', { name: "Something's wrong" }));
-    const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'Score incorrect' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
+    const dialog = await screen.findByRole('dialog', { name: "What's wrong?" });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Score' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send dispute' }));
     expect(await screen.findByText(/Result disputed/)).toBeTruthy();
 
     view.rerender(
@@ -462,9 +463,9 @@ describe('result lifecycle review UI', () => {
     const initial = makeProposal({ can_reject: true });
     const view = mount(initial);
     await userEvent.click(screen.getByRole('button', { name: "Something's wrong" }));
-    const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'Score incorrect' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
+    const dialog = await screen.findByRole('dialog', { name: "What's wrong?" });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Score' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send dispute' }));
     expect(await screen.findByText(/Result disputed/)).toBeTruthy();
 
     const correction = {
@@ -526,25 +527,26 @@ describe('result lifecycle review UI', () => {
 
     const reject = screen.getByRole('button', { name: "Something's wrong" });
     await userEvent.click(reject);
-    const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
+    const dialog = await screen.findByRole('dialog', { name: "What's wrong?" });
     const other = within(dialog).getByRole('radio', { name: 'Other' });
+    // Disputing is a normal right, so sending is not styled as destructive.
     expect(
       hasStyle(
-        within(dialog).getByRole('button', { name: 'Submit dispute' }),
+        within(dialog).getByRole('button', { name: 'Send dispute' }),
         buttonStyles.destructiveSolid
       )
-    ).toBe(true);
+    ).toBe(false);
     expect(other).toBeTruthy();
 
     await userEvent.click(other);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
-    const note = within(dialog).getByRole('textbox', { name: /Add a note/ });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send dispute' }));
+    const note = within(dialog).getByRole('textbox', { name: 'What happened?' });
     expect(note.getAttribute('aria-invalid')).toBe('true');
     expect(within(dialog).getByText('Add a note when selecting Other.')).toBeTruthy();
     expect(document.activeElement).toBe(note);
 
     await userEvent.type(note, 'The match was stopped before play.');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send dispute' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(mocks.review).toHaveBeenCalledWith({
       data: {
@@ -567,7 +569,7 @@ describe('result lifecycle review UI', () => {
     const reject = screen.getByRole('button', { name: "Something's wrong" });
 
     await userEvent.click(reject);
-    expect(await screen.findByRole('dialog', { name: 'Dispute result' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: "What's wrong?" })).toBeTruthy();
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -742,7 +744,8 @@ function detail(
   proposal: ResultProposal,
   callerId: string,
   match: MatchOverrides = {},
-  language: 'en' | 'es' | 'pt-BR' = 'en'
+  language: 'en' | 'es' | 'pt-BR' = 'en',
+  corrections: Partial<ResultCorrectionsData> = {}
 ) {
   return (
     <I18nextProvider i18n={createI18n(language)}>
@@ -763,7 +766,13 @@ function detail(
         proposals={[proposal]}
         canRecord={false}
         onRefresh={vi.fn<() => void>()}
-        corrections={{ amendments: [], amendmentsError: false, isAdmin: false, callerId }}
+        corrections={{
+          amendments: [],
+          amendmentsError: false,
+          isAdmin: false,
+          callerId,
+          ...corrections
+        }}
       />
     </I18nextProvider>
   );
@@ -1032,5 +1041,160 @@ describe('after the approval (DsXAh, pSEXy)', () => {
       expect(h1()).toBe(heading);
       view.unmount();
     }
+  });
+});
+
+describe('disputing (H6VcqC, Y0p4Wr, kLPas)', () => {
+  const dispute = {
+    rejector_id: pedro,
+    rejector_name: 'Pedro Marin',
+    reason_code: 'SCORE_INCORRECT' as const,
+    reason_note: 'We also played a third set.',
+    decided_at: '2026-10-01T13:00:00Z'
+  };
+  const disputed = (overrides: Record<string, unknown> = {}) => {
+    const base = waiting();
+    return {
+      ...base,
+      status: 'disputed' as const,
+      dispute_evidence: dispute,
+      ...overrides
+    } as ResultProposal;
+  };
+  const resolved = {
+    resolution_id: resultIds[3]!,
+    event_id: resultProposal.event_id,
+    proposal_id: resultProposal.proposal_id,
+    group_number: 1,
+    resolution_kind: 'first_confirmation' as const,
+    amendment_id: null,
+    base_confirmation_id: null,
+    candidate_version: 1,
+    decision: 'void' as const,
+    confirmation_id: null,
+    actor_id: resultIds[0]!,
+    justification: 'Not played.',
+    evidence_review_id: null,
+    decided_at: '2026-10-02T18:20:00Z'
+  };
+  function settled(
+    proposal: ResultProposal,
+    callerId: string,
+    corrections: Partial<ResultCorrectionsData> = {},
+    match: Parameters<typeof detail>[2] = {}
+  ) {
+    return detail(proposal, callerId, match, 'en', corrections);
+  }
+  const open = async () => {
+    await userEvent.click(button("Something's wrong")!);
+    return screen.findByRole('dialog', { name: "What's wrong?" });
+  };
+
+  it('offers seven reasons, names the score and sender, and says what a dispute does', async () => {
+    render(detail(waiting({ can_reject: true }), pedro));
+    const sheet = await open();
+    expect(
+      within(sheet)
+        .getAllByRole('radio')
+        .map((radio) => radio.textContent)
+    ).toEqual(['Score', 'Teams', 'Players', 'Group', 'Match type', "It wasn't played", 'Other']);
+    expect(within(sheet).getByText(/^Pick the main problem with .+ from Ana\.$/)).toBeTruthy();
+    expect(within(sheet).getByText(/no level changes until then/)).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send dispute' }));
+    expect(within(sheet).getByText('Choose a reason.')).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Score' }));
+    expect(within(sheet).getByRole('textbox', { name: 'What should the score say?' })).toBeTruthy();
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+
+  it('leaves levels out for a friendly', async () => {
+    render(detail(waiting({ can_reject: true }), pedro, { event_type: 'friendly' }));
+    const sheet = await open();
+    expect(
+      within(sheet).getByText('This pauses the result. A community admin decides.')
+    ).toBeTruthy();
+    expect(within(sheet).queryByText(/level/)).toBeNull();
+  });
+
+  it('sends line breaks as spaces and ends on "Dispute sent" with what happens next', async () => {
+    mocks.review.mockResolvedValue(receipt('disputed'));
+    const view = render(detail(waiting({ can_reject: true }), pedro));
+    const sheet = await open();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Score' }));
+    await userEvent.type(within(sheet).getByRole('textbox'), 'Third set{Enter}{Enter}6–3 to us 🎾');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send dispute' }));
+    expect(mocks.review.mock.calls[0]![0].data.reason_note).toBe('Third set 6–3 to us 🎾');
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Dispute sent' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    view.rerender(detail(disputed(), pedro));
+    expect(screen.getByText('Nothing counts until a community admin decides.')).toBeTruthy();
+    expect(screen.getByText('Disputed')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeTruthy();
+    expect(screen.getByText('You said the score is wrong')).toBeTruthy();
+    expect(screen.getByText('“We also played a third set.”')).toBeTruthy();
+    expect(screen.getByText("Saturday's deadline is off")).toBeTruthy();
+    expect(screen.getByText('They keep, correct or void the result')).toBeTruthy();
+    await userEvent.click(button('Done')!);
+    expect(h1()).toBe('Match');
+  });
+
+  it('shows everybody else who disputed on a later visit, with an old reason too', () => {
+    render(
+      detail(
+        disputed({
+          dispute_evidence: { ...dispute, reason_code: 'CLASSIFICATION_INCORRECT' }
+        }),
+        ana
+      )
+    );
+    expect(h1()).toBe('Result disputed');
+    expect(screen.getByText('Pedro says the outcome is wrong')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Settle dispute' })).toBeNull();
+  });
+
+  it('gives an admin one "Settle dispute" entry and an organizer the correction', () => {
+    const admin = render(settled(disputed({ can_correct: true }), ana, { isAdmin: true }));
+    expect(screen.getAllByRole('link', { name: 'Settle dispute' })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Correct result' })).toBeNull();
+    admin.unmount();
+    const failed = render(settled(disputed(), ana, { isAdmin: true, amendmentsError: true }));
+    expect(screen.queryByRole('link', { name: 'Settle dispute' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('could not be loaded');
+    failed.unmount();
+    render(settled(disputed({ can_correct: true }), ana));
+    expect(screen.queryByRole('link', { name: 'Settle dispute' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Correct result' })).toBeTruthy();
+  });
+
+  it('shows a voided result, without a winner or anything to settle', async () => {
+    render(settled(disputed(), pedro, { isAdmin: true, resolutions: [resolved] }));
+    expect(h1()).toBe('Result voided');
+    expect(screen.getByText('Voided')).toBeTruthy();
+    expect(screen.getByText('It counts for nobody')).toBeTruthy();
+    expect(screen.getByText('Autumn League ignores it')).toBeTruthy();
+    expect(screen.getByText('Fri 2 Oct, 18:20')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Settle dispute' })).toBeNull();
+    await userEvent.click(button('Done')!);
+    expect(screen.getByText('It counts for nobody')).toBeTruthy();
+    expect(screen.queryByText(/deadline is off/)).toBeNull();
+  });
+
+  it.each([
+    ['uphold', 'Result kept. It is confirmed now.'],
+    ['void', 'Result voided. It counts for nobody.']
+  ] as const)('says on the match what the admin just decided: %s', (settledAs, message) => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultDetail
+          event={makeMatchDetail({ event_id: resultProposal.event_id })}
+          proposals={[]}
+          canRecord={false}
+          onRefresh={vi.fn<() => void>()}
+          settled={settledAs}
+        />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole('status').textContent).toContain(message);
   });
 });

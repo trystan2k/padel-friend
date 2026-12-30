@@ -47,6 +47,7 @@ import { MatchRegistrationLoadError, MatchUnavailable } from './MatchReadFailure
 import { MatchChangeOfPlans, MatchOrganizerRole, MatchPlaceStatus } from './MatchPlaceStatus';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
+import type { SettledDecision } from './DisputeDecisionPage';
 import type { ResultProposal } from './match-result-model';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
 
@@ -95,7 +96,8 @@ export function MatchDetailPage({
   proposals = [],
   proposalsError = false,
   proposalsForbidden = false,
-  corrections
+  corrections,
+  disputeSettled
 }: {
   event: MatchEventDetail | null;
   loadError?: boolean;
@@ -119,6 +121,7 @@ export function MatchDetailPage({
   proposalsError?: boolean;
   proposalsForbidden?: boolean;
   corrections?: ResultCorrectionsData;
+  disputeSettled?: SettledDecision;
 }) {
   const { t } = useTranslation();
   const editTrigger = useRef<HTMLButtonElement>(null);
@@ -175,6 +178,7 @@ export function MatchDetailPage({
         onRefresh={onRetry}
         proposalsError={proposalsError}
         corrections={corrections}
+        settled={disputeSettled}
       />
     );
   const cancelled = event.status === 'cancelled';

@@ -1,4 +1,12 @@
-import { createFileRoute, Outlet, useChildMatches, useRouter } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  Outlet,
+  useChildMatches,
+  useRouter,
+  useRouterState
+} from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import type { SettledDecision } from '../features/matches/DisputeDecisionPage';
 import { MatchDetailPage } from '../features/matches/MatchDetailPage';
 import { rosterMissing } from '../features/matches/match-detail-model';
 import { getMatchEvent } from '../features/matches/matches.functions';
@@ -23,6 +31,13 @@ import {
   loadMatchResultProposals,
   loadResultCorrections
 } from '../features/matches/match-result.routes';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** Set by the dispute page, so the match can say what was decided. */
+    disputeSettled?: SettledDecision;
+  }
+}
 
 export async function loadMatchDetail(eventId: string) {
   try {
@@ -176,6 +191,22 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
     const data = Route.useLoaderData();
     const router = useRouter();
     const hasChild = useChildMatches({ select: (matches) => matches.length > 0 });
+    const eventId = data.event?.event_id;
+    const arrived = useRouterState({ select: (state) => state.location.state.disputeSettled });
+    const [settled, setSettled] = useState(arrived);
+    if (arrived && arrived !== settled) setSettled(arrived);
+    if (hasChild && settled) setSettled(undefined);
+    // Dropped from history once read, so a reload does not say it again.
+    useEffect(() => {
+      if (arrived && !hasChild && eventId)
+        void router.navigate({
+          to: '/matches/$eventId',
+          params: { eventId },
+          replace: true,
+          state: {},
+          resetScroll: false
+        });
+    }, [arrived, hasChild, eventId, router]);
     if (hasChild) return <Outlet />;
     return (
       <MatchDetailPage
@@ -199,6 +230,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         proposalsError={data.proposalsError}
         proposalsForbidden={data.proposalsForbidden}
         corrections={data.corrections}
+        disputeSettled={settled}
       />
     );
   }

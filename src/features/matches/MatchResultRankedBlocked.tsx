@@ -14,13 +14,16 @@ export function MatchResultRankedBlocked({
   eventId,
   proposal,
   recording = false,
-  page = false
+  page = false,
+  withoutCorrection = false
 }: {
   eventId: string;
   proposal: ResultProposal;
   recording?: boolean;
   /** Right under the page heading, as on the single-result screens. */
   page?: boolean;
+  /** The page already offers the correction. */
+  withoutCorrection?: boolean;
 }) {
   const { t } = useTranslation();
   const blocked = proposal.ranked_blocked;
@@ -62,7 +65,7 @@ export function MatchResultRankedBlocked({
           ? t('matches.results.rankedBlocked.resolution')
           : t('matches.results.rankedBlocked.organizerOnly')}
       </p>
-      {proposal.can_correct && correctionLink}
+      {proposal.can_correct && !withoutCorrection && correctionLink}
     </>
   );
 

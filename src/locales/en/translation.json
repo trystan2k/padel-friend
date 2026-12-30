@@ -1403,9 +1403,6 @@
       "requestCardLabel": "Confirmed result for group {{number}}",
       "officialLabel": "Authoritative result",
       "requestNote": "The confirmed result stays official until a corrected result is approved or a Community Admin resolves it with an audited decision.",
-      "disputeCardLabel": "Disputed result for group {{number}}",
-      "disputed": "Disputed",
-      "disputeImpact": "No rating applied yet. Ratings and League standings stay unchanged until a result is confirmed.",
       "lifecycle": {
         "requested": "Correction requested",
         "proposal_pending": "Corrected result in review",
@@ -1533,14 +1530,6 @@
           "uphold": "no rating change",
           "replace": "ratings and standings are recalculated",
           "void": "the result no longer counts"
-        },
-        "firstOptions": {
-          "uphold": "Confirm the submitted result",
-          "void": "Void result"
-        },
-        "firstHints": {
-          "uphold": "audited Admin override",
-          "void": "the result never counts"
         },
         "justification": "Justification",
         "submit": "Record decision",
@@ -1814,7 +1803,11 @@
         "deadlineOff": "{{weekday}}'s deadline is off",
         "cannotConfirm": "It can't confirm itself any more",
         "adminDecides": "An admin decides",
-        "adminOptions": "They keep, correct or void the result"
+        "adminOptions": "They keep, correct or void the result",
+        "stateHeading": "Result disputed",
+        "pausesFriendly": "This pauses the result. A community admin decides.",
+        "kept": "Result kept. It is confirmed now.",
+        "wasVoided": "Result voided. It counts for nobody."
       },
       "settle": {
         "link": "Settle dispute",
@@ -1847,7 +1840,10 @@
         "logged": "Your decision goes in the activity log.",
         "continue": "Continue to score",
         "keepAction": "Keep result",
-        "voidAction": "Void result"
+        "voidAction": "Void result",
+        "introLevels": "Levels wait for you.",
+        "introNone": "Nothing counts until you decide.",
+        "notDisputed": "This result is no longer disputed."
       },
       "voided": {
         "heading": "Result voided",
@@ -1968,7 +1964,6 @@
       "submittedByAt": "Submitted by {{name}} · {{submittedAt}}",
       "approvalProgress": "{{received}} of {{required}} team approvals received",
       "disputedBy": "Disputed by {{name}} · {{reason}}",
-      "disputedImpact": "No rating or League stats apply while this result is disputed.",
       "confirmedAt": "Confirmed {{confirmedAt}}.",
       "timelineTitle": "Proposal timeline",
       "confirmation": {
@@ -1976,9 +1971,6 @@
         "auto": "Confirmed · auto 48h"
       },
       "reject": {
-        "title": "Dispute result",
-        "context": "Group {{group}} · proposed by {{name}}",
-        "reasonLabel": "Why are you disputing this result?",
         "reasonRequired": "Choose a reason.",
         "reasons": {
           "scoreIncorrect": "Score incorrect",
@@ -1990,15 +1982,9 @@
           "classificationIncorrect": "Classification incorrect",
           "other": "Other"
         },
-        "noteLabel": "Add a note (optional)",
-        "required": "Required",
-        "noteHint": "Required when selecting Other · max 500 characters.",
         "noteRequired": "Add a note when selecting Other.",
         "noteTooLong": "Use 500 characters or fewer.",
-        "noteInvalid": "Remove line breaks and control characters from the note.",
-        "autoConfirmNotice": "Disputing immediately stops auto-confirmation.",
         "cancel": "Cancel",
-        "submit": "Submit dispute",
         "submitting": "Submitting dispute…"
       },
       "rankedBlocked": {

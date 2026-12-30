@@ -8,12 +8,16 @@ import { MatchResultAmendmentCard, scoreLine } from './MatchResultAmendmentCard'
 import { ResultCorrectionDialog } from './ResultCorrectionDialog';
 import { canRequestResultCorrection } from './result-correction-entitlements';
 import type { ResultAmendment } from './result-amendment-model';
-import { requestResultAmendment, resolveResultDispute } from './result-amendment.functions';
+import { requestResultAmendment } from './result-amendment.functions';
+import type { ResultDisputeResolution } from './result-dispute-model';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 import { useCorrectionCommand } from './use-result-correction-command';
 
 export type ResultCorrectionsData = {
   amendments: ResultAmendment[];
+  /** A voided first result keeps the status `disputed`: only its decision tells. */
+  resolutions?: ResultDisputeResolution[];
+  /** Amendments or decisions could not be read. */
   amendmentsError: boolean;
   // Display gate only: every command is authorized again by the server.
   isAdmin: boolean;
@@ -24,9 +28,9 @@ const REPAIR_POLL_MS = 10_000;
 const LIVE = new Set(['requested', 'proposal_pending', 'disputed', 'approved_pending_repair']);
 
 /**
- * Correction surfaces of a match: request a correction on a confirmed result, review and resolve
- * the open corrections, and settle a disputed first confirmation as Community Admin. The server
- * grants every command; the buttons only reflect what it reported.
+ * Correction surfaces of a match: request a correction on a confirmed result, and review and
+ * resolve the open corrections. The server grants every command; the buttons only reflect what it
+ * reported.
  */
 export function MatchResultCorrections({
   event,
@@ -61,18 +65,7 @@ export function MatchResultCorrections({
       !liveProposals.has(proposal.proposal_id) &&
       canRequestResultCorrection(proposal, event.creator_id, callerId, isAdmin)
   );
-  const disputedFirst = isAdmin
-    ? proposals.filter(
-        (proposal) => proposal.status === 'disputed' && !liveProposals.has(proposal.proposal_id)
-      )
-    : [];
-  if (
-    !amendmentsError &&
-    amendments.length === 0 &&
-    requestable.length === 0 &&
-    !disputedFirst.length
-  )
-    return null;
+  if (!amendmentsError && amendments.length === 0 && requestable.length === 0) return null;
   return (
     <section
       aria-labelledby="result-corrections-heading"
@@ -94,13 +87,6 @@ export function MatchResultCorrections({
           event={event}
           names={names}
           isAdmin={isAdmin}
-          onRefresh={onRefresh}
-        />
-      ))}
-      {disputedFirst.map((proposal) => (
-        <FirstConfirmationResolution
-          key={proposal.proposal_id}
-          proposal={proposal}
           onRefresh={onRefresh}
         />
       ))}
@@ -197,100 +183,6 @@ export function RequestCorrection({
         </Button>
       </div>
       {dialog}
-    </article>
-  );
-}
-
-function FirstConfirmationResolution({
-  proposal,
-  onRefresh
-}: {
-  proposal: ResultProposal;
-  onRefresh: () => void | Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const command = useCorrectionCommand(onRefresh);
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const card = useRef<HTMLElement>(null);
-  const feedback = command.feedback;
-  return (
-    <article
-      ref={card}
-      tabIndex={-1}
-      aria-label={t('matches.corrections.disputeCardLabel', { number: proposal.group_number })}
-      data-dispute-resolution
-      {...stylex.props(c.card)}
-    >
-      <p {...stylex.props(c.banner, c.bannerDisputed)}>{t('matches.corrections.disputed')}</p>
-      <p {...stylex.props(c.factValue)}>
-        {t('matches.results.group', { number: proposal.group_number })} ·{' '}
-        {t('matches.results.versionLabel', { version: proposal.version })} ·{' '}
-        {scoreLine(proposal.sets)}
-      </p>
-      <p {...stylex.props(c.muted)}>{t('matches.corrections.disputeImpact')}</p>
-      {feedback?.kind === 'done' && (
-        <output aria-live="polite" {...stylex.props(c.muted)}>
-          {t(feedback.copy)}
-        </output>
-      )}
-      <div {...stylex.props(c.actions)}>
-        <Button
-          variant="secondary"
-          size="md"
-          xstyle={c.action}
-          ref={trigger}
-          onClick={() => setOpen(true)}
-        >
-          {t('matches.corrections.resolve.open')}
-        </Button>
-      </div>
-      {open && (
-        <ResultCorrectionDialog
-          title={t('matches.corrections.resolve.title')}
-          description={t('matches.corrections.resolve.description', {
-            group: proposal.group_number
-          })}
-          decisionLegend={t('matches.corrections.resolve.legend')}
-          decisions={(['uphold', 'void'] as const).map((value) => ({
-            value,
-            label: t(`matches.corrections.resolve.firstOptions.${value}`),
-            hint: t(`matches.corrections.resolve.firstHints.${value}`)
-          }))}
-          fieldLabel={t('matches.corrections.resolve.justification')}
-          submitLabel={t('matches.corrections.resolve.submit')}
-          notice={t('matches.corrections.resolve.notice')}
-          pending={command.pending}
-          feedbackMessage={feedback && feedback.kind !== 'done' ? t(feedback.copy) : null}
-          triggerRef={trigger}
-          fallbackFocusRef={card}
-          onClose={() => setOpen(false)}
-          onSubmit={(justification, decision) =>
-            decision === null
-              ? Promise.resolve(false)
-              : command.run(
-                  {
-                    resolve: proposal.proposal_id,
-                    version: proposal.version,
-                    decision,
-                    justification
-                  },
-                  (commandId) =>
-                    resolveResultDispute({
-                      data: {
-                        proposal_id: proposal.proposal_id,
-                        expected_base_confirmation_id: null,
-                        expected_candidate_version: proposal.version,
-                        decision,
-                        justification,
-                        command_id: commandId
-                      }
-                    }),
-                  'matches.corrections.feedback.resolved'
-                )
-          }
-        />
-      )}
     </article>
   );
 }

@@ -125,13 +125,16 @@ async function reviewFromMatch(
   return { page, card };
 }
 
-async function rejectWithReason(page: Page, reason = r.reject.reasons.scoreIncorrect) {
-  const dialog = page.getByRole('dialog', { name: r.reject.title, exact: true });
+async function rejectWithReason(page: Page, reason = r.dispute.options.scoreIncorrect) {
+  const dialog = page.getByRole('dialog', { name: r.dispute.title, exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(r.reject.autoConfirmNotice, { exact: true })).toBeVisible();
-  await dialog.getByRole('radio', { name: reason, exact: true }).check();
-  await dialog.getByRole('button', { name: r.reject.submit, exact: true }).click();
+  await expect(dialog.getByText(r.dispute.pauses, { exact: true })).toBeVisible();
+  await dialog.getByRole('radio', { name: reason, exact: true }).click();
+  await dialog.getByRole('button', { name: r.dispute.send, exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('heading', { level: 1, name: r.dispute.sentHeading, exact: true })
+  ).toBeFocused();
 }
 
 async function makeAdmin(fixtures: Fixtures, actor: Actor) {
@@ -260,10 +263,19 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   );
   expect(disputedAlerts.every((row) => row['kind'] === 'result_disputed')).toBe(true);
 
+  // The admin's notice opens the decision page; a player's opens the match.
   const correctionPage = await f.page(nonplayingAdmin);
-  await f.open(correctionPage, eventId);
-  const disputedCard = correctionPage.locator('article[data-result-status="disputed"]');
-  await disputedCard.getByRole('link', { name: r.correctResult, exact: true }).click();
+  await correctionPage.goto('/notifications');
+  await waitForHydratedPage(correctionPage);
+  await correctionPage
+    .locator(`main a[href="/matches/${eventId}/results/${versionOne.proposal_id}/dispute"]`)
+    .first()
+    .click();
+  await expect(
+    correctionPage.getByRole('heading', { level: 1, name: r.settle.heading, exact: true })
+  ).toBeVisible();
+  await waitForHydratedPage(correctionPage);
+  await correctionPage.getByRole('link', { name: r.settle.continue, exact: true }).click();
   await waitForHydratedPage(correctionPage);
   // The disputed result opens prefilled with 6–4, 4–6 and a stopped 2–1.
   await correctionPage.getByRole('button', { name: r.entry.continue, exact: true }).click();

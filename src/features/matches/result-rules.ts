@@ -7,7 +7,12 @@ import type { MatchCompetitionStatus, MatchEventDetail } from './match-contracts
 import type { ResultAmendment } from './result-amendment-model';
 import type { ResultDisputeResolution } from './result-dispute-model';
 import type { ResultLevelEstimate } from './result-level-estimate';
-import type { ResultProposal, ResultSetRow, ResultTeams } from './match-result-model';
+import type {
+  ResultProposal,
+  ResultRejectionReason,
+  ResultSetRow,
+  ResultTeams
+} from './match-result-model';
 import { classifyMatchResultSets } from './match-result.validators';
 
 export type ResultSide = keyof ResultTeams;
@@ -357,6 +362,18 @@ export function formatResultMoment(
     ...(!dateOnly && { hour: '2-digit', minute: '2-digit' }),
     timeZone
   }).format(new Date(instant));
+}
+
+/** `SCORE_INCORRECT` → `scoreIncorrect`, the key of a reason in the copy. */
+export function disputeReasonKey(reason: ResultRejectionReason): string {
+  return reason.toLowerCase().replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase());
+}
+
+/** "6–4, 4–6", with the given side's games first. */
+export function scoreText(sets: ResultSetRow[], side: ResultSide | null): string {
+  return setsFromSide(sets, side)
+    .map((set) => `${set.first}–${set.second}`)
+    .join(', ');
 }
 
 /** Free text as one line: the commands refuse control characters. */

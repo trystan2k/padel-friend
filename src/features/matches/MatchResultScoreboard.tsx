@@ -14,12 +14,13 @@ const PHASE_TONES: Record<ResultPhase | 'not_sent', StatusBadgeTone> = {
   confirmed: 'positive'
 };
 
-// The states whose pill has an icon in the frames.
 const PHASE_ICONS = {
   not_sent: 'pencil',
   pending: 'hourglass',
   confirming: 'hourglass',
   ranked_blocked: 'hourglass',
+  disputed: 'flag',
+  voided: 'circle-slash',
   confirmed: 'circle-check'
 } as const;
 
@@ -73,7 +74,7 @@ export function MatchResultScoreboard({
             `matches.results.pill.${phase === 'ranked_blocked' ? 'pending' : phase === 'not_sent' ? 'notSent' : phase}`
           ),
           tone: PHASE_TONES[phase],
-          ...(phase !== 'disputed' && phase !== 'voided' && { icon: PHASE_ICONS[phase] })
+          icon: PHASE_ICONS[phase]
         }
       }
       teams={{ a: players('team_a'), b: players('team_b') }}
@@ -85,6 +86,7 @@ export function MatchResultScoreboard({
           : null;
       })}
       winner={outcome.code === 'win' ? scoreboardSide(outcome.winner) : null}
+      voided={phase === 'voided'}
       draft={phase === 'not_sent'}
       equalPairs={title !== undefined}
       confirmed={phase ? phase === 'confirmed' : proposal.status === 'confirmed'}

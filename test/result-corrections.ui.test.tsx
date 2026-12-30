@@ -226,7 +226,7 @@ describe('correction surfaces', () => {
     expect(screen.getByRole('alert').textContent).toBeTruthy();
   });
 
-  it('offers dispute resolution of a first confirmation to an Admin only', () => {
+  it('leaves a disputed first result to its own page: no dialog for it here', () => {
     const disputed = parseResultProposals([
       {
         ...resultProposal,
@@ -257,10 +257,7 @@ describe('correction surfaces', () => {
       }
     ]);
     if (!disputed) throw new Error('Invalid disputed fixture');
-    const first = mount({ isAdmin: true }, disputed);
-    expect(screen.getByRole('button', { name: 'Resolve result' })).toBeTruthy();
-    first.unmount();
-    mount({ isAdmin: false }, disputed);
-    expect(screen.queryByRole('button', { name: 'Resolve result' })).toBeNull();
+    const { container } = mount({ isAdmin: true }, disputed);
+    expect(container.textContent).toBe('');
   });
 });

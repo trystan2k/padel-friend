@@ -1403,9 +1403,6 @@
       "requestCardLabel": "Resultado confirmado do grupo {{number}}",
       "officialLabel": "Resultado oficial",
       "requestNote": "O resultado confirmado continua oficial até que um resultado corrigido seja aprovado ou um Admin da comunidade resolva com uma decisão auditada.",
-      "disputeCardLabel": "Resultado contestado do grupo {{number}}",
-      "disputed": "Contestado",
-      "disputeImpact": "Nenhuma pontuação aplicada ainda. Ratings e classificação da Liga ficam inalterados até um resultado ser confirmado.",
       "lifecycle": {
         "requested": "Correção solicitada",
         "proposal_pending": "Resultado corrigido em revisão",
@@ -1533,14 +1530,6 @@
           "uphold": "sem alteração de rating",
           "replace": "ratings e classificação são recalculados",
           "void": "o resultado deixa de contar"
-        },
-        "firstOptions": {
-          "uphold": "Confirmar o resultado enviado",
-          "void": "Anular resultado"
-        },
-        "firstHints": {
-          "uphold": "decisão auditada do Admin",
-          "void": "o resultado nunca conta"
         },
         "justification": "Justificativa",
         "submit": "Registrar decisão",
@@ -1814,7 +1803,11 @@
         "deadlineOff": "O prazo de {{weekday}} não vale mais",
         "cannotConfirm": "Não pode mais confirmar sozinho",
         "adminDecides": "Um admin decide",
-        "adminOptions": "Ele pode manter, corrigir ou anular o resultado"
+        "adminOptions": "Ele pode manter, corrigir ou anular o resultado",
+        "stateHeading": "Resultado contestado",
+        "pausesFriendly": "Isso pausa o resultado. Um admin da comunidade decide.",
+        "kept": "Resultado mantido. Agora está confirmado.",
+        "wasVoided": "Resultado anulado. Não conta para ninguém."
       },
       "settle": {
         "link": "Resolver contestação",
@@ -1847,7 +1840,10 @@
         "logged": "Sua decisão fica no registro de atividades.",
         "continue": "Continuar para o placar",
         "keepAction": "Manter resultado",
-        "voidAction": "Anular resultado"
+        "voidAction": "Anular resultado",
+        "introLevels": "Os níveis esperam por você.",
+        "introNone": "Nada conta até você decidir.",
+        "notDisputed": "Este resultado não está mais contestado."
       },
       "voided": {
         "heading": "Resultado anulado",
@@ -1968,7 +1964,6 @@
       "submittedByAt": "Enviado por {{name}} · {{submittedAt}}",
       "approvalProgress": "{{received}} de {{required}} aprovações de equipe recebidas",
       "disputedBy": "Contestado por {{name}} · {{reason}}",
-      "disputedImpact": "Este resultado contestado não altera a classificação nem as estatísticas da Liga.",
       "confirmedAt": "Confirmado em {{confirmedAt}}.",
       "timelineTitle": "Histórico da proposta",
       "confirmation": {
@@ -1976,9 +1971,6 @@
         "auto": "Confirmado · automático 48h"
       },
       "reject": {
-        "title": "Contestar resultado",
-        "context": "Grupo {{group}} · enviado por {{name}}",
-        "reasonLabel": "Por que você está contestando este resultado?",
         "reasonRequired": "Escolha um motivo.",
         "reasons": {
           "scoreIncorrect": "Placar incorreto",
@@ -1990,15 +1982,9 @@
           "classificationIncorrect": "Classificação incorreta",
           "other": "Outro"
         },
-        "noteLabel": "Adicionar observação (opcional)",
-        "required": "Obrigatória",
-        "noteHint": "Obrigatória ao selecionar Outro · máximo de 500 caracteres.",
         "noteRequired": "Adicione uma observação ao selecionar Outro.",
         "noteTooLong": "Use no máximo 500 caracteres.",
-        "noteInvalid": "Remova quebras de linha e caracteres de controle da observação.",
-        "autoConfirmNotice": "A contestação interrompe imediatamente a confirmação automática.",
         "cancel": "Cancelar",
-        "submit": "Enviar contestação",
         "submitting": "Enviando contestação…"
       },
       "rankedBlocked": {

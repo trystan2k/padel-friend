@@ -145,6 +145,19 @@ describe('notification display model', () => {
       );
   });
 
+  it('takes an admin who can settle to the decision, everybody else to the match', () => {
+    const disputed = { ...validResultContext, notification_kind: 'result_disputed' };
+    const settle = decodeResultNotificationContext({ ...disputed, caller_can_settle: true });
+    expect(notificationResultHref(settle)).toBe(
+      `/matches/${eventId}/results/${proposalId}/dispute`
+    );
+    const read = new URL(
+      notificationResultHref(decodeResultNotificationContext(disputed)),
+      'https://example.test'
+    );
+    expect(read.pathname).toBe(`/matches/${eventId}`);
+  });
+
   it('keeps superseded notifications historical and points only to the selected group', () => {
     const context = decodeResultNotificationContext({
       notification_id: notificationId,
