@@ -23,7 +23,12 @@ export const styles = stylex.create({
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-16)'
   },
-  invalid: { borderWidth: 'var(--border-width-md)', borderColor: 'var(--color-red)' },
+  // The padding gives back what the thicker border takes: 2px less and the label wraps at 390px.
+  invalid: {
+    borderWidth: 'var(--border-width-md)',
+    borderColor: 'var(--color-red)',
+    padding: 'calc(var(--space-12) - (var(--border-width-md) - var(--border-width-sm)))'
+  },
   row: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-10)' },
   label: {
     flexGrow: 0,
