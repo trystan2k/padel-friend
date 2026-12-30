@@ -1,26 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { Card } from '../../components/ui/Card/Card';
-import type { MatchEventRatingChanges, RatingErrorCode } from '../player/rating-contracts';
 import {
   formatLevel,
   formatPercentPoints,
   formatRatingDate,
   formatSignedDelta
 } from '../player/rating-format';
-import { ratingFailureCode } from '../player/rating-view';
 import { RatingError } from '../player/RatingError';
 import { RatingExplanation, type ExplanationTarget } from '../player/RatingExplanation';
-import { getMatchEventRatingChanges } from '../player/rating.functions';
 import { rating as s } from '../player/rating.styles';
-
-type Load =
-  | { status: 'loading' }
-  | { status: 'ready'; value: MatchEventRatingChanges }
-  | { status: 'error'; code: RatingErrorCode };
+import { useMatchRatingChanges } from '../player/use-match-rating-changes';
 
 /**
  * Per-player rating changes for the confirmed groups of a competitive event. Only played
@@ -38,40 +31,17 @@ export function MatchResultRatingChanges({
 }) {
   const returnPath = `/matches/${encodeURIComponent(eventId)}`;
   const { t, i18n } = useTranslation();
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const latest = useRef(0);
+  const { load, retry: reload } = useMatchRatingChanges(eventId, { revision });
   const [target, setTarget] = useState<ExplanationTarget | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const locale = i18n.language;
-
-  const run = useCallback(async () => {
-    const request = ++latest.current;
-    let next: Load;
-    try {
-      const response = await getMatchEventRatingChanges({ data: { event_id: eventId } });
-      next =
-        response.status === 'ok'
-          ? response.value.revision >= revision
-            ? { status: 'ready', value: response.value }
-            : { status: 'error', code: 'stale_revision' }
-          : { status: 'error', code: response.code };
-    } catch (cause) {
-      next = { status: 'error', code: ratingFailureCode(cause) };
-    }
-    if (request === latest.current) setLoad(next);
-  }, [eventId, revision]);
-
-  useEffect(() => {
-    void run();
-  }, [run]);
 
   const changes = load.status === 'ready' ? load.value : null;
   if (changes?.groups.length === 0) return null;
 
   const retry = () => {
     setTarget(null);
-    setLoad({ status: 'loading' });
-    void run();
+    reload();
   };
 
   return (

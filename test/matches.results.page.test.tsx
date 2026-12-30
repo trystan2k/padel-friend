@@ -38,7 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 import { RecordMatchResultPage } from '../src/features/matches/RecordMatchResultPage';
 import { MatchResultRankedBlocked } from '../src/features/matches/MatchResultRankedBlocked';
-import { MatchResultPending } from '../src/features/matches/MatchResultPending';
+import { MatchResultSent } from '../src/features/matches/MatchResultSent';
 import { MatchResultDetail } from '../src/features/matches/MatchResultDetail';
 import { MatchDetailPage } from '../src/features/matches/MatchDetailPage';
 const id = '11111111-1111-4111-8111-111111111111';
@@ -564,7 +564,7 @@ describe('record result page', () => {
       }
     }
   );
-  it('shows pending status, provenance and facts without inventing review eligibility', () => {
+  it('shows the sender and the score of a waiting result without inventing review actions', () => {
     const proposal = parseResultProposals([
       {
         ...resultProposal,
@@ -577,16 +577,25 @@ describe('record result page', () => {
     if (!proposal) throw new Error('Invalid proposal fixture');
     render(
       <I18nextProvider i18n={createI18n('en')}>
-        <MatchResultPending proposal={proposal} timezone="UTC" asOf={resultProposal.submitted_at} />
+        <MatchResultDetail
+          event={makeMatchDetail({
+            event_id: proposal.event_id,
+            is_past: true,
+            as_of: resultProposal.submitted_at,
+            result_summary: { ...makeMatchDetail().result_summary, expected_group_count: 1 },
+            timezone: 'UTC'
+          })}
+          proposals={[proposal]}
+          canRecord={false}
+          onRefresh={vi.fn<() => void>()}
+        />
       </I18nextProvider>
     );
-    expect(screen.getByText('Pending · not confirmed')).toBeTruthy();
-    expect(
-      screen.getByText('If nobody rejects by deadline, proposal confirms automatically.')
-    ).toBeTruthy();
-    expect(screen.getByText(/Submitted by Recovery admin/)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Result sent' })).toBeTruthy();
+    expect(screen.getByText(/^Recovery sent the result\. It confirms itself /)).toBeTruthy();
     expect(screen.getByRole('table')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /review proposal/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
   });
   it('shows creator/admin entry even when roster-management actions are locked', () => {
     const event = makeMatchDetail({ event_id: id, is_past: true });
@@ -644,7 +653,8 @@ describe('record result page', () => {
       }
     });
     resolve?.({ status: 'ok', replayed: false, value: receipt });
-    await waitFor(() => expect(screen.getByText('Pending · not confirmed')).toBeTruthy());
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Result sent' });
+    expect(document.activeElement).toBe(heading);
     expect(sent).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Send result' })).toBeNull();
   });
@@ -701,28 +711,32 @@ describe('record result page', () => {
     expect(await screen.findByText(/submitted for review/)).toBeTruthy();
     expect(sent).toHaveBeenCalledTimes(1);
   });
-  it('exposes version, deadline and countdown without applying effects', () => {
+  it.each([
+    ['2026-10-21T18:00:00Z', 'Result sent', '0 of 48 hours'],
+    ['2026-10-23T00:00:00Z', '18 hours left', '30 of 48 hours']
+  ])('shows the time to check at %s without announcing it', (asOf, title, used) => {
     render(
       <I18nextProvider i18n={createI18n('en')}>
-        <MatchResultPending
+        <MatchResultSent
+          phase="pending"
           timezone="UTC"
-          asOf="2026-10-23T00:00:00Z"
+          asOf={asOf}
+          stakes={null}
           proposal={{
-            event_id: id,
             proposal_id: id,
-            group_number: 1,
             version: 1,
-            request_id: id,
             submitted_at: '2026-10-21T18:00:00Z',
             review_deadline_at: '2026-10-23T18:00:00Z'
           }}
         />
       </I18nextProvider>
     );
-    expect(screen.getByText('Pending · not confirmed')).toBeTruthy();
-    expect(screen.getByText('Auto-confirms in 18h')).toBeTruthy();
-    expect(screen.getByText(/Version 1/)).toBeTruthy();
-    expect(screen.getByText(/Auto-confirm deadline:/)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByText('It confirms itself Fri 23 Oct, 18:00.')).toBeTruthy();
+    expect(
+      screen.getByRole('meter', { name: 'Time to check' }).getAttribute('aria-valuetext')
+    ).toBe(used);
+    expect(document.querySelector('[aria-live], [role="timer"]')).toBeNull();
   });
 });
 describe('record result page with planned pairs', () => {

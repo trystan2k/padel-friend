@@ -1753,14 +1753,19 @@
         "nothingCounts": "Nothing counts yet",
         "noChanges": "No level or league changes",
         "canDispute": "They can still dispute it",
-        "adminDecides": "Then a community admin decides"
+        "adminDecides": "Then a community admin decides",
+        "by": "{{name}} sent the result.",
+        "byUnknown": "A player sent the result.",
+        "noLevelChanges": "No level changes"
       },
       "check": {
         "title": "Check result",
         "heading": "Is this score right?",
         "sentBy": "{{name}} sent it on {{moment}}.",
         "approve": "Approve result",
-        "wrong": "Something's wrong"
+        "wrong": "Something's wrong",
+        "sentByUnknown": "A player sent it on {{moment}}.",
+        "scoreChanged": "The score changed"
       },
       "approved": {
         "confirmedHeading": "Result confirmed",
@@ -1772,7 +1777,8 @@
         "levelSoon": "Your level updates soon",
         "pendingHeading": "You said yes",
         "pendingIntro": "The other pair still has to answer.",
-        "done": "Done"
+        "done": "Done",
+        "requestCorrection": "Request a correction"
       },
       "dispute": {
         "title": "What's wrong?",
@@ -1874,12 +1880,6 @@
       "playedAtLabel": "Played at",
       "setScores": "Set scores",
       "friendlyHelper": "This friendly result counts in match history and friendly stats after confirmation. Rating and League standings stay unchanged.",
-      "autoConfirmDescription": "If nobody rejects by deadline, proposal confirms automatically.",
-      "proposalTitle": "Result proposal",
-      "submittedBy": "Submitted by {{name}}, {{date}} at {{time}}.",
-      "autoConfirmDeadline": "Auto-confirm deadline: {{deadline}}.",
-      "proposedWin": "Proposed score · {{winnerSets}}–{{loserSets}} sets to {{team}}",
-      "proposedOther": "Proposed score · {{outcome}}",
       "reviewUnavailable": "Proposal review is not available yet.",
       "matrixTeams": "Teams",
       "title": "Record result",

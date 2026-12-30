@@ -116,6 +116,13 @@ describe('Scoreboard', () => {
     expect(names().map((node) => node.className)).toEqual([losers, losers]);
     rerender(board({ winner: null }));
     expect(names().map((node) => node.className)).toEqual([losers, losers]);
+    // With equal pairs nobody is dimmed, and the viewer's pair (drawn first) is bold.
+    rerender(board({ confirmed: false, equalPairs: true }));
+    const [viewer, other] = names().map((node) => node.className);
+    expect(viewer).toBe(winners);
+    expect(other).not.toBe(losers);
+    rerender(board({ equalPairs: true }));
+    expect(names().map((node) => node.className)).toEqual([winners, losers]);
   });
 
   it.each([

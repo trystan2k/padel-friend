@@ -1753,14 +1753,19 @@
         "nothingCounts": "Nada conta ainda",
         "noChanges": "Nem o nível nem a liga mudam",
         "canDispute": "Eles ainda podem contestar",
-        "adminDecides": "Aí um admin da comunidade decide"
+        "adminDecides": "Aí um admin da comunidade decide",
+        "by": "{{name}} enviou o resultado.",
+        "byUnknown": "Um jogador enviou o resultado.",
+        "noLevelChanges": "Nenhum nível muda"
       },
       "check": {
         "title": "Conferir resultado",
         "heading": "Este placar está certo?",
         "sentBy": "Enviado por {{name}}: {{moment}}.",
         "approve": "Aprovar resultado",
-        "wrong": "Algo está errado"
+        "wrong": "Algo está errado",
+        "sentByUnknown": "Um jogador enviou em {{moment}}.",
+        "scoreChanged": "O placar mudou"
       },
       "approved": {
         "confirmedHeading": "Resultado confirmado",
@@ -1772,7 +1777,8 @@
         "levelSoon": "Seu nível será atualizado em breve",
         "pendingHeading": "Você disse sim",
         "pendingIntro": "A outra dupla ainda precisa responder.",
-        "done": "Concluir"
+        "done": "Concluir",
+        "requestCorrection": "Solicitar uma correção"
       },
       "dispute": {
         "title": "O que está errado?",
@@ -1874,12 +1880,6 @@
       "playedAtLabel": "Jogado em",
       "setScores": "Placar dos sets",
       "friendlyHelper": "Este resultado amistoso conta no histórico e nas estatísticas amistosas após a confirmação. O nível e a classificação da Liga permanecem inalterados.",
-      "autoConfirmDescription": "Se ninguém rejeitar até o prazo, a proposta será confirmada automaticamente.",
-      "proposalTitle": "Proposta de resultado",
-      "submittedBy": "Enviado por {{name}}, em {{date}} às {{time}}.",
-      "autoConfirmDeadline": "Prazo de confirmação automática: {{deadline}}.",
-      "proposedWin": "Placar proposto · {{winnerSets}}–{{loserSets}} sets para {{team}}",
-      "proposedOther": "Placar proposto · {{outcome}}",
       "reviewUnavailable": "A revisão de propostas ainda não está disponível.",
       "matrixTeams": "Times",
       "court": "Quadra",

@@ -12,7 +12,7 @@ import { finalize, ledger, eventCount } from './player-ratings-fixtures';
 import { acquireRatingSuite, releaseRatingSuite } from './rating-suite-lock';
 import { releaseWorld, copies, day, sql, PLAYED_GROUP_2 } from './release-fixtures';
 import type { Actor, ReleaseWorld, Teams } from './release-fixtures';
-import { enterScore, openRecord, review, send } from './matches-results-fixtures';
+import { enterScore, openRecord, review, reviewAction, send } from './matches-results-fixtures';
 import { fill } from './matches-management-fixtures';
 
 // PAF-170: the release loop from membership to notification with isolated authenticated contexts,
@@ -218,9 +218,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const watcher1 = await w.openAs(byId(firstOpposing[1]!));
   await w.f.open(watcher1, eventId);
   await expect(groupCard(watcher1, 1)).toHaveAttribute('data-result-status', 'pending');
-  await groupCard(reviewer1, 1)
-    .getByRole('button', { name: r.review.approve, exact: true })
-    .click();
+  await reviewAction(groupCard(reviewer1, 1), r.check.approve).click();
   await expect(groupCard(reviewer1, 1)).toHaveAttribute('data-result-status', 'confirmed', {
     timeout: CONVERGENCE_BUDGET_MS
   });
@@ -268,9 +266,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const reviewer2 = await w.openAs(g2b1!);
   await w.f.open(reviewer2, eventId);
   await expect(groupCard(reviewer2, 2)).toHaveAttribute('data-result-status', 'pending');
-  await groupCard(reviewer2, 2)
-    .getByRole('button', { name: r.review.approve, exact: true })
-    .click();
+  await reviewAction(groupCard(reviewer2, 2), r.check.approve).click();
   await expect(groupCard(reviewer2, 2)).toHaveAttribute('data-result-status', 'confirmed');
 
   // 7. Recipient notification + unread badge converge on the mounted Home, then the detail link.

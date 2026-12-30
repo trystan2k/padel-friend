@@ -58,6 +58,31 @@ function leagueText(t: TFunction, { league, played, outcome }: ResultMeaningCode
   );
 }
 
+/** Frame DsXAh: the league row of a confirmed result, or null when there is nothing to say. */
+export function resultLeagueFact(t: TFunction, meaning: ResultMeaningCodes): Fact | null {
+  const title = leagueText(t, meaning);
+  if (!title) return null;
+  const { code } = meaning.league!;
+  return {
+    key: 'league',
+    icon:
+      code === 'draw'
+        ? 'scale'
+        : code === 'history'
+          ? 'calendar'
+          : code === 'unchanged'
+            ? 'circle-slash'
+            : 'trophy',
+    title,
+    meta:
+      code === 'draw'
+        ? t('matches.results.approved.drawEach')
+        : code === 'history'
+          ? t('matches.results.meaning.friendlyLeague')
+          : null
+  };
+}
+
 function levelFact(
   t: TFunction,
   language: string,

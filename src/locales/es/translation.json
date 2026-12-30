@@ -1753,14 +1753,19 @@
         "nothingCounts": "Todavía no cuenta nada",
         "noChanges": "Ni el nivel ni la liga cambian",
         "canDispute": "Todavía pueden disputarlo",
-        "adminDecides": "Entonces decide un admin de la comunidad"
+        "adminDecides": "Entonces decide un admin de la comunidad",
+        "by": "{{name}} envió el resultado.",
+        "byUnknown": "Un jugador envió el resultado.",
+        "noLevelChanges": "No cambia ningún nivel"
       },
       "check": {
         "title": "Revisar resultado",
         "heading": "¿Es correcto este marcador?",
         "sentBy": "Enviado por {{name}}: {{moment}}.",
         "approve": "Aprobar resultado",
-        "wrong": "Algo está mal"
+        "wrong": "Algo está mal",
+        "sentByUnknown": "Lo envió un jugador el {{moment}}.",
+        "scoreChanged": "El marcador ha cambiado"
       },
       "approved": {
         "confirmedHeading": "Resultado confirmado",
@@ -1772,7 +1777,8 @@
         "levelSoon": "Tu nivel se actualizará pronto",
         "pendingHeading": "Has dicho que sí",
         "pendingIntro": "Falta que responda la otra pareja.",
-        "done": "Listo"
+        "done": "Listo",
+        "requestCorrection": "Solicitar una corrección"
       },
       "dispute": {
         "title": "¿Qué está mal?",
@@ -1874,12 +1880,6 @@
       "playedAtLabel": "Jugado el",
       "setScores": "Marcador de sets",
       "friendlyHelper": "Este resultado amistoso cuenta en el historial y las estadísticas amistosas tras la confirmación. El nivel y la clasificación de la Liga no cambian.",
-      "autoConfirmDescription": "Si nadie rechaza antes del plazo, la propuesta se confirma automáticamente.",
-      "proposalTitle": "Propuesta de resultado",
-      "submittedBy": "Enviado por {{name}}, el {{date}} a las {{time}}.",
-      "autoConfirmDeadline": "Plazo de confirmación automática: {{deadline}}.",
-      "proposedWin": "Marcador propuesto · {{winnerSets}}–{{loserSets}} sets para {{team}}",
-      "proposedOther": "Marcador propuesto · {{outcome}}",
       "reviewUnavailable": "La revisión de propuestas aún no está disponible.",
       "matrixTeams": "Equipos",
       "court": "Pista",

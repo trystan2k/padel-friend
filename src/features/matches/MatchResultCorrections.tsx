@@ -111,12 +111,15 @@ export function MatchResultCorrections({
   );
 }
 
-function RequestCorrection({
+export function RequestCorrection({
   proposal,
-  onRefresh
+  onRefresh,
+  link = false
 }: {
   proposal: ResultProposal;
   onRefresh: () => void | Promise<void>;
+  /** Only the ghost button, as under "Done" on the confirmed screen (frame DsXAh). */
+  link?: boolean;
 }) {
   const { t } = useTranslation();
   const command = useCorrectionCommand(onRefresh);
@@ -126,6 +129,51 @@ function RequestCorrection({
   const feedback = command.feedback;
   if (!proposal.confirmation) return null;
   const confirmationId = proposal.confirmation.confirmation_id;
+  const dialog = open && (
+    <ResultCorrectionDialog
+      title={t('matches.corrections.request.title')}
+      description={t('matches.corrections.request.description', {
+        group: proposal.group_number
+      })}
+      fieldLabel={t('matches.corrections.request.reason')}
+      submitLabel={t('matches.corrections.request.submit')}
+      notice={t('matches.corrections.request.notice')}
+      pending={command.pending}
+      feedbackMessage={feedback && feedback.kind !== 'done' ? t(feedback.copy) : null}
+      triggerRef={trigger}
+      fallbackFocusRef={link ? trigger : card}
+      onClose={() => setOpen(false)}
+      onSubmit={(reason) =>
+        command.run(
+          { request: proposal.proposal_id, confirmationId, reason },
+          (commandId) =>
+            requestResultAmendment({
+              data: {
+                proposal_id: proposal.proposal_id,
+                expected_confirmation_id: confirmationId,
+                reason,
+                command_id: commandId
+              }
+            }),
+          'matches.corrections.feedback.requested'
+        )
+      }
+    />
+  );
+  if (link)
+    return (
+      <>
+        {feedback && feedback.kind === 'done' && (
+          <output aria-live="polite" {...stylex.props(c.muted)}>
+            {t(feedback.copy)}
+          </output>
+        )}
+        <Button variant="ghost" size="md" ref={trigger} onClick={() => setOpen(true)}>
+          {t('matches.results.approved.requestCorrection')}
+        </Button>
+        {dialog}
+      </>
+    );
   return (
     <article
       ref={card}
@@ -148,37 +196,7 @@ function RequestCorrection({
           {t('matches.corrections.request.open')}
         </Button>
       </div>
-      {open && (
-        <ResultCorrectionDialog
-          title={t('matches.corrections.request.title')}
-          description={t('matches.corrections.request.description', {
-            group: proposal.group_number
-          })}
-          fieldLabel={t('matches.corrections.request.reason')}
-          submitLabel={t('matches.corrections.request.submit')}
-          notice={t('matches.corrections.request.notice')}
-          pending={command.pending}
-          feedbackMessage={feedback && feedback.kind !== 'done' ? t(feedback.copy) : null}
-          triggerRef={trigger}
-          fallbackFocusRef={card}
-          onClose={() => setOpen(false)}
-          onSubmit={(reason) =>
-            command.run(
-              { request: proposal.proposal_id, confirmationId, reason },
-              (commandId) =>
-                requestResultAmendment({
-                  data: {
-                    proposal_id: proposal.proposal_id,
-                    expected_confirmation_id: confirmationId,
-                    reason,
-                    command_id: commandId
-                  }
-                }),
-              'matches.corrections.feedback.requested'
-            )
-          }
-        />
-      )}
+      {dialog}
     </article>
   );
 }

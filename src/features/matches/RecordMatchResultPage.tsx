@@ -17,8 +17,9 @@ import { MATCH_RESULT_CONFLICT_COPY, MATCH_RESULT_ERROR_COPY } from './match-res
 import { resultGroupPlayers } from './match-result-form';
 import type { ResultProposal } from './match-result-model';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
-import { MatchResultPending } from './MatchResultPending';
 import { MatchResultReview } from './MatchResultReview';
+import { MatchResultSent } from './MatchResultSent';
+import { resultScreenStyles } from './match-result-screen.styles';
 import { matchResultStyles as base } from './match-result.styles';
 import { RecordPlayersStep } from './RecordPlayersStep';
 import { RecordReviewStep } from './RecordReviewStep';
@@ -26,7 +27,7 @@ import { RecordScoreStep, scoreSides, shownError } from './RecordScoreStep';
 import { recordResultStyles as s } from './record-match-result.styles';
 import type { ResultAmendment } from './result-amendment-model';
 import { ResultPlayedSheet } from './ResultPlayedSheet';
-import { formatResultMoment } from './result-rules';
+import { formatResultMoment, pendingStakes } from './result-rules';
 import { useRecordResult, type RecordCommands, type RecordPlayer } from './use-record-result';
 
 type Props = RecordCommands & {
@@ -177,6 +178,9 @@ export function RecordMatchResultPage(props: Props) {
   );
 }
 
+// Keeps one identity, so it takes focus once, when the receipt appears.
+const focusOnMount = (node: HTMLHeadingElement | null) => node?.focus();
+
 function Page({ children }: { children: ReactNode }) {
   return (
     <main data-result-route="record" data-route-chrome="navigation" {...stylex.props(s.page)}>
@@ -240,7 +244,7 @@ function RecordForm({
   } as const;
   const topBar = (
     <TopBar
-      titleAs={success || correctionSuccess ? 'h1' : 'p'}
+      titleAs={correctionSuccess ? 'h1' : 'p'}
       title={title}
       back={
         step > 0 && !success && !correctionSuccess
@@ -262,12 +266,14 @@ function RecordForm({
     return (
       <Page>
         {topBar}
-        <div {...stylex.props(s.content)}>
-          <MatchResultPending
+        <div {...stylex.props(resultScreenStyles.content)}>
+          <MatchResultSent
             proposal={success}
+            phase="pending"
             timezone={event.timezone}
             asOf={success.submitted_at}
-            focusReceipt
+            stakes={pendingStakes(event, record.score.sets)}
+            headingRef={focusOnMount}
           />
         </div>
       </Page>

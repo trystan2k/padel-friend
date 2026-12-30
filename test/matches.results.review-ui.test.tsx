@@ -15,6 +15,7 @@ import type {
 import { parseResultProposals } from '../src/features/matches/match-result-model';
 import { createI18n } from '../src/i18n/config';
 import { resultProposal, resultIds } from './helpers/match-result-fixtures';
+import { makeMatchDetail } from './helpers/match-fixtures';
 
 type ReviewMutation = (options: {
   data: {
@@ -27,7 +28,18 @@ type ReviewMutation = (options: {
   };
 }) => Promise<ResultCommandResponse<ResultCommandReceipt>>;
 
-const mocks = vi.hoisted(() => ({ review: vi.fn<ReviewMutation>() }));
+const mocks = vi.hoisted(() => ({
+  review: vi.fn<ReviewMutation>(),
+  ratings: vi.fn<() => Promise<unknown>>(),
+  request: vi.fn<() => Promise<unknown>>()
+}));
+
+vi.mock('../src/features/player/rating.functions', () => ({
+  getMatchEventRatingChanges: mocks.ratings
+}));
+vi.mock('../src/features/matches/result-amendment.functions', () => ({
+  requestResultAmendment: mocks.request
+}));
 
 vi.mock('../src/features/matches/match-result.functions', () => ({
   reviewMatchEventResult: mocks.review
@@ -41,6 +53,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
+import { MatchResultDetail } from '../src/features/matches/MatchResultDetail';
 import { MatchResultReview } from '../src/features/matches/MatchResultReview';
 import { matchResultReviewStyles } from '../src/features/matches/match-result.styles';
 
@@ -136,7 +149,7 @@ afterEach(() => {
 });
 
 describe('result lifecycle review UI', () => {
-  it('places Approve above the secondary action in the sticky bar slot, through the same controller', async () => {
+  it('puts the actions of the waiting group in the shared sticky bar with its helper', async () => {
     mocks.review.mockResolvedValue(receipt());
     const slot = document.body.appendChild(document.createElement('div'));
     const proposal = makeProposal({ can_approve: true, can_reject: true });
@@ -148,14 +161,19 @@ describe('result lifecycle review UI', () => {
           timezone="UTC"
           asOf={resultProposal.submitted_at}
           actionSlot={slot}
+          callerId={resultIds[2]}
           onRefresh={vi.fn<() => void>()}
         />
       </I18nextProvider>
     );
+    expect(slot.textContent).toContain('Group 1 · One yes from you or Player confirms it.');
     const bar = slot.querySelector<HTMLElement>('[data-match-action-bar]');
     if (!bar) throw new Error('Missing sticky action bar');
     const buttons = within(bar).getAllByRole('button');
-    expect(buttons.map((item) => item.textContent)).toEqual(['Approve', 'Reject']);
+    expect(buttons.map((item) => item.textContent)).toEqual([
+      'Approve result',
+      "Something's wrong"
+    ]);
     // The bar is a column: the card row's flex basis would turn into a 160px height there.
     for (const button of buttons)
       expect(hasStyle(button, matchResultReviewStyles.action)).toBe(false);
@@ -170,10 +188,10 @@ describe('result lifecycle review UI', () => {
     slot.remove();
   });
 
-  it('sizes Approve and Reject as a wrapping row only inside the card', () => {
+  it('sizes both actions as a wrapping row only inside the card', () => {
     mount(makeProposal({ can_approve: true, can_reject: true }));
 
-    for (const name of ['Approve', 'Reject'])
+    for (const name of ['Approve result', "Something's wrong"])
       expect(hasStyle(screen.getByRole('button', { name }), matchResultReviewStyles.action)).toBe(
         true
       );
@@ -203,10 +221,10 @@ describe('result lifecycle review UI', () => {
     mocks.review.mockResolvedValue(receipt());
     mount(makeProposal({ can_approve: true, can_reject: false }), onRefresh);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
     expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
     expect(mocks.review).toHaveBeenCalledTimes(1);
     expect(mocks.review.mock.calls[0]?.[0].data).toEqual({
       proposal_id: resultProposal.proposal_id,
@@ -222,10 +240,8 @@ describe('result lifecycle review UI', () => {
   it('hides both decisions when SQL returns neither review capability', () => {
     mount(makeProposal({ can_approve: false, can_reject: false }));
 
-    expect(screen.getByRole('heading', { name: 'Result proposal' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
-    expect(screen.getByText('Pending · not confirmed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
     expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
     expect(
       screen.getByText(
@@ -265,8 +281,8 @@ describe('result lifecycle review UI', () => {
 
     expect(screen.getByText('Confirmed · manual')).toBeTruthy();
     expect(screen.getByText('Friendly · no rating effect')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
   });
 
   it('keeps multi-group pending facts, countdown, and eligible actions in compact cards', () => {
@@ -275,8 +291,8 @@ describe('result lifecycle review UI', () => {
     expect(screen.getByRole('heading', { name: 'Group 1' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Set scores' })).toBeTruthy();
     expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve result' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Something's wrong" })).toBeTruthy();
   });
 
   it('keeps countdown anchored to asOf when the device wall clock jumps', async () => {
@@ -338,7 +354,7 @@ describe('result lifecycle review UI', () => {
     const initial = makeProposal({ can_approve: true });
     const view = mount(initial);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
     expect(
       await screen.findByText(/Approval recorded\. The server confirmed this result/)
     ).toBeTruthy();
@@ -388,7 +404,7 @@ describe('result lifecycle review UI', () => {
     mocks.review.mockResolvedValue(receipt('disputed'));
     const initial = makeProposal({ can_reject: true });
     const view = mount(initial);
-    await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await userEvent.click(screen.getByRole('button', { name: "Something's wrong" }));
     const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Score incorrect' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
@@ -445,7 +461,7 @@ describe('result lifecycle review UI', () => {
       .mockResolvedValueOnce(receipt('pending'));
     const initial = makeProposal({ can_reject: true });
     const view = mount(initial);
-    await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await userEvent.click(screen.getByRole('button', { name: "Something's wrong" }));
     const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Score incorrect' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Submit dispute' }));
@@ -499,7 +515,7 @@ describe('result lifecycle review UI', () => {
     );
     expect(screen.getByRole('status').textContent).toMatch(/Result disputed/);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
     expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
     expect(screen.queryByText(/Result disputed/)).toBeNull();
   });
@@ -508,7 +524,7 @@ describe('result lifecycle review UI', () => {
     mocks.review.mockResolvedValue(receipt('disputed'));
     mount(makeProposal({ can_reject: true }));
 
-    const reject = screen.getByRole('button', { name: 'Reject' });
+    const reject = screen.getByRole('button', { name: "Something's wrong" });
     await userEvent.click(reject);
     const dialog = await screen.findByRole('dialog', { name: 'Dispute result' });
     const other = within(dialog).getByRole('radio', { name: 'Other' });
@@ -540,13 +556,15 @@ describe('result lifecycle review UI', () => {
         request_id: expect.any(String)
       }
     });
-    expect(document.activeElement).toBe(screen.getByRole('article', { name: 'Group 1' }));
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('article', { name: 'Group 1' }))
+    );
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
   });
 
   it('supports Escape close and restores focus to the action that opened the dialog', async () => {
     mount(makeProposal({ can_reject: true }));
-    const reject = screen.getByRole('button', { name: 'Reject' });
+    const reject = screen.getByRole('button', { name: "Something's wrong" });
 
     await userEvent.click(reject);
     expect(await screen.findByRole('dialog', { name: 'Dispute result' })).toBeTruthy();
@@ -565,7 +583,7 @@ describe('result lifecycle review UI', () => {
     );
     mount(makeProposal({ can_approve: true }));
 
-    const approve = screen.getByRole('button', { name: 'Approve' });
+    const approve = screen.getByRole('button', { name: 'Approve result' });
     await userEvent.click(approve);
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Recording approval…' }).disabled
@@ -591,7 +609,7 @@ describe('result lifecycle review UI', () => {
       const link = within(notice).getByRole('link', { name: 'Correct result' });
       // The blocked card is a column, so a row flex basis would stretch the link to 160px tall.
       expect(hasStyle(link, matchResultReviewStyles.correctionAction)).toBe(false);
-      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
     });
 
     it('tells other participants who must resolve it, without a correction link', () => {
@@ -636,24 +654,6 @@ describe('result lifecycle review UI', () => {
     });
   });
 
-  it('announces the auto-confirm countdown politely and shows the stored deadline', () => {
-    mount(makeProposal({ can_approve: true }));
-
-    const timer = screen.getByRole('timer', { name: 'Auto-confirms in 48h' });
-    expect(timer.getAttribute('aria-live')).toBe('polite');
-    expect(timer.getAttribute('aria-atomic')).toBe('true');
-    expect(screen.getByText(/Auto-confirm deadline:/)).toBeTruthy();
-  });
-
-  it('reads the score as pairs by sets, without relying on colour', () => {
-    mount(makeProposal());
-
-    const table = screen.getByRole('table', { name: 'Set scores' });
-    expect(within(table).getAllByRole('row')).toHaveLength(3);
-    expect(within(table).getByRole('columnheader', { name: /Set 3/ })).toBeTruthy();
-    expect(within(table).getAllByRole('rowheader')).toHaveLength(2);
-  });
-
   it('withholds approve and reject while a stale proposal waits for a refresh', async () => {
     const onRefresh = vi.fn<() => void>();
     mocks.review.mockResolvedValue({
@@ -664,12 +664,373 @@ describe('result lifecycle review UI', () => {
     });
     mount(makeProposal({ can_approve: true, can_reject: true }), onRefresh);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
 
     await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
     expect(screen.getByRole('button', { name: 'Reload latest result and roster' })).toBeTruthy();
     expect(mocks.review).toHaveBeenCalledTimes(1);
+  });
+});
+
+const [ana, carlos, pedro, lucia] = [resultIds[0]!, resultIds[1]!, resultIds[2]!, resultIds[3]!];
+const people = (ids: string[], names: (string | null)[]) =>
+  ids.map((user_id, index) => ({ user_id, display_name: names[index]!, is_provisional: false }));
+const sets = [
+  { position: 1, team_a_games: 6, team_b_games: 4, completed: true },
+  { position: 2, team_a_games: 4, team_b_games: 6, completed: true }
+];
+
+/** Ana Ruiz sent a draw with Carlos, against Pedro and Lucia. */
+function waiting(overrides: Record<string, unknown> = {}): ResultProposal {
+  const sentBy = 'submitted_by_name' in overrides ? overrides.submitted_by_name : 'Ana Ruiz';
+  return makeProposal({
+    teams: {
+      team_a: people([ana, carlos], ['Ana Ruiz', 'Carlos Díaz']),
+      team_b: people([pedro, lucia], ['Pedro López', 'Lucia Gil'])
+    },
+    sets,
+    classification: 'draw',
+    rating_effective: true,
+    submitted_by_name: sentBy,
+    version_timeline: [{ ...resultProposal.version_timeline[0]!, submitted_by_name: sentBy }],
+    ...overrides
+  });
+}
+
+/** Confirmed by Pedro's yes. */
+function confirmed(overrides: Record<string, unknown> = {}): ResultProposal {
+  const at = '2026-10-01T13:00:00Z';
+  return waiting({
+    status: 'confirmed',
+    received_team_coverage_count: 1,
+    team_b_approval_count: 1,
+    caller_decision: 'approve',
+    confirmation: {
+      confirmation_id: resultIds[3]!,
+      source: 'MANUAL',
+      confirmed_at: at,
+      effective_at: at,
+      actor_id: pedro
+    },
+    version_timeline: [
+      {
+        ...resultProposal.version_timeline[0]!,
+        submitted_by_name: 'Ana Ruiz',
+        status: 'confirmed',
+        confirmation_id: resultIds[3]!,
+        decisions: [
+          {
+            reviewer_id: pedro,
+            reviewer_name: 'Pedro López',
+            decision: 'approve',
+            reason_code: null,
+            reason_note: null,
+            decided_at: at
+          }
+        ]
+      }
+    ],
+    ...overrides
+  });
+}
+
+type MatchOverrides = Parameters<typeof makeMatchDetail>[0];
+
+function detail(
+  proposal: ResultProposal,
+  callerId: string,
+  match: MatchOverrides = {},
+  language: 'en' | 'es' | 'pt-BR' = 'en'
+) {
+  return (
+    <I18nextProvider i18n={createI18n(language)}>
+      <MatchResultDetail
+        event={makeMatchDetail({
+          event_id: proposal.event_id,
+          venue_name: 'Central Courts',
+          timezone: 'UTC',
+          event_type: 'competitive',
+          competition_status: 'ranked',
+          league_name: 'Autumn League',
+          creator_id: ana,
+          is_past: true,
+          as_of: '2026-10-01T12:00:00Z',
+          result_summary: { ...makeMatchDetail().result_summary, expected_group_count: 1 },
+          ...match
+        })}
+        proposals={[proposal]}
+        canRecord={false}
+        onRefresh={vi.fn<() => void>()}
+        corrections={{ amendments: [], amendmentsError: false, isAdmin: false, callerId }}
+      />
+    </I18nextProvider>
+  );
+}
+
+const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
+const button = (name: string) => screen.queryByRole('button', { name });
+const actions = ['Approve result', "Something's wrong"];
+
+describe('check result screen (sLXK7)', () => {
+  it('asks the question with the score, sender, meaning, deadline and helper', () => {
+    render(detail(waiting({ can_approve: true, can_reject: true }), pedro));
+
+    expect(h1()).toBe('Is this score right?');
+    expect(screen.getByText('Ana Ruiz sent it on Thu 1 Oct, 12:00.')).toBeTruthy();
+    const table = screen.getByRole('table', { name: 'Set scores' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText('Pending')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'What this means' })).toBeTruthy();
+    expect(screen.getByText('It counts as a draw')).toBeTruthy();
+    expect(screen.getByText('It confirms itself Sat 12:00')).toBeTruthy();
+    expect(screen.getByText('Unless someone disputes it first')).toBeTruthy();
+    expect(screen.getByText('One yes from you or Lucia confirms it.')).toBeTruthy();
+    for (const name of actions) expect(button(name)).toBeTruthy();
+    expect(screen.queryByText(/You won/)).toBeNull();
+  });
+
+  it('says both pairs must answer when the sender did not play, and names no missing sender', () => {
+    render(
+      detail(
+        waiting({
+          can_approve: true,
+          can_reject: true,
+          submitted_by: resultIds[0]!.replace(/.$/, '9'),
+          submitted_by_name: null,
+          required_team_coverage_count: 2,
+          version_timeline: [
+            {
+              ...resultProposal.version_timeline[0]!,
+              submitted_by: resultIds[0]!.replace(/.$/, '9'),
+              submitted_by_name: null
+            }
+          ]
+        }),
+        pedro
+      )
+    );
+
+    expect(screen.getByText('One yes from each pair confirms it.')).toBeTruthy();
+    expect(screen.getByText('A player sent it on Thu 1 Oct, 12:00.')).toBeTruthy();
+  });
+
+  it('gives the sender partner only the dispute, and keeps the map in closed details', () => {
+    render(detail(waiting({ can_reject: true }), carlos));
+
+    expect(h1()).toBe('Is this score right?');
+    expect(button('Approve result')).toBeNull();
+    expect(button("Something's wrong")).toBeTruthy();
+    const summary = screen.getByText('Match details');
+    expect(summary.closest('details')!.open).toBe(false);
+    expect(
+      within(summary.closest('details')!).getByRole('link', { hidden: true, name: 'Open map ↗' })
+    ).toBeTruthy();
+  });
+
+  it('links an organizer who can correct to the correction', () => {
+    render(detail(waiting({ can_approve: true, can_correct: true }), pedro));
+    expect(screen.getByRole('link', { name: 'Correct result' })).toBeTruthy();
+  });
+
+  it('offers no approval for a blocked ranked result and promises no confirmation', () => {
+    render(
+      detail(
+        waiting({ can_reject: true, ranked_blocked: { reason: 'out_of_period', user_ids: [] } }),
+        pedro
+      )
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: "Can't count as Ranked yet" })
+    ).toBeTruthy();
+    expect(button('Approve result')).toBeNull();
+    expect(screen.queryByText(/It confirms itself/)).toBeNull();
+  });
+
+  it('says the result is being confirmed once the deadline passed, without actions', () => {
+    render(
+      detail(waiting({ can_approve: true, can_reject: true }), pedro, {
+        as_of: resultProposal.review_deadline_at
+      })
+    );
+    expect(h1()).toBe('It is being confirmed');
+    for (const name of actions) expect(button(name)).toBeNull();
+    expect(screen.queryByRole('meter')).toBeNull();
+  });
+
+  it('keeps the message while offline and lets the answer be tried again', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(detail(waiting({ can_approve: true }), pedro));
+    expect(screen.getByText(/You’re offline/)).toBeTruthy();
+    expect(button('Approve result')).toBeNull();
+    online.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(button('Approve result')).toBeTruthy();
+    online.mockRestore();
+  });
+
+  it('says the score changed, shows the new one and asks again', async () => {
+    mocks.review.mockResolvedValue({
+      status: 'conflict',
+      code: 'stale_version',
+      current_version: 2,
+      current_status: 'pending'
+    });
+    const view = render(detail(waiting({ can_approve: true }), pedro));
+    await userEvent.click(button('Approve result')!);
+    expect(await screen.findByText('The score changed')).toBeTruthy();
+    expect(button('Approve result')).toBeNull();
+
+    const current = waiting({ can_approve: true });
+    const entry = current.version_timeline[0]!;
+    const next: ResultProposal = {
+      ...current,
+      version: 2,
+      version_timeline: [
+        { ...entry, status: 'superseded' },
+        { ...entry, version: 2 }
+      ]
+    };
+    view.rerender(detail(next, pedro));
+    expect(screen.getByText('The score changed')).toBeTruthy();
+    expect(button('Approve result')).toBeTruthy();
+    expect(mocks.review).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sent result screen (alZmm, JXjNs)', () => {
+  it.each([
+    ['a ranked match', {}, 'No level or league changes'],
+    ['an unranked one', { competition_status: 'unranked' }, 'No level changes'],
+    ['a friendly', { event_type: 'friendly' }, null]
+  ] as const)('names what can change for %s', (_name, match, line) => {
+    render(detail(waiting(), ana, match));
+
+    expect(h1()).toBe('Result sent');
+    expect(screen.getByText('It confirms itself Sat 3 Oct, 12:00.')).toBeTruthy();
+    expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('0 of 48 hours');
+    expect(screen.getByText('Nothing counts yet')).toBeTruthy();
+    expect(screen.queryByText(/^No level/)?.textContent ?? null).toBe(line);
+    expect(screen.getByText('Then a community admin decides')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull();
+  });
+
+  it('leaves the second line out for an incomplete result', () => {
+    render(
+      detail(
+        waiting({ sets: [sets[0]], classification: 'incomplete', rating_effective: false }),
+        ana
+      )
+    );
+    expect(screen.queryByText(/^No level/)).toBeNull();
+  });
+
+  it('counts the hours left in the last day', () => {
+    render(detail(waiting(), ana, { as_of: '2026-10-02T18:00:00Z' }));
+    expect(h1()).toBe('18 hours left');
+    expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('30 of 48 hours');
+  });
+
+  it('names the sender for somebody else, who is asked nothing', () => {
+    const view = render(detail(waiting(), carlos));
+    expect(screen.getByText(/^Ana sent the result\./)).toBeTruthy();
+    view.unmount();
+    render(detail(waiting({ submitted_by_name: null }), resultIds[0]!.replace(/.$/, '8')));
+    expect(screen.getByText(/^A player sent the result\./)).toBeTruthy();
+    for (const name of actions) expect(button(name)).toBeNull();
+  });
+});
+
+describe('after the approval (DsXAh, pSEXy)', () => {
+  const change = (applied_delta: number) => ({
+    status: 'ok',
+    value: {
+      revision: 0,
+      match_event_id: resultProposal.event_id,
+      groups: [
+        {
+          game_group_number: 1,
+          players: [{ user_id: pedro, after_display_level: 3.81, applied_delta }]
+        }
+      ]
+    }
+  });
+  const ask = () => waiting({ can_approve: true, can_reject: true });
+
+  it('ends on "Result confirmed", announced and focused, then fills in the official level', async () => {
+    mocks.review.mockResolvedValue(receipt('confirmed'));
+    mocks.ratings.mockResolvedValue({
+      status: 'ok',
+      value: { revision: 0, match_event_id: resultProposal.event_id, groups: [] }
+    });
+    const view = render(detail(ask(), pedro));
+    await userEvent.click(button('Approve result')!);
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Result confirmed' });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.getByRole('status').textContent).toBe('Result confirmed');
+    expect(screen.getByText('Confirmed')).toBeTruthy();
+    view.rerender(detail(confirmed(), pedro));
+    expect(screen.getByText('You approved it')).toBeTruthy();
+    expect(screen.getByText('Thu 1 Oct, 13:00')).toBeTruthy();
+    expect(screen.getByText('Autumn League adds a draw')).toBeTruthy();
+    expect(screen.getByText('Your level updates soon')).toBeTruthy();
+    expect(button('Request a correction')).toBeTruthy();
+
+    mocks.ratings.mockResolvedValue(change(-0.01));
+    view.rerender(detail(confirmed(), pedro, { as_of: '2026-10-01T13:01:00Z' }));
+    expect(await screen.findByText('Your level is now 3.81')).toBeTruthy();
+    expect(screen.getByText('-0.01')).toBeTruthy();
+
+    await userEvent.click(button('Done')!);
+    expect(h1()).toBe('Match');
+    expect(document.activeElement).toBe(screen.getByRole('article', { name: 'Group 1' }));
+  });
+
+  it('has no level row for a friendly', async () => {
+    mocks.review.mockResolvedValue(receipt('confirmed'));
+    const friendly = waiting({ can_approve: true, rating_effective: false });
+    const view = render(detail(friendly, pedro, { event_type: 'friendly' }));
+    await userEvent.click(button('Approve result')!);
+    view.rerender(
+      detail(confirmed({ rating_effective: false }), pedro, { event_type: 'friendly' })
+    );
+    expect(screen.getByText('It goes in your match history')).toBeTruthy();
+    expect(screen.queryByText(/Your level/)).toBeNull();
+    expect(mocks.ratings).not.toHaveBeenCalled();
+  });
+
+  it('says the other pair still has to answer until the server confirms', async () => {
+    mocks.review.mockResolvedValue(receipt('pending'));
+    render(detail(ask(), pedro));
+    await userEvent.click(button('Approve result')!);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'You said yes' })).toBeTruthy();
+    expect(screen.getByText('The other pair still has to answer.')).toBeTruthy();
+    expect(screen.getByText('Nothing counts yet')).toBeTruthy();
+    expect(screen.queryByText('Result confirmed')).toBeNull();
+    for (const name of actions) expect(button(name)).toBeNull();
+  });
+
+  it('shows what the viewer answered on a later visit, without actions or focus', () => {
+    render(detail(waiting({ caller_decision: 'approve', can_reject: true }), pedro));
+    expect(h1()).toBe('You said yes');
+    expect(document.activeElement).toBe(document.body);
+    for (const name of actions) expect(button(name)).toBeNull();
+    expect(button('Done')).toBeTruthy();
+  });
+
+  it('reads the same in pt-BR and es', () => {
+    for (const [language, heading] of [
+      ['pt-BR', 'Este placar está certo?'],
+      ['es', '¿Es correcto este marcador?']
+    ] as const) {
+      const view = render(detail(ask(), pedro, {}, language));
+      expect(h1()).toBe(heading);
+      view.unmount();
+    }
   });
 });

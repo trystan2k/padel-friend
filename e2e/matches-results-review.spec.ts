@@ -121,11 +121,7 @@ async function reviewFromMatch(
     exact: true
   });
   await expect(card).toBeVisible();
-  if (action === 'approve') {
-    await reviewAction(card, r.review.approve).click();
-  } else {
-    await reviewAction(card, r.review.reject).click();
-  }
+  await reviewAction(card, action === 'approve' ? r.check.approve : r.check.wrong).click();
   return { page, card };
 }
 
@@ -156,9 +152,15 @@ test('opposing team approval confirms submitted group', async ({ browserName }) 
   const { page, card } = await reviewFromMatch(f, eventId, reviewer, 'approve');
 
   await expect(card).toHaveAttribute('data-result-status', 'confirmed');
-  await expect(card.getByText(r.confirmation.manual, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: r.approved.confirmedHeading, exact: true })
+  ).toBeFocused();
+  await expect(card.getByText(r.approved.youApproved, { exact: true })).toBeVisible();
   const proposals = await proposalFor(f, eventId);
   expect(proposals.status).toBe('confirmed');
+  // Done leaves for the normal confirmed page.
+  await page.getByRole('button', { name: r.approved.done, exact: true }).click();
+  await expect(card.getByText(r.confirmation.manual, { exact: true })).toBeVisible();
   expect(proposals.received_team_coverage_count).toBe(1);
   expect(
     await sql(`select source from public.match_event_result_confirmations
@@ -212,12 +214,12 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(reviewerPage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(reviewerPage);
   const firstCard = reviewerPage.locator('article[data-result-status="pending"]');
-  await expect(reviewAction(firstCard, pt.matches.results.review.approve)).toBeVisible();
-  await reviewAction(firstCard, pt.matches.results.review.approve).click();
+  await expect(reviewerPage.getByText(pt.matches.results.answer.eachPair)).toBeVisible();
+  await reviewAction(firstCard, pt.matches.results.check.approve).click();
+  await expect(
+    reviewerPage.getByRole('heading', { name: pt.matches.results.approved.pendingHeading })
+  ).toBeVisible();
   await expect(firstCard).toHaveAttribute('data-result-status', 'pending');
-  await expect(firstCard).toContainText(
-    fill(pt.matches.results.approvalProgress, { received: 1, required: 2 })
-  );
   await reviewerPage.context().close();
   expect((await proposalFor(f, eventId)).received_team_coverage_count).toBe(1);
 
@@ -234,7 +236,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(rejectionPage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(rejectionPage);
   const rejectionCard = rejectionPage.locator('article[data-result-status="pending"]');
-  await reviewAction(rejectionCard, r.review.reject).click();
+  await reviewAction(rejectionCard, r.check.wrong).click();
   await rejectWithReason(rejectionPage);
   await expect(rejectionPage.locator('article[data-result-status="disputed"]')).toBeVisible();
   await rejectionPage.context().close();

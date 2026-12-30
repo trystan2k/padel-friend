@@ -12,7 +12,6 @@ export const matchResultStyles = stylex.create({
     whiteSpace: 'nowrap'
   },
   effect: { justifySelf: 'start' },
-  clockIcon: { color: 'var(--color-amber)' },
   page: {
     display: 'grid',
     gap: 'var(--space-10)',
@@ -83,46 +82,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  pendingRows: { display: 'grid', gap: 'var(--space-8)' },
-  pendingProgress: {
-    margin: 0,
-    color: 'var(--color-green)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
-  pendingRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-10)',
-    paddingBlock: 'var(--space-12)',
-    paddingInline: 'var(--space-14)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-amber-soft)'
-  },
-  pendingCard: { flexDirection: 'row', alignItems: 'center' },
-  statusGlyph: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 'calc(var(--space-40))',
-    height: 'calc(var(--space-40))',
-    flexShrink: 0,
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-amber-soft)',
-    color: 'var(--color-amber)'
-  },
-  noticeTitle: { color: 'var(--color-amber)' },
-  statusIcon: {
-    width: 'var(--space-18)',
-    height: 'var(--space-18)',
-    flexShrink: 0,
-    color: 'var(--color-amber)'
-  },
-  statusTitle: {
-    margin: 0,
-    fontSize: 'var(--font-size-15)',
-    lineHeight: 'var(--font-line-height-snug)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  statusCopy: { display: 'grid', gap: 'var(--space-3)' },
   reviewPlaceholder: {
     ':disabled': { backgroundColor: 'var(--color-green)', color: 'var(--color-bg)', opacity: 1 }
   },
@@ -248,13 +207,6 @@ export const matchResultStyles = stylex.create({
 
 export const matchResultReviewStyles = stylex.create({
   resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
-  pendingDetailCard: {
-    gap: 'var(--space-8)',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 0,
-    backgroundColor: 'transparent'
-  },
   compactResultCard: {
     gap: 'var(--space-6)',
     padding: 'var(--space-8)'

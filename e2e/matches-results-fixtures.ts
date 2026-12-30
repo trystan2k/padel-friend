@@ -56,8 +56,8 @@ export async function resultFixtures(browser: Browser, options?: Parameters<type
 }
 
 /**
- * A result-review action (Approve / Reject). The single-result detail hosts them in its sticky action
- * bar (sLXK7); multi-group cards keep them inline (GMcbD). Exactly one of the two exists per page.
+ * A result-review action. A single result, and the one group of several that waits for the viewer,
+ * have it in the sticky action bar; other group cards keep it inline.
  */
 export function reviewAction(card: Locator, name: string) {
   const option = { name, exact: true } as const;

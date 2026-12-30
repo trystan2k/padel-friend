@@ -13,11 +13,14 @@ import { recordResultStyles as r } from './record-match-result.styles';
 export function MatchResultRankedBlocked({
   eventId,
   proposal,
-  recording = false
+  recording = false,
+  page = false
 }: {
   eventId: string;
   proposal: ResultProposal;
   recording?: boolean;
+  /** Right under the page heading, as on the single-result screens. */
+  page?: boolean;
 }) {
   const { t } = useTranslation();
   const blocked = proposal.ranked_blocked;
@@ -31,7 +34,7 @@ export function MatchResultRankedBlocked({
     )
     .join(', ');
   const headingId = `ranked-blocked-${proposal.proposal_id}`;
-  const Heading = recording ? 'h2' : 'h4';
+  const Heading = recording || page ? 'h2' : 'h4';
   const correctionLink = (
     <ButtonLink
       variant="secondary"

@@ -58229,6 +58229,9 @@
                                 "EH8xg": {
                                   "content": "5",
                                   "fill": "$text"
+                                },
+                                "S6v61b": {
+                                  "enabled": false
                                 }
                               }
                             },
@@ -59231,7 +59234,7 @@
                                           "content": "You and Ana win 2–1"
                                         },
                                         "YYa6Q": {
-                                          "content": "The league table adds a win"
+                                          "content": "Autumn League adds a win"
                                         },
                                         "pM0MX": {
                                           "enabled": false

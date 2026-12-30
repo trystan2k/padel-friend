@@ -160,8 +160,70 @@ function levelRow(
   if (!played) return { code: 'players' };
   if (outcome.code === 'draw') return { code: 'draw' };
   if (estimate?.status !== 'estimated') return { code: 'updates' };
-  const delta = Math.round(estimate.delta * 100) / 100 || 0;
-  return { code: delta > 0 ? 'up' : delta < 0 ? 'down' : 'same', delta };
+  return levelChange(estimate.delta);
+}
+
+/** A level change rounded to the two shown decimals, so the direction matches the number. */
+export function levelChange(value: number) {
+  const delta = Math.round(value * 100) / 100 || 0;
+  return { code: delta > 0 ? 'up' : delta < 0 ? 'down' : 'same', delta } as const;
+}
+
+/** What a pending result can still change, or null when it changes no level. */
+export function pendingStakes(
+  match: Pick<MatchEventDetail, 'event_type'> & {
+    competition_status: MatchCompetitionStatus | null;
+  },
+  sets: ResultSetRow[]
+): 'level_league' | 'level' | null {
+  if (match.event_type === 'friendly' || classifyMatchResultSets(sets) === 'incomplete')
+    return null;
+  return match.competition_status === 'ranked' ? 'level_league' : 'level';
+}
+
+export type ResultView =
+  /** The viewer's yes is wanted. */
+  | 'check'
+  /** The viewer already said yes; the result waits for the other pair. */
+  | 'answered'
+  /** The viewer may only dispute, as the sender's partner. */
+  | 'dispute_only'
+  /** The sender, or their partner, with nothing to answer. */
+  | 'sender_side'
+  /** Neither sent it nor played. */
+  | 'onlooker';
+
+/** Which screen a result that still waits shows. The server's permissions come first. */
+export function resultView(
+  proposal: Pick<
+    ResultProposal,
+    'teams' | 'submitted_by' | 'can_approve' | 'can_reject' | 'caller_decision'
+  >,
+  callerId: string | null
+): ResultView {
+  if (proposal.can_approve) return 'check';
+  if (proposal.caller_decision === 'approve') return 'answered';
+  if (proposal.can_reject) return 'dispute_only';
+  if (callerId === null) return 'onlooker';
+  if (proposal.submitted_by === callerId) return 'sender_side';
+  const side = viewerSide(proposal.teams, callerId);
+  return side !== null && side === viewerSide(proposal.teams, proposal.submitted_by)
+    ? 'sender_side'
+    : 'onlooker';
+}
+
+/** When the viewer said yes to this version; before the next read, null. */
+export function approvedAt(
+  proposal: Pick<ResultProposal, 'version_timeline' | 'version'>,
+  callerId: string | null
+): string | null {
+  return (
+    proposal.version_timeline
+      .find((entry) => entry.version === proposal.version)
+      ?.decisions.find(
+        (decision) => decision.decision === 'approve' && decision.reviewer_id === callerId
+      )?.decided_at ?? null
+  );
 }
 
 export type ResultAnswerRule =
@@ -280,19 +342,19 @@ export function resultPhase(
 }
 
 /**
- * "Mon 30 Sep, 12:05" in the match's zone; `short` leaves the date out ("Mon 12:05").
+ * "Mon 30 Sep, 12:05" in the match's zone; `short` leaves the date out ("Mon 12:05") and `dateOnly`
+ * the time ("Mon 30 Sep").
  */
 export function formatResultMoment(
   instant: string,
   language: string,
   timeZone: string,
-  { short = false }: { short?: boolean } = {}
+  { short = false, dateOnly = false }: { short?: boolean; dateOnly?: boolean } = {}
 ): string {
   return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
     weekday: 'short',
     ...(!short && { day: 'numeric', month: 'short' }),
-    hour: '2-digit',
-    minute: '2-digit',
+    ...(!dateOnly && { hour: '2-digit', minute: '2-digit' }),
     timeZone
   }).format(new Date(instant));
 }
