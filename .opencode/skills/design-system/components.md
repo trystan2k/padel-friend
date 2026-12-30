@@ -50,6 +50,8 @@ Folders are in `src/components/ui/` unless a path is given.
 | Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
+| Set score | `u0j1tz` | `SetScore` |
+| Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
 | Divider | `f7cOJy` | `Divider` |
 | Community card | `Ryxgx` | `CommunityCard` |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |

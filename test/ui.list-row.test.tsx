@@ -41,6 +41,14 @@ describe('ListRow', () => {
     expect(screen.getByRole('button', { name: 'Review' })).toBeTruthy();
   });
 
+  it('tints the tile of a red row', () => {
+    const { container, rerender } = render(<ListRow isStatic title="Disputed" icon="flag" />);
+    const tile = () => container.querySelector('[aria-hidden="true"]')!.className;
+    const neutral = tile();
+    rerender(<ListRow isStatic title="Disputed" icon="flag" tone="red" />);
+    expect(tile()).not.toBe(neutral);
+  });
+
   it('can drop the chevron', () => {
     render(<ListRow title="Retry" chevron={false} />);
     expect(screen.getByRole('button').querySelector('svg')).toBeNull();

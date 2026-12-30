@@ -50,6 +50,36 @@ describe('ResultRow', () => {
     );
     expect(screen.getByText('−0.05')).toBeTruthy();
   });
+  it('shows a group number in the tile and the state after the sets', () => {
+    const { rerender } = render(
+      <ResultRow
+        number={2}
+        title="Maya & Leo"
+        meta="beat Sofía & Max"
+        sets={['6–2']}
+        status={{ label: 'Confirmed', tone: 'positive' }}
+        render={link}
+      />
+    );
+    const row = screen.getByRole('link', { name: 'Maya & Leo' });
+    expect(screen.getByText('2').getAttribute('aria-hidden')).toBe('true');
+    expect(row.textContent).toBe('2Maya & Leobeat Sofía & Max6–2Confirmed');
+    const neutral = screen.getByText('2').className;
+    rerender(
+      <ResultRow
+        number={3}
+        numberTone="amber"
+        title="Nora & Iván"
+        meta="vs Paula & Dani"
+        status={{ label: 'Disputed', tone: 'warning' }}
+        render={link}
+      />
+    );
+    expect(screen.getByText('3').className).not.toBe(neutral);
+    expect(
+      screen.getByRole('link', { description: 'vs Paula & Dani Disputed' }).textContent
+    ).toContain('Disputed');
+  });
   it.each(['draw', 'won', 'lost'] as const)('shows the caller letter for %s', (outcome) => {
     render(<ResultRow outcome={outcome} letter="X" title="Title" meta="Meta" render={link} />);
     expect(screen.getByText('X')).toBeTruthy();

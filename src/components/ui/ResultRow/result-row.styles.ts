@@ -84,5 +84,8 @@ export const styles = stylex.create({
   },
   change: { fontSize: 'var(--font-size-14)', fontWeight: 'var(--font-weight-bold)' },
   gain: { color: 'var(--color-green)' },
-  loss: { color: 'var(--color-muted)' }
+  loss: { color: 'var(--color-muted)' },
+  positive: { color: 'var(--color-green)' },
+  warning: { color: 'var(--color-amber)' },
+  neutral: { color: 'var(--color-muted)' }
 });
