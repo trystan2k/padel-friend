@@ -302,7 +302,8 @@ export function MatchResultDetail({
         event,
         isAdmin: corrections?.isAdmin === true,
         details: <Disclosure title={t('matches.results.matchDetails')}>{summary}</Disclosure>,
-        page
+        page,
+        notice
       }}
     />
   );

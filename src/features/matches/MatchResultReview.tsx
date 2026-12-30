@@ -47,6 +47,8 @@ export type ResultScreen = {
   details: ReactNode;
   /** The normal match page around the card, for every state without a screen of its own. */
   page: (card: ReactNode) => ReactNode;
+  /** What the admin has just decided; `page` carries it itself, the result's screen repeats it. */
+  notice?: ReactNode;
   /**
    * With several groups the page lists them all, so it gives way only to what the viewer has just
    * answered, and "Done" or "Back" returns to it.
@@ -515,7 +517,14 @@ export function MatchResultReview({
     </>
   );
 
-  function renderScreen({ event, isAdmin, details, page, onlyAnswers = false }: ResultScreen) {
+  function renderScreen({
+    event,
+    isAdmin,
+    details,
+    page,
+    notice,
+    onlyAnswers = false
+  }: ResultScreen) {
     const recorded =
       review.feedback?.kind === 'recorded' &&
       review.feedback.decision === 'approve' &&
@@ -643,6 +652,7 @@ export function MatchResultReview({
           }
           {...stylex.props(screenStyles.content)}
         >
+          {notice}
           {halted ? (
             <MatchResultHalted
               headingRef={haltedHeading}

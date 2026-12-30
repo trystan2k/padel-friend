@@ -727,7 +727,8 @@ function detail(
   callerId: string,
   match: MatchOverrides = {},
   language: 'en' | 'es' | 'pt-BR' = 'en',
-  corrections: Partial<ResultCorrectionsData> = {}
+  corrections: Partial<ResultCorrectionsData> = {},
+  settled?: 'uphold' | 'void'
 ) {
   return (
     <I18nextProvider i18n={createI18n(language)}>
@@ -748,6 +749,7 @@ function detail(
         proposals={[proposal]}
         canRecord={false}
         onRefresh={vi.fn<() => void>()}
+        settled={settled}
         corrections={{
           amendments: [],
           amendmentsError: false,
@@ -1178,6 +1180,12 @@ describe('disputing (H6VcqC, Y0p4Wr, kLPas)', () => {
       </I18nextProvider>
     );
     expect(screen.getByRole('status').textContent).toContain(message);
+  });
+
+  it('keeps what the admin just decided on the voided screen of a single result', () => {
+    render(detail(disputed(), ana, {}, 'en', { isAdmin: true, resolutions: [resolved] }, 'void'));
+    expect(h1()).toBe('Result voided');
+    expect(screen.getByText('Result voided. It counts for nobody.')).toBeTruthy();
   });
 
   const blockedRanked = {
