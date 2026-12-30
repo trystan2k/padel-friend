@@ -277,7 +277,12 @@ describe('dispute decision route', () => {
         item: proposal({ ranked_blocked: { reason: 'out_of_period', user_ids: [] } })
       })
     );
-    expect(screen.getByRole('heading', { name: "Can't count as Ranked yet" })).toBeTruthy();
+    const blocked = screen.getByRole('region', { name: "Can't count as Ranked yet" });
+    // Below the score, and without a second way to correct: the first option does that.
+    expect(
+      screen.getByRole('table').compareDocumentPosition(blocked) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Correct result' })).toBeNull();
     await userEvent.click(radio('Keep it as sent'));
     await userEvent.type(screen.getByRole('textbox'), 'Fine.');
     await userEvent.click(button('Keep result')!);

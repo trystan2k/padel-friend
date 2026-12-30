@@ -68027,21 +68027,6 @@
                           }
                         },
                         {
-                          "id": "LO7jN",
-                          "type": "ref",
-                          "ref": "pScvz",
-                          "variant": {
-                            "tone": "warning"
-                          },
-                          "name": "Ranked blocked",
-                          "width": "fill_container",
-                          "descendants": {
-                            "ZlJym": {
-                              "content": "Can't count as Ranked yet\nThese players were not active community members at the played time: Carlos Díaz.\nIf the played time was entered wrongly, correct it. Play that really happened outside these rules can't be counted as Ranked."
-                            }
-                          }
-                        },
-                        {
                           "id": "QZLzM",
                           "type": "ref",
                           "ref": "Gq9hw",
@@ -68125,6 +68110,21 @@
                               "enabled": true,
                               "fill": "$heroMuted",
                               "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "id": "LO7jN",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "warning"
+                          },
+                          "name": "Ranked blocked",
+                          "width": "fill_container",
+                          "descendants": {
+                            "ZlJym": {
+                              "content": "Can't count as Ranked yet\nThese players were not active community members at the played time: Carlos Díaz.\nIf the played time was entered wrongly, correct it. Play that really happened outside these rules can't be counted as Ranked."
                             }
                           }
                         },

@@ -120,15 +120,17 @@ export function MatchResultReview({
     !voided &&
     disputes?.isAdmin === true &&
     !disputes.amendmentsError;
-  const settleLink = canSettle && (
-    <ButtonLink
-      size="md"
-      to="/matches/$eventId/results/$proposalId/dispute"
-      params={{ eventId, proposalId: proposal.proposal_id }}
-    >
-      {t('matches.results.settle.link')}
-    </ButtonLink>
-  );
+  // `lg` leads the sticky bar (frame xoPOj); `md` sits in the card.
+  const settleLink = (size: 'lg' | 'md') =>
+    canSettle && (
+      <ButtonLink
+        size={size}
+        to="/matches/$eventId/results/$proposalId/dispute"
+        params={{ eventId, proposalId: proposal.proposal_id }}
+      >
+        {t('matches.results.settle.link')}
+      </ButtonLink>
+    );
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const fullDate = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -259,7 +261,7 @@ export function MatchResultReview({
           timezone={timezone}
         />
       )}
-      {settleLink}
+      {settleLink('md')}
       {proposal.can_correct && !canSettle && (
         <ButtonLink
           variant="secondary"
@@ -416,7 +418,13 @@ export function MatchResultReview({
         </section>
       )}
       {proposal.status !== 'confirmed' && !voided && (
-        <MatchResultRankedBlocked eventId={eventId} proposal={proposal} recording={recording} />
+        <MatchResultRankedBlocked
+          eventId={eventId}
+          proposal={proposal}
+          recording={recording}
+          // A disputed card has its own correction link, or the admin's "Settle dispute".
+          withoutCorrection={proposal.status === 'disputed'}
+        />
       )}
       {feedbackCopy && !rejectOpen && review.feedback?.kind !== 'stale' && (
         <output
@@ -548,7 +556,12 @@ export function MatchResultReview({
     const notices = (
       <>
         {!confirmed && !voided && (
-          <MatchResultRankedBlocked eventId={eventId} proposal={proposal} page />
+          <MatchResultRankedBlocked
+            eventId={eventId}
+            proposal={proposal}
+            page
+            withoutCorrection={disputed}
+          />
         )}
         {disputed && disputes?.amendmentsError && (
           // Without the decisions a voided result cannot be told from a disputed one.
@@ -744,10 +757,11 @@ export function MatchResultReview({
                 {t('matches.results.check.wrong')}
               </Button>
             )}
-            {disputed && settleLink}
+            {disputed && settleLink('lg')}
             {(outcomeShown || disputed) && (
               <Button
                 variant={disputed && canSettle ? 'secondary' : 'primary'}
+                size={disputed && canSettle ? 'md' : 'lg'}
                 onClick={() => {
                   review.clearFeedback();
                   setDone(true);

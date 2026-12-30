@@ -311,6 +311,14 @@ export const matchResultReviewStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-bold)'
   },
+  // The long message keeps its glyph beside the title (frame geYGM).
+  rankedBlockedNotice: { alignItems: 'flex-start' },
+  // Inside a `Notice`: a heading for the outline, in the message's own type.
+  rankedBlockedNoticeTitle: {
+    margin: 0,
+    fontSize: 'var(--font-size-15)',
+    fontWeight: 'var(--font-weight-semibold)'
+  },
   disputeCopy: { margin: 0, color: 'var(--color-red)', overflowWrap: 'anywhere' },
   impactCopy: { margin: 0, color: 'var(--color-muted)', overflowWrap: 'anywhere' },
   actionRow: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },

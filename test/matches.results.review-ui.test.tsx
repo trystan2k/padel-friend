@@ -1197,4 +1197,33 @@ describe('disputing (H6VcqC, Y0p4Wr, kLPas)', () => {
     );
     expect(screen.getByRole('status').textContent).toContain(message);
   });
+
+  const blockedRanked = {
+    ranked_blocked: { reason: 'out_of_period', user_ids: [] },
+    can_correct: true
+  };
+
+  it('offers a blocked disputed result one correction, below the score', () => {
+    render(settled(disputed(blockedRanked), ana));
+    const notice = screen.getByRole('region', { name: "Can't count as Ranked yet" });
+    expect(screen.getAllByRole('link', { name: 'Correct result' })).toHaveLength(1);
+    expect(within(notice).queryByRole('link')).toBeNull();
+    expect(
+      screen.getByRole('table').compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('keeps that one correction on the card after "Done"', async () => {
+    render(settled(disputed(blockedRanked), ana));
+    await userEvent.click(button('Done')!);
+    expect(screen.getAllByRole('link', { name: 'Correct result' })).toHaveLength(1);
+  });
+
+  it('gives the admin of a blocked dispute "Settle dispute" alone', () => {
+    render(settled(disputed(blockedRanked), ana, { isAdmin: true }));
+    expect(screen.queryByRole('link', { name: 'Correct result' })).toBeNull();
+    const settle = screen.getByRole('link', { name: 'Settle dispute' });
+    expect(hasStyle(settle, buttonStyles.lg)).toBe(true);
+    expect(hasStyle(button('Done')!, buttonStyles.md)).toBe(true);
+  });
 });

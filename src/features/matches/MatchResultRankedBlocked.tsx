@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { matchResultReviewStyles as s } from './match-result.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { recordResultStyles as r } from './record-match-result.styles';
 
 /**
@@ -20,7 +21,7 @@ export function MatchResultRankedBlocked({
   eventId: string;
   proposal: ResultProposal;
   recording?: boolean;
-  /** Right under the page heading, as on the single-result screens. */
+  /** Under the score on the single-result screens: the warning `Notice` of frames o6Tg2, w5Fki. */
   page?: boolean;
   /** The page already offers the correction. */
   withoutCorrection?: boolean;
@@ -37,7 +38,7 @@ export function MatchResultRankedBlocked({
     )
     .join(', ');
   const headingId = `ranked-blocked-${proposal.proposal_id}`;
-  const Heading = recording || page ? 'h2' : 'h4';
+  const Heading = recording ? 'h2' : 'h4';
   const correctionLink = (
     <ButtonLink
       variant="secondary"
@@ -52,6 +53,28 @@ export function MatchResultRankedBlocked({
       {t('matches.results.correctResult')}
     </ButtonLink>
   );
+  const resolution = proposal.can_correct
+    ? t('matches.results.rankedBlocked.resolution')
+    : t('matches.results.rankedBlocked.organizerOnly');
+  const action = proposal.can_correct && !withoutCorrection && correctionLink;
+
+  if (page)
+    return (
+      <Notice
+        tone="warning"
+        render={<section />}
+        aria-labelledby={headingId}
+        action={action}
+        xstyle={s.rankedBlockedNotice}
+      >
+        <h2 id={headingId} {...stylex.props(s.rankedBlockedNoticeTitle)}>
+          {t('matches.results.rankedBlocked.title')}
+        </h2>
+        <span>{t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}</span>
+        <span>{resolution}</span>
+      </Notice>
+    );
+
   const copy = (
     <>
       <Heading id={headingId} {...stylex.props(s.rankedBlockedTitle)}>
@@ -60,12 +83,8 @@ export function MatchResultRankedBlocked({
       <p {...stylex.props(s.impactCopy)}>
         {t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}
       </p>
-      <p {...stylex.props(s.impactCopy)}>
-        {proposal.can_correct
-          ? t('matches.results.rankedBlocked.resolution')
-          : t('matches.results.rankedBlocked.organizerOnly')}
-      </p>
-      {proposal.can_correct && !withoutCorrection && correctionLink}
+      <p {...stylex.props(s.impactCopy)}>{resolution}</p>
+      {action}
     </>
   );
 
