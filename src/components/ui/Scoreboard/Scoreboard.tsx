@@ -36,7 +36,7 @@ type ScoreboardProps = {
   confirmed?: boolean;
   /** Not sent yet: nobody is dimmed, the viewer's pair is bold and only played sets have a column. */
   draft?: boolean;
-  /** While no pair is lit, nobody is dimmed and the viewer's pair is bold (frames sLXK7, alZmm). */
+  /** Neither pair is dimmed; the viewer's pair and a confirmed winner are bold (frames DsXAh, BcpYH). */
   equalPairs?: boolean;
   /** The result counts for nobody: no pair and no set is lit or dimmed (frame kLPas). */
   voided?: boolean;
@@ -106,7 +106,7 @@ export function Scoreboard({
           {order.map((side, row) => {
             const rowStyle = row === 0 ? styles.firstRow : styles.secondRow;
             const lit = confirmed && winner === side;
-            const even = draft || voided || (equalPairs && !(confirmed && winner));
+            const even = draft || voided || equalPairs;
             return (
               <tr key={side} {...stylex.props(styles.tableRow)}>
                 <th scope="row" {...stylex.props(styles.pairColumn, rowStyle)}>

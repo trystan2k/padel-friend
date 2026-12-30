@@ -24,6 +24,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Sticky actions | `tsb3z` | `StickyActions` |
 | Notice | `pScvz` | `Notice` |
 | Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
+| Disclosure (no frame) | none | `Disclosure` (closed block with a turning chevron; use it instead of a bare `details`) |
 | Section header | `J0aEXm` | `SectionHeader` |
 | Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` is the place the player would take; `xl` not built) |
 | Progress meter | `DsnQe` | `ProgressMeter` |

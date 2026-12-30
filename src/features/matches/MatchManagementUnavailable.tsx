@@ -21,7 +21,7 @@ export function managementUnavailableReason(
   return management ? null : 'unavailable';
 }
 
-/** Informational only: PAF-7 owns correction; never advertise a dead action. */
+/** Informational only: a protected result is corrected on the result itself, not from here. */
 export function MatchManagementUnavailable({
   reason,
   onBack,
@@ -53,10 +53,7 @@ export function MatchManagementUnavailable({
       >
         <span>{t(explanation)}</span>
         {reason === 'result_protected' && (
-          <>
-            <span>{t('matches.management.unavailable.correctionExplanation')}</span>
-            <span>{t('matches.management.unavailable.correctionUnavailable')}</span>
-          </>
+          <span>{t('matches.management.unavailable.correctionExplanation')}</span>
         )}
       </output>
       {onBack && (

@@ -1,5 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
+import { controlStyles } from '../../components/ui/control.styles';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -13,8 +15,8 @@ import { MatchResultGroups } from './MatchResultGroups';
 import { MatchResultCorrections, type ResultCorrectionsData } from './MatchResultCorrections';
 import { MatchResultReview } from './MatchResultReview';
 import type { SettledDecision } from './DisputeDecisionPage';
-import { resultScreenStyles } from './match-result-screen.styles';
 import { MatchResultRatingChanges } from './MatchResultRatingChanges';
+import { resultPhase } from './result-rules';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import {
   matchResultReviewStyles as reviewStyles,
@@ -129,6 +131,13 @@ export function MatchResultDetail({
       {t(`matches.results.dispute.${settled === 'void' ? 'wasVoided' : 'kept'}`)}
     </Notice>
   );
+  // A voided result has no report: the server no longer serves it.
+  const voided = (proposal: ResultProposal) =>
+    resultPhase(proposal, {
+      now: Date.parse(event.as_of),
+      resolutions: corrections?.resolutions ?? [],
+      amendments: corrections?.amendments ?? []
+    }) === 'voided';
   const page = (card?: ReactNode) => (
     <main
       data-result-route="lifecycle"
@@ -156,8 +165,17 @@ export function MatchResultDetail({
             const proposal = proposalsByGroup.get(groupNumber);
             if (proposal)
               return (
-                <div key={proposal.proposal_id} id={`result-group-${groupNumber}`} tabIndex={-1}>
-                  {proposal.status === 'confirmed' && (
+                <div
+                  key={proposal.proposal_id}
+                  id={`result-group-${groupNumber}`}
+                  tabIndex={-1}
+                  {...stylex.props(
+                    reviewStyles.groupStack,
+                    reviewStyles.groupTarget,
+                    controlStyles.focusRing
+                  )}
+                >
+                  {proposal.status === 'confirmed' && !voided(proposal) && (
                     <ButtonLink
                       variant="secondary"
                       size="sm"
@@ -193,9 +211,7 @@ export function MatchResultDetail({
                   <h3 {...stylex.props(reviewStyles.groupHeading)}>
                     {t('matches.results.group', { number: groupNumber })}
                   </h3>
-                  <span {...stylex.props(reviewStyles.statusBadge, reviewStyles.statusAwaiting)}>
-                    {t('matches.results.awaitingResult')}
-                  </span>
+                  <StatusBadge>{t('matches.results.awaitingResult')}</StatusBadge>
                 </header>
                 {canRecord && (
                   <ButtonLink
@@ -263,12 +279,7 @@ export function MatchResultDetail({
       screen={{
         event,
         isAdmin: corrections?.isAdmin === true,
-        details: (
-          <details>
-            <summary {...stylex.props(s.summary)}>{t('matches.results.matchDetails')}</summary>
-            <div {...stylex.props(resultScreenStyles.section)}>{overview}</div>
-          </details>
-        ),
+        details: <Disclosure title={t('matches.results.matchDetails')}>{overview}</Disclosure>,
         page
       }}
     />

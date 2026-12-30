@@ -8,7 +8,7 @@ import {
   formatLevel,
   formatPercentPoints,
   formatRatingDate,
-  formatSignedDelta
+  formatLevelDelta
 } from '../player/rating-format';
 import { RatingError } from '../player/RatingError';
 import { RatingExplanation, type ExplanationTarget } from '../player/RatingExplanation';
@@ -92,7 +92,11 @@ export function MatchResultRatingChanges({
                           player.applied_delta < 0 && s.deltaLoss
                         )}
                       >
-                        {formatSignedDelta(player.applied_delta, locale)}
+                        {formatLevelDelta(
+                          player.applied_delta,
+                          locale,
+                          t('notifications.level.noChange')
+                        )}
                       </strong>
                     </div>
                     <Button

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FactList, type Fact } from '../../components/ui/FactList/FactList';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
-import { formatLevel, formatSignedDelta } from '../player/rating-format';
+import { formatLevel, formatLevelDelta } from '../player/rating-format';
 import { useMatchRatingChanges } from '../player/use-match-rating-changes';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultProposal } from './match-result-model';
@@ -93,7 +93,7 @@ export function MatchResultOutcome({
               title: t('matches.results.approved.levelNow', {
                 level: formatLevel(own.after_display_level, i18n.language)
               }),
-              meta: formatSignedDelta(change.delta, i18n.language)
+              meta: formatLevelDelta(change.delta, i18n.language, t('notifications.level.noChange'))
             }
           : { key: 'level', icon: 'trending-up', title: t('matches.results.approved.levelSoon') }
       );

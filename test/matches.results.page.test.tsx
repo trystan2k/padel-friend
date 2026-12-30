@@ -473,14 +473,13 @@ describe('record result page', () => {
     });
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
-  it('renders a recording warning without granting unauthorized corrections', () => {
+  it('renders a blocked warning without granting unauthorized corrections', () => {
     const proposal = parseResultProposals([resultProposal])?.[0];
     if (!proposal) throw new Error('Invalid proposal fixture');
     render(
       <I18nextProvider i18n={createI18n('en')}>
         <MatchResultRankedBlocked
           eventId={id}
-          recording
           proposal={{
             ...proposal,
             can_correct: false,
@@ -493,7 +492,6 @@ describe('record result page', () => {
       </I18nextProvider>
     );
     const region = screen.getByRole('region', { name: "Can't count as Ranked yet" });
-    expect(region.getAttribute('data-result-section')).toBe('ranked-blocked');
     expect(within(region).queryByRole('link')).toBeNull();
   });
   it('renders the frame header and a surface venue row with a map link, with or without a photo', () => {
@@ -639,8 +637,8 @@ describe('record result page', () => {
     await toReview();
     await press('Send result');
     expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Submitting result…' }).disabled
-    ).toBe(true);
+      screen.getByRole('button', { name: 'Submitting result…' }).getAttribute('aria-disabled')
+    ).toBe('true');
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0]?.[0]).toMatchObject({
       data: {
@@ -716,7 +714,7 @@ describe('record result page', () => {
         sets: proposal.sets
       }
     });
-    expect(await screen.findByText(/submitted for review/)).toBeTruthy();
+    expect(await screen.findByText('Your corrected score is sent.')).toBeTruthy();
     expect(sent).toHaveBeenCalledTimes(1);
   });
   it.each([
@@ -1083,5 +1081,42 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
     render(detail({ proposals: [], proposalsError: true }));
     expect(screen.getByRole('alert').textContent).toContain('could not be loaded');
     expect(screen.queryByText('No result yet')).toBeNull();
+  });
+});
+
+describe('record page of a group with a result', () => {
+  it('shows it to its viewer with the decision taken on it', () => {
+    const parsed = parseResultProposals([resultProposal])?.[0];
+    if (!parsed) throw new Error('Invalid proposal fixture');
+    const proposal = { ...parsed, status: 'disputed' as const, can_correct: false };
+    mount({
+      proposals: [proposal],
+      callerId: proposal.teams.team_a[0].user_id,
+      corrections: {
+        amendments: [],
+        amendmentsError: false,
+        isAdmin: false,
+        resolutions: [
+          {
+            resolution_id: id,
+            event_id: proposal.event_id,
+            proposal_id: proposal.proposal_id,
+            group_number: proposal.group_number,
+            resolution_kind: 'first_confirmation',
+            amendment_id: null,
+            base_confirmation_id: null,
+            candidate_version: proposal.version,
+            decision: 'void',
+            confirmation_id: null,
+            actor_id: id,
+            justification: 'Not played.',
+            evidence_review_id: null,
+            decided_at: '2026-10-02T12:00:00Z'
+          }
+        ]
+      }
+    });
+    expect(screen.getByText('It counts for nobody')).toBeTruthy();
+    expect(screen.getByText('You')).toBeTruthy();
   });
 });

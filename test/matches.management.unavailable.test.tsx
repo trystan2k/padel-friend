@@ -28,9 +28,10 @@ describe('management unavailable UI', () => {
       expect(screen.getByRole('status').textContent).toContain(
         i18n.t('matches.management.unavailable.correctionExplanation')
       );
-      expect(
-        screen.getByText(i18n.t('matches.management.unavailable.correctionUnavailable'))
-      ).toBeTruthy();
+      // No claim that corrections are still to come.
+      expect(screen.getByRole('status').textContent).not.toMatch(
+        /not available yet|ainda não|aún no/
+      );
       expect(screen.queryByRole('link')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
     }

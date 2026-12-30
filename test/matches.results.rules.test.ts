@@ -183,11 +183,11 @@ describe('what a result means', () => {
   });
   it('says the level goes up only for a positive estimate', () => {
     expect(rows(input('you', ranked, aWins, estimate(-0.03)))[1]).toBe(
-      'Your level goes down|About -0.03'
+      'Your level goes down|About −0.03'
     );
     for (const delta of [0, 0.001, -0.001])
       expect(rows(input('you', ranked, aWins, estimate(delta)))[1]).toBe(
-        'Your level stays about the same|About 0.00'
+        'Your level stays about the same|No change'
       );
     for (const value of [
       { status: 'not_rated' },

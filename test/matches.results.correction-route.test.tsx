@@ -422,3 +422,67 @@ describe('correction route', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
+
+describe('correction route after a void', () => {
+  const resolution = {
+    resolution_id: resultIds[2]!,
+    event_id: resultProposal.event_id,
+    proposal_id: resultProposal.proposal_id,
+    group_number: 1,
+    resolution_kind: 'amendment' as const,
+    amendment_id: AMENDMENT,
+    base_confirmation_id: BASE,
+    candidate_version: 1,
+    decision: 'void' as const,
+    confirmation_id: null,
+    actor_id: ana,
+    justification: 'Not played.',
+    evidence_review_id: null,
+    decided_at: '2026-10-04T18:20:00Z'
+  };
+
+  it('says the result is voided instead of a correction that was applied', () => {
+    const view = render(page(corrections({ amendments: [review()] })));
+    view.rerender(
+      page(corrections({ amendments: [amendment({ lifecycle: 'applied', resolution })] }))
+    );
+    expect(heading()).toBe('Result voided');
+    expect(screen.getByText('It counts for nobody')).toBeTruthy();
+    expect(screen.queryByText('Correction applied')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+});
+
+describe('correction command and admin decision', () => {
+  it('sends a changed note as a new command', async () => {
+    mocks.review.mockResolvedValue({ status: 'error', code: 'unavailable' });
+    render(page(corrections({ amendments: [review()] })));
+    for (const note of ['First', 'Second']) {
+      await userEvent.click(screen.getByRole('button', { name: "Something's wrong" }));
+      const sheet = await screen.findByRole('dialog');
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Score' }));
+      await userEvent.type(within(sheet).getByRole('textbox'), note);
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Send dispute' }));
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+    const [first, second] = mocks.review.mock.calls.map((call) => call[0].data.command_id);
+    expect(second).not.toBe(first);
+  });
+
+  it('makes "Resolve result" the sticky main action and keeps the heading order', async () => {
+    const disputed = review({
+      lifecycle: 'disputed',
+      can_approve: false,
+      can_reject: false,
+      can_resolve: true
+    });
+    render(page(corrections({ isAdmin: true, amendments: [disputed] })));
+    const resolve = screen.getByRole('button', { name: 'Resolve result' });
+    const done = screen.getByRole('link', { name: 'Done' });
+    expect(resolve.parentElement).toBe(done.parentElement);
+    expect(screen.queryByRole('heading', { level: 2, name: 'Correction · Group 1' })).toBeTruthy();
+    await userEvent.click(resolve);
+    expect(await screen.findByRole('dialog', { name: 'Resolve result' })).toBeTruthy();
+  });
+});

@@ -35,6 +35,15 @@ const button = (verb: 'Add' | 'Remove', name = 'us') =>
   screen.getByRole<HTMLButtonElement>('button', { name: `${verb} a game for ${name} in set 1` });
 
 describe('SetScore', () => {
+  it('steps the lower number back only while the set is right', () => {
+    const view = render(<Harness initial={[6, 4]} />);
+    const behind = field('them').className;
+    expect(behind).not.toBe(field('us').className);
+    view.unmount();
+    render(<Harness initial={[6, 4]} error="Wrong" />);
+    expect(field('them').className).toBe(field('us').className);
+  });
+
   it('is a group named by the set, filled with buttons within 0 and 7', async () => {
     const user = userEvent.setup();
     render(<Harness />);

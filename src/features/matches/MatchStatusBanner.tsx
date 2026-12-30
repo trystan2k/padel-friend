@@ -30,8 +30,7 @@ export function MatchStatusBanner({
     : variant === 'result_protected'
       ? [
           t('matches.management.unavailable.resultProtected'),
-          t('matches.management.unavailable.correctionExplanation'),
-          t('matches.management.unavailable.correctionUnavailable')
+          t('matches.management.unavailable.correctionExplanation')
         ].join(' ')
       : t(`matches.management.unavailable.${variant === 'closed' ? 'cutoff' : variant}`);
   return (

@@ -211,8 +211,10 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
     const eventId = data.event?.event_id;
     const arrived = useRouterState({ select: (state) => state.location.state.disputeSettled });
     const [settled, setSettled] = useState(arrived);
-    if (arrived && arrived !== settled) setSettled(arrived);
-    if (hasChild && settled) setSettled(undefined);
+    // One or the other: both on one render would set the state back and forth for ever.
+    if (hasChild) {
+      if (settled) setSettled(undefined);
+    } else if (arrived && arrived !== settled) setSettled(arrived);
     // Dropped from history once read, so a reload does not say it again.
     useEffect(() => {
       if (arrived && !hasChild && eventId)

@@ -112,25 +112,5 @@ export const recordResultStyles = stylex.create({
   },
   offsetChips: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
   status: { ...text, fontSize: 'var(--font-size-14)', textAlign: 'center' },
-  statusError: { fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-red)' },
-  // MatchResultRankedBlocked.
-  blocked: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    alignItems: 'start',
-    gap: 'var(--space-12)',
-    color: 'var(--color-amber)',
-    backgroundColor: 'var(--color-amber-soft)',
-    borderRadius: 'var(--radius-18)',
-    padding: 'var(--space-16)'
-  },
-  blockedCopy: { display: 'grid', gap: 'var(--space-8)' },
-  outcomeIcon: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 'calc(var(--space-16) * 2)',
-    aspectRatio: '1',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)'
-  }
+  statusError: { fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-red)' }
 });

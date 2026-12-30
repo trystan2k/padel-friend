@@ -1381,7 +1381,7 @@
       "proposed": "Proposed correction",
       "proposedVersion": "Proposed result · version {{version}}",
       "proposedBy": "Proposed by {{name}} · {{date}}",
-      "autoConfirm": "Auto-confirms {{deadline}} if nobody rejects",
+      "autoConfirm": "It confirms itself {{deadline}} if nobody rejects it.",
       "rejectBlocks": "A rejection stops the automatic confirmation; a Community Admin then decides.",
       "pendingApplication": "Approved, not applied yet. The confirmed result stays official until the update is applied.",
       "resolvedBy": "Community Admin decision: {{decision}}. {{justification}}",
@@ -1443,7 +1443,7 @@
       "dialog": {
         "cancel": "Cancel",
         "submitting": "Saving…",
-        "hint": "Up to 500 characters. This is stored in the audit trail.",
+        "hint": "Up to 500 characters. Admins can read it later.",
         "decisionRequired": "Choose a decision.",
         "text": {
           "required": "Enter a reason.",
@@ -1561,13 +1561,13 @@
           "void": "Void result"
         },
         "hints": {
-          "uphold": "no rating change",
-          "replace": "ratings and standings are recalculated",
-          "void": "the result no longer counts"
+          "uphold": "Levels stay as they are",
+          "replace": "Levels and the league table are worked out again",
+          "void": "The match no longer counts"
         },
         "justification": "Justification",
         "submit": "Record decision",
-        "notice": "Your decision is audited and cannot be edited. Replacing or voiding a confirmed result queues an update that recalculates ratings, statistics and League standings."
+        "notice": "You can't change this decision later. If you replace or void a confirmed result, levels, statistics and the league table are worked out again."
       },
       "repair": {
         "title": "Update status",
@@ -1580,7 +1580,8 @@
         "publication": {
           "pending": "Not applied yet. The previous official result stays active.",
           "failed": "The update failed. The previous official result stays active.",
-          "published": "Applied. The corrected result is official."
+          "published": "Applied. The corrected result is official.",
+          "voided": "Applied. The result is voided."
         },
         "attempts": "Attempts",
         "requestedAt": "Queued",
@@ -1739,7 +1740,8 @@
         "unlessDisputed": "Unless someone disputes it first",
         "meterLabel": "Time to check",
         "meter": "{{passed}} of {{total}} hours",
-        "confirming": "It is being confirmed"
+        "confirming": "It is being confirmed",
+        "confirmingSentence": "It is being confirmed."
       },
       "entry": {
         "plannedPairs": "These are the planned pairs. Confirm or change who played together.",
@@ -1946,9 +1948,9 @@
         "offlineDraft": "Result not sent. Reconnect to submit; your draft stays here.",
         "decisionRecorded": "{{decision}} recorded by {{name}}.",
         "recorded": {
-          "approve": "Approval recorded for this version. Result remains pending until server confirmation.",
-          "approveConfirmed": "Approval recorded. The server confirmed this result; refreshing its official details.",
-          "reject": "Result disputed. No rating or League stats applied."
+          "approve": "Your yes is saved. The result still waits for an answer.",
+          "approveConfirmed": "Your yes is saved and the result is confirmed.",
+          "reject": "Result disputed. No level or league changes."
         },
         "decisions": {
           "approve": "Approval",
@@ -2001,7 +2003,7 @@
       "correctResult": "Correct result",
       "correctTitle": "Correct result",
       "correcting": "Submitting correction…",
-      "correctionSubmitted": "Correction v{{version}} submitted for review.",
+      "correctionSubmitted": "Your corrected score is sent.",
       "reviewUpdatedResult": "Review updated result",
       "teamError": "{{team}}: {{message}}",
       "errors": {
@@ -2103,7 +2105,6 @@
         "resultProtected": "Existing results protect this match from management changes.",
         "correctionExplanation": "Changes involving existing results require the correction or dispute process.",
         "title": "Match changes locked",
-        "correctionUnavailable": "Result correction and disputes are not available yet.",
         "backToMatch": "Back to match"
       },
       "edit": {

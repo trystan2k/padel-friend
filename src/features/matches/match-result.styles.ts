@@ -2,22 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 
 export const matchResultStyles = stylex.create({
   card: { display: 'grid', minWidth: 0, margin: 0 },
-  summary: {
-    listStyle: 'none',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    paddingBlock: 0,
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-10)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line)',
-    fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-line-height-comfortable)',
-    fontWeight: 'var(--font-weight-regular)'
-  },
   recap: { display: 'grid', gap: 'var(--space-10)', margin: 0 },
   heading: {
     margin: 0,
@@ -30,10 +14,14 @@ export const matchResultStyles = stylex.create({
 });
 
 export const matchResultReviewStyles = stylex.create({
+  // A match with one card per group: the report button keeps off its scoreboard.
+  groupStack: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
+  // Takes focus when a link names the group.
+  groupTarget: { borderRadius: 'var(--radius-20)' },
   resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
   compactLifecycle: {
     display: 'grid',
-    gap: 'var(--space-3)',
+    gap: 'var(--space-12)',
     minWidth: 0
   },
   resultHeader: {
@@ -51,19 +39,6 @@ export const matchResultReviewStyles = stylex.create({
     lineHeight: 'var(--font-line-height-tight)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  statusBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  statusAwaiting: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)' },
   resultMeta: {
     display: 'grid',
     gap: 'var(--space-3)',
@@ -80,13 +55,6 @@ export const matchResultReviewStyles = stylex.create({
     overflow: 'hidden',
     clipPath: 'inset(50%)',
     whiteSpace: 'nowrap'
-  },
-  rankedBlockedTitle: {
-    margin: 0,
-    color: 'var(--color-amber)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)'
   },
   // The long message keeps its glyph beside the title (frame geYGM).
   rankedBlockedNotice: { alignItems: 'flex-start' },

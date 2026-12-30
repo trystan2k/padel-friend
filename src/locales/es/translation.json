@@ -1381,7 +1381,7 @@
       "proposed": "Corrección propuesta",
       "proposedVersion": "Resultado propuesto · versión {{version}}",
       "proposedBy": "Propuesto por {{name}} · {{date}}",
-      "autoConfirm": "Se confirma automáticamente el {{deadline}} si nadie rechaza",
+      "autoConfirm": "Se confirma solo el {{deadline}} si nadie lo rechaza.",
       "rejectBlocks": "Un rechazo detiene la confirmación automática; entonces decide un Admin de la comunidad.",
       "pendingApplication": "Aprobada, aún no aplicada. El resultado confirmado sigue siendo el oficial hasta que se aplique la actualización.",
       "resolvedBy": "Decisión del Admin de la comunidad: {{decision}}. {{justification}}",
@@ -1443,7 +1443,7 @@
       "dialog": {
         "cancel": "Cancelar",
         "submitting": "Guardando…",
-        "hint": "Hasta 500 caracteres. Queda registrado en la pista de auditoría.",
+        "hint": "Hasta 500 caracteres. Los admins podrán leerlo después.",
         "decisionRequired": "Elige una decisión.",
         "text": {
           "required": "Introduce un motivo.",
@@ -1561,13 +1561,13 @@
           "void": "Anular resultado"
         },
         "hints": {
-          "uphold": "sin cambio de rating",
-          "replace": "se recalculan ratings y clasificación",
-          "void": "el resultado deja de contar"
+          "uphold": "Los niveles no cambian",
+          "replace": "Los niveles y la clasificación se calculan de nuevo",
+          "void": "El partido deja de contar"
         },
         "justification": "Justificación",
         "submit": "Registrar decisión",
-        "notice": "Tu decisión queda auditada y no se puede editar. Sustituir o anular un resultado confirmado pone en cola una actualización que recalcula ratings, estadísticas y clasificación de la Liga."
+        "notice": "No podrás cambiar esta decisión. Si sustituyes o anulas un resultado confirmado, los niveles, las estadísticas y la clasificación de la Liga se calculan de nuevo."
       },
       "repair": {
         "title": "Estado de la actualización",
@@ -1580,7 +1580,8 @@
         "publication": {
           "pending": "Aún no aplicada. El resultado oficial anterior sigue activo.",
           "failed": "La actualización falló. El resultado oficial anterior sigue activo.",
-          "published": "Aplicada. El resultado corregido es el oficial."
+          "published": "Aplicada. El resultado corregido es el oficial.",
+          "voided": "Aplicada. El resultado queda anulado."
         },
         "attempts": "Intentos",
         "requestedAt": "En cola",
@@ -1739,7 +1740,8 @@
         "unlessDisputed": "Salvo que alguien lo dispute antes",
         "meterLabel": "Tiempo para revisar",
         "meter": "{{passed}} de {{total}} horas",
-        "confirming": "Se está confirmando"
+        "confirming": "Se está confirmando",
+        "confirmingSentence": "Se está confirmando."
       },
       "entry": {
         "plannedPairs": "Estas son las parejas previstas. Confirma o cambia quién jugó con quién.",
@@ -1946,9 +1948,9 @@
         "offlineDraft": "Resultado no enviado. Vuelve a conectarte para enviarlo; el borrador sigue aquí.",
         "decisionRecorded": "{{decision}} registrada por {{name}}.",
         "recorded": {
-          "approve": "La aprobación de esta versión quedó registrada. El resultado sigue pendiente hasta que lo confirme el servidor.",
-          "approveConfirmed": "Aprobación registrada. El servidor confirmó este resultado; actualizando sus detalles oficiales.",
-          "reject": "Resultado en disputa. No se aplicaron cambios de clasificación ni estadísticas de la Liga."
+          "approve": "Tu sí está guardado. El resultado aún espera una respuesta.",
+          "approveConfirmed": "Tu sí está guardado y el resultado está confirmado.",
+          "reject": "Resultado en disputa. No cambia ningún nivel ni la Liga."
         },
         "decisions": {
           "approve": "Aprobación",
@@ -2001,7 +2003,7 @@
       "correctResult": "Corregir resultado",
       "correctTitle": "Corregir resultado",
       "correcting": "Enviando corrección…",
-      "correctionSubmitted": "Corrección v{{version}} enviada para revisión.",
+      "correctionSubmitted": "Tu marcador corregido se ha enviado.",
       "reviewUpdatedResult": "Revisar resultado actualizado",
       "teamError": "{{team}}: {{message}}",
       "errors": {
@@ -2103,7 +2105,6 @@
         "resultProtected": "Los resultados existentes protegen este partido contra cambios de gestión.",
         "correctionExplanation": "Los cambios que afectan a resultados existentes requieren el proceso de corrección o disputa.",
         "title": "Cambios del partido bloqueados",
-        "correctionUnavailable": "La corrección y las disputas de resultados aún no están disponibles.",
         "backToMatch": "Volver al partido"
       },
       "edit": {

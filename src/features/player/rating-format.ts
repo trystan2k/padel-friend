@@ -5,12 +5,20 @@ import { formatDisplayLevel } from './rating-config';
 
 export const formatLevel = formatDisplayLevel;
 
+/** Signed with the minus sign (U+2212), not the hyphen the formatter writes. */
 export function formatSignedDelta(delta: number, locale: string): string {
   return new Intl.NumberFormat(locale, {
     signDisplay: 'exceptZero',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  }).format(delta);
+  })
+    .format(delta)
+    .replace('-', '\u2212');
+}
+
+/** A change for people: `noChange` when the two shown decimals are all zero. */
+export function formatLevelDelta(delta: number, locale: string, noChange: string): string {
+  return Math.round(delta * 100) === 0 ? noChange : formatSignedDelta(delta, locale);
 }
 
 export function formatAbsoluteDelta(delta: number, locale: string): string {

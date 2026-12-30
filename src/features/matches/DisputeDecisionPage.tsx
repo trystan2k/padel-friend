@@ -13,6 +13,7 @@ import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TextAreaField } from '../../components/ui/TextField/TextAreaField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { useUpdateGuard } from '../pwa/update-guard';
 import { MatchUnavailable } from './MatchReadFailure';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultScoreboard } from './MatchResultScoreboard';
@@ -83,6 +84,7 @@ function Decide({
   const [picked, setPicked] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<'required' | 'tooLong' | null>(null);
+  useUpdateGuard(command.pending || reason.length > 0);
   // A new score must be read before it is decided.
   const [firstVersion] = useState(proposal.version);
   const [seenVersion, setSeenVersion] = useState(proposal.version);

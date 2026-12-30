@@ -304,7 +304,7 @@ describe('RatingHistory', () => {
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
     expect(mocks.history).toHaveBeenCalledWith({ data: { limit: 10, cursor: 'cursor' } });
     expect(screen.getByText('Loss')).toBeTruthy();
-    expect(screen.getByText('-0.05')).toBeTruthy();
+    expect(screen.getByText('−0.05')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more games' })).toBeNull();
   });
 

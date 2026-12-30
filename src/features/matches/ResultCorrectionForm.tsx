@@ -119,7 +119,7 @@ export function ResultCorrectionForm({
         as="footer"
         helper={t(`matches.corrections.page.${mayEnter ? 'nextYou' : 'nextOther'}`)}
       >
-        <Button type="submit" busy={pending}>
+        <Button type="submit" busy={pending} focusableWhenDisabled>
           {pending
             ? t('matches.corrections.dialog.submitting')
             : t('matches.corrections.request.submit')}

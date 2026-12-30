@@ -59,7 +59,7 @@ describe('LevelChange', () => {
 
   it('shows a fall with its sign and the locale decimal mark', () => {
     renderChange(3.82, 3.76, 'es');
-    expect(screen.getByText('-0,06')).toBeTruthy();
+    expect(screen.getByText('−0,06')).toBeTruthy();
     expect(screen.getByText('3,82')).toBeTruthy();
   });
 

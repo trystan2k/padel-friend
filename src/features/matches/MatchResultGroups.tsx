@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { controlStyles } from '../../components/ui/control.styles';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList } from '../../components/ui/FactList/FactList';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { Notice } from '../../components/ui/Notice/Notice';
@@ -14,7 +16,7 @@ import type { MatchEventDetail } from './match-contracts';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import type { ResultProposal } from './match-result-model';
 import { resultScreenStyles as screen } from './match-result-screen.styles';
-import { matchResultStyles as s } from './match-result.styles';
+import { matchResultReviewStyles as review } from './match-result.styles';
 import { MatchResultCorrections, type ResultCorrectionsData } from './MatchResultCorrections';
 import { MatchResultRatingChanges } from './MatchResultRatingChanges';
 import { MatchResultReview } from './MatchResultReview';
@@ -69,7 +71,6 @@ export function MatchResultGroups({
   const [actionBarSlot, setActionBarSlot] = useState<HTMLElement | null>(null);
   const callerId = corrections?.callerId ?? null;
   const total = event.result_summary.expected_group_count;
-  const confirmed = event.result_summary.confirmed_group_count;
   const groups = Array.from({ length: total }, (_, index) => index + 1);
   const byGroup = new Map(proposals.map((proposal) => [proposal.group_number, proposal]));
   const own = proposals.find((proposal) => viewerSide(proposal.teams, callerId))?.group_number;
@@ -82,6 +83,13 @@ export function MatchResultGroups({
       resolutions: corrections?.resolutions ?? [],
       amendments: corrections?.amendments ?? []
     });
+
+  // The server still counts a confirmed result that a correction has voided since.
+  const confirmed =
+    event.result_summary.confirmed_group_count -
+    proposals.filter(
+      (proposal) => proposal.status === 'confirmed' && phaseOf(proposal) === 'voided'
+    ).length;
 
   // A group picked from the list takes focus where it now is.
   useEffect(() => {
@@ -183,56 +191,46 @@ export function MatchResultGroups({
     );
   };
 
-  const mainGroup = (number: number) => {
-    const proposal = byGroup.get(number);
-    return (
-      <div key={proposal?.proposal_id ?? number} id={`result-group-${number}`} tabIndex={-1}>
-        {proposal ? (
-          <MatchResultReview
-            eventId={event.event_id}
-            event={event}
-            proposal={proposal}
-            timezone={event.timezone}
-            asOf={event.as_of}
-            actionSlot={actionBarSlot}
-            reportLink
-            callerId={callerId}
-            disputes={corrections}
-            onRefresh={onRefresh}
+  // `card` is the result of the group on top; without one, that group has no result yet.
+  const mainGroup = (number: number, card: ReactNode) => (
+    <div
+      key={byGroup.get(number)?.proposal_id ?? number}
+      id={`result-group-${number}`}
+      tabIndex={-1}
+      {...stylex.props(review.groupTarget, controlStyles.focusRing)}
+    >
+      {card ?? (
+        <div {...stylex.props(screen.section)}>
+          <FactList
+            facts={[
+              {
+                key: 'none',
+                icon: 'hourglass',
+                title: t('matches.results.group', { number }),
+                meta: t('matches.results.groups.noResult')
+              }
+            ]}
           />
-        ) : (
-          <div {...stylex.props(screen.section)}>
-            <FactList
-              facts={[
-                {
-                  key: 'none',
-                  icon: 'hourglass',
-                  title: t('matches.results.group', { number }),
-                  meta: t('matches.results.groups.noResult')
-                }
-              ]}
-            />
-            {canRecord && (
-              <ButtonLink
-                to="/matches/$eventId/record"
-                params={{ eventId: event.event_id }}
-                search={{ correctionProposalId: undefined, groupNumber: number }}
-              >
-                {t('matches.results.title')}
-              </ButtonLink>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
+          {canRecord && (
+            <ButtonLink
+              to="/matches/$eventId/record"
+              params={{ eventId: event.event_id }}
+              search={{ correctionProposalId: undefined, groupNumber: number }}
+            >
+              {t('matches.results.title')}
+            </ButtonLink>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
   // The group that waits for the viewer, their own, leads the list when another one is on top.
   const listed = groups
     .filter((number) => number !== main)
     .toSorted((a, b) => Number(b === own) - Number(a === own));
 
-  return (
+  const page = (card?: ReactNode) => (
     <main
       data-result-route="lifecycle"
       data-route-chrome="navigation"
@@ -259,7 +257,7 @@ export function MatchResultGroups({
             {t('matches.corrections.unavailable')}
           </Notice>
         )}
-        {main !== undefined && mainGroup(main)}
+        {main !== undefined && mainGroup(main, card)}
         <section aria-labelledby={listId} {...stylex.props(screen.section)}>
           <SectionHeader
             title={t(`matches.results.groups.${main === undefined ? 'list' : 'others'}`)}
@@ -277,25 +275,48 @@ export function MatchResultGroups({
             onRefresh={onRefresh}
           />
         )}
-        <details>
-          <summary {...stylex.props(s.summary)}>{t('matches.results.matchDetails')}</summary>
-          <div {...stylex.props(screen.section)}>
-            {details}
-            {event.event_type === 'competitive' && confirmed > 0 && (
-              <MatchResultRatingChanges
-                key={confirmed}
-                eventId={event.event_id}
-                revision={Math.max(
-                  0,
-                  ...(corrections?.amendments.map((item) => item.repair?.committed_revision ?? 0) ??
-                    [])
-                )}
-              />
-            )}
-          </div>
-        </details>
+        <Disclosure title={t('matches.results.matchDetails')}>
+          {details}
+          {event.event_type === 'competitive' && confirmed > 0 && (
+            <MatchResultRatingChanges
+              key={confirmed}
+              eventId={event.event_id}
+              revision={Math.max(
+                0,
+                ...(corrections?.amendments.map((item) => item.repair?.committed_revision ?? 0) ??
+                  [])
+              )}
+            />
+          )}
+        </Disclosure>
       </div>
       <div ref={setActionBarSlot} {...stylex.props(shell.barSlot)} />
     </main>
+  );
+
+  const proposal = main === undefined ? undefined : byGroup.get(main);
+  if (!proposal) return page();
+  // Answering it ends on the same screen as a single result, which leads back to these groups.
+  return (
+    <MatchResultReview
+      key={proposal.proposal_id}
+      eventId={event.event_id}
+      event={event}
+      proposal={proposal}
+      timezone={event.timezone}
+      asOf={event.as_of}
+      actionSlot={actionBarSlot}
+      reportLink
+      callerId={callerId}
+      disputes={corrections}
+      onRefresh={onRefresh}
+      screen={{
+        event,
+        isAdmin: corrections?.isAdmin === true,
+        details: null,
+        page,
+        onlyAnswers: true
+      }}
+    />
   );
 }

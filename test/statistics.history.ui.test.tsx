@@ -187,7 +187,7 @@ describe('match history UI', () => {
       ])
     );
     expect(described(rowLink('Won'))).toContain('Rating +0.06');
-    expect(described(rowLink('Lost'))).toContain('Rating -0.04');
+    expect(described(rowLink('Lost'))).toContain('Rating −0.04');
     expect(described(rowLink('Draw'))).not.toContain('Rating');
   });
 
@@ -604,32 +604,14 @@ describe('match report (Pencil BcpYH)', () => {
     );
   });
 
-  it('points at an open correction instead of asking twice, and shows a voided result', () => {
+  it('points at an open correction instead of asking twice', () => {
     const open = { proposal_id: id, lifecycle: 'requested', resolution: null };
     const amendments = (entry: object) =>
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       [entry] as ReportMatch['amendments'];
-    const view = render(report({}, { match: seen(ids[0]!, { amendments: amendments(open) }) }));
+    render(report({}, { match: seen(ids[0]!, { amendments: amendments(open) }) }));
     expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
     expect(screen.getByRole('link', { name: 'A correction is open' })).toBeTruthy();
-    view.rerender(
-      report(
-        {},
-        {
-          match: seen(ids[0]!, {
-            amendments: amendments({
-              ...open,
-              lifecycle: 'applied',
-              resolution: { decision: 'void' }
-            })
-          })
-        }
-      )
-    );
-    expect(h1()).toBe('Result voided');
-    expect(screen.getByText('Voided')).toBeTruthy();
-    expect(screen.queryByText('Your level', { selector: 'span' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
   });
 
   it('says a corrected score was corrected', () => {

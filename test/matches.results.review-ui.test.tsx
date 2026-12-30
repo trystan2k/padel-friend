@@ -52,11 +52,14 @@ vi.mock('@tanstack/react-router', () => ({
   )
 }));
 
+import { controlStyles } from '../src/components/ui/control.styles';
+import { StatusBadge } from '../src/components/ui/StatusBadge/StatusBadge';
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
 import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { MatchResultDetail } from '../src/features/matches/MatchResultDetail';
 import { MatchResultReview } from '../src/features/matches/MatchResultReview';
 import { matchResultReviewStyles } from '../src/features/matches/match-result.styles';
+import type { ResultAmendment } from '../src/features/matches/result-amendment-model';
 
 function hasStyle(element: Element, style: StyleXStyles) {
   return stylex
@@ -182,7 +185,7 @@ describe('result lifecycle review UI', () => {
       })
     ).toBeNull();
     await userEvent.click(buttons[0]!);
-    expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
+    expect(await screen.findByText(/Your yes is saved\. The result still waits/)).toBeTruthy();
     expect(mocks.review).toHaveBeenCalledTimes(1);
     slot.remove();
   });
@@ -221,7 +224,7 @@ describe('result lifecycle review UI', () => {
     mount(makeProposal({ can_approve: true, can_reject: false }), onRefresh);
 
     await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
-    expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
+    expect(await screen.findByText(/Your yes is saved\. The result still waits/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
     expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
     expect(mocks.review).toHaveBeenCalledTimes(1);
@@ -342,9 +345,7 @@ describe('result lifecycle review UI', () => {
     const view = mount(initial);
 
     await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
-    expect(
-      await screen.findByText(/Approval recorded\. The server confirmed this result/)
-    ).toBeTruthy();
+    expect(await screen.findByText(/Your yes is saved and the result is confirmed/)).toBeTruthy();
 
     view.rerender(
       <I18nextProvider i18n={createI18n('en')}>
@@ -383,7 +384,7 @@ describe('result lifecycle review UI', () => {
     );
 
     expect(screen.getByRole('status').textContent).toMatch(
-      /Approval recorded\. The server confirmed this result/
+      /Your yes is saved and the result is confirmed/
     );
   });
 
@@ -503,7 +504,7 @@ describe('result lifecycle review UI', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Result disputed/);
 
     await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
-    expect(await screen.findByText(/Approval recorded for this version/)).toBeTruthy();
+    expect(await screen.findByText(/Your yes is saved\. The result still waits/)).toBeTruthy();
     expect(screen.queryByText(/Result disputed/)).toBeNull();
   });
 
@@ -574,8 +575,8 @@ describe('result lifecycle review UI', () => {
     const approve = screen.getByRole('button', { name: 'Approve result' });
     await userEvent.click(approve);
     expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Recording approval…' }).disabled
-    ).toBe(true);
+      screen.getByRole('button', { name: 'Recording approval…' }).getAttribute('aria-disabled')
+    ).toBe('true');
     expect(mocks.review).toHaveBeenCalledTimes(1);
     await act(async () => resolve(receipt()));
   });
@@ -978,7 +979,7 @@ describe('after the approval (DsXAh, pSEXy)', () => {
     mocks.ratings.mockResolvedValue(change(-0.01));
     view.rerender(detail(confirmed(), pedro, { as_of: '2026-10-01T13:01:00Z' }));
     expect(await screen.findByText('Your level is now 3.81')).toBeTruthy();
-    expect(screen.getByText('-0.01')).toBeTruthy();
+    expect(screen.getByText('−0.01')).toBeTruthy();
 
     await userEvent.click(button('Done')!);
     expect(h1()).toBe('Match');
@@ -1212,4 +1213,206 @@ describe('disputing (H6VcqC, Y0p4Wr, kLPas)', () => {
     expect(hasStyle(settle, buttonStyles.lg)).toBe(true);
     expect(hasStyle(button('Done')!, buttonStyles.md)).toBe(true);
   });
+});
+
+const SECOND = '22222222-0000-4000-8000-000000000002';
+const otherGroup = () => confirmed({ proposal_id: SECOND, group_number: 2 });
+
+function groups(
+  proposals: ResultProposal[],
+  match: MatchOverrides = {},
+  corrections: Partial<ResultCorrectionsData> = {}
+) {
+  return (
+    <I18nextProvider i18n={createI18n('en')}>
+      <MatchResultDetail
+        event={makeMatchDetail({
+          event_id: resultProposal.event_id,
+          timezone: 'UTC',
+          event_type: 'competitive',
+          competition_status: 'ranked',
+          league_name: 'Autumn League',
+          creator_id: ana,
+          is_past: true,
+          as_of: '2026-10-01T12:00:00Z',
+          result_summary: {
+            ...makeMatchDetail().result_summary,
+            expected_group_count: 2,
+            confirmed_group_count: proposals.filter((item) => item.status === 'confirmed').length
+          },
+          ...match
+        })}
+        proposals={proposals}
+        canRecord={false}
+        onRefresh={vi.fn<() => void>()}
+        corrections={{
+          amendments: [],
+          amendmentsError: false,
+          isAdmin: false,
+          callerId: pedro,
+          ...corrections
+        }}
+      />
+    </I18nextProvider>
+  );
+}
+
+/** A correction that voided a confirmed result and has been applied. */
+function voidedBy(proposal: ResultProposal): ResultAmendment {
+  const at = '2026-10-02T18:20:00Z';
+  return {
+    amendment_id: 'aaaaaaaa-0000-4000-8000-00000000000a',
+    event_id: proposal.event_id,
+    proposal_id: proposal.proposal_id,
+    group_number: proposal.group_number,
+    lifecycle: 'applied',
+    base_confirmation_id: resultIds[3]!,
+    base_version: 1,
+    official_confirmation_id: null,
+    requester_id: pedro,
+    reason: 'Never played.',
+    category: 'OTHER',
+    requested_at: at,
+    candidate: null,
+    decision: null,
+    pending_application: false,
+    repair_job_id: null,
+    repair: null,
+    resolution: {
+      resolution_id: resultIds[2]!,
+      event_id: proposal.event_id,
+      proposal_id: proposal.proposal_id,
+      group_number: proposal.group_number,
+      resolution_kind: 'amendment',
+      amendment_id: 'aaaaaaaa-0000-4000-8000-00000000000a',
+      base_confirmation_id: resultIds[3]!,
+      candidate_version: 1,
+      decision: 'void',
+      confirmation_id: null,
+      actor_id: resultIds[0]!,
+      justification: 'Not played.',
+      evidence_review_id: null,
+      decided_at: at
+    },
+    can_resolve: false,
+    can_submit_candidate: false,
+    can_approve: false,
+    can_reject: false,
+    can_cancel: false
+  };
+}
+
+describe('a correction voided the confirmed result', () => {
+  it('says it is voided, with no report and nothing to ask for', () => {
+    render(detail(confirmed(), pedro, {}, 'en', { amendments: [voidedBy(confirmed())] }));
+    expect(h1()).toBe('Result voided');
+    expect(screen.getByText('It counts for nobody')).toBeTruthy();
+    expect(screen.getByText('Fri 2 Oct, 18:20')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Match report' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+  });
+
+  it('keeps it out of the confirmed count and calls the correction a void', () => {
+    const one = confirmed();
+    render(groups([one, otherGroup()], {}, { amendments: [voidedBy(one)] }));
+    expect(h1()).toBe('1 of 2 confirmed');
+    const card = screen.getByRole('article', { name: 'Group 1' });
+    expect(within(card).getByText('It counts for nobody')).toBeTruthy();
+    expect(within(card).queryByRole('link', { name: 'Match report' })).toBeNull();
+    const correction = screen.getByRole('article', { name: 'Correction for group 1' });
+    expect(within(correction).getByText('Result voided')).toBeTruthy();
+    expect(within(correction).queryByText('Correction applied')).toBeNull();
+  });
+});
+
+describe('answering one of several groups', () => {
+  it.each([
+    ['confirmed', 'Result confirmed'],
+    ['pending', 'You said yes']
+  ] as const)(
+    'ends an approval (%s) on the outcome screen, then returns',
+    async (status, title) => {
+      mocks.review.mockResolvedValue(receipt(status));
+      mocks.ratings.mockResolvedValue({
+        status: 'ok',
+        value: { revision: 0, match_event_id: resultProposal.event_id, groups: [] }
+      });
+      render(groups([waiting({ can_approve: true, can_reject: true }), otherGroup()]));
+      await userEvent.click(button('Approve result')!);
+      await waitFor(() => expect(h1()).toBe(title));
+      await userEvent.click(button('Done')!);
+      expect(h1()).toBe('1 of 2 confirmed');
+      expect(screen.getByRole('heading', { name: 'Other groups' })).toBeTruthy();
+    }
+  );
+
+  it('ends a dispute on "Dispute sent", and Back returns to the groups', async () => {
+    mocks.review.mockResolvedValue(receipt('disputed'));
+    render(groups([waiting({ can_reject: true }), otherGroup()]));
+    await userEvent.click(button("Something's wrong")!);
+    const sheet = await screen.findByRole('dialog', { name: "What's wrong?" });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Score' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send dispute' }));
+    await waitFor(() => expect(h1()).toBe('Dispute sent'));
+    await userEvent.click(button('Back')!);
+    expect(h1()).toBe('1 of 2 confirmed');
+  });
+
+  it('leaves levels out of the dispute sheet of a friendly', async () => {
+    render(groups([waiting({ can_reject: true }), otherGroup()], { event_type: 'friendly' }));
+    await userEvent.click(button("Something's wrong")!);
+    const sheet = await screen.findByRole('dialog', { name: "What's wrong?" });
+    expect(
+      within(sheet).getByText('This pauses the result. A community admin decides.')
+    ).toBeTruthy();
+  });
+
+  it('closes the answer on the card once the deadline passed', () => {
+    render(
+      groups([waiting({ can_approve: true, can_reject: true }), otherGroup()], {
+        as_of: '2030-01-01T00:00:00Z'
+      })
+    );
+    const card = screen.getByRole('article', { name: 'Group 1' });
+    expect(within(card).getByText(/It is being confirmed\.$/)).toBeTruthy();
+    expect(button('Approve result')).toBeNull();
+    expect(button("Something's wrong")).toBeNull();
+  });
+
+  it('rings the group a link names and spaces the report from the score', () => {
+    render(groups([waiting(), otherGroup()]));
+    const target = document.getElementById('result-group-1')!;
+    expect(hasStyle(target, matchResultReviewStyles.groupTarget)).toBe(true);
+    expect(target.className).toContain(stylex.props(controlStyles.focusRing).className);
+  });
+});
+
+it('asks again about a later version after "Done"', async () => {
+  const view = render(detail(waiting({ can_reject: false, can_approve: false }), pedro));
+  view.unmount();
+  mocks.review.mockResolvedValue(receipt('pending'));
+  const next = render(detail(waiting({ can_approve: true }), pedro));
+  await userEvent.click(button('Approve result')!);
+  await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+  next.rerender(detail({ ...waiting({ can_approve: true }), version: 2 }, pedro));
+  expect(h1()).toBe('Is this score right?');
+});
+
+it('marks a group without a result with the shared status badge', () => {
+  const view = render(<StatusBadge>Awaiting result</StatusBadge>);
+  const badge = screen.getByText('Awaiting result').className;
+  view.unmount();
+  render(
+    <I18nextProvider i18n={createI18n('en')}>
+      <MatchResultDetail
+        event={makeMatchDetail({
+          result_summary: { ...makeMatchDetail().result_summary, expected_group_count: 1 }
+        })}
+        proposals={[]}
+        canRecord={false}
+        onRefresh={vi.fn<() => void>()}
+      />
+    </I18nextProvider>
+  );
+  expect(screen.getByText('Awaiting result').className).toBe(badge);
 });

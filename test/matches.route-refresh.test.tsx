@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   invalidate: vi.fn<() => Promise<void>>(),
+  hasChild: false,
+  settled: undefined as string | undefined,
   detailProps: undefined as { onRetry?: () => void | Promise<void> } | undefined
 }));
 vi.mock('@tanstack/react-router', async (original) => {
@@ -11,8 +13,9 @@ vi.mock('@tanstack/react-router', async (original) => {
   return {
     ...actual,
     useRouter: () => ({ invalidate: mocks.invalidate }),
-    useChildMatches: () => false,
-    useRouterState: () => undefined,
+    Outlet: () => null,
+    useChildMatches: () => mocks.hasChild,
+    useRouterState: () => mocks.settled,
     createFileRoute: () => (options: object) => ({
       options,
       useLoaderData: () => ({ event: null, failed: false }),
@@ -31,6 +34,8 @@ import { Route } from '../src/routes/_protected.matches.$eventId';
 afterEach(() => {
   cleanup();
   mocks.invalidate.mockReset();
+  mocks.hasChild = false;
+  mocks.settled = undefined;
 });
 
 function mountRoute() {
@@ -57,6 +62,13 @@ describe('match detail route refresh seam', () => {
     expect(done).toBe(false);
     settle();
     await slow;
+  });
+
+  it('renders a child page while a settled dispute is still in history', () => {
+    mocks.hasChild = true;
+    mocks.settled = 'void';
+    const Component = Route.options.component!;
+    expect(() => render(<Component />)).not.toThrow();
   });
 
   it('propagates a failed invalidation instead of reporting instant success', async () => {

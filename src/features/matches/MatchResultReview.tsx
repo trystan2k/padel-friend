@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
@@ -46,6 +47,11 @@ export type ResultScreen = {
   details: ReactNode;
   /** The normal match page around the card, for every state without a screen of its own. */
   page: (card: ReactNode) => ReactNode;
+  /**
+   * With several groups the page lists them all, so it gives way only to what the viewer has just
+   * answered, and "Done" or "Back" returns to it.
+   */
+  onlyAnswers?: boolean;
 };
 
 export function MatchResultReview({
@@ -53,7 +59,6 @@ export function MatchResultReview({
   proposal,
   timezone,
   asOf,
-  recording = false,
   actionSlot,
   screen,
   event: groupEvent,
@@ -70,7 +75,6 @@ export function MatchResultReview({
   event?: MatchEventDetail;
   /** Several groups: a confirmed card links to its report itself. */
   reportLink?: boolean;
-  recording?: boolean;
   /**
    * With several groups, the detail's sticky bar takes the actions of the one that waits for the
    * viewer (null until the slot mounts); omitted, they stay in the card.
@@ -80,7 +84,8 @@ export function MatchResultReview({
   /** The viewer, for the helper and the screens. */
   callerId?: string | null;
   /** The admin decisions of the match, and whether the viewer settles this dispute. */
-  disputes?: Pick<ResultCorrectionsData, 'resolutions' | 'isAdmin' | 'amendmentsError'>;
+  disputes?: Pick<ResultCorrectionsData, 'resolutions' | 'isAdmin' | 'amendmentsError'> &
+    Partial<Pick<ResultCorrectionsData, 'amendments'>>;
   onRefresh: () => void | Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
@@ -90,8 +95,9 @@ export function MatchResultReview({
   const resultCard = useRef<HTMLElement>(null);
   const haltedHeading = useRef<HTMLHeadingElement>(null);
   const review = useMatchResultReview({ proposal, onRefresh });
-  // "Done" leaves the screen for the normal match page.
-  const [done, setDone] = useState(false);
+  // "Done" leaves the screen for the normal match page; a later version is a new question.
+  const [doneVersion, setDoneVersion] = useState<number | null>(null);
+  const done = doneVersion === proposal.version;
   useEffect(() => {
     if (done) resultCard.current?.focus();
   }, [done]);
@@ -108,12 +114,22 @@ export function MatchResultReview({
     ticking: proposal.status === 'pending'
   });
   const resolutions = disputes?.resolutions ?? [];
-  const voided = resultPhase(proposal, { now, resolutions }) === 'voided';
+  const amendments = disputes?.amendments ?? [];
+  const phase = resultPhase(proposal, { now, resolutions, amendments });
+  const voided = phase === 'voided';
+  // A first result is voided by a decision; a confirmed one by an applied correction.
   const resolution = voided
-    ? resolutions.find(
+    ? (resolutions.find(
         (item) =>
           item.proposal_id === proposal.proposal_id && item.candidate_version === proposal.version
-      )
+      ) ??
+      amendments.find(
+        (item) =>
+          item.proposal_id === proposal.proposal_id &&
+          item.lifecycle === 'applied' &&
+          item.resolution?.decision === 'void'
+      )?.resolution ??
+      undefined)
     : undefined;
   // Without the decisions a voided result looks disputed: offer nothing then.
   const canSettle =
@@ -178,8 +194,7 @@ export function MatchResultReview({
     );
 
   const history = (proposal.version_timeline.length > 1 || proposal.status === 'disputed') && (
-    <details>
-      <summary {...stylex.props(base.summary)}>{t('matches.results.timelineTitle')}</summary>
+    <Disclosure title={t('matches.results.timelineTitle')}>
       <ol {...stylex.props(base.recap)}>
         {proposal.version_timeline.map((entry) => (
           <li key={`${entry.version}-${entry.submitted_at}`}>
@@ -216,11 +231,11 @@ export function MatchResultReview({
           </li>
         ))}
       </ol>
-    </details>
+    </Disclosure>
   );
 
   // A disputed or voided result: why, what happens now, and what the viewer may do about it.
-  const halted = proposal.status === 'disputed' && (
+  const haltedCard = (proposal.status === 'disputed' || voided) && (
     <div {...stylex.props(s.compactLifecycle)}>
       {voided ? (
         <VoidedFacts
@@ -277,7 +292,7 @@ export function MatchResultReview({
       score={scoreText(proposal.sets, viewerSide(proposal.teams, callerId))}
       submitterName={shortName(proposal.submitted_by_name) ?? t('matches.results.unknownPlayer')}
       stakes={pendingStakes(
-        screen?.event ?? { event_type: 'competitive', competition_status: null },
+        matchEvent ?? { event_type: 'competitive', competition_status: null },
         proposal.sets
       )}
       triggerRef={rejectTrigger}
@@ -302,7 +317,8 @@ export function MatchResultReview({
     />
   );
 
-  const phase = resultPhase(proposal, { now, resolutions });
+  // Past the deadline the answer is closed, whatever the last read still allows.
+  const answerable = phase !== 'confirming';
   const place = [
     moment(proposal.played_at_utc, { dateOnly: true }),
     t('matches.results.group', { number: proposal.group_number }),
@@ -314,7 +330,7 @@ export function MatchResultReview({
   // What a waiting result says to whoever is not being asked here; the sticky bar says the rest.
   const waitingText =
     phase === 'confirming'
-      ? t('matches.results.clock.confirming')
+      ? t('matches.results.clock.confirmingSentence')
       : phase === 'pending'
         ? t('matches.results.clock.confirmsItselfSentence', {
             moment: moment(proposal.review_deadline_at)
@@ -327,7 +343,7 @@ export function MatchResultReview({
         (proposal.submitted_by_name
           ? t('matches.results.sent.by', { name: shortName(proposal.submitted_by_name) })
           : t('matches.results.sent.byUnknown')),
-    (actionSlot === undefined || !showApprove) && waitingText
+    (actionSlot === undefined || !showApprove || !answerable) && waitingText
   ]
     .filter(Boolean)
     .join(' ');
@@ -347,11 +363,10 @@ export function MatchResultReview({
         place={place}
         phase={phase}
       />
-      {halted}
+      {haltedCard}
       {pending && waitingLines && <p {...stylex.props(screenStyles.message)}>{waitingLines}</p>}
       {pending && showApprove && phase === 'pending' && matchEvent && (
-        <details>
-          <summary {...stylex.props(base.summary)}>{t('matches.results.meaning.title')}</summary>
+        <Disclosure title={t('matches.results.meaning.title')}>
           <ResultMeaning
             aria-label={t('matches.results.meaning.title')}
             meaning={resultMeaning({
@@ -361,7 +376,7 @@ export function MatchResultReview({
               callerId
             })}
           />
-        </details>
+        </Disclosure>
       )}
       {/* A blocked result has its correction in the warning below. */}
       {pending && proposal.can_correct && !proposal.ranked_blocked && (
@@ -378,7 +393,7 @@ export function MatchResultReview({
           {t('matches.results.correctResult')}
         </ButtonLink>
       )}
-      {reportLink && proposal.status === 'confirmed' && (
+      {reportLink && proposal.status === 'confirmed' && !voided && (
         <TextLink
           to="/matches/$eventId/groups/$groupId"
           params={{ eventId, groupId: proposal.proposal_id }}
@@ -409,7 +424,6 @@ export function MatchResultReview({
         <MatchResultRankedBlocked
           eventId={eventId}
           proposal={proposal}
-          recording={recording}
           // A disputed card has its own correction link, or the admin's "Settle dispute".
           withoutCorrection={proposal.status === 'disputed'}
         />
@@ -430,13 +444,15 @@ export function MatchResultReview({
         <Button
           variant="secondary"
           size="sm"
-          disabled={review.pending}
+          busy={review.pending}
+          focusableWhenDisabled
           onClick={() => void review.retry()}
         >
           {t('matches.results.review.retry')}
         </Button>
       )}
       {pending &&
+        answerable &&
         !stale &&
         !(
           review.feedback?.kind === 'recorded' &&
@@ -452,7 +468,8 @@ export function MatchResultReview({
             {showApprove && (
               <Button
                 xstyle={actionStyle}
-                disabled={review.pending}
+                busy={review.pending}
+                focusableWhenDisabled
                 onClick={() => void review.approve()}
               >
                 {t(
@@ -467,7 +484,8 @@ export function MatchResultReview({
                 variant="secondary"
                 xstyle={actionStyle}
                 ref={rejectTrigger}
-                disabled={review.pending}
+                busy={review.pending}
+                focusableWhenDisabled
                 onClick={() => setRejectOpen(true)}
               >
                 {t('matches.results.check.wrong')}
@@ -492,7 +510,7 @@ export function MatchResultReview({
     </>
   );
 
-  function renderScreen({ event, isAdmin, details, page }: ResultScreen) {
+  function renderScreen({ event, isAdmin, details, page, onlyAnswers = false }: ResultScreen) {
     const recorded =
       review.feedback?.kind === 'recorded' &&
       review.feedback.decision === 'approve' &&
@@ -502,15 +520,24 @@ export function MatchResultReview({
     // The viewer's own yes, while the server's state still agrees with the answer it gave.
     const justApproved =
       recorded?.status === 'confirmed' || (recorded?.status === 'pending' && pending);
-    const disputed = proposal.status === 'disputed' || justDisputed;
-    if (done || (!pending && !justApproved && !disputed)) return page(card);
+    // Disputed or voided: nothing to answer, the screen says what happened.
+    const halted = voided || proposal.status === 'disputed' || justDisputed;
+    const nothingToSay = onlyAnswers
+      ? !justApproved && !justDisputed
+      : !pending && !justApproved && !halted;
+    if (done || nothingToSay) return page(card);
+    const finish = () => {
+      review.clearFeedback();
+      setDoneVersion(proposal.version);
+    };
 
     const confirmed = justApproved && recorded?.status === 'confirmed';
     const waiting = phase === 'ranked_blocked' ? phase : phase === 'confirming' ? phase : 'pending';
     const view = resultView(proposal, callerId);
-    const outcomeShown = justApproved || (view === 'answered' && waiting !== 'confirming');
+    const outcomeShown =
+      !halted && (justApproved || (view === 'answered' && waiting !== 'confirming'));
     const asking =
-      !disputed &&
+      !halted &&
       !outcomeShown &&
       waiting !== 'confirming' &&
       (view === 'check' || view === 'dispute_only');
@@ -519,7 +546,7 @@ export function MatchResultReview({
     const actionable = asking && review.online && (!scoreChanged || canReviewCurrent);
     const approveShown = actionable && showApprove;
     const rejectShown = actionable && showReject;
-    const sent = !disputed && !outcomeShown && !asking;
+    const sent = !halted && !outcomeShown && !asking;
     const scoreboard = (
       <MatchResultScoreboard
         proposal={proposal}
@@ -532,7 +559,7 @@ export function MatchResultReview({
         ]
           .filter(Boolean)
           .join(' · ')}
-        phase={voided ? 'voided' : disputed ? 'disputed' : confirmed ? 'confirmed' : waiting}
+        phase={voided ? 'voided' : halted ? 'disputed' : confirmed ? 'confirmed' : waiting}
       />
     );
     const notices = (
@@ -541,16 +568,16 @@ export function MatchResultReview({
           <MatchResultRankedBlocked
             eventId={eventId}
             proposal={proposal}
-            withoutCorrection={disputed}
+            withoutCorrection={halted}
           />
         )}
-        {disputed && disputes?.amendmentsError && (
+        {halted && disputes?.amendmentsError && (
           // Without the decisions a voided result cannot be told from a disputed one.
           <Notice tone="error" role="alert">
             {t('matches.corrections.unavailable')}
           </Notice>
         )}
-        {scoreChanged && !confirmed && !disputed && (
+        {scoreChanged && !confirmed && !halted && (
           <Notice
             tone="warning"
             render={<output />}
@@ -569,6 +596,7 @@ export function MatchResultReview({
     );
     const requestable =
       confirmed &&
+      !voided &&
       proposal.status === 'confirmed' &&
       canRequestResultCorrection(proposal, event.creator_id, callerId, isAdmin);
     const failure = review.feedback?.kind === 'error' ? review.feedback : null;
@@ -587,21 +615,30 @@ export function MatchResultReview({
         <TopBar
           titleAs="p"
           title={t(
-            sent || (disputed && !justDisputed)
+            sent || (halted && !justDisputed)
               ? 'matches.detail.barTitle'
               : 'matches.results.check.title'
           )}
-          back={{ to: '/matches', label: t('matches.back') }}
+          back={onlyAnswers ? undefined : { to: '/matches', label: t('matches.back') }}
+          backAction={
+            onlyAnswers ? { label: t('matches.results.back'), onClick: finish } : undefined
+          }
         />
         <article
           ref={resultCard}
           id={`result-group-${proposal.group_number}`}
           tabIndex={-1}
           aria-label={t('matches.results.group', { number: proposal.group_number })}
-          data-result-status={confirmed ? 'confirmed' : disputed ? 'disputed' : proposal.status}
+          data-result-status={
+            confirmed
+              ? 'confirmed'
+              : justDisputed || proposal.status === 'disputed'
+                ? 'disputed'
+                : proposal.status
+          }
           {...stylex.props(screenStyles.content)}
         >
-          {disputed ? (
+          {halted ? (
             <MatchResultHalted
               headingRef={haltedHeading}
               title={t(
@@ -681,7 +718,7 @@ export function MatchResultReview({
           {!confirmed &&
             proposal.can_correct &&
             !canSettle &&
-            (disputed || waiting === 'pending') && (
+            (halted || waiting === 'pending') && (
               <ButtonLink
                 variant="secondary"
                 size="md"
@@ -695,10 +732,10 @@ export function MatchResultReview({
                 {t('matches.results.correctResult')}
               </ButtonLink>
             )}
-          {!justApproved && !disputed && history}
-          {!justApproved && !disputed && details}
+          {!justApproved && !halted && history}
+          {!justApproved && !halted && details}
         </article>
-        {(approveShown || rejectShown || message || outcomeShown || disputed) && (
+        {(approveShown || rejectShown || message || outcomeShown || halted) && (
           <StickyActions data-match-action-bar="" helper={approveShown ? answerHelper : undefined}>
             {message && (
               <output
@@ -711,14 +748,19 @@ export function MatchResultReview({
             {failure?.retryable && review.online && (
               <Button
                 variant="secondary"
-                disabled={review.pending}
+                busy={review.pending}
+                focusableWhenDisabled
                 onClick={() => void review.retry()}
               >
                 {t('matches.results.review.retry')}
               </Button>
             )}
             {approveShown && (
-              <Button disabled={review.pending} onClick={() => void review.approve()}>
+              <Button
+                busy={review.pending}
+                focusableWhenDisabled
+                onClick={() => void review.approve()}
+              >
                 {t(
                   review.pending
                     ? 'matches.results.review.approving'
@@ -730,21 +772,19 @@ export function MatchResultReview({
               <Button
                 variant="secondary"
                 ref={rejectTrigger}
-                disabled={review.pending}
+                busy={review.pending}
+                focusableWhenDisabled
                 onClick={() => setRejectOpen(true)}
               >
                 {t('matches.results.check.wrong')}
               </Button>
             )}
-            {disputed && settleLink('lg')}
-            {(outcomeShown || disputed) && (
+            {halted && settleLink('lg')}
+            {(outcomeShown || halted) && (
               <Button
-                variant={disputed && canSettle ? 'secondary' : 'primary'}
-                size={disputed && canSettle ? 'md' : 'lg'}
-                onClick={() => {
-                  review.clearFeedback();
-                  setDone(true);
-                }}
+                variant={halted && canSettle ? 'secondary' : 'primary'}
+                size={halted && canSettle ? 'md' : 'lg'}
+                onClick={finish}
               >
                 {t('matches.results.approved.done')}
               </Button>

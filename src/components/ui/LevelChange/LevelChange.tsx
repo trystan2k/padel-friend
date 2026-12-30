@@ -34,7 +34,10 @@ export function LevelChange({
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       ...options
-    }).format(value);
+    })
+      .format(value)
+      // The minus sign, not the hyphen the formatter writes.
+      .replace('-', '\u2212');
   const bound = (value: number) => format(value, { minimumFractionDigits: 1 });
   // What is shown decides the direction, so equal-looking levels never read as a change.
   const change = (Math.round(after * 100) - Math.round(before * 100)) / 100;

@@ -4,7 +4,6 @@ import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { matchResultReviewStyles as s } from './match-result.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Notice } from '../../components/ui/Notice/Notice';
-import { recordResultStyles as r } from './record-match-result.styles';
 
 /**
  * Visible blocked state for a Ranked group that cannot become official. The only resolution is the
@@ -14,13 +13,10 @@ import { recordResultStyles as r } from './record-match-result.styles';
 export function MatchResultRankedBlocked({
   eventId,
   proposal,
-  recording = false,
   withoutCorrection = false
 }: {
   eventId: string;
   proposal: ResultProposal;
-  /** On the record page. Elsewhere it is the warning `Notice` of frames o6Tg2, w5Fki. */
-  recording?: boolean;
   /** The page already offers the correction. */
   withoutCorrection?: boolean;
 }) {
@@ -55,42 +51,20 @@ export function MatchResultRankedBlocked({
     : t('matches.results.rankedBlocked.organizerOnly');
   const action = proposal.can_correct && !withoutCorrection && correctionLink;
 
-  if (!recording)
-    return (
-      <Notice
-        tone="warning"
-        render={<section />}
-        aria-labelledby={headingId}
-        action={action}
-        xstyle={s.rankedBlockedNotice}
-      >
-        <h2 id={headingId} {...stylex.props(s.rankedBlockedNoticeTitle)}>
-          {t('matches.results.rankedBlocked.title')}
-        </h2>
-        <span>{t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}</span>
-        <span>{resolution}</span>
-      </Notice>
-    );
-
+  // Frames o6Tg2 and w5Fki.
   return (
-    <section
-      data-result-section="ranked-blocked"
+    <Notice
+      tone="warning"
+      render={<section />}
       aria-labelledby={headingId}
-      {...stylex.props(r.blocked)}
+      action={action}
+      xstyle={s.rankedBlockedNotice}
     >
-      <span aria-hidden="true" {...stylex.props(r.outcomeIcon)}>
-        !
-      </span>
-      <div {...stylex.props(r.blockedCopy)}>
-        <h2 id={headingId} {...stylex.props(s.rankedBlockedTitle)}>
-          {t('matches.results.rankedBlocked.title')}
-        </h2>
-        <p {...stylex.props(s.impactCopy)}>
-          {t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}
-        </p>
-        <p {...stylex.props(s.impactCopy)}>{resolution}</p>
-        {action}
-      </div>
-    </section>
+      <h2 id={headingId} {...stylex.props(s.rankedBlockedNoticeTitle)}>
+        {t('matches.results.rankedBlocked.title')}
+      </h2>
+      <span>{t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}</span>
+      <span>{resolution}</span>
+    </Notice>
   );
 }

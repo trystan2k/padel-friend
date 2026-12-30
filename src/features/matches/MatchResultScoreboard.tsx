@@ -91,7 +91,7 @@ export function MatchResultScoreboard({
       winner={outcome.code === 'win' ? scoreboardSide(outcome.winner) : null}
       voided={phase === 'voided'}
       draft={phase === 'not_sent'}
-      equalPairs={title !== undefined}
+      equalPairs
       confirmed={phase ? phase === 'confirmed' : proposal.status === 'confirmed'}
       labels={{
         table: t('matches.results.setScores'),

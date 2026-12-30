@@ -101,9 +101,12 @@ function levelFact(
         title: t(
           `matches.results.meaning.${level.code === 'up' ? 'levelUp' : level.code === 'down' ? 'levelDown' : 'levelSame'}`
         ),
-        meta: t('matches.results.meaning.levelAbout', {
-          delta: formatSignedDelta(level.delta, language)
-        })
+        meta:
+          level.code === 'same'
+            ? t('notifications.level.noChange')
+            : t('matches.results.meaning.levelAbout', {
+                delta: formatSignedDelta(level.delta, language)
+              })
       };
     case 'updates':
       return { key, icon: 'trending-up', title: t('matches.results.meaning.levelUpdates') };

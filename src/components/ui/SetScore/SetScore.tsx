@@ -90,7 +90,8 @@ export function SetScore({ label, pairs, error, errorAction, onBlur, ref, xstyle
                   aria-describedby={invalid ? errorId : undefined}
                   {...stylex.props(
                     styles.games,
-                    pair.value < pairs[1 - index]!.value && styles.behind,
+                    // A wrong set has no winner yet, so neither number steps back.
+                    !invalid && pair.value < pairs[1 - index]!.value && styles.behind,
                     controlStyles.focusRing
                   )}
                 />

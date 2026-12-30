@@ -131,3 +131,21 @@ describe('result repair retry connectivity', () => {
     expect(onChanged).not.toHaveBeenCalled();
   });
 });
+
+describe('published repair', () => {
+  it.each([
+    ['replace', 'Applied. The corrected result is official.'],
+    ['void', 'Applied. The result is voided.']
+  ] as const)('says what a %s repair did', (kind, copy) => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <ResultRepairStatus
+          job={{ ...job, kind, status: 'succeeded', publication: 'published', failure_code: null }}
+          canRetry={false}
+          onChanged={vi.fn<() => void>()}
+        />
+      </I18nextProvider>
+    );
+    expect(screen.getByText(copy)).toBeTruthy();
+  });
+});

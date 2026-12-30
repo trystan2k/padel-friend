@@ -8,7 +8,7 @@ import {
 import { listMatchEventRegistrations } from '../features/matches/match-registration.functions';
 import { getMatchEventResultProposals } from '../features/matches/match-result.functions';
 import { amendmentCandidateSubmitter } from '../features/matches/result-amendment-candidate';
-import { getResultAmendments } from '../features/matches/result-amendment.functions';
+import { loadResultCorrections } from '../features/matches/match-result.routes';
 
 export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   validateSearch: (search: Record<string, unknown>) => {
@@ -22,21 +22,24 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   },
   loader: async ({ params }) => {
     const data = { event_id: params.eventId };
-    const [event, management, roster, participants, proposals, amendments] = await Promise.all([
+    const [event, management, roster, participants, proposals] = await Promise.all([
       getMatchEvent({ data }).catch(() => null),
       getMatchEventManagement({ data }).catch(() => null),
       listMatchEventRegistrations({ data }).catch(() => null),
       listMatchEventManagementParticipants({ data }).catch(() => null),
-      getMatchEventResultProposals({ data }).catch(() => null),
-      getResultAmendments({ data }).catch(() => null)
+      getMatchEventResultProposals({ data }).catch(() => null)
     ]);
+    const corrections = await loadResultCorrections(
+      params.eventId,
+      event?.status === 'ok' ? event.event.community_id : null
+    );
     return {
       event: event?.status === 'ok' ? event.event : null,
       management: management?.status === 'ok' ? management.value : null,
       roster: roster?.status === 'ok' ? roster.entries : [],
       participants: participants?.status === 'ok' ? participants.value : [],
       proposals: proposals?.status === 'ok' ? proposals.value : [],
-      amendments: amendments?.status === 'ok' ? amendments.value : [],
+      corrections,
       loadError:
         event?.status !== 'ok' ||
         !roster ||
@@ -51,15 +54,14 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
     const search = Route.useSearch();
     const router = useRouter();
     const callerId = Route.useRouteContext({ select: (context) => context.authUserId });
-    const { amendments, ...pageData } = data;
     const amendment =
-      amendments.find(
+      data.corrections.amendments.find(
         (item) => item.amendment_id === search.amendmentId && item.can_submit_candidate
       ) ?? null;
     return (
       <RecordMatchResultPage
         key={`${data.event?.event_id}:${data.event?.as_of}`}
-        {...pageData}
+        {...data}
         callerId={callerId}
         amendment={amendment}
         onCorrect={amendment ? amendmentCandidateSubmitter(amendment) : undefined}

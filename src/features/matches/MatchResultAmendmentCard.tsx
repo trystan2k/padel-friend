@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
@@ -28,7 +29,8 @@ export function MatchResultAmendmentCard({
   names,
   isAdmin,
   onRefresh,
-  onCorrectionPage = false
+  onCorrectionPage = false,
+  resolveControl
 }: {
   amendment: ResultAmendment;
   event: MatchEventDetail;
@@ -37,11 +39,25 @@ export function MatchResultAmendmentCard({
   onRefresh: () => void | Promise<void>;
   /** The card sits on the correction page itself, so it does not link there. */
   onCorrectionPage?: boolean;
+  /** The page draws "Resolve result" itself, as its main action, and opens the dialog here. */
+  resolveControl?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    triggerRef: RefObject<HTMLButtonElement | null>;
+  };
 }) {
   const { t, i18n } = useTranslation();
   const command = useCorrectionCommand(onRefresh);
-  const [resolveOpen, setResolveOpen] = useState(false);
-  const resolveTrigger = useRef<HTMLButtonElement>(null);
+  const [ownResolveOpen, setOwnResolveOpen] = useState(false);
+  const ownTrigger = useRef<HTMLButtonElement>(null);
+  const resolveOpen = resolveControl?.open ?? ownResolveOpen;
+  const setResolveOpen = resolveControl?.onOpenChange ?? setOwnResolveOpen;
+  const resolveTrigger = resolveControl?.triggerRef ?? ownTrigger;
+  // A voided result is not a correction that took effect with a new score.
+  const voided = amendment.lifecycle === 'applied' && amendment.resolution?.decision === 'void';
+  // The page under the card has the h1, the match page an h2 of its own above the cards.
+  const Heading = onCorrectionPage ? 'h2' : 'h3';
+  const Subheading = onCorrectionPage ? 'h3' : 'h4';
   const card = useRef<HTMLElement>(null);
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const when = (iso: string) =>
@@ -62,9 +78,9 @@ export function MatchResultAmendmentCard({
   const tone =
     amendment.lifecycle === 'disputed' || amendment.lifecycle === 'rejected'
       ? 'danger'
-      : amendment.lifecycle === 'applied'
+      : amendment.lifecycle === 'applied' && !voided
         ? 'positive'
-        : amendment.lifecycle === 'canceled'
+        : amendment.lifecycle === 'canceled' || voided
           ? 'neutral'
           : 'warning';
   const openOnPage =
@@ -89,7 +105,9 @@ export function MatchResultAmendmentCard({
     >
       <div {...stylex.props(c.badges)}>
         <StatusBadge tone={tone}>
-          {t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
+          {voided
+            ? t('matches.results.voided.heading')
+            : t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
         </StatusBadge>
         {amendment.category && (
           <StatusBadge>
@@ -97,9 +115,9 @@ export function MatchResultAmendmentCard({
           </StatusBadge>
         )}
       </div>
-      <h3 {...stylex.props(c.sectionTitle)}>
+      <Heading {...stylex.props(c.sectionTitle)}>
         {t('matches.corrections.cardTitle', { number: amendment.group_number })}
-      </h3>
+      </Heading>
       <p {...stylex.props(c.muted)}>
         {t('matches.corrections.requestedAt', { date: when(amendment.requested_at) })}
       </p>
@@ -110,9 +128,9 @@ export function MatchResultAmendmentCard({
 
       {candidate && (
         <section aria-label={t('matches.corrections.proposed')} {...stylex.props(c.proposed)}>
-          <h4 {...stylex.props(c.proposedLabel)}>
+          <Subheading {...stylex.props(c.proposedLabel)}>
             {t('matches.corrections.proposedVersion', { version: candidate.version })}
-          </h4>
+          </Subheading>
           <MatchResultScoreboard
             proposal={{
               teams: { team_a: pair(candidate.teams.team_a), team_b: pair(candidate.teams.team_b) },
@@ -211,13 +229,14 @@ export function MatchResultAmendmentCard({
             {t(candidate ? 'matches.corrections.resubmit' : 'matches.corrections.submitCandidate')}
           </ButtonLink>
         )}
-        {amendment.can_resolve && candidate && (
+        {amendment.can_resolve && candidate && !resolveControl && (
           <Button
             variant="secondary"
             size="md"
             xstyle={c.action}
             ref={resolveTrigger}
-            disabled={command.pending}
+            busy={command.pending}
+            focusableWhenDisabled
             onClick={() => setResolveOpen(true)}
           >
             {t('matches.corrections.resolve.open')}
@@ -228,7 +247,8 @@ export function MatchResultAmendmentCard({
             variant="secondary"
             size="md"
             xstyle={c.action}
-            disabled={command.pending}
+            busy={command.pending}
+            focusableWhenDisabled
             onClick={() =>
               void command.run(
                 { cancel: amendment.amendment_id },
@@ -245,8 +265,7 @@ export function MatchResultAmendmentCard({
         )}
       </div>
 
-      <details>
-        <summary {...stylex.props(c.summary)}>{t('matches.corrections.history')}</summary>
+      <Disclosure title={t('matches.corrections.history')}>
         <ol {...stylex.props(c.list)}>
           <li>
             {t('matches.corrections.historyRequested', { date: when(amendment.requested_at) })}
@@ -315,7 +334,7 @@ export function MatchResultAmendmentCard({
             })}
           </li>
         </ol>
-      </details>
+      </Disclosure>
 
       {resolveOpen && candidate && (
         <ResultCorrectionDialog

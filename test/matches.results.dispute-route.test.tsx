@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
+import { isUpdateBlocked } from '../src/features/pwa/update-guard';
 import { createI18n } from '../src/i18n/config';
 import { makeMatchDetail } from './helpers/match-fixtures';
 import { resultIds, resultProposal } from './helpers/match-result-fixtures';
@@ -294,5 +295,14 @@ describe('dispute decision route', () => {
   it.each(['es', 'pt-BR'] as const)('promises a check, not a final score, in %s', (language) => {
     render(page({ language }));
     expect(screen.getByText(/48/)).toBeTruthy();
+  });
+});
+
+describe('dispute decision in progress', () => {
+  it('holds an app update while the admin has a reason typed', async () => {
+    render(page({ item: proposal({ can_correct: false }) }));
+    expect(isUpdateBlocked()).toBe(false);
+    await userEvent.type(screen.getByRole('textbox'), 'Checked');
+    expect(isUpdateBlocked()).toBe(true);
   });
 });

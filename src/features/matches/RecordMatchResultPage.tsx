@@ -18,6 +18,7 @@ import { MATCH_RESULT_CONFLICT_COPY, MATCH_RESULT_ERROR_COPY } from './match-res
 import { resultGroupPlayers } from './match-result-form';
 import type { ResultProposal } from './match-result-model';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
+import type { ResultCorrectionsData } from './MatchResultCorrections';
 import { MatchResultReview } from './MatchResultReview';
 import { MatchResultSent } from './MatchResultSent';
 import { resultScreenStyles } from './match-result-screen.styles';
@@ -42,6 +43,8 @@ type Props = RecordCommands & {
   correctionProposalId?: string;
   // A live amendment lets its corrected candidate use the correction form for a confirmed result.
   amendment?: ResultAmendment | null;
+  /** The decisions of the match, so a sent result says what it is now. */
+  corrections?: ResultCorrectionsData;
   initialGroup?: number;
   loadError?: boolean;
   onReload: () => void;
@@ -150,7 +153,8 @@ export function RecordMatchResultPage(props: Props) {
             <MatchResultReview
               eventId={event.event_id}
               proposal={sent}
-              recording
+              callerId={props.callerId}
+              disputes={props.corrections}
               event={event}
               timezone={event.timezone}
               asOf={event.as_of}
@@ -456,7 +460,12 @@ function RecordForm({
           {blocked ? (
             <Button onClick={onReload}>{t('matches.results.reload')}</Button>
           ) : (
-            <Button type="submit" busy={pending} disabled={step === 2 && !record.online}>
+            <Button
+              type="submit"
+              busy={pending}
+              focusableWhenDisabled={pending}
+              disabled={step === 2 && !record.online}
+            >
               {t(
                 pending
                   ? correctionProposal

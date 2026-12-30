@@ -52,14 +52,21 @@ export function MatchResultCorrections({
   for (const proposal of proposals)
     for (const player of [...proposal.teams.team_a, ...proposal.teams.team_b])
       names.set(player.user_id, player);
-  const liveProposals = new Set(
-    amendments.filter((item) => LIVE.has(item.lifecycle)).map((item) => item.proposal_id)
+  // Nothing to ask for on a result with an open correction, or on a voided one.
+  const closed = new Set(
+    amendments
+      .filter(
+        (item) =>
+          LIVE.has(item.lifecycle) ||
+          (item.lifecycle === 'applied' && item.resolution?.decision === 'void')
+      )
+      .map((item) => item.proposal_id)
   );
   const requestable = proposals.filter(
     (proposal) =>
       !withoutRequests &&
       proposal.status === 'confirmed' &&
-      !liveProposals.has(proposal.proposal_id) &&
+      !closed.has(proposal.proposal_id) &&
       canRequestResultCorrection(proposal, event.creator_id, callerId, isAdmin)
   );
   if (!amendmentsError && amendments.length === 0 && requestable.length === 0) return null;

@@ -280,7 +280,7 @@ describe('level review notification detail frame structure (D1)', () => {
 
   it.each([
     ['raised', 4.5, '+0.25', 'up'],
-    ['lowered', 5, '-0.25', 'down'],
+    ['lowered', 5, '−0.25', 'down'],
     ['unchanged', 4.75, en.notifications.level.noChange, 'same']
   ] as const)('shows a %s level with its direction in text', (_name, previous, pill, key) => {
     renderDetail(withPrevious(previous));

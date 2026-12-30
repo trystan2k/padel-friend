@@ -84,7 +84,7 @@ export const styles = stylex.create({
   },
   // Wrapped under the names, the sets need no second net.
   secondRowSet: { borderBlockStartStyle: { default: 'solid', [NARROW]: 'none' } },
-  // Names drop under the avatars when the column is too narrow for both.
+  // Names drop under the avatars when the column is too narrow for the longest one beside them.
   pair: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-12)' },
   avatars: { display: 'flex', gap: 'var(--space-4)' },
   names: {
@@ -92,7 +92,7 @@ export const styles = stylex.create({
     flexDirection: 'column',
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 'calc(var(--space-40) * 2)',
+    flexBasis: 'max-content',
     minWidth: 0,
     color: 'var(--color-hero-muted)',
     fontSize: 'var(--font-size-14)',

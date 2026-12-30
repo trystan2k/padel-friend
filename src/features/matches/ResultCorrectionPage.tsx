@@ -13,6 +13,7 @@ import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultPlayer, ResultProposal, ResultRejectionReason } from './match-result-model';
 import { resultScreenStyles as s } from './match-result-screen.styles';
+import { MatchResultHalted, VoidedFacts } from './MatchResultDispute';
 import { MatchUnavailable } from './MatchReadFailure';
 import { MatchResultAmendmentCard } from './MatchResultAmendmentCard';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
@@ -29,6 +30,7 @@ import {
 import {
   formatResultMoment,
   pendingStakes,
+  resultPhase,
   scoreText,
   shortName,
   viewerSide
@@ -65,9 +67,18 @@ export function ResultCorrectionPage(props: Props) {
   const open = corrections.amendments.some(
     (item) => item.proposal_id === props.proposalId && LIVE.has(item.lifecycle)
   );
+  // A voided result takes no more corrections, and says so to whoever reads it.
+  const voided =
+    proposal !== undefined &&
+    resultPhase(proposal, {
+      now: Date.parse(event.as_of),
+      resolutions: corrections.resolutions ?? [],
+      amendments: corrections.amendments
+    }) === 'voided';
   if (
     !proposal ||
     (!open &&
+      !voided &&
       !corrections.amendmentsError &&
       (proposal.status !== 'confirmed' ||
         !canRequestResultCorrection(
@@ -91,7 +102,15 @@ export function ResultCorrectionPage(props: Props) {
         </div>
       </Screen>
     );
-  return <Correction key={proposal.proposal_id} {...props} event={event} proposal={proposal} />;
+  return (
+    <Correction
+      key={proposal.proposal_id}
+      {...props}
+      event={event}
+      proposal={proposal}
+      voided={voided}
+    />
+  );
 }
 
 function Screen({ eventId, children }: { eventId: string; children: ReactNode }) {
@@ -118,8 +137,9 @@ function Correction({
   proposals,
   corrections,
   onRefresh,
-  onEnterScore
-}: Props & { event: MatchEventDetail; proposal: ResultProposal }) {
+  onEnterScore,
+  voided
+}: Props & { event: MatchEventDetail; proposal: ResultProposal; voided: boolean }) {
   const { t, i18n } = useTranslation();
   const changesId = useId();
   const nextId = useId();
@@ -141,6 +161,8 @@ function Correction({
   const [disputeSent, setDisputeSent] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const rejectTrigger = useRef<HTMLButtonElement>(null);
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const resolveTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const candidate = amendment?.candidate ?? null;
@@ -155,8 +177,9 @@ function Correction({
   });
 
   const lifecycle = amendment?.lifecycle;
-  const view =
-    lifecycle === 'approved_pending_repair'
+  const view = voided
+    ? 'voided'
+    : lifecycle === 'approved_pending_repair'
       ? 'applying'
       : lifecycle === 'disputed'
         ? 'disputed'
@@ -232,11 +255,12 @@ function Correction({
       {failure}
     </Notice>
   );
-  const done = (
-    <ButtonLink to="/matches/$eventId" params={{ eventId: event.event_id }}>
+  const doneLink = (variant: 'primary' | 'secondary') => (
+    <ButtonLink variant={variant} to="/matches/$eventId" params={{ eventId: event.event_id }}>
       {t('matches.corrections.page.done')}
     </ButtonLink>
   );
+  const done = doneLink('primary');
   const stays: Fact = {
     key: 'stays',
     icon: 'check',
@@ -285,7 +309,13 @@ function Correction({
   ) {
     if (!amendment || !candidate) return Promise.resolve(false);
     return command.run(
-      { amendment: amendment.amendment_id, version: candidate.version, decision, reasonCode },
+      {
+        amendment: amendment.amendment_id,
+        version: candidate.version,
+        decision,
+        reasonCode,
+        reasonNote
+      },
       async (commandId) => {
         const response = await reviewResultAmendment({
           data: {
@@ -330,6 +360,42 @@ function Correction({
   }
 
   function content() {
+    if (view === 'voided')
+      return (
+        <>
+          <div {...stylex.props(s.content)}>
+            <MatchResultHalted
+              headingRef={heading}
+              title={t('matches.results.voided.heading')}
+              body={t('matches.results.voided.intro')}
+              sectionTitle={t('matches.results.meaning.title')}
+              facts={
+                <VoidedFacts
+                  aria-label={t('matches.results.meaning.title')}
+                  event={event}
+                  resolution={
+                    own.find((item) => item.resolution?.decision === 'void')?.resolution ??
+                    corrections.resolutions?.find(
+                      (item) =>
+                        item.proposal_id === proposal.proposal_id && item.decision === 'void'
+                    )
+                  }
+                />
+              }
+            >
+              <MatchResultScoreboard
+                proposal={proposal}
+                callerId={callerId}
+                title={event.venue_name}
+                place={place(proposal.played_at_utc)}
+                phase="voided"
+              />
+            </MatchResultHalted>
+          </div>
+          <StickyActions>{done}</StickyActions>
+        </>
+      );
+
     if (view === 'form')
       return (
         <ResultCorrectionForm
@@ -443,9 +509,25 @@ function Correction({
               isAdmin={corrections.isAdmin}
               onRefresh={onRefresh}
               onCorrectionPage
+              resolveControl={{
+                open: resolveOpen,
+                onOpenChange: setResolveOpen,
+                triggerRef: resolveTrigger
+              }}
             />
           </div>
-          <StickyActions>{done}</StickyActions>
+          <StickyActions>
+            {item.can_resolve && item.candidate ? (
+              <>
+                <Button ref={resolveTrigger} onClick={() => setResolveOpen(true)}>
+                  {t('matches.corrections.resolve.open')}
+                </Button>
+                {doneLink('secondary')}
+              </>
+            ) : (
+              done
+            )}
+          </StickyActions>
         </>
       );
 

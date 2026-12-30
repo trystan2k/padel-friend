@@ -121,8 +121,9 @@ describe('Scoreboard', () => {
     const [viewer, other] = names().map((node) => node.className);
     expect(viewer).toBe(winners);
     expect(other).not.toBe(losers);
+    // A confirmed winner changes nothing for the other pair then: still not dimmed.
     rerender(board({ equalPairs: true }));
-    expect(names().map((node) => node.className)).toEqual([winners, losers]);
+    expect(names().map((node) => node.className)).toEqual([winners, other]);
   });
 
   it.each([

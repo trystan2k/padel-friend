@@ -1,0 +1,35 @@
+# PAF-300 findings ledger
+
+Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
+
+| ID | Sev | Scope | Finding | Status |
+| --- | --- | --- | --- | --- |
+| C-F1 / U-F2 | major | required | Applied void of a correction still shown as Confirmed; report link 404s | fixed |
+| U-F1 | major | required | Render loop after settling a dispute | fixed |
+| U-F3 | major | required | Disclosures look like text fields, no gap when open | fixed |
+| U-F4 | major | required | False "not available yet" copy (3 locales) | fixed |
+| U-F5 | major | related | "Match report" button touches scoreboard | fixed |
+| U-F6 | major | related | Hand-drawn blocked notice on record page | fixed |
+| C-F2 | minor | required | Dispute sheet mentions levels for friendly with several groups | fixed |
+| C-F3 | minor | required | No update guard for admin's typed reason | fixed |
+| C-F4 | minor | required | Record page result lacks viewer and decisions | fixed |
+| C-F5 | minor | required | Card offers an answer after the deadline | fixed |
+| C-F6 | minor | required | "Done" hides check screen for a later version | fixed |
+| C-F7 | minor | related | Command key omits dispute note | fixed |
+| C-U1 | minor | required | Approving in a multi-group match shows no outcome screen (parent AC) | fixed |
+| U-F7 | minor | required | Losing names muted against BcpYH/DsXAh | fixed |
+| U-F8 | minor | required | Invalid set mutes one game | fixed |
+| U-F9 | minor | related | Sheet content gap 12 instead of 20 | fixed |
+| U-F10 | minor | required | 3px gap above "Settle dispute" | fixed |
+| U-F11 | minor | required | Correction card names muted and badly wrapped | fixed |
+| U-F12 | minor | required | Admin's main correction action not sticky primary | fixed |
+| U-F13 | minor | related | Skipped heading level | fixed |
+| U-F14 | minor | related | Technical correction copy | fixed |
+| U-F15 | minor | related | Native disabled drops focus while pending | fixed |
+| U-F16 | minor | related | Hyphen instead of minus sign | fixed |
+| U-F17 | minor | related | Hand-styled badge instead of StatusBadge | fixed |
+| U-F18 | minor | required | Default focus ring on picked group | fixed |
+| U-F19 | minor | required | Two additions outside frames (GMcbD helper, u6KFJb report link) | kept (owner approved) |
+| U-F20 | nit | related | "0.00" versus "No change" | fixed |
+| U-F21 | nit | related | Missing final period | fixed |
+| O-1 | minor | observed | Correction request withdrawn during score entry ends on unavailable page after reload (PAF-307) | observed |
