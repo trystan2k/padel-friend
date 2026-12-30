@@ -28,6 +28,13 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Changed: `DsXAh` (level row shows the number only) · `CWJkF` (first option says "Players get 48 hours to check it") · `adujr` ("Something else" chip) · `GMcbD` (score and "Disputed" now visible on group 3).
 > - Also approved: `Y0p4Wr` dispute sent (unchanged).
 
+> **Dispute state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built.
+>
+> - Disputed and voided, later visits: `VH7by` another player · `xoPOj` community admin · `lxZZe` organizer · `mzwW5` voided, organizer or admin.
+> - Decided elsewhere: `lHqej` decided by someone else · `gk9oP` decision sent too late · `g0sY9` result kept message · `v3nSP` result voided message.
+> - Ranked blocked and friendly: `o6Tg2` disputed, blocked · `w5Fki` decision page, blocked · `W98Ao5` voided, friendly or unranked.
+> - These frames differ from the build where the build left the design system: `xoPOj` sticky buttons use the `Sticky actions` sizes; `o6Tg2` and `w5Fki` use `Notice` warning for "Can't count as Ranked yet", with one "Correct result" button.
+
 ## 1. Methodology
 
 1. Route census: every file under `src/routes` (49 at base `f78d006`) opened for `createFileRoute` target, guards (`beforeLoad`), `component`, and rendered feature component. Route roots are NOT treated as pages: layouts, outlets, redirects and endpoints are classified separately; hybrids (page + outlet) are noted.

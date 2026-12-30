@@ -65575,6 +65575,3021 @@
             },
             {
               "type": "frame",
+              "id": "AFZxy",
+              "name": "Row 5c — Disputed and voided, later visits",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "VH7by",
+                  "name": "Result disputed — later visit",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "k2uWPu",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Dc2It",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "P2T8B",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result disputed"
+                            },
+                            "VEu9q": {
+                              "content": "Nothing counts until a community admin decides."
+                            }
+                          }
+                        },
+                        {
+                          "id": "d0pjT",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "error"
+                              }
+                            },
+                            "XzRW5/HM3Ak": {
+                              "icon": "flag"
+                            },
+                            "XzRW5/RnQxM": {
+                              "content": "Disputed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gRTC4",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "IGvwK",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What happens next"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "jPQhV",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "O5Mqbx",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Pedro says the score is wrong",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "flag"
+                                        },
+                                        "giG9N": {
+                                          "content": "Pedro says the score is wrong"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "“We also played a third set: 6–3 to us.”"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "Xrze6",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "uNARO",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Sunday's deadline is off",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "pause"
+                                        },
+                                        "giG9N": {
+                                          "content": "Sunday's deadline is off"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "It can't confirm itself any more"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "xMm7D",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "Stb0P",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decides",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decides"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "They keep, correct or void the result"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "v60z6",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "xoPOj",
+                  "name": "Result disputed — community admin",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "R1zswX",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zfCKf",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "wp48A",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result disputed"
+                            },
+                            "VEu9q": {
+                              "content": "Nothing counts until a community admin decides."
+                            }
+                          }
+                        },
+                        {
+                          "id": "CcYJc",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "error"
+                              }
+                            },
+                            "XzRW5/HM3Ak": {
+                              "icon": "flag"
+                            },
+                            "XzRW5/RnQxM": {
+                              "content": "Disputed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sXYJa",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "SjcPH",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What happens next"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "c7lpKd",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "sm2CK",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Pedro says the score is wrong",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "flag"
+                                        },
+                                        "giG9N": {
+                                          "content": "Pedro says the score is wrong"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "“We also played a third set: 6–3 to us.”"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "UDmPM",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "c9nP4",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Sunday's deadline is off",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "pause"
+                                        },
+                                        "giG9N": {
+                                          "content": "Sunday's deadline is off"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "It can't confirm itself any more"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "pUKrD",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "RDvpF",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decides",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decides"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "They keep, correct or void the result"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "TDPRv",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Settle dispute"
+                        },
+                        "exQbA": {
+                          "variant": {
+                            "style": "secondary",
+                            "size": "md"
+                          },
+                          "enabled": true
+                        },
+                        "exQbA/OQfyb": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lxZZe",
+                  "name": "Result disputed — organizer",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Iu16c",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "oxVmV",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "hI1H9",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result disputed"
+                            },
+                            "VEu9q": {
+                              "content": "Nothing counts until a community admin decides."
+                            }
+                          }
+                        },
+                        {
+                          "id": "e3JinY",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "error"
+                              }
+                            },
+                            "XzRW5/HM3Ak": {
+                              "icon": "flag"
+                            },
+                            "XzRW5/RnQxM": {
+                              "content": "Disputed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "s4iEo",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "yxqep",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What happens next"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "q6Exx",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "vNizT",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Pedro says the score is wrong",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "flag"
+                                        },
+                                        "giG9N": {
+                                          "content": "Pedro says the score is wrong"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "“We also played a third set: 6–3 to us.”"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "xdDM3",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "jHZNX",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Sunday's deadline is off",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "pause"
+                                        },
+                                        "giG9N": {
+                                          "content": "Sunday's deadline is off"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "It can't confirm itself any more"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "U3hUS",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "FP8Wc",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decides",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decides"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "They keep, correct or void the result"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "RUu3S",
+                          "type": "ref",
+                          "ref": "ideKA",
+                          "variant": {
+                            "style": "secondary",
+                            "size": "md",
+                            "leading": "none"
+                          },
+                          "name": "Correct result",
+                          "width": "fill_container",
+                          "descendants": {
+                            "OQfyb": {
+                              "content": "Correct result"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "Heohq",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "mzwW5",
+                  "name": "Result voided — organizer or admin",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "z4MYa",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "GjJoP",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "ixtrE",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result voided"
+                            },
+                            "VEu9q": {
+                              "content": "A community admin voided it. The match counts for nobody."
+                            }
+                          }
+                        },
+                        {
+                          "id": "g4OLem",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "XzRW5/xVpqM": {
+                              "icon": "circle-slash"
+                            },
+                            "XzRW5/r4DTgK": {
+                              "content": "Voided"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "fill": "$onHero",
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$onHero",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$onHero",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "fill": "$onHero",
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$onHero",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "fill": "$onHero",
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PRfDw",
+                          "name": "What this means",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "o6Qoo",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What this means"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "GTugl",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "GMv5G",
+                                  "name": "List rows slot",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "JtBo6",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · It counts for nobody",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "circle-slash"
+                                        },
+                                        "giG9N": {
+                                          "content": "It counts for nobody"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "No winner and no level change"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "n4cosa",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "R10HFT",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Autumn League ignores it",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "scale"
+                                        },
+                                        "giG9N": {
+                                          "content": "Autumn League ignores it"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "No win, loss or draw"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "n0Hon",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "q9m8mz",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decided",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decided"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Sat 28 Sep, 18:20"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "G5fVh",
+                          "type": "ref",
+                          "ref": "ideKA",
+                          "variant": {
+                            "style": "secondary",
+                            "size": "md",
+                            "leading": "none"
+                          },
+                          "name": "Correct result",
+                          "width": "fill_container",
+                          "descendants": {
+                            "OQfyb": {
+                              "content": "Correct result"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "Y7zNjm",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "N2m91P",
+              "name": "Row 5d — Decided elsewhere and match page message",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lHqej",
+                  "name": "Dispute — decided by someone else",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "e0lpQ",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Dispute"
+                        },
+                        "DuH3d": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kP8TH",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "ryhzi",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Settle this result"
+                            },
+                            "VEu9q": {
+                              "content": "Levels and the league table wait for you.",
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "id": "FTmeI",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "name": "Decision notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "Community Admin decision: Keep the result. The club confirms only two sets were played."
+                            }
+                          }
+                        },
+                        {
+                          "id": "np4OF",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "success"
+                              }
+                            },
+                            "XzRW5/U5i9z8": {
+                              "icon": "circle-check"
+                            },
+                            "XzRW5/FnBoL": {
+                              "content": "Confirmed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "ZDq8H",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": false,
+                          "content": "Your decision goes in the activity log."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "gk9oP",
+                  "name": "Dispute — decision sent too late",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "aBFYD",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Dispute"
+                        },
+                        "DuH3d": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZXGQO",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "i1D6n",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Settle this result"
+                            },
+                            "VEu9q": {
+                              "content": "Levels and the league table wait for you.",
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "id": "nlx1D",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "warning"
+                          },
+                          "name": "Conflict notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "ZlJym": {
+                              "content": "A decision was already recorded for this result."
+                            }
+                          }
+                        },
+                        {
+                          "id": "Oe1w7",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "name": "Decision notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "Community Admin decision: Keep the result. The club confirms only two sets were played."
+                            }
+                          }
+                        },
+                        {
+                          "id": "V6hbtC",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "success"
+                              }
+                            },
+                            "XzRW5/U5i9z8": {
+                              "icon": "circle-check"
+                            },
+                            "XzRW5/FnBoL": {
+                              "content": "Confirmed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "v2infj",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": false,
+                          "content": "Your decision goes in the activity log."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "g0sY9",
+                  "name": "Match — result kept",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "O7dGg",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dfsww",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "ZtDjW",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "success"
+                          },
+                          "name": "Settled notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "WkUBl": {
+                              "content": "Result kept. It is confirmed now."
+                            }
+                          }
+                        },
+                        {
+                          "id": "fiGkQ",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "2 of 3 confirmed"
+                            },
+                            "VEu9q": {
+                              "content": "Group 1 is waiting for an answer."
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "W2Wul",
+                          "name": "Groups",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "N0rU7",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Groups"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "F2scw",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "vFB9g",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 1 result",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "disputed"
+                                      },
+                                      "descendants": {
+                                        "MfhKO/rCyQH": {
+                                          "enabled": true,
+                                          "fill": "$amber",
+                                          "content": "1"
+                                        },
+                                        "MfhKO/VGdBt": {
+                                          "enabled": false
+                                        },
+                                        "NDV0G": {
+                                          "content": "Rui & Marta"
+                                        },
+                                        "hJesb": {
+                                          "content": "vs Pedro & Ana"
+                                        },
+                                        "w4QRG": {
+                                          "enabled": true
+                                        },
+                                        "A9Tpy": {
+                                          "content": "6–4, 4–6"
+                                        },
+                                        "K009g": {
+                                          "enabled": true,
+                                          "fill": "$amber",
+                                          "content": "Pending"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "aPdzx",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "d4aam",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 2 result",
+                                      "context": "Tile shows the group number, not W: the viewer did not play here.",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "won"
+                                      },
+                                      "descendants": {
+                                        "mvY60/rCyQH": {
+                                          "content": "2"
+                                        },
+                                        "LFKvd": {
+                                          "content": "Maya & Leo"
+                                        },
+                                        "CAjs6": {
+                                          "content": "beat Sofía & Max"
+                                        },
+                                        "dVjDD": {
+                                          "content": "6–2, 4–6, 6–4"
+                                        },
+                                        "H7PFtZ": {
+                                          "content": "Confirmed"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "nrYrv",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "XJ4RZ",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 3 result",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "won"
+                                      },
+                                      "descendants": {
+                                        "mvY60/rCyQH": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "content": "3"
+                                        },
+                                        "mvY60/VGdBt": {
+                                          "enabled": false
+                                        },
+                                        "LFKvd": {
+                                          "content": "Nora & Iván"
+                                        },
+                                        "CAjs6": {
+                                          "content": "beat Paula & Dani"
+                                        },
+                                        "dFD9H": {
+                                          "enabled": true
+                                        },
+                                        "dVjDD": {
+                                          "content": "6–3, 6–2"
+                                        },
+                                        "H7PFtZ": {
+                                          "enabled": true,
+                                          "fill": "$green",
+                                          "content": "Confirmed"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "v3nSP",
+                  "name": "Match — result voided",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "wLYXG",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LtNkS",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "TIR7H",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "success"
+                          },
+                          "name": "Settled notice",
+                          "width": "fill_container",
+                          "descendants": {
+                            "WkUBl": {
+                              "content": "Result voided. It counts for nobody."
+                            }
+                          }
+                        },
+                        {
+                          "id": "A9i302",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "1 of 3 confirmed"
+                            },
+                            "VEu9q": {
+                              "content": "Group 1 is waiting for an answer."
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "XTwmT",
+                          "name": "Groups",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "g01SFY",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Groups"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "p8qRQ",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "xjLej",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 1 result",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "disputed"
+                                      },
+                                      "descendants": {
+                                        "MfhKO/rCyQH": {
+                                          "enabled": true,
+                                          "fill": "$amber",
+                                          "content": "1"
+                                        },
+                                        "MfhKO/VGdBt": {
+                                          "enabled": false
+                                        },
+                                        "NDV0G": {
+                                          "content": "Rui & Marta"
+                                        },
+                                        "hJesb": {
+                                          "content": "vs Pedro & Ana"
+                                        },
+                                        "w4QRG": {
+                                          "enabled": true
+                                        },
+                                        "A9Tpy": {
+                                          "content": "6–4, 4–6"
+                                        },
+                                        "K009g": {
+                                          "enabled": true,
+                                          "fill": "$amber",
+                                          "content": "Pending"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "hLjU4",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "v7FSdP",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 2 result",
+                                      "context": "Tile shows the group number, not W: the viewer did not play here.",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "won"
+                                      },
+                                      "descendants": {
+                                        "mvY60/rCyQH": {
+                                          "content": "2"
+                                        },
+                                        "LFKvd": {
+                                          "content": "Maya & Leo"
+                                        },
+                                        "CAjs6": {
+                                          "content": "beat Sofía & Max"
+                                        },
+                                        "dVjDD": {
+                                          "content": "6–2, 4–6, 6–4"
+                                        },
+                                        "H7PFtZ": {
+                                          "content": "Confirmed"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "nQSRZ",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "oxzoX",
+                                      "type": "ref",
+                                      "ref": "NFoIh",
+                                      "name": "Group 3 result",
+                                      "width": "fill_container",
+                                      "variant": {
+                                        "outcome": "void"
+                                      },
+                                      "descendants": {
+                                        "jgh34/rCyQH": {
+                                          "enabled": true,
+                                          "fill": "$muted",
+                                          "content": "3"
+                                        },
+                                        "jgh34/VGdBt": {
+                                          "enabled": false
+                                        },
+                                        "aQkhk": {
+                                          "content": "Nora & Iván"
+                                        },
+                                        "zdONE": {
+                                          "content": "vs Paula & Dani"
+                                        },
+                                        "V09Cc": {
+                                          "enabled": true
+                                        },
+                                        "wVKOz": {
+                                          "content": "6–3, 6–2"
+                                        },
+                                        "Hc573": {
+                                          "enabled": true,
+                                          "fill": "$muted",
+                                          "content": "Voided"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Xkep9",
+              "name": "Row 5e — Ranked blocked and friendly",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "o6Tg2",
+                  "name": "Result disputed — Ranked blocked, organizer",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "MH90T",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "G1tz30",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "HBtn8",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result disputed"
+                            },
+                            "VEu9q": {
+                              "content": "Nothing counts until a community admin decides."
+                            }
+                          }
+                        },
+                        {
+                          "id": "u4k70w",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "error"
+                              }
+                            },
+                            "XzRW5/HM3Ak": {
+                              "icon": "flag"
+                            },
+                            "XzRW5/RnQxM": {
+                              "content": "Disputed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "id": "geYGM",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "warning"
+                          },
+                          "name": "Ranked blocked",
+                          "width": "fill_container",
+                          "descendants": {
+                            "ZlJym": {
+                              "content": "Can't count as Ranked yet\nThese players were not active community members at the played time: Carlos Díaz.\nIf the played time was entered wrongly, correct it. Play that really happened outside these rules can't be counted as Ranked."
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "awPij",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "l0lYiv",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What happens next"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "hLjM5",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "YHtm4",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Pedro says the score is wrong",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "flag"
+                                        },
+                                        "giG9N": {
+                                          "content": "Pedro says the score is wrong"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "“We also played a third set: 6–3 to us.”"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "i127ch",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "CiyeS",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Sunday's deadline is off",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "pause"
+                                        },
+                                        "giG9N": {
+                                          "content": "Sunday's deadline is off"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "It can't confirm itself any more"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "D6Suc3",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "NE7SZ",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decides",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decides"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "They keep, correct or void the result"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "Y0tKR",
+                          "type": "ref",
+                          "ref": "ideKA",
+                          "variant": {
+                            "style": "secondary",
+                            "size": "md",
+                            "leading": "none"
+                          },
+                          "name": "Correct result",
+                          "width": "fill_container",
+                          "descendants": {
+                            "OQfyb": {
+                              "content": "Correct result"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "JRW9W",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "w5Fki",
+                  "name": "Dispute — Ranked blocked",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "ZxRta",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Dispute"
+                        },
+                        "DuH3d": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OXuki",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "X4UXv",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Settle this result"
+                            },
+                            "VEu9q": {
+                              "content": "Levels and the league table wait for you."
+                            }
+                          }
+                        },
+                        {
+                          "id": "LO7jN",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "warning"
+                          },
+                          "name": "Ranked blocked",
+                          "width": "fill_container",
+                          "descendants": {
+                            "ZlJym": {
+                              "content": "Can't count as Ranked yet\nThese players were not active community members at the played time: Carlos Díaz.\nIf the played time was entered wrongly, correct it. Play that really happened outside these rules can't be counted as Ranked."
+                            }
+                          }
+                        },
+                        {
+                          "id": "QZLzM",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1 · Ranked"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "error"
+                              }
+                            },
+                            "XzRW5/HM3Ak": {
+                              "icon": "flag"
+                            },
+                            "XzRW5/RnQxM": {
+                              "content": "Disputed"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "In3E8": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "In3E8/EoKgz": {
+                              "content": "TR"
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "a8Ze4": {
+                              "content": "Thiago Ribeiro"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "fill": "$heroMuted",
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$lime",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "fill": "$heroMuted",
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sr0DD",
+                          "name": "Both sides",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "dBeQx",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Both sides"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "M8filC",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "WNJaD",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Pedro sent 6–4, 4–6",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "send"
+                                        },
+                                        "giG9N": {
+                                          "content": "Pedro sent 6–4, 4–6"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Fri 27 Sep, 10:30"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "KW8aS",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "a6c9jd",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Thiago says the score is wrong",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "flag"
+                                        },
+                                        "giG9N": {
+                                          "content": "Thiago says the score is wrong"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "“We also played a third set: 6–3 to us.”"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GcDDr",
+                          "name": "Your decision",
+                          "context": "Radio group. Keep and Void reveal a required reason field below the options; Correct continues to score entry.",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "ckuT2",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Your decision"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "RHYSe",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Decision · Enter the right score",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "selected"
+                              },
+                              "descendants": {
+                                "qwbiX": {
+                                  "content": "Enter the right score"
+                                },
+                                "ydTbV": {
+                                  "content": "Players get 48 hours to check it"
+                                }
+                              }
+                            },
+                            {
+                              "id": "npb6c",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Decision · Keep it as sent",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "unselected"
+                              },
+                              "descendants": {
+                                "lo9f4": {
+                                  "content": "Keep it as sent"
+                                },
+                                "qkIZA": {
+                                  "content": "It stays a draw, one set each"
+                                }
+                              }
+                            },
+                            {
+                              "id": "FWVnV",
+                              "type": "ref",
+                              "ref": "EEFcX",
+                              "name": "Decision · Void it",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "unselected"
+                              },
+                              "descendants": {
+                                "lo9f4": {
+                                  "content": "Void it"
+                                },
+                                "qkIZA": {
+                                  "content": "The match counts for nobody"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "SsfTO",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "content": "Your decision goes in the activity log."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Continue to score"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "W98Ao5",
+                  "name": "Result voided — friendly or unranked",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "uNJKO",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "mM1bw",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-20",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "SpPtY",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "Result voided"
+                            },
+                            "VEu9q": {
+                              "content": "A community admin voided it. The match counts for nobody."
+                            }
+                          }
+                        },
+                        {
+                          "id": "r1Bta",
+                          "type": "ref",
+                          "ref": "Gq9hw",
+                          "name": "Scoreboard",
+                          "width": "fill_container",
+                          "descendants": {
+                            "lR4X2": {
+                              "content": "Padel Indoor Madrid"
+                            },
+                            "gikD0": {
+                              "content": "Tue 24 Sep · Group 1"
+                            },
+                            "XzRW5": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "XzRW5/xVpqM": {
+                              "icon": "circle-slash"
+                            },
+                            "XzRW5/r4DTgK": {
+                              "content": "Voided"
+                            },
+                            "j82eQo": {
+                              "enabled": true
+                            },
+                            "d1gdC8/EoKgz": {
+                              "content": "CD"
+                            },
+                            "NSYLg": {
+                              "content": "Carlos Díaz"
+                            },
+                            "tjQ3F": {
+                              "fill": "$onHero",
+                              "content": "6"
+                            },
+                            "besRZ": {
+                              "fill": "$onHero",
+                              "content": "4"
+                            },
+                            "xw8Ir": {
+                              "enabled": true,
+                              "fill": "$onHero",
+                              "content": "–"
+                            },
+                            "D6d4Q/EoKgz": {
+                              "content": "PL"
+                            },
+                            "j9pjOf/EoKgz": {
+                              "content": "AM"
+                            },
+                            "juOlR": {
+                              "fill": "$onHero",
+                              "content": "Pedro López"
+                            },
+                            "IL3R7": {
+                              "fill": "$onHero",
+                              "content": "Ana Martínez"
+                            },
+                            "YTkVY": {
+                              "fill": "$onHero",
+                              "content": "4"
+                            },
+                            "SwMs1": {
+                              "fill": "$onHero",
+                              "content": "6"
+                            },
+                            "WXZoI": {
+                              "enabled": true,
+                              "fill": "$onHero",
+                              "content": "–"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uo6VV",
+                          "name": "What this means",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "YGhh9",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "What this means"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "fHhAK",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "T2h2X",
+                                  "name": "List rows slot",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "tKts7",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · It counts for nobody",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "circle-slash"
+                                        },
+                                        "giG9N": {
+                                          "content": "It counts for nobody"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "No winner and no level change"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "I58peN",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "Ern42",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin decided",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "gavel"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin decided"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Sat 28 Sep, 18:20"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "UwZH9",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU/xWUkK": {
+                          "content": "Done"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "oE3Jm",
               "name": "Row 6 — Correction",
               "gap": 56,
