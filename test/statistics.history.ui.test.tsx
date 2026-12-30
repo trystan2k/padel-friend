@@ -661,6 +661,22 @@ describe('match report (Pencil BcpYH)', () => {
       expect(more.textContent).not.toContain(jargon);
   });
 
+  it.each([
+    ['en', 'Court 2', 'Court 3'],
+    ['pt-BR', 'Quadra 2', 'Quadra 3'],
+    ['es', 'Pista 2', 'Pista 3']
+  ] as const)('names the court once in %s', (language, typed, numbered) => {
+    for (const [court_label, court] of [
+      [typed, typed],
+      ['3', numbered]
+    ] as const) {
+      const view = render(report({ court_label }, {}, language));
+      expect(view.container.textContent).toContain(`Padel Indoor · ${court}`);
+      expect(view.container.textContent).not.toMatch(/(Court|Quadra|Pista) (Court|Quadra|Pista)/);
+      view.unmount();
+    }
+  });
+
   it('shares only the address and a short title', async () => {
     const shareSheet = vi.fn<Navigator['share']>().mockResolvedValue();
     render(report({}, { sharePlatform: { share: shareSheet } }));

@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { courtName } from './court-name';
 import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList, type Fact } from '../../components/ui/FactList/FactList';
 import { FactRows, type FactRow } from '../../components/ui/FactRows/FactRows';
@@ -285,10 +286,7 @@ function MoreDetails({
     {
       key: 'venue',
       label: t('statistics.detail.summary.venue'),
-      value: [
-        detail.venue_name,
-        detail.court_label && t('statistics.detail.summary.court', { label: detail.court_label })
-      ]
+      value: [detail.venue_name, detail.court_label && courtName(detail.court_label, t)]
         .filter(Boolean)
         .join(' · ')
     },

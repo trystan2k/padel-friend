@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { courtName } from '../statistics/court-name';
 import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList } from '../../components/ui/FactList/FactList';
 import { FactRows } from '../../components/ui/FactRows/FactRows';
@@ -144,8 +145,7 @@ export function VoidedGroupReport({
                 label: t('statistics.detail.summary.venue'),
                 value: [
                   event.venue_name,
-                  proposal.court_label &&
-                    t('statistics.detail.summary.court', { label: proposal.court_label })
+                  proposal.court_label && courtName(proposal.court_label, t)
                 ]
                   .filter(Boolean)
                   .join(' · ')

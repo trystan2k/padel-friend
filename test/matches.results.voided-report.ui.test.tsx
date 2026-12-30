@@ -60,7 +60,7 @@ const resolution: ResultDisputeResolution = {
   decided_at: '2026-10-04T18:20:00Z'
 };
 
-const report = () =>
+const report = (proposal = parsed) =>
   render(
     <I18nextProvider i18n={createI18n('en')}>
       <VoidedGroupReport
@@ -70,7 +70,7 @@ const report = () =>
           timezone: 'UTC',
           competition_status: 'ranked'
         })}
-        proposal={parsed}
+        proposal={proposal}
         corrections={{
           amendments: [],
           resolutions: [resolution],
@@ -96,6 +96,13 @@ describe('report of a voided result', () => {
     expect(about.textContent).toContain('Player approved itFri 2 Oct, 09:20');
     expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /correction/i })).toBeNull();
+  });
+
+  it('names the court once', () => {
+    report({ ...parsed, court_label: 'Court 2' });
+    const page = screen.getByRole('main').textContent;
+    expect(page).toContain('Central Courts · Court 2');
+    expect(page).not.toContain('Court Court');
   });
 
   it('keeps the history, ending with the void, under closed "More details"', async () => {
