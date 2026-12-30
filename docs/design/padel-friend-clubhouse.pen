@@ -62588,7 +62588,6 @@
                   "id": "GMcbD",
                   "name": "Event results — partial resolution",
                   "width": 390,
-                  "height": 844,
                   "fill": "$bg",
                   "layout": "vertical",
                   "clip": true,
@@ -62613,7 +62612,6 @@
                       "id": "I4feVX",
                       "name": "Content",
                       "width": "fill_container",
-                      "height": "fill_container",
                       "layout": "vertical",
                       "gap": "$space-24",
                       "padding": [
@@ -62710,6 +62708,21 @@
                               "enabled": true,
                               "content": "–",
                               "fill": "$heroMuted"
+                            }
+                          }
+                        },
+                        {
+                          "id": "OqE2z",
+                          "type": "ref",
+                          "ref": "Tt4U5",
+                          "name": "What this means",
+                          "width": "fill_container",
+                          "variant": {
+                            "state": "collapsed"
+                          },
+                          "descendants": {
+                            "a5WOO": {
+                              "content": "What this means"
                             }
                           }
                         },
@@ -62823,6 +62836,21 @@
                               }
                             }
                           ]
+                        },
+                        {
+                          "id": "gWbmw",
+                          "type": "ref",
+                          "ref": "Tt4U5",
+                          "name": "Match details",
+                          "width": "fill_container",
+                          "variant": {
+                            "state": "collapsed"
+                          },
+                          "descendants": {
+                            "a5WOO": {
+                              "content": "Match details"
+                            }
+                          }
                         }
                       ]
                     },
@@ -63411,6 +63439,21 @@
                               }
                             }
                           ]
+                        },
+                        {
+                          "id": "y7pZW",
+                          "type": "ref",
+                          "ref": "Tt4U5",
+                          "name": "Match details",
+                          "width": "fill_container",
+                          "variant": {
+                            "state": "collapsed"
+                          },
+                          "descendants": {
+                            "a5WOO": {
+                              "content": "Match details"
+                            }
+                          }
                         }
                       ]
                     }
@@ -71450,6 +71493,23 @@
                               }
                             },
                             {
+                              "id": "fK6By",
+                              "type": "ref",
+                              "ref": "ideKA",
+                              "variant": {
+                                "style": "secondary",
+                                "size": "md",
+                                "leading": "none"
+                              },
+                              "name": "Cancel correction",
+                              "width": "fill_container",
+                              "descendants": {
+                                "OQfyb": {
+                                  "content": "Cancel correction"
+                                }
+                              }
+                            },
+                            {
                               "id": "VwZH2",
                               "type": "ref",
                               "ref": "Tt4U5",
@@ -72039,6 +72099,23 @@
                                   "descendants": {
                                     "OQfyb": {
                                       "content": "Resolve result"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "PcM1L",
+                                  "type": "ref",
+                                  "ref": "ideKA",
+                                  "variant": {
+                                    "style": "secondary",
+                                    "size": "md",
+                                    "leading": "none"
+                                  },
+                                  "name": "Cancel correction",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "OQfyb": {
+                                      "content": "Cancel correction"
                                     }
                                   }
                                 },

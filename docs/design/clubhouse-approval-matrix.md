@@ -28,6 +28,8 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Changed: `DsXAh` (level row shows the number only) · `CWJkF` (first option says "Players get 48 hours to check it") · `adujr` ("Something else" chip) · `GMcbD` (score and "Disputed" now visible on group 3).
 > - Also approved: `Y0p4Wr` dispute sent (unchanged).
 
+> **Built extras accepted by the owner (2026-12-30, PAF-300).** "Cancel correction" on `TSj3J` and `CBxOY` · "Match details" on `GMcbD` and `u6KFJb` · "What this means" on `GMcbD`.
+
 > **Match report unavailable (2026-12-30, PAF-300): approved by the owner (2026-12-30).** `brGQc` in `XdzP1`: the viewer can see the match but not its results.
 
 > **Built additions approved by the owner (2026-12-30, PAF-300).** `GMcbD` shows the "It confirms itself …" helper above the sticky buttons · `u6KFJb` shows the "Match report" link under the score (`creKZ` places it the same way) · `oovY8` keeps the `Sticky actions` button sizes (`lg`, then `md`), so the build follows the frame.
