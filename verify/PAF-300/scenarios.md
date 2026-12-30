@@ -70,3 +70,8 @@ Fix round 1 of 3, 2026-12-30.
 - Green: typecheck, lint, test:unit (7335), 10 affected E2E tests. Verify local round not rerun yet (waits for the commits).
 
 - local-5 (sha 257b6461, clean tree): 13 of 13 passed, preview-only 10 not run. No scenario or seed changes.
+- preview-1 (sha c29e47a7): no scenario ran (exit 2). `10-applied.sql` failed with
+  `RESULT_AMENDMENT_CANDIDATE_VERSION_CONFLICT`: the seed helper disputed candidate version 1.
+- Fixed: the helper reads the candidate version; scenario 10 opens history entries to find its matches and waits on
+  the open page for "Correction applied". Scenario 10 passed alone on the local stack; frames `zLhL4`, `w0xOLB`,
+  `ZW4NG` matched in light and dark. Needs a fresh preview deploy.

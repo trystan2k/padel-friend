@@ -232,12 +232,12 @@ begin
 
   create function verify_paf300.dispute_correction(p_by text, p_amendment uuid) returns void
   language plpgsql as $f$
-  declare v_base uuid;
+  declare v_base uuid; v_version bigint;
   begin
-    select base_confirmation_id into v_base from public.result_amendment_requests
-      where id = p_amendment;
+    select base_confirmation_id, candidate_version into v_base, v_version
+      from public.result_amendment_requests where id = p_amendment;
     perform verify_paf300.as_user(p_by);
-    perform public.review_result_amendment(p_amendment, v_base, 1, 'reject', gen_random_uuid(),
+    perform public.review_result_amendment(p_amendment, v_base, v_version, 'reject', gen_random_uuid(),
       'SCORE_INCORRECT', 'The first score was right');
   end $f$;
 end $seed$;

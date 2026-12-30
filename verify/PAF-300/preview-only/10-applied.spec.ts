@@ -8,11 +8,25 @@ import {
   h1,
   link,
   main,
-  matchPath,
   sheet,
   text,
   visit
 } from '../helpers';
+
+/** History rows do not name the venue: open each confirmed match until one does. */
+async function playedMatch(page: Page, venue: string) {
+  await visit(page, '/matches/past');
+  const rows = page.locator('main a[href*="/groups/"]');
+  await expect(rows.first()).toBeVisible();
+  const paths = await rows.evaluateAll((links) =>
+    links.map((row) => row.getAttribute('href')!.split('/groups/')[0]!)
+  );
+  for (const path of paths) {
+    await visit(page, path);
+    if ((await main(page).innerText()).includes(venue)) return path;
+  }
+  throw new Error('No confirmed match at ' + venue);
+}
 
 async function resolve(admin: Page, address: string, option: RegExp) {
   await visit(admin, address);
@@ -42,9 +56,9 @@ test('10: an accepted correction is applied; a disputed one replaced and voided'
 }) => {
   test.setTimeout(1_500_000);
   const p3 = await actor(account('s10-p3'));
-  const apply = await matchPath(p3, 'Juniper Apply Court');
-  const replace = await matchPath(p3, 'Juniper Replace Court');
-  const voiding = await matchPath(p3, 'Juniper Void Court');
+  const apply = await playedMatch(p3, 'Juniper Apply Court');
+  const replace = await playedMatch(p3, 'Juniper Replace Court');
+  const voiding = await playedMatch(p3, 'Juniper Void Court');
   const admin = await actor(account('s10-admin'));
 
   await visit(p3, apply);
@@ -73,7 +87,8 @@ test('10: an accepted correction is applied; a disputed one replaced and voided'
   await expect(h1(p3)).toHaveText(/The new result is being applied|Correction applied/);
   // Best effort: the job may have applied it already.
   await shot(p3, 'zLhL4');
-  await applied(p3, address, () => text(p3, 'Correction applied').isVisible());
+  // The open page re-reads by itself; a reload would offer a new request instead.
+  await expect(text(p3, 'Correction applied')).toBeVisible({ timeout: 420_000 });
   await shot(p3, 'w0xOLB');
   await visit(p3, apply);
   await link(p3, 'Match report').click();
