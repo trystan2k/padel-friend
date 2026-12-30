@@ -37,3 +37,7 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | R2 | minor | related | "Dispute sent" stayed after an admin confirmed | fixed |
 | D1-D10 | major/minor | required/related | Second UX round: correction card, More details, voided report for non-players, spacing, third set column, badges, copy | fixed (D5, D8 as owner decided) |
 | E1-E3 | minor/nit | required/optional | Tall reason field, "You" heading, component map | fixed |
+| O1 | minor | related | PR 135: Disclosure hand-rolled details/summary with mirrored state; now Base UI Collapsible | fixed |
+| O2 | minor | related | PR 135: raw button in SetScore; now the shared TextButton | fixed |
+| O3 | minor | related | PR 135: record page read corrections after the event; only the admin capability waits now | fixed |
+| O4 | minor | required | PR 135: applying poll restarted on every render | fixed |

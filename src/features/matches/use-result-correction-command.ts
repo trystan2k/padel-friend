@@ -33,11 +33,16 @@ const REPAIR_POLL_MS = 10_000;
  * official facts flip as soon as the repair commits.
  */
 export function useApplyingPoll(applying: boolean, onRefresh: () => void | Promise<void>) {
+  // Callers pass a new callback on every render; that must not restart the wait.
+  const refreshRef = useRef(onRefresh);
+  useEffect(() => {
+    refreshRef.current = onRefresh;
+  }, [onRefresh]);
   useEffect(() => {
     if (!applying) return undefined;
-    const timer = setInterval(() => void onRefresh(), REPAIR_POLL_MS);
+    const timer = setInterval(() => void refreshRef.current(), REPAIR_POLL_MS);
     return () => clearInterval(timer);
-  }, [applying, onRefresh]);
+  }, [applying]);
 }
 
 export function correctionErrorCopy(code: string): string {

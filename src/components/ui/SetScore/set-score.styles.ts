@@ -97,12 +97,5 @@ export const styles = stylex.create({
   },
   errorIcon: { flexShrink: 0, width: 'var(--space-16)', height: 'var(--space-16)' },
   errorText: { minWidth: 0, overflowWrap: 'anywhere' },
-  action: {
-    marginBlockStart: 'var(--space-8)',
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    textAlign: 'start',
-    cursor: 'pointer'
-  }
+  action: { marginBlockStart: 'var(--space-8)' }
 });

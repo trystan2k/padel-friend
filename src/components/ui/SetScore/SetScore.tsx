@@ -4,7 +4,7 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, useImperativeHandle, useRef, type Ref } from 'react';
 import { controlStyles } from '../control.styles';
 import { Icon } from '../Icon/Icon';
-import { textLinkProps } from '../TextLink/TextLink';
+import { TextButton } from '../TextLink/TextLink';
 import { styles } from './set-score.styles';
 
 export type SetScorePair = {
@@ -119,9 +119,9 @@ export function SetScore({ label, pairs, error, errorAction, onBlur, ref, xstyle
           )}
         </div>
         {error && errorAction && (
-          <button type="button" {...textLinkProps(styles.action)} onClick={errorAction.onClick}>
+          <TextButton xstyle={styles.action} onClick={errorAction.onClick}>
             {errorAction.label}
-          </button>
+          </TextButton>
         )}
       </div>
     </fieldset>

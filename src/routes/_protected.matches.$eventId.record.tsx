@@ -22,17 +22,18 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   },
   loader: async ({ params }) => {
     const data = { event_id: params.eventId };
-    const [event, management, roster, participants, proposals] = await Promise.all([
-      getMatchEvent({ data }).catch(() => null),
+    const eventRead = getMatchEvent({ data }).catch(() => null);
+    const [event, management, roster, participants, proposals, corrections] = await Promise.all([
+      eventRead,
       getMatchEventManagement({ data }).catch(() => null),
       listMatchEventRegistrations({ data }).catch(() => null),
       listMatchEventManagementParticipants({ data }).catch(() => null),
-      getMatchEventResultProposals({ data }).catch(() => null)
+      getMatchEventResultProposals({ data }).catch(() => null),
+      loadResultCorrections(
+        params.eventId,
+        eventRead.then((read) => (read?.status === 'ok' ? read.event.community_id : null))
+      )
     ]);
-    const corrections = await loadResultCorrections(
-      params.eventId,
-      event?.status === 'ok' ? event.event.community_id : null
-    );
     return {
       event: event?.status === 'ok' ? event.event : null,
       management: management?.status === 'ok' ? management.value : null,

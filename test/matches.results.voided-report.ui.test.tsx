@@ -100,8 +100,8 @@ describe('report of a voided result', () => {
 
   it('keeps the history, ending with the void, under closed "More details"', async () => {
     report();
-    const more = screen.getByText('More details').closest('details')!;
-    expect(more.open).toBe(false);
+    const more = screen.getByRole('button', { name: 'More details' }).parentElement!;
+    expect(within(more).getByRole('button', { expanded: false })).toBeTruthy();
     await userEvent.click(screen.getByText('More details'));
     const history = within(more).getByRole('region', { name: 'What happened' });
     const rows = within(history).getAllByRole('term');

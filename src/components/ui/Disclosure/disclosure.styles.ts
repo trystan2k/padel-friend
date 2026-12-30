@@ -3,8 +3,13 @@ import * as stylex from '@stylexjs/stylex';
 const REDUCED = '@media (prefers-reduced-motion: reduce)';
 
 export const styles = stylex.create({
-  summary: {
-    listStyle: 'none',
+  trigger: {
+    boxSizing: 'border-box',
+    width: '100%',
+    backgroundColor: 'transparent',
+    color: 'inherit',
+    fontFamily: 'inherit',
+    textAlign: 'start',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',

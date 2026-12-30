@@ -1,3 +1,4 @@
+import { Collapsible } from '@base-ui/react/collapsible';
 import * as stylex from '@stylexjs/stylex';
 import { useState, type ReactNode } from 'react';
 import { controlStyles } from '../control.styles';
@@ -8,8 +9,8 @@ import { styles } from './disclosure.styles';
 export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary {...stylex.props(styles.summary, controlStyles.focusRing)}>
+    <Collapsible.Root open={open} onOpenChange={setOpen}>
+      <Collapsible.Trigger {...stylex.props(styles.trigger, controlStyles.focusRing)}>
         <span {...stylex.props(styles.title)}>{title}</span>
         <span
           aria-hidden="true"
@@ -18,8 +19,11 @@ export function Disclosure({ title, children }: { title: string; children: React
         >
           <Icon name="chevron-down" />
         </span>
-      </summary>
-      <div {...stylex.props(styles.content)}>{children}</div>
-    </details>
+      </Collapsible.Trigger>
+      {/* The layout sits inside the panel: a `display` on the panel would override `hidden`. */}
+      <Collapsible.Panel keepMounted>
+        <div {...stylex.props(styles.content)}>{children}</div>
+      </Collapsible.Panel>
+    </Collapsible.Root>
   );
 }

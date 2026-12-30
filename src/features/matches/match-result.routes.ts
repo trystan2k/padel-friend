@@ -24,14 +24,15 @@ export async function loadMatchResultProposals(eventId: string) {
  */
 export async function loadResultCorrections(
   eventId: string,
-  communityId: string | null
+  /** A promise when the event is still being read: only the admin capability waits for it. */
+  communityId: string | null | Promise<string | null>
 ): Promise<ResultCorrectionsData> {
   const [amendments, resolutions, isAdmin, caller] = await Promise.all([
     getResultAmendments({ data: { event_id: eventId } }).catch(() => null),
     getResultDisputeResolutions({ data: { event_id: eventId } }).catch(() => null),
-    communityId
-      ? getResultAdminCapability({ data: { community_id: communityId } }).catch(() => false)
-      : Promise.resolve(false),
+    Promise.resolve(communityId).then((id) =>
+      id ? getResultAdminCapability({ data: { community_id: id } }).catch(() => false) : false
+    ),
     getMyPlayerProfile().catch(() => null)
   ]);
   // Unreadable corrections look like none for callers without access to them.

@@ -944,14 +944,16 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
     ).toEqual(['Approve result', "Something's wrong"]);
     // The deadline and what a yes means are readable before answering.
     expect(bar()!.textContent).toContain('It confirms itself Sat 3 Oct, 12:00.');
-    expect(within(own).getByText('What this means').closest('details')!.open).toBe(false);
+    expect(
+      within(own).getByRole('button', { name: 'What this means' }).getAttribute('aria-expanded')
+    ).toBe('false');
     expect(rows()).toEqual([
       expect.stringMatching(/^2.*Tomás & Carlos.*vs Pedro & Ana|^2.*beat/),
       expect.stringContaining('Disputed')
     ]);
     expect(rows()[0]).toContain('Confirmed');
     expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
-    const more = screen.getByText('Match details').closest('details')!;
+    const more = screen.getByRole('button', { name: 'Match details' }).parentElement!;
     expect(within(more).getByRole('link', { name: /Open map/, hidden: true })).toBeTruthy();
     // Frame u0AZIu: a short card, without the venue photo.
     expect(within(more).queryByRole('img', { hidden: true, name: 'Match venue' })).toBeNull();

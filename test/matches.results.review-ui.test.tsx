@@ -813,10 +813,10 @@ describe('check result screen (sLXK7)', () => {
     expect(h1()).toBe('Is this score right?');
     expect(button('Approve result')).toBeNull();
     expect(button("Something's wrong")).toBeTruthy();
-    const summary = screen.getByText('Match details');
-    expect(summary.closest('details')!.open).toBe(false);
+    const trigger = screen.getByRole('button', { name: 'Match details' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(
-      within(summary.closest('details')!).getByRole('link', { hidden: true, name: 'Open map ↗' })
+      within(trigger.parentElement!).getByRole('link', { hidden: true, name: 'Open map ↗' })
     ).toBeTruthy();
   });
 

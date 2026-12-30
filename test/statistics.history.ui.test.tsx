@@ -536,7 +536,7 @@ describe('match report (Pencil BcpYH)', () => {
 
   it('heads the viewer\'s own card under "More details" with "You"', () => {
     render(report({}, { match: seen(ids[0]!) }));
-    const more = screen.getByText('More details').closest('details')!;
+    const more = screen.getByRole('button', { name: 'More details' }).parentElement!;
     const headings = within(more)
       .getAllByRole('heading', { level: 4, hidden: true })
       .map((heading) => heading.textContent);
@@ -633,8 +633,8 @@ describe('match report (Pencil BcpYH)', () => {
 
   it('keeps everything the old page showed under closed "More details"', () => {
     render(report({ court_label: '3', league: { id, name: 'Autumn', eligible: true } }));
-    const more = screen.getByText('More details').closest('details')!;
-    expect(more.open).toBe(false);
+    const more = screen.getByRole('button', { name: 'More details' }).parentElement!;
+    expect(within(more).getByRole('button', { expanded: false })).toBeTruthy();
     for (const name of ['Players', 'Before the match', 'Confirmation', 'What happened'])
       expect(within(more).getByRole('heading', { name, hidden: true })).toBeTruthy();
     // Four players each; 3.90 is also team A's level before the match.
