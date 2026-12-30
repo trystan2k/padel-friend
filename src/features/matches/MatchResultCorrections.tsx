@@ -1,17 +1,15 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button/Button';
+import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { Notice } from '../../components/ui/Notice/Notice';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
-import { MatchResultAmendmentCard, scoreLine } from './MatchResultAmendmentCard';
-import { ResultCorrectionDialog } from './ResultCorrectionDialog';
+import { MatchResultAmendmentCard } from './MatchResultAmendmentCard';
 import { canRequestResultCorrection } from './result-correction-entitlements';
 import type { ResultAmendment } from './result-amendment-model';
-import { requestResultAmendment } from './result-amendment.functions';
 import type { ResultDisputeResolution } from './result-dispute-model';
 import { resultCorrectionStyles as c } from './result-correction.styles';
-import { useCorrectionCommand } from './use-result-correction-command';
+import { useApplyingPoll } from './use-result-correction-command';
 
 export type ResultCorrectionsData = {
   amendments: ResultAmendment[];
@@ -24,7 +22,6 @@ export type ResultCorrectionsData = {
   callerId?: string | null;
 };
 
-const REPAIR_POLL_MS = 10_000;
 const LIVE = new Set(['requested', 'proposal_pending', 'disputed', 'approved_pending_repair']);
 
 /**
@@ -44,14 +41,10 @@ export function MatchResultCorrections({
   onRefresh: () => void | Promise<void>;
 }) {
   const { t } = useTranslation();
-  // An approved correction is applied by a background processor: poll while one is pending so
-  // the official facts flip as soon as the repair commits.
-  const applying = amendments.some((item) => item.pending_application);
-  useEffect(() => {
-    if (!applying) return undefined;
-    const timer = setInterval(() => void onRefresh(), REPAIR_POLL_MS);
-    return () => clearInterval(timer);
-  }, [applying, onRefresh]);
+  useApplyingPoll(
+    amendments.some((item) => item.pending_application),
+    onRefresh
+  );
   const names = new Map<string, ResultPlayer>();
   for (const proposal of proposals)
     for (const player of [...proposal.teams.team_a, ...proposal.teams.team_b])
@@ -76,9 +69,9 @@ export function MatchResultCorrections({
         {t('matches.corrections.title')}
       </h2>
       {amendmentsError && (
-        <p role="alert" {...stylex.props(c.error)}>
+        <Notice tone="error" role="alert">
           {t('matches.corrections.unavailable')}
-        </p>
+        </Notice>
       )}
       {amendments.map((amendment) => (
         <MatchResultAmendmentCard
@@ -91,98 +84,20 @@ export function MatchResultCorrections({
         />
       ))}
       {requestable.map((proposal) => (
-        <RequestCorrection key={proposal.proposal_id} proposal={proposal} onRefresh={onRefresh} />
+        <ButtonLink
+          key={proposal.proposal_id}
+          variant="secondary"
+          size="md"
+          to="/matches/$eventId/results/$proposalId/correction"
+          params={{ eventId: event.event_id, proposalId: proposal.proposal_id }}
+        >
+          {proposals.length > 1
+            ? `${t('matches.results.approved.requestCorrection')} · ${t('matches.results.group', {
+                number: proposal.group_number
+              })}`
+            : t('matches.results.approved.requestCorrection')}
+        </ButtonLink>
       ))}
     </section>
-  );
-}
-
-export function RequestCorrection({
-  proposal,
-  onRefresh,
-  link = false
-}: {
-  proposal: ResultProposal;
-  onRefresh: () => void | Promise<void>;
-  /** Only the ghost button, as under "Done" on the confirmed screen (frame DsXAh). */
-  link?: boolean;
-}) {
-  const { t } = useTranslation();
-  const command = useCorrectionCommand(onRefresh);
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const card = useRef<HTMLElement>(null);
-  const feedback = command.feedback;
-  if (!proposal.confirmation) return null;
-  const confirmationId = proposal.confirmation.confirmation_id;
-  const dialog = open && (
-    <ResultCorrectionDialog
-      title={t('matches.corrections.request.title')}
-      description={t('matches.corrections.request.description', {
-        group: proposal.group_number
-      })}
-      fieldLabel={t('matches.corrections.request.reason')}
-      submitLabel={t('matches.corrections.request.submit')}
-      notice={t('matches.corrections.request.notice')}
-      pending={command.pending}
-      feedbackMessage={feedback && feedback.kind !== 'done' ? t(feedback.copy) : null}
-      triggerRef={trigger}
-      fallbackFocusRef={link ? trigger : card}
-      onClose={() => setOpen(false)}
-      onSubmit={(reason) =>
-        command.run(
-          { request: proposal.proposal_id, confirmationId, reason },
-          (commandId) =>
-            requestResultAmendment({
-              data: {
-                proposal_id: proposal.proposal_id,
-                expected_confirmation_id: confirmationId,
-                reason,
-                command_id: commandId
-              }
-            }),
-          'matches.corrections.feedback.requested'
-        )
-      }
-    />
-  );
-  if (link)
-    return (
-      <>
-        {feedback && feedback.kind === 'done' && (
-          <output aria-live="polite" {...stylex.props(c.muted)}>
-            {t(feedback.copy)}
-          </output>
-        )}
-        <Button variant="ghost" size="md" ref={trigger} onClick={() => setOpen(true)}>
-          {t('matches.results.approved.requestCorrection')}
-        </Button>
-        {dialog}
-      </>
-    );
-  return (
-    <article
-      ref={card}
-      tabIndex={-1}
-      aria-label={t('matches.corrections.requestCardLabel', { number: proposal.group_number })}
-      {...stylex.props(c.card, c.requestCard)}
-    >
-      <p {...stylex.props(c.banner)}>{t('matches.corrections.officialLabel')}</p>
-      <p {...stylex.props(c.scoreLine)}>
-        {t('matches.results.group', { number: proposal.group_number })} · {scoreLine(proposal.sets)}
-      </p>
-      <p {...stylex.props(c.muted)}>{t('matches.corrections.requestNote')}</p>
-      {feedback && feedback.kind === 'done' && (
-        <output aria-live="polite" {...stylex.props(c.muted)}>
-          {t(feedback.copy)}
-        </output>
-      )}
-      <div {...stylex.props(c.actions)}>
-        <Button size="md" xstyle={c.action} ref={trigger} onClick={() => setOpen(true)}>
-          {t('matches.corrections.request.open')}
-        </Button>
-      </div>
-      {dialog}
-    </article>
   );
 }

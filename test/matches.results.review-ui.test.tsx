@@ -987,7 +987,7 @@ describe('after the approval (DsXAh, pSEXy)', () => {
     expect(screen.getByText('Thu 1 Oct, 13:00')).toBeTruthy();
     expect(screen.getByText('Autumn League adds a draw')).toBeTruthy();
     expect(screen.getByText('Your level updates soon')).toBeTruthy();
-    expect(button('Request a correction')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Request a correction' })).toBeTruthy();
 
     mocks.ratings.mockResolvedValue(change(-0.01));
     view.rerender(detail(confirmed(), pedro, { as_of: '2026-10-01T13:01:00Z' }));

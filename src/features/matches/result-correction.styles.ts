@@ -1,80 +1,33 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Pencil "Result amendment — request" (adujr), "corrected result review" (s5TRC) and "Community
-// dispute resolution" (CWJkF): a status label, an official-vs-proposed pair of surface cards,
-// and a stacked action list. Tokens only; every target is at least 44px.
+// The correction cards of the match page. No frame: shared components on the result tokens.
 const touchTarget = 'calc(var(--space-40) + var(--space-12))';
 
 export const resultCorrectionStyles = stylex.create({
-  // Frames adujr / s5TRC use 18 gutters; the detail column carries 20, so only this section reclaims 2 per side.
-  section: {
-    display: 'grid',
-    gap: 'var(--space-10)',
-    minWidth: 0,
-    marginInline: 'calc(var(--space-18) - var(--space-20))'
-  },
+  section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   sectionTitle: {
     margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
+    fontSize: 'var(--font-size-18)',
+    fontWeight: 'var(--font-weight-extrabold)',
+    lineHeight: 'var(--font-line-height-tight)',
     overflowWrap: 'anywhere'
   },
   card: {
-    display: 'grid',
+    display: 'flex',
+    flexDirection: 'column',
     gap: 'var(--space-10)',
     minWidth: 0,
-    padding: 'var(--space-16)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflowWrap: 'anywhere'
+    // Not `anywhere`: the scoreboard inside would split names mid-word.
+    overflowWrap: 'break-word'
   },
-  requestCard: {
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)'
-  },
-  cardEmbedded: {
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 0,
-    backgroundColor: 'transparent'
-  },
-  banner: {
-    boxSizing: 'border-box',
-    display: 'block',
-    justifySelf: 'start',
-    width: 'fit-content',
-    maxWidth: '100%',
+  badges: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
+  facts: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'var(--space-3)',
     margin: 0,
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green-ink)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
+    minWidth: 0
   },
-  // Compact repair-status chip (cuVwp): sentence case, content width. Pair with a tone.
-  chip: {
-    boxSizing: 'border-box',
-    display: 'block',
-    justifySelf: 'start',
-    width: 'fit-content',
-    maxWidth: '100%',
-    margin: 0,
-    padding: 'var(--space-6) var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-green)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    overflowWrap: 'anywhere'
-  },
-  bannerDisputed: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
-  bannerPending: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  facts: { display: 'grid', gap: 'var(--space-3)', margin: 0, minWidth: 0 },
   factLabel: {
     margin: 0,
     color: 'var(--color-muted)',
@@ -82,37 +35,30 @@ export const resultCorrectionStyles = stylex.create({
     textTransform: 'uppercase',
     letterSpacing: 'var(--font-letter-spacing-1-5)'
   },
-  proposedLabel: { textTransform: 'none', letterSpacing: 'normal' },
   factValue: { margin: 0, fontWeight: 'var(--font-weight-semibold)', overflowWrap: 'anywhere' },
-  factCompact: { fontSize: 'var(--font-size-13)' },
-  scoreLine: {
+  proposed: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
+  proposedLabel: {
     margin: 0,
-    fontSize: 'var(--font-size-22)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    overflowWrap: 'anywhere'
-  },
-  newScore: {
-    margin: 0,
-    color: 'var(--color-green)',
     fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)',
+    fontWeight: 'var(--font-weight-bold)'
+  },
+  muted: {
+    margin: 0,
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-14)',
+    lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'anywhere'
   },
-  proposed: {
-    gap: 'var(--space-6)',
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-14)',
-    backgroundColor: 'var(--color-green-soft)'
-  },
-  muted: { margin: 0, color: 'var(--color-muted)', overflowWrap: 'anywhere' },
   error: { margin: 0, color: 'var(--color-red)', overflowWrap: 'anywhere' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
-  action: { flex: '1 1 calc(var(--space-40) * 3)', minWidth: 0 },
+  action: { flexGrow: 1, flexShrink: 1, flexBasis: 'calc(var(--space-40) * 3)', minWidth: 0 },
   list: {
-    display: 'grid',
+    display: 'flex',
+    flexDirection: 'column',
     gap: 'var(--space-6)',
     margin: 0,
-    paddingInlineStart: 'var(--space-12)'
+    paddingInlineStart: 'var(--space-12)',
+    fontSize: 'var(--font-size-14)'
   },
   summary: {
     display: 'flex',
@@ -124,59 +70,5 @@ export const resultCorrectionStyles = stylex.create({
       outline: 'var(--border-width-lg) solid var(--color-green)',
       outlineOffset: 'var(--space-1)'
     }
-  },
-  decisionOption: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-8)',
-    minHeight: touchTarget,
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-bold)',
-    cursor: 'pointer',
-    overflowWrap: 'anywhere',
-    ':focus-within': {
-      outline: 'var(--border-width-lg) solid var(--color-green)',
-      outlineOffset: 'var(--space-1)'
-    }
-  },
-  decisionSelected: { backgroundColor: 'var(--color-green-soft)' },
-  resolveDialogTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  retryDialogTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
-  },
-  retryDialogDescription: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-14)',
-    overflowWrap: 'anywhere'
-  },
-  dialogActionLabel: {
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--font-size-12)' },
-  cell: {
-    padding: 'var(--space-4) var(--space-6)',
-    textAlign: 'start',
-    verticalAlign: 'top',
-    borderBottomWidth: 'var(--border-width-sm)',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-line)',
-    overflowWrap: 'anywhere'
-  },
-  tableScroll: { overflowX: 'auto', maxWidth: '100%' }
+  }
 });

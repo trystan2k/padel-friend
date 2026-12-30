@@ -1400,9 +1400,6 @@
       "historyReviews": "Aprovações de equipe recebidas: Equipe A {{teamA}} · Equipe B {{teamB}} (cobrem {{received}} de {{required}} necessárias)",
       "historyRevisionPending": "O resultado oficial {{base}} (versão {{version}}) continua vigente até a atualização ser publicada",
       "historyRevisionApplied": "Resultado oficial {{base}} (versão {{version}}) substituído por {{current}}; o resultado anterior continua consultável",
-      "requestCardLabel": "Resultado confirmado do grupo {{number}}",
-      "officialLabel": "Resultado oficial",
-      "requestNote": "O resultado confirmado continua oficial até que um resultado corrigido seja aprovado ou um Admin da comunidade resolva com uma decisão auditada.",
       "lifecycle": {
         "requested": "Correção solicitada",
         "proposal_pending": "Resultado corrigido em revisão",
@@ -1447,22 +1444,15 @@
       "dialog": {
         "cancel": "Cancelar",
         "submitting": "Salvando…",
-        "required": "(obrigatório)",
         "hint": "Até 500 caracteres. Fica registrado na trilha de auditoria.",
         "decisionRequired": "Escolha uma decisão.",
         "text": {
           "required": "Informe um motivo.",
-          "tooLong": "Use no máximo 500 caracteres.",
-          "invalid": "Remova caracteres de controle do texto."
+          "tooLong": "Use no máximo 500 caracteres."
         }
       },
       "request": {
-        "open": "Solicitar correção",
-        "title": "Solicitar correção de resultado",
-        "description": "Explique o que está errado no resultado confirmado do grupo {{group}}.",
-        "reason": "O que precisa ser corrigido?",
-        "submit": "Solicitar correção",
-        "notice": "O resultado confirmado continua oficial até que um resultado corrigido seja aprovado."
+        "submit": "Solicitar correção"
       },
       "page": {
         "title": "Correção",
@@ -1509,12 +1499,57 @@
           "lossToWin": "Sua derrota vira vitória",
           "winToDraw": "Sua vitória vira empate",
           "lossToDraw": "Sua derrota vira empate",
-          "changed": "O resultado muda",
-          "same": "O desfecho não muda"
+          "winToIncomplete": "Sua vitória vira jogo incompleto",
+          "lossToIncomplete": "Sua derrota vira jogo incompleto",
+          "drawToIncomplete": "O empate vira jogo incompleto",
+          "incompleteToWin": "Vira vitória sua",
+          "incompleteToLoss": "Vira derrota sua",
+          "incompleteToDraw": "Vira empate",
+          "stillWin": "Você continua vencendo",
+          "stillLoss": "Você continua perdendo",
+          "stillDraw": "Continua empate",
+          "stillIncomplete": "Continua incompleto",
+          "pairWins": "{{first}} e {{second}} vencem",
+          "pairStillWins": "{{first}} e {{second}} continuam vencendo"
         },
         "levelAndLeague": "Seu nível e a liga são atualizados",
         "currentStays": "O resultado atual continua válido até lá.",
-        "approve": "Aprovar correção"
+        "approve": "Aprovar correção",
+        "categoryRequired": "Escolha o que está errado.",
+        "requestedHeading": "Correção solicitada",
+        "youAsked": "Você pediu uma correção",
+        "asked": "{{name}} pediu uma correção",
+        "says": {
+          "SCORE": "{{name}} diz que o placar está errado",
+          "TEAMS": "{{name}} diz que as duplas estão erradas",
+          "PLAYERS": "{{name}} diz que os jogadores estão errados",
+          "OTHER": "{{name}} diz que há outro problema"
+        },
+        "requested": "Pedido: “{{reason}}”",
+        "notFinished": "{{score}}, não terminado",
+        "beforeIncomplete": "Antes: {{score}}, incompleto",
+        "levelOnly": "Seu nível é atualizado",
+        "levelsAndLeague": "Os níveis e a liga são atualizados",
+        "levelsOnly": "Os níveis são atualizados",
+        "youInstead": "Você joga no lugar de {{before}}",
+        "insteadOfYou": "{{name}} joga no seu lugar",
+        "instead": "{{name}} joga no lugar de {{before}}",
+        "youPlayWith": "Você joga com {{partner}}",
+        "playsWith": "{{name}} joga com {{partner}}",
+        "beforeWith": "Antes: com {{partner}}",
+        "playedAt": "Jogado às {{time}}",
+        "playedOn": "Jogado: {{time}}",
+        "timeBefore": "Antes: {{time}}",
+        "court": "Jogado na {{court}}",
+        "courtRemoved": "Sem quadra anotada",
+        "courtBefore": "Antes: {{court}}",
+        "courtBeforeNone": "Antes: sem quadra",
+        "disputedBody": "Um admin da comunidade decide. O resultado atual continua válido até lá.",
+        "disputePauses": "Isso interrompe a correção. Um admin da comunidade decide e o resultado atual continua válido até lá.",
+        "applying": "O novo resultado está sendo aplicado",
+        "currentStaysApplying": "O resultado atual continua válido até ele ser aplicado.",
+        "open": "Abrir correção",
+        "checkLink": "Ver correção"
       },
       "resolve": {
         "open": "Resolver resultado",

@@ -11,11 +11,14 @@ import { createI18n } from '../src/i18n/config';
 import { makeMatchDetail } from './helpers/match-fixtures';
 import { resultIds, resultProposal } from './helpers/match-result-fixtures';
 
+const mocks = vi.hoisted(() => ({
+  cancel: vi.fn<(options: unknown) => Promise<unknown>>(),
+  resolve: vi.fn<(options: unknown) => Promise<unknown>>()
+}));
+
 vi.mock('../src/features/matches/result-amendment.functions', () => ({
-  cancelResultAmendment: vi.fn<() => void>(),
-  requestResultAmendment: vi.fn<() => void>(),
-  resolveResultDispute: vi.fn<() => void>(),
-  reviewResultAmendment: vi.fn<() => void>()
+  cancelResultAmendment: mocks.cancel,
+  resolveResultDispute: mocks.resolve
 }));
 vi.mock('../src/features/result-repairs/repair.functions', () => ({
   retryResultRepair: vi.fn<() => void>()
@@ -126,27 +129,41 @@ afterEach(() => {
 describe('correction surfaces', () => {
   it('offers the request entry only to original participants, the creator or an Admin', () => {
     const entitled = mount({ callerId: resultIds[0] });
-    expect(screen.getByRole('button', { name: 'Request correction' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Request a correction' })).toBeTruthy();
     entitled.unmount();
     mount({ callerId: 'unrelated-reader' });
-    expect(screen.queryByRole('button', { name: 'Request correction' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Result corrections' })).toBeNull();
   });
 
-  it('keeps the request dialog reason required and associated with its error', async () => {
+  it('shows the category as a label, and old requests without one', () => {
+    const requested = { lifecycle: 'requested', candidate: null } as const;
+    const view = mount({ amendments: [amendment({ ...requested, category: 'TEAMS' })] });
+    expect(screen.getByText('Teams', { exact: true })).toBeTruthy();
+    view.unmount();
+    mount({ amendments: [amendment({ ...requested, category: null })] });
+    expect(screen.getByText('Score recorded backwards')).toBeTruthy();
+    for (const label of ['Score', 'Teams', 'Players', 'Something else'])
+      expect(screen.queryByText(label, { exact: true })).toBeNull();
+  });
+
+  it('keeps the decision and its justification required in the admin sheet', async () => {
     const user = userEvent.setup();
-    mount({ callerId: resultIds[0] });
-    const trigger = screen.getByRole('button', { name: 'Request correction' });
+    mount({ amendments: [amendment({ lifecycle: 'disputed', can_resolve: true })] });
+    const trigger = screen.getByRole('button', { name: 'Resolve result' });
     await user.click(trigger);
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Request correction' }));
-    const reason = within(dialog).getByRole('textbox');
-    expect(reason.getAttribute('aria-invalid')).toBe('true');
-    const alert = within(dialog).getByRole('alert');
-    expect(reason.getAttribute('aria-describedby')).toContain(alert.id);
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Record decision' }));
+    expect(within(sheet).getByRole('alert').textContent).toBe('Choose a decision.');
+    await user.click(within(sheet).getByRole('radio', { name: /Void result/ }));
+    await user.click(within(sheet).getByRole('button', { name: 'Record decision' }));
+    expect(within(sheet).getByRole('textbox').getAttribute('aria-invalid')).toBe('true');
+    await user.type(within(sheet).getByRole('textbox'), 'Wrong{Enter}match');
+    mocks.resolve.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
+    await user.click(within(sheet).getByRole('button', { name: 'Record decision' }));
+    expect(mocks.resolve.mock.calls[0]![0]).toMatchObject({
+      data: { decision: 'void', justification: 'Wrong match', expected_candidate_version: 2 }
+    });
   });
 
   it('shows the review audit chain with the previous official result still current', async () => {
@@ -162,13 +179,15 @@ describe('correction surfaces', () => {
     );
   });
 
-  it('keeps Approve before Reject with the original action names', () => {
-    mount({ amendments: [amendment({ can_approve: true, can_reject: true })] });
+  it('sends the check to the correction page and keeps cancel on the card', async () => {
+    mocks.cancel.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
+    mount({ amendments: [amendment({ can_approve: true, can_reject: true, can_cancel: true })] });
     const card = screen.getByRole('article', { name: /correction/i });
-    const approve = within(card).getByRole('button', { name: 'Approve' });
-    const reject = within(card).getByRole('button', { name: 'Reject' });
-    expect(approve.nextElementSibling).toBe(reject);
+    expect(within(card).getByRole('link', { name: 'Check correction' })).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: /Approve|Reject/ })).toBeNull();
     expect(within(card).getByRole('heading', { name: 'Proposed result · version 2' })).toBeTruthy();
+    await userEvent.click(within(card).getByRole('button', { name: 'Cancel correction' }));
+    expect(mocks.cancel).toHaveBeenCalledOnce();
   });
 
   it('separates approved-not-applied from applied and names both result revisions', async () => {

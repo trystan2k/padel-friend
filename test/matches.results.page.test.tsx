@@ -691,10 +691,18 @@ describe('record result page', () => {
       proposals: [{ ...proposal, can_correct: kind === undefined }],
       // The page reads only the amendment's proposal.
       amendment:
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-        kind === undefined ? null : ({ proposal_id: proposal.proposal_id } as ResultAmendment)
+        kind === undefined
+          ? null
+          : // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+            ({
+              proposal_id: proposal.proposal_id,
+              category: 'SCORE',
+              reason: 'Third set missing.'
+            } as ResultAmendment)
     });
     expect(screen.getByText('Correct result')).toBeTruthy();
+    // Whoever enters the score reads what was asked for.
+    expect(screen.queryByText('Score: “Third set missing.”') !== null).toBe(kind !== undefined);
     await toScore();
     expect(games(1).map((field) => field.value)).toEqual(
       expect.arrayContaining([String(proposal.sets[0]!.team_a_games)])

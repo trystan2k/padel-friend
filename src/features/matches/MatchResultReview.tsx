@@ -11,7 +11,7 @@ import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
-import { RequestCorrection, type ResultCorrectionsData } from './MatchResultCorrections';
+import type { ResultCorrectionsData } from './MatchResultCorrections';
 import { DisputeFacts, MatchResultHalted, VoidedFacts } from './MatchResultDispute';
 import { MatchResultOutcome } from './MatchResultOutcome';
 import { MatchResultSent } from './MatchResultSent';
@@ -756,7 +756,16 @@ export function MatchResultReview({
                 {t('matches.results.approved.done')}
               </Button>
             )}
-            {requestable && <RequestCorrection proposal={proposal} onRefresh={onRefresh} link />}
+            {requestable && (
+              <ButtonLink
+                variant="ghost"
+                size="md"
+                to="/matches/$eventId/results/$proposalId/correction"
+                params={{ eventId, proposalId: proposal.proposal_id }}
+              >
+                {t('matches.results.approved.requestCorrection')}
+              </ButtonLink>
+            )}
           </StickyActions>
         )}
         <output aria-live="polite" aria-atomic="true" {...stylex.props(s.srOnly)}>

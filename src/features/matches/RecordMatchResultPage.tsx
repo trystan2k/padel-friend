@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { SelectField } from '../../components/ui/SelectField/SelectField';
 import type { SetScoreHandle } from '../../components/ui/SetScore/SetScore';
@@ -197,6 +198,7 @@ function RecordForm({
   picker,
   callerId = null,
   correctionProposal,
+  amendment,
   onReload,
   onSubmit,
   onCorrect,
@@ -377,6 +379,13 @@ function RecordForm({
             label={`${t('matchCreate.stepOf', { current: step + 1, total: STEPS.length })} · ${t(`matches.results.steps.${STEPS[step]!}`)}`}
           />
           <PageHeading headingRef={heading} title={t(HEADINGS[step]!)} body={body} />
+          {amendment && (
+            <Notice tone="neutral">
+              {amendment.category
+                ? `${t(`matches.corrections.page.categories.${amendment.category}`)}: “${amendment.reason}”`
+                : t('matches.corrections.page.requested', { reason: amendment.reason })}
+            </Notice>
+          )}
           <fieldset disabled={pending || blocked} {...stylex.props(s.fields)}>
             {step === 0 && (
               <>

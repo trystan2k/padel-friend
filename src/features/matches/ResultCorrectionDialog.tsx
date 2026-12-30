@@ -1,33 +1,27 @@
-import { useUpdateGuard } from '../pwa/update-guard';
-import { Dialog } from '@base-ui/react/dialog';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { Notice } from '../../components/ui/Notice/Notice';
-import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '../../components/ui/BottomSheet/BottomSheet';
 import { Button } from '../../components/ui/Button/Button';
-import { matchResultReviewStyles as s } from './match-result.styles';
-import { resultCorrectionStyles as c } from './result-correction.styles';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import { TextAreaField } from '../../components/ui/TextField/TextAreaField';
+import { useUpdateGuard } from '../pwa/update-guard';
+import { matchResultDisputeStyles as s } from './match-result-dispute.styles';
+import { singleLine } from './result-rules';
 
-export type CorrectionDialogDecision<V extends string = string> = {
-  value: V;
-  label: string;
-  hint?: string;
-};
+const TEXT_LIMIT = 500;
 
-/**
- * One bounded-justification dialog for every correction command that needs a typed reason:
- * requesting a correction (reason only) and resolving a dispute (a decision plus justification).
- * Focus returns to the trigger on close; each error is associated with its field.
- */
-export function ResultCorrectionDialog<V extends string = string>({
+/** The admin's decision on a disputed correction, with its justification. */
+export function ResultCorrectionDialog<V extends string>({
   title,
   description,
+  decisionLegend,
+  decisions,
   fieldLabel,
   submitLabel,
-  decisions,
-  decisionLegend,
   notice,
-  destructive = false,
   pending,
   feedbackMessage,
   triggerRef,
@@ -37,177 +31,113 @@ export function ResultCorrectionDialog<V extends string = string>({
 }: {
   title: string;
   description: string;
+  decisionLegend: string;
+  decisions: { value: V; label: string; hint: string }[];
   fieldLabel: string;
   submitLabel: string;
-  decisions?: CorrectionDialogDecision<V>[];
-  decisionLegend?: string;
-  notice?: string;
-  destructive?: boolean;
+  notice: string;
   pending: boolean;
   feedbackMessage: string | null;
   triggerRef: RefObject<HTMLElement | null>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  onSubmit: (text: string, decision: V | null) => Promise<boolean>;
+  onSubmit: (text: string, decision: V) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const firstRef = useRef<HTMLInputElement>(null);
+  const decisionsRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [decision, setDecision] = useState<V | null>(null);
   const [text, setText] = useState('');
   const [decisionError, setDecisionError] = useState(false);
-  const [textError, setTextError] = useState<'required' | 'tooLong' | 'invalid' | null>(null);
+  const [textError, setTextError] = useState<'required' | 'tooLong' | null>(null);
 
   useUpdateGuard(pending || text.length > 0 || decision !== null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = text.trim();
-    if (decisions && decision === null) {
+  async function submit() {
+    if (decision === null) {
       setDecisionError(true);
-      firstRef.current?.focus();
+      decisionsRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
       return;
     }
-    const problem =
-      trimmed.length < 1
-        ? 'required'
-        : trimmed.length > 500
-          ? 'tooLong'
-          : /\p{Cc}/u.test(trimmed)
-            ? 'invalid'
-            : null;
+    const line = singleLine(text);
+    const problem = !line ? 'required' : line.length > TEXT_LIMIT ? 'tooLong' : null;
     if (problem) {
       setTextError(problem);
       textRef.current?.focus();
       return;
     }
-    if (await onSubmit(trimmed, decision)) onClose();
+    if (await onSubmit(line, decision)) onClose();
   }
 
   return (
-    <Dialog.Root
+    <BottomSheet
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
-      disablePointerDismissal={pending}
+      title={title}
+      description={description}
+      busy={pending}
+      returnFocus={triggerRef}
+      fallbackFocus={fallbackFocusRef}
+      actions={
+        <>
+          <Button busy={pending} focusableWhenDisabled onClick={() => void submit()}>
+            {pending ? t('matches.corrections.dialog.submitting') : submitLabel}
+          </Button>
+          <Button variant="secondary" busy={pending} focusableWhenDisabled onClick={onClose}>
+            {t('matches.corrections.dialog.cancel')}
+          </Button>
+        </>
+      }
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop {...stylex.props(s.reviewBackdrop)} />
-        <Dialog.Viewport {...stylex.props(s.sheetViewport)}>
-          <Dialog.Popup
-            initialFocus={decisions ? firstRef : textRef}
-            finalFocus={() =>
-              triggerRef.current?.isConnected ? triggerRef.current : fallbackFocusRef.current
-            }
-            {...stylex.props(s.sheetPopup)}
-          >
-            <div aria-hidden="true" {...stylex.props(s.sheetGrabber)} />
-            <header {...stylex.props(s.dialogHeader)}>
-              <Dialog.Title {...stylex.props(s.sheetTitle, decisions && c.resolveDialogTitle)}>
-                {title}
-              </Dialog.Title>
-              <Dialog.Description {...stylex.props(s.dialogDescription)}>
-                {description}
-              </Dialog.Description>
-            </header>
-            <form noValidate {...stylex.props(s.dialogForm)} onSubmit={(e) => void submit(e)}>
-              {decisions && (
-                <fieldset
-                  disabled={pending}
-                  aria-describedby={decisionError ? `${id}-decision-error` : undefined}
-                  {...stylex.props(s.reasonFieldset)}
-                >
-                  <legend {...stylex.props(s.reasonLegend)}>{decisionLegend}</legend>
-                  {decisions.map((option, index) => (
-                    <label
-                      key={option.value}
-                      {...stylex.props(
-                        c.decisionOption,
-                        decision === option.value && c.decisionSelected
-                      )}
-                    >
-                      <input
-                        ref={index === 0 ? firstRef : undefined}
-                        type="radio"
-                        name={`${id}-decision`}
-                        value={option.value}
-                        required
-                        checked={decision === option.value}
-                        onChange={() => {
-                          setDecision(option.value);
-                          setDecisionError(false);
-                        }}
-                        {...stylex.props(s.reasonRadio)}
-                      />
-                      <span>
-                        {option.label}
-                        {option.hint && <span {...stylex.props(c.muted)}> · {option.hint}</span>}
-                      </span>
-                    </label>
-                  ))}
-                  {decisionError && (
-                    <p id={`${id}-decision-error`} role="alert" {...stylex.props(s.dialogError)}>
-                      {t('matches.corrections.dialog.decisionRequired')}
-                    </p>
-                  )}
-                </fieldset>
-              )}
-              <label {...stylex.props(s.noteField)}>
-                <span>
-                  {fieldLabel}{' '}
-                  <span {...stylex.props(s.reasonRequired)}>
-                    {t('matches.corrections.dialog.required')}
-                  </span>
-                </span>
-                <textarea
-                  ref={textRef}
-                  id={`${id}-text`}
-                  value={text}
-                  maxLength={500}
-                  rows={3}
-                  disabled={pending}
-                  required
-                  aria-invalid={textError !== null || undefined}
-                  aria-describedby={textError !== null ? `${id}-text-error` : `${id}-text-hint`}
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setTextError(null);
-                  }}
-                  {...stylex.props(s.noteInput)}
-                />
-              </label>
-              <p id={`${id}-text-hint`} {...stylex.props(s.dialogHint)}>
-                {t('matches.corrections.dialog.hint')}
-              </p>
-              {textError !== null && (
-                <p id={`${id}-text-error`} role="alert" {...stylex.props(s.dialogError)}>
-                  {t(`matches.corrections.dialog.text.${textError}`)}
-                </p>
-              )}
-              {feedbackMessage && (
-                <p role="alert" {...stylex.props(s.dialogError)}>
-                  {feedbackMessage}
-                </p>
-              )}
-              {notice && <Notice tone="warning">{notice}</Notice>}
-              <div {...stylex.props(s.sheetActions)}>
-                <Button
-                  type="submit"
-                  variant={destructive ? 'destructiveSolid' : 'primary'}
-                  disabled={pending}
-                >
-                  {pending ? t('matches.corrections.dialog.submitting') : submitLabel}
-                </Button>
-                <Dialog.Close disabled={pending} render={<Button variant="secondary" />}>
-                  {t('matches.corrections.dialog.cancel')}
-                </Dialog.Close>
-              </div>
-            </form>
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
+      <RadioGroup
+        ref={decisionsRef}
+        aria-label={decisionLegend}
+        aria-describedby={decisionError ? `${id}-decision-error` : undefined}
+        disabled={pending}
+        value={decision}
+        onValueChange={(value) => {
+          setDecision(value);
+          setDecisionError(false);
+        }}
+        {...stylex.props(s.decisions)}
+      >
+        {decisions.map((option) => (
+          <OptionCard
+            key={option.value}
+            value={option.value}
+            title={option.label}
+            meta={option.hint}
+          />
+        ))}
+      </RadioGroup>
+      {decisionError && (
+        <p id={`${id}-decision-error`} role="alert" {...stylex.props(s.error)}>
+          {t('matches.corrections.dialog.decisionRequired')}
+        </p>
+      )}
+      <TextAreaField
+        textareaRef={textRef}
+        label={fieldLabel}
+        helper={t('matches.corrections.dialog.hint')}
+        error={textError && t(`matches.corrections.dialog.text.${textError}`)}
+        value={text}
+        maxLength={TEXT_LIMIT}
+        required
+        disabled={pending}
+        onValueChange={(value) => {
+          setText(value);
+          setTextError(null);
+        }}
+      />
+      {feedbackMessage && (
+        <Notice tone="error" role="alert">
+          {feedbackMessage}
+        </Notice>
+      )}
+      <Notice tone="warning">{notice}</Notice>
+    </BottomSheet>
   );
 }

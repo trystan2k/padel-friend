@@ -19,3 +19,8 @@
 - PAF-306: full-page Playwright screenshots draw the sticky action bar and top bar in the middle of the page, which reads like an overlap in the visual check.
 - PAF-306: a ranked screenshot needs a League inserted by SQL and memberships back-dated in a throwaway spec; without the back-dating every screen shows the "Can't count as Ranked yet" block.
 - PAF-306: one `pnpm test:unit` run failed `test/community.requests-route.test.tsx` ("publishes a new generation per invalidated loader"), reported only 401 of 406 files and stalled the chain past 10 minutes; the next run passed 406/406 in 37 s. Cause not found, and the grep filter on that run dropped the details.
+- PAF-300 dispute frames: Pencil `Get` returns nothing for rows inside a replaced instance slot without `resolveInstances: true` (hit again); one missed lookup rolls back the whole snippet with dozens of cascading errors.
+- PAF-300 dispute frames: switching a `Result row` variant keeps the old variant's fill overrides (amber status text and tile number carried onto "Confirmed" and "Voided"); reset them by hand.
+- PAF-307: a unit test run stalled for about 300 s and timed out many unrelated tests at once; the next run passed. Cause not found.
+- PAF-307: the dark theme of a Pencil frame cannot be screenshotted without editing the file, so dark was compared by token only while another session was drawing in it.
+- PAF-307: a new route file is unknown to `pnpm typecheck` until `pnpm build` regenerates the route tree.

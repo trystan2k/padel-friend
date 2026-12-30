@@ -31,6 +31,7 @@ export function MatchResultRejectDialog({
   score,
   submitterName,
   stakes,
+  notice,
   triggerRef,
   fallbackFocusRef,
   pending,
@@ -42,6 +43,8 @@ export function MatchResultRejectDialog({
   score: string;
   submitterName: string;
   stakes: ReturnType<typeof pendingStakes>;
+  /** What the dispute stops, when it is not the result itself. */
+  notice?: string;
   triggerRef: RefObject<HTMLButtonElement | null>;
   fallbackFocusRef: RefObject<HTMLElement | null>;
   pending: boolean;
@@ -148,7 +151,7 @@ export function MatchResultRejectDialog({
         </Notice>
       )}
       <Notice tone="neutral">
-        {t(`matches.results.dispute.${stakes ? 'pauses' : 'pausesFriendly'}`)}
+        {notice ?? t(`matches.results.dispute.${stakes ? 'pauses' : 'pausesFriendly'}`)}
       </Notice>
     </BottomSheet>
   );

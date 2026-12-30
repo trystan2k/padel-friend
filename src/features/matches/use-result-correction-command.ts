@@ -26,6 +26,20 @@ const ERROR_COPY: Record<string, string> = {
   ranked_ineligible: 'matches.corrections.errors.rankedIneligible'
 };
 
+const REPAIR_POLL_MS = 10_000;
+
+/**
+ * An approved correction is applied by a background processor: poll while one is pending so the
+ * official facts flip as soon as the repair commits.
+ */
+export function useApplyingPoll(applying: boolean, onRefresh: () => void | Promise<void>) {
+  useEffect(() => {
+    if (!applying) return undefined;
+    const timer = setInterval(() => void onRefresh(), REPAIR_POLL_MS);
+    return () => clearInterval(timer);
+  }, [applying, onRefresh]);
+}
+
 export function correctionErrorCopy(code: string): string {
   return ERROR_COPY[code] ?? MATCH_RESULT_ERROR_COPY.unavailable;
 }

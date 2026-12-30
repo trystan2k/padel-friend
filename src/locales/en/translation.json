@@ -1400,9 +1400,6 @@
       "historyReviews": "Team approvals received: Team A {{teamA}} · Team B {{teamB}} (covering {{received}} of {{required}} needed)",
       "historyRevisionPending": "Official result {{base}} (version {{version}}) stays current until the update publishes",
       "historyRevisionApplied": "Official result {{base}} (version {{version}}) replaced by {{current}}; the previous result stays inspectable",
-      "requestCardLabel": "Confirmed result for group {{number}}",
-      "officialLabel": "Authoritative result",
-      "requestNote": "The confirmed result stays official until a corrected result is approved or a Community Admin resolves it with an audited decision.",
       "lifecycle": {
         "requested": "Correction requested",
         "proposal_pending": "Corrected result in review",
@@ -1447,22 +1444,15 @@
       "dialog": {
         "cancel": "Cancel",
         "submitting": "Saving…",
-        "required": "(required)",
         "hint": "Up to 500 characters. This is stored in the audit trail.",
         "decisionRequired": "Choose a decision.",
         "text": {
           "required": "Enter a reason.",
-          "tooLong": "Use at most 500 characters.",
-          "invalid": "Remove control characters from the text."
+          "tooLong": "Use at most 500 characters."
         }
       },
       "request": {
-        "open": "Request correction",
-        "title": "Request result correction",
-        "description": "Explain what is wrong with the confirmed result of group {{group}}.",
-        "reason": "What needs correcting?",
-        "submit": "Request correction",
-        "notice": "The confirmed result stays official until a corrected result is approved."
+        "submit": "Request correction"
       },
       "page": {
         "title": "Correction",
@@ -1509,12 +1499,57 @@
           "lossToWin": "Your loss becomes a win",
           "winToDraw": "Your win becomes a draw",
           "lossToDraw": "Your loss becomes a draw",
-          "changed": "The result changes",
-          "same": "The outcome stays the same"
+          "winToIncomplete": "Your win becomes incomplete",
+          "lossToIncomplete": "Your loss becomes incomplete",
+          "drawToIncomplete": "The draw becomes incomplete",
+          "incompleteToWin": "It becomes your win",
+          "incompleteToLoss": "It becomes your loss",
+          "incompleteToDraw": "It becomes a draw",
+          "stillWin": "You still win",
+          "stillLoss": "You still lose",
+          "stillDraw": "It stays a draw",
+          "stillIncomplete": "It stays incomplete",
+          "pairWins": "{{first}} and {{second}} win",
+          "pairStillWins": "{{first}} and {{second}} still win"
         },
         "levelAndLeague": "Your level and the league update",
         "currentStays": "The current result stays valid until then.",
-        "approve": "Approve correction"
+        "approve": "Approve correction",
+        "categoryRequired": "Choose what is wrong.",
+        "requestedHeading": "Correction requested",
+        "youAsked": "You asked for a correction",
+        "asked": "{{name}} asked for a correction",
+        "says": {
+          "SCORE": "{{name}} says the score is wrong",
+          "TEAMS": "{{name}} says the teams are wrong",
+          "PLAYERS": "{{name}} says the players are wrong",
+          "OTHER": "{{name}} says something else is wrong"
+        },
+        "requested": "Asked for: “{{reason}}”",
+        "notFinished": "{{score}}, not finished",
+        "beforeIncomplete": "Before: {{score}}, incomplete",
+        "levelOnly": "Your level updates",
+        "levelsAndLeague": "Levels and the league update",
+        "levelsOnly": "Levels update",
+        "youInstead": "You play instead of {{before}}",
+        "insteadOfYou": "{{name}} plays instead of you",
+        "instead": "{{name}} plays instead of {{before}}",
+        "youPlayWith": "You play with {{partner}}",
+        "playsWith": "{{name}} plays with {{partner}}",
+        "beforeWith": "Before: with {{partner}}",
+        "playedAt": "Played at {{time}}",
+        "playedOn": "Played {{time}}",
+        "timeBefore": "Before: {{time}}",
+        "court": "Played on {{court}}",
+        "courtRemoved": "No court noted",
+        "courtBefore": "Before: {{court}}",
+        "courtBeforeNone": "Before: no court",
+        "disputedBody": "A community admin decides. The current result stays valid until then.",
+        "disputePauses": "This stops the correction. A community admin decides, and the current result stays valid until then.",
+        "applying": "The new result is being applied",
+        "currentStaysApplying": "The current result stays valid until it is applied.",
+        "open": "Open correction",
+        "checkLink": "Check correction"
       },
       "resolve": {
         "open": "Resolve result",
