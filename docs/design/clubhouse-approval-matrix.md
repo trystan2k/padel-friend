@@ -28,6 +28,17 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Changed: `DsXAh` (level row shows the number only) · `CWJkF` (first option says "Players get 48 hours to check it") · `adujr` ("Something else" chip) · `GMcbD` (score and "Disputed" now visible on group 3).
 > - Also approved: `Y0p4Wr` dispute sent (unchanged).
 
+> **Built additions approved by the owner (2026-12-30, PAF-300).** `GMcbD` shows the "It confirms itself …" helper above the sticky buttons · `u6KFJb` shows the "Match report" link under the score (`creKZ` places it the same way) · `oovY8` keeps the `Sticky actions` button sizes (`lg`, then `md`), so the build follows the frame.
+
+> **Correction, groups and report state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built. New component `Disclosure` (`Tt4U5`, collapsed/expanded).
+>
+> - Correction, later visits: `oovY8` open request · `E2ZXi` you said yes · `zLhL4` being applied · `w0xOLB` applied.
+> - Correction disputed and failures: `TSj3J` disputed, community admin · `CBxOY` card on the match page · `aOYVT` decision sheet · `flqWB` could not load.
+> - Groups page: `vdSg7` waiting for you · `lUTwf` picked group waiting · `TRc3h` picked group disputed · `u0AZIu` picked group without result, "Match details" open · `mKDWO` viewer did not play, row states · `creKZ` report link and correction card.
+> - Match report: `lsvda` link copied, correction open · `GFvjR` did not play, deleted player · `ZW4NG` voided · `Dqhpx` "More details" open.
+> - No new frame: the screen after answering one group of several is `DsXAh` / `pSEXy` / `Y0p4Wr`; "Done" and back return to the groups.
+> - Ahead of the build on 2026-12-30: `TSj3J` has "Resolve result" in the sticky bar. `TSj3J` and `CBxOY` keep the proposed score outside the card, so names fit.
+
 > **Dispute state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built.
 >
 > - Disputed and voided, later visits: `VH7by` another player · `xoPOj` community admin · `lxZZe` organizer · `mzwW5` voided, organizer or admin.
