@@ -1936,7 +1936,7 @@
       "group": "Group {{number}}",
       "setNumber": "Set {{number}}",
       "setState": {
-        "inProgress": "In progress",
+        "notFinished": "Not finished",
         "notPlayed": "Not played"
       },
       "decrease": "Decrease set {{number}}, {{team}}",

@@ -98,7 +98,7 @@ export function MatchResultScoreboard({
         pairs: t('matches.results.matrixTeams'),
         set: (number) => t('matches.results.setNumber', { number }),
         notPlayed: t('matches.results.setState.notPlayed'),
-        notFinished: t('matches.results.setState.inProgress')
+        notFinished: t('matches.results.setState.notFinished')
       }}
     />
   );

@@ -911,6 +911,21 @@ describe('sent result screen (alZmm, JXjNs)', () => {
     expect(screen.queryByRole('button', { name: /Share/ })).toBeNull();
   });
 
+  it('reads an unfinished set as "Not finished", not as still being played', () => {
+    render(
+      detail(
+        waiting({
+          sets: [sets[0], { position: 2, team_a_games: 3, team_b_games: 2, completed: false }],
+          classification: 'incomplete',
+          rating_effective: false
+        }),
+        pedro
+      )
+    );
+    expect(screen.getByRole('table').textContent).toContain('Not finished');
+    expect(screen.queryByText(/In progress/)).toBeNull();
+  });
+
   it('leaves the second line out for an incomplete result', () => {
     render(
       detail(
