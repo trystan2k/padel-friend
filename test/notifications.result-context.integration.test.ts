@@ -173,6 +173,85 @@ describe.skipIf(!environment.env)(
       expect(old.sets).toEqual(before.sets);
     });
 
+    it('tells every active admin about a disputed first result, and only they can settle it', async () => {
+      const former = await f.member();
+      await f.promoteAdmin(former);
+      await f.revokeAdmin(former);
+      // Not a player of this group and not the organizer.
+      const admin = f.admin;
+      const [, partner, opponent] = f.players;
+      const eventId = await f.protectedEvent({ competitive: false });
+      const submitted = await f.submit(eventId, { sets: originalResultSets });
+      expect(submitted.error).toBeNull();
+      const proposalId = String(asRecord(submitted.data).proposal_id);
+      const rejected = await f.rpc(opponent!, 'review_match_event_result', {
+        p_proposal_id: proposalId,
+        p_expected_version: 1,
+        p_decision: 'reject',
+        p_reason_code: 'SCORE_INCORRECT',
+        p_reason_note: null,
+        p_request_id: crypto.randomUUID()
+      });
+      expect(rejected.error).toBeNull();
+
+      const notices = await sqlRows(
+        `select n.id::text, n.recipient_user_id::text as recipient from public.notifications n
+          where n.target_id='${eventId}' and n.kind='result_disputed'`
+      );
+      // One each: the four players (the organizer is one of them) and the two active admins.
+      expect(notices.map((row) => String(row['recipient'])).sort()).toEqual(
+        [...new Set([...f.players.slice(0, 4).map(({ id }) => id), f.creator.id, admin.id])].sort()
+      );
+      const noticeOf = (actor: ManagementActor) =>
+        String(notices.find((row) => row['recipient'] === actor.id)!['id']);
+
+      expect(await context(admin, noticeOf(admin))).toMatchObject({
+        caller_can_settle: true,
+        caller_side: null
+      });
+      expect(await context(partner!, noticeOf(partner!))).toMatchObject({
+        caller_can_settle: false
+      });
+      const target = await admin.client
+        .rpc('get_my_notification_target_v4', { p_notification_id: noticeOf(admin) })
+        .single();
+      expect(target.data).toMatchObject({
+        target_status: 'result_available',
+        match_event_id: eventId,
+        result_context: { caller_can_settle: true }
+      });
+      const waiting = await admin.client.rpc('get_my_notification_attention');
+      expect(waiting.data?.filter((row) => row.target_id === eventId)).toEqual([
+        expect.objectContaining({ id: noticeOf(admin), kind: 'result_disputed' })
+      ]);
+
+      const resolved = await f.rpc(admin, 'resolve_result_dispute', {
+        p_proposal_id: proposalId,
+        p_expected_candidate_version: 1,
+        p_decision: 'uphold',
+        p_justification: 'The score is right',
+        p_command_id: crypto.randomUUID()
+      });
+      expect(resolved.error).toBeNull();
+      expect(await context(admin, noticeOf(admin))).toMatchObject({ caller_can_settle: false });
+    });
+
+    it('keeps the recipients of a disputed correction', async () => {
+      const group = await f.confirmedGroup();
+      await f.disputedCandidate(group);
+      const notices = await sqlRows(
+        `select n.recipient_user_id::text as recipient from public.notifications n
+           join public.notification_result_links l on l.notification_id=n.id
+          where n.kind='result_disputed' and l.proposal_id='${group.proposalId}'`
+      );
+      expect(notices.map((row) => String(row['recipient'])).sort()).toEqual(
+        f.players
+          .slice(0, 4)
+          .map(({ id }) => id)
+          .sort()
+      );
+    });
+
     it('gives the push of a review request its proposal as subject', async () => {
       const eventId = await f.protectedEvent({ competitive: false });
       const submitted = await f.submit(eventId, { sets: originalResultSets });

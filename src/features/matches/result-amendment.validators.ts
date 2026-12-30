@@ -5,6 +5,7 @@ import {
   validateResultPlayedLocal,
   RESULT_REJECTION_REASONS
 } from './match-result.validators';
+import { RESULT_AMENDMENT_CATEGORIES } from './result-amendment-model';
 import { validateMatchUuid } from './matches.validators';
 
 function exact(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
@@ -31,12 +32,21 @@ export function validateGetResultAmendments(value: unknown) {
 }
 
 export function validateRequestResultAmendment(value: unknown) {
-  if (!exact(value, ['proposal_id', 'expected_confirmation_id', 'reason', 'command_id']))
-    throw new MatchResultValidationError('INVALID_REQUEST');
+  const keys = ['proposal_id', 'expected_confirmation_id', 'reason', 'command_id'];
+  // The category is optional, so a client that does not send one still works.
+  if (typeof value === 'object' && value !== null && Object.hasOwn(value, 'category'))
+    keys.push('category');
+  if (!exact(value, keys)) throw new MatchResultValidationError('INVALID_REQUEST');
+  const category =
+    value.category === undefined || value.category === null
+      ? null
+      : RESULT_AMENDMENT_CATEGORIES.find((known) => known === value.category);
+  if (category === undefined) throw new MatchResultValidationError('INVALID_REQUEST');
   return {
     proposal_id: validateMatchUuid(value.proposal_id),
     expected_confirmation_id: validateMatchUuid(value.expected_confirmation_id),
     reason: boundedText(value.reason, 'INVALID_REASON', 500),
+    category,
     command_id: validateMatchUuid(value.command_id)
   };
 }

@@ -34,6 +34,7 @@ import {
   getMatchEventOfficialResults,
   getMatchEventResultProposals,
   reviewMatchEventResult,
+  previewMatchResultLevel,
   submitMatchEventResult
 } from '../src/features/matches/match-result.functions';
 
@@ -102,6 +103,52 @@ describe('result server boundary', () => {
       p_court_label: undefined,
       p_request_id: resultCommand.request_id
     });
+  });
+  it('estimates the level with the same facts as a submission and fails closed', async () => {
+    const { request_id: _, ...facts } = resultCommand;
+    const estimate = { status: 'estimated', before: 4, after: 4.06, delta: 0.06 };
+    mocks.rpc.mockResolvedValue({ data: estimate, error: null });
+    expect(await previewMatchResultLevel({ data: facts })).toEqual({
+      status: 'ok',
+      value: estimate,
+      replayed: false
+    });
+    expect(mocks.header).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
+    expect(mocks.rpc).toHaveBeenCalledWith('preview_match_result_level', {
+      p_match_event_id: facts.event_id,
+      p_group_number: 1,
+      p_teams: facts.teams,
+      p_sets: facts.sets,
+      p_played_local: { ...facts.played_local, instant: '2020-01-01T12:00:00.000Z' },
+      p_court_label: undefined
+    });
+    for (const value of [
+      { status: 'not_rated' },
+      { status: 'unavailable', reason: 'later_match' }
+    ]) {
+      mocks.rpc.mockResolvedValue({ data: value, error: null });
+      expect(await previewMatchResultLevel({ data: facts })).toMatchObject({ value });
+    }
+    for (const data of [
+      null,
+      { status: 'estimated', before: 4, after: 4.06, delta: 0 },
+      { status: 'estimated', before: 4, after: 8, delta: 4 },
+      { status: 'unavailable', reason: 'unknown' },
+      { status: 'not_rated', delta: 0 },
+      { ...estimate, other_player: 3 }
+    ]) {
+      mocks.rpc.mockResolvedValue({ data, error: null });
+      expect(await previewMatchResultLevel({ data: facts })).toEqual({
+        status: 'error',
+        code: 'unavailable'
+      });
+    }
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'MATCH_RESULT_FORBIDDEN' }
+    });
+    expect(await previewMatchResultLevel({ data: facts })).toMatchObject({ code: 'forbidden' });
+    expect(() => previewMatchResultLevel({ data: resultCommand })).toThrow('INVALID_REQUEST');
   });
   it('uses authoritative timezone and accepts explicit later fall-back offset', async () => {
     mocks.event.mockResolvedValue({ data: { timezone: 'America/New_York' }, error: null });

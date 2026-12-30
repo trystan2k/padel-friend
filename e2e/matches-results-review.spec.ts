@@ -248,7 +248,8 @@ test('result alerts lead through review, correction, fresh deadline and schedule
     ...new Set([
       ...versionOne.teams.team_a.map((player) => player.user_id),
       ...versionOne.teams.team_b.map((player) => player.user_id),
-      f.creator.id
+      f.creator.id,
+      nonplayingAdmin.id
     ])
   ].sort();
   expect(disputedAlerts).toHaveLength(expectedDisputeRecipients.length);

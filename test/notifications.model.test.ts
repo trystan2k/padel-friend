@@ -130,6 +130,21 @@ describe('notification display model', () => {
     expect(context.loser_sets).toBe(0);
   });
 
+  it('reads whether an admin can settle a dispute, as false when an older database omits it', () => {
+    const disputed = { ...validResultContext, notification_kind: 'result_disputed' };
+    expect(decodeResultNotificationContext(disputed).caller_can_settle).toBe(false);
+    expect(
+      decodeResultNotificationContext({ ...disputed, caller_can_settle: true }).caller_can_settle
+    ).toBe(true);
+    for (const context of [
+      { ...disputed, caller_can_settle: 'yes' },
+      { ...validResultContext, caller_can_settle: true }
+    ])
+      expect(() => decodeResultNotificationContext(context)).toThrow(
+        'INVALID_NOTIFICATION_RESULT_CONTEXT'
+      );
+  });
+
   it('keeps superseded notifications historical and points only to the selected group', () => {
     const context = decodeResultNotificationContext({
       notification_id: notificationId,

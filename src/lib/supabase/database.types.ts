@@ -3640,6 +3640,7 @@ export type Database = {
           base_confirmation_id: string
           base_version: number
           candidate_version: number | null
+          category: string | null
           closed_at: string | null
           command_id: string
           decided_at: string | null
@@ -3663,6 +3664,7 @@ export type Database = {
           base_confirmation_id: string
           base_version: number
           candidate_version?: number | null
+          category?: string | null
           closed_at?: string | null
           command_id: string
           decided_at?: string | null
@@ -3685,6 +3687,7 @@ export type Database = {
           base_confirmation_id?: string
           base_version?: number
           candidate_version?: number | null
+          category?: string | null
           closed_at?: string | null
           command_id?: string
           decided_at?: string | null
@@ -5525,6 +5528,7 @@ export type Database = {
         Args: { p_notification_ids: string[] }
         Returns: {
           auto_confirmed: boolean
+          caller_can_settle: boolean
           caller_side: string
           classification: string
           community_id: string
@@ -6361,6 +6365,17 @@ export type Database = {
         Args: { p_claim_token: string; p_notification_id: string; p_subscription_id: string }
         Returns: Json
       }
+      preview_match_result_level: {
+        Args: {
+          p_court_label?: string
+          p_group_number: number
+          p_match_event_id: string
+          p_played_local: Json
+          p_sets: Json
+          p_teams: Json
+        }
+        Returns: Json
+      }
       privacy_op_ack_external_followup: { Args: { p_reference: string }; Returns: Json }
       privacy_op_arm: {
         Args: {
@@ -6657,6 +6672,7 @@ export type Database = {
       }
       rating_projection_initial_state: { Args: { p_level: number }; Returns: Json }
       rating_projection_lock_covered: { Args: Record<PropertyKey, never>; Returns: undefined }
+      rating_projection_member_states: { Args: { p_user_ids: string[] }; Returns: Json }
       rating_projection_prelock_sources: { Args: Record<PropertyKey, never>; Returns: undefined }
       rating_projection_replay: {
         Args: { p_context?: Json; p_revision: number }
@@ -6945,6 +6961,7 @@ export type Database = {
       request_account_deletion: { Args: { p_command_id: string }; Returns: Json }
       request_result_amendment: {
         Args: {
+          p_category?: string
           p_command_id: string
           p_expected_confirmation_id: string
           p_proposal_id: string

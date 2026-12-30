@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { localSupabaseEnv } from './helpers/local-supabase-env';
-import { fixtureSql, sqlRows } from './helpers/match-registration-sql';
+import { asRecord, fixtureSql, sqlRows } from './helpers/match-registration-sql';
 import { createResultAmendmentFixtures } from './helpers/result-amendment-fixtures';
 
 describe('result amendment schema contract', { timeout: 120000 }, () => {
@@ -147,6 +147,66 @@ describe('result amendment schema contract', { timeout: 120000 }, () => {
           "' and version = 1"
       )
     ).rejects.toThrow(/immutable/);
+  });
+
+  it('stores a fixed correction category without breaking commands that send none', async () => {
+    const rowFor = async (proposalId: string) => {
+      const [row] = await sqlRows(
+        `select q.id::text, q.category,
+            q.fingerprint = md5(jsonb_build_array(q.proposal_id, q.base_confirmation_id, q.reason)::text) as old_fingerprint,
+            (select e.data from public.result_amendment_events e
+              where e.amendment_id = q.id and e.event_type = 'requested') as data,
+            (select a.after_data ->> 'category' from public.match_event_audit_log a
+              where a.action = 'result_amendment_requested'
+                and a.after_data ->> 'amendment_id' = q.id::text) as audited
+           from public.result_amendment_requests q where q.proposal_id = '${proposalId}'`
+      );
+      return row!;
+    };
+
+    const plain = await f.confirmedGroup();
+    const command = { p_command_id: crypto.randomUUID() };
+    const unknown = await f.request(f.p0, plain, { ...command, p_category: 'score' });
+    expect(unknown.error?.message).toBe('RESULT_AMENDMENT_INVALID_REQUEST');
+    const first = await f.request(f.p0, plain, command);
+    expect(first.error).toBeNull();
+    const repeat = await f.request(f.p0, plain, command);
+    expect(repeat.data).toEqual({ ...asRecord(first.data), replayed: true });
+    const changed = await f.request(f.p0, plain, { ...command, p_category: 'SCORE' });
+    expect(changed.error?.message).toBe('RESULT_AMENDMENT_IDEMPOTENCY_CONFLICT');
+    expect(await rowFor(plain.proposalId)).toMatchObject({
+      category: null,
+      old_fingerprint: true,
+      data: {},
+      audited: null
+    });
+
+    const group = await f.confirmedGroup();
+    const categorized = { p_command_id: crypto.randomUUID(), p_category: 'TEAMS' };
+    const requested = await f.request(f.p0, group, categorized);
+    expect(requested.error).toBeNull();
+    expect((await f.request(f.p0, group, categorized)).data).toMatchObject({ replayed: true });
+    for (const p_category of ['OTHER', null]) {
+      const other = await f.request(f.p0, group, { ...categorized, p_category });
+      expect(other.error?.message).toBe('RESULT_AMENDMENT_IDEMPOTENCY_CONFLICT');
+    }
+    const stored = await rowFor(group.proposalId);
+    expect(stored).toMatchObject({
+      category: 'TEAMS',
+      old_fingerprint: false,
+      data: { category: 'TEAMS' },
+      audited: 'TEAMS'
+    });
+    const read = await f.rpc(f.p0, 'get_result_amendments', { p_match_event_id: group.eventId });
+    expect(read.data).toEqual([expect.objectContaining({ category: 'TEAMS' })]);
+    await expect(
+      fixtureSql(
+        `update public.result_amendment_requests set category = 'OTHER' where id = '${String(stored['id'])}'`
+      )
+    ).rejects.toThrow(/identity is immutable/);
+    expect(
+      (await constraintDefs('result_amendment_requests')).map((row) => row['conname'])
+    ).toContain('result_amendment_requests_category_check');
   });
 
   it('enforces the request shape: candidate after base, reason bounds, one live amendment', async () => {

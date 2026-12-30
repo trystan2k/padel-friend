@@ -142,6 +142,7 @@ describe('result amendment validators', () => {
       proposal_id: PROPOSAL,
       expected_confirmation_id: CONFIRMATION,
       reason: 'Wrong score',
+      category: null,
       command_id: COMMAND
     });
     expect(validateCancelResultAmendment({ amendment_id: AMENDMENT, command_id: COMMAND })).toEqual(
@@ -181,6 +182,11 @@ describe('result amendment validators', () => {
       reason: 'ok',
       command_id: COMMAND
     };
+    for (const category of ['SCORE', 'TEAMS', 'PLAYERS', 'OTHER', null])
+      expect(validateRequestResultAmendment({ ...base, category }).category).toBe(category);
+    expect(() => validateRequestResultAmendment({ ...base, category: 'score' })).toThrow(
+      'MATCH_RESULT_INVALID_REQUEST'
+    );
     expect(() => validateRequestResultAmendment({ ...base, extra: 1 })).toThrow(
       'MATCH_RESULT_INVALID_REQUEST'
     );
@@ -267,6 +273,10 @@ describe('result amendment decoders', () => {
       parseResultAmendments([{ ...dto, candidate: null, lifecycle: 'requested' }], EVENT)
     ).toHaveLength(1);
     expect(parseResultAmendments([dto], id(99))).toBeNull();
+    expect(parseResultAmendments([dto], EVENT)?.[0]?.category).toBeNull();
+    for (const category of [null, 'SCORE', 'OTHER'])
+      expect(parseResultAmendments([{ ...dto, category }], EVENT)?.[0]?.category).toBe(category);
+    expect(parseResultAmendments([{ ...dto, category: 'score' }], EVENT)).toBeNull();
     expect(parseResultAmendments([{ ...dto, pending_application: true }], EVENT)).toBeNull();
     expect(
       parseResultAmendments([{ ...dto, candidate: { ...candidate, classification: 'win' } }], EVENT)
@@ -407,8 +417,23 @@ describe('result amendment server boundary', () => {
       p_proposal_id: PROPOSAL,
       p_expected_confirmation_id: CONFIRMATION,
       p_reason: 'Wrong',
+      p_category: undefined,
       p_command_id: COMMAND
     });
+
+    await requestResultAmendment({
+      data: {
+        proposal_id: PROPOSAL,
+        expected_confirmation_id: CONFIRMATION,
+        reason: 'Wrong',
+        category: 'PLAYERS',
+        command_id: COMMAND
+      }
+    });
+    expect(mocks.rpc).toHaveBeenLastCalledWith(
+      'request_result_amendment',
+      expect.objectContaining({ p_category: 'PLAYERS' })
+    );
 
     expect(await reviewResultAmendment({ data: reviewCommand })).toMatchObject({ status: 'ok' });
     expect(mocks.rpc).toHaveBeenLastCalledWith('review_result_amendment', {

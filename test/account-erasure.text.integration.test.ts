@@ -111,7 +111,7 @@ const CLASSIFIED_TEXT: Record<string, { note: string; columns: Record<string, st
         'reason'
       ],
       result_amendment_events: ['decision_source', 'event_type', 'from_lifecycle', 'to_lifecycle'],
-      result_amendment_requests: ['decision_source', 'fingerprint', 'lifecycle'],
+      result_amendment_requests: ['category', 'decision_source', 'fingerprint', 'lifecycle'],
       result_dispute_resolutions: ['decision', 'fingerprint', 'resolution_kind'],
       result_repair_attempts: ['failure_code', 'stage', 'status'],
       result_repair_jobs: [

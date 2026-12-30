@@ -53,6 +53,7 @@ function confirmed(): ResultProposal {
 
 function amendment(overrides: Partial<ResultAmendment> = {}): ResultAmendment {
   return {
+    category: null,
     amendment_id: 'aaaaaaaa-0000-4000-8000-00000000000a',
     event_id: event.event_id,
     proposal_id: resultProposal.proposal_id,
