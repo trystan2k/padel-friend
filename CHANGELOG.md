@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.22.0](https://github.com/trystan2k/padel-friend/compare/v0.21.0...v0.22.0) (2026-12-30)
+
+
+### Features
+
+* redesign match detail around the court ([#134](https://github.com/trystan2k/padel-friend/issues/134)) ([c88325a](https://github.com/trystan2k/padel-friend/commit/c88325aa31b7629905c9c4da37c2e93b2275b929))
+* show filling groups and finish the matches follow-ups ([#131](https://github.com/trystan2k/padel-friend/issues/131)) ([5a4d9ae](https://github.com/trystan2k/padel-friend/commit/5a4d9ae4ec3d37487c4c58f56189e8ae0b47ff12))
+
+
+### Bug Fixes
+
+* keep every tab visible and correct match wording ([#133](https://github.com/trystan2k/padel-friend/issues/133)) ([7c34f46](https://github.com/trystan2k/padel-friend/commit/7c34f46e164476ec2c1d3206f9741aec20b0af69))
+
 ## [0.21.0](https://github.com/trystan2k/padel-friend/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 
