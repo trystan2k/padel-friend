@@ -134,7 +134,13 @@ export function makeMatchRpcDetail(
   overrides: Partial<MatchEventRpcDetail> = {}
 ): MatchEventRpcDetail {
   const { photo_url: _photoUrl, ...rest } = makeMatchCard();
-  return { ...rest, photo_path: photo, as_of: '2030-06-01T12:00:00.000Z', ...overrides };
+  return {
+    ...rest,
+    venue_address: null,
+    photo_path: photo,
+    as_of: '2030-06-01T12:00:00.000Z',
+    ...overrides
+  };
 }
 export function makeMatchRpcListRow(
   overrides: Partial<MatchEventRpcListRow> = {}
@@ -149,7 +155,12 @@ export function makeMatchRpcListRow(
   };
 }
 export function makeMatchDetail(overrides: Partial<MatchEventDetail> = {}): MatchEventDetail {
-  return { ...makeMatchCard(), as_of: '2030-06-01T12:00:00.000Z', ...overrides };
+  return {
+    ...makeMatchCard(),
+    venue_address: null,
+    as_of: '2030-06-01T12:00:00.000Z',
+    ...overrides
+  };
 }
 export function makeMatchCreationOptions(
   overrides: Partial<MatchCreationOptions> = {}

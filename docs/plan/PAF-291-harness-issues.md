@@ -1,0 +1,13 @@
+- PAF-293: `scripts/test-populated-migration-up.mjs` refuses to run outside CI, so the plan's "confirm when running it" for `matches-upgrade-assertions.sql` can only be checked by reading it locally.
+- PAF-293: untracked scratch folder `.visual-tmp/` (parallel UI session) is picked up by `pnpm lint` and fails it.
+- PAF-292: unused components have no screen or gallery to render them and `playwright-cli` is not installed, so the visual check needed a temporary Vite page (`.visual-tmp/`, since removed; it is the folder in the line above).
+- PAF-295: two unit tests already fail at `876379a9`, both from `fcc64229`: the migration list in `test/release-rehearsal.scripts.test.ts` lacks `20261230090000`, and `test/matches.visibility.integration.test.ts` now has trigger DDL, which the parallel partition contract (`test/integration-execution.test.ts`) forbids. Both fixed with PAF-295.
+- PAF-295: piping `pnpm test:integration` into `head` does not stop it; the whole suite keeps running and holds the stacks.
+- PAF-295: `AGENTS.md` says to run E2E specs by path for a visual check, but there is no ready way to seed and capture match states; it took a temporary spec (removed).
+- PAF-296: `pnpm typecheck` covers `e2e/`, so a locale key removed before Unit 7 rewrites the specs breaks the gate. `matches.detail.accepted`, `matches.management.removed` and `matchRegistration.request.joinedPlayingBadge` are now unused by the app and kept only for those specs: remove them with Unit 7.
+- PAF-297: `pnpm typecheck` still needs `matchRegistration.aria.roster`, `roster.groupTitle`, `roster.fillingTitle`, `badges.playing` and `badges.guest`, now unused by the app and read only by `e2e/`: remove them with Unit 7, which must also move roster checks to `/players`.
+- PAF-297: a jsdom test passed while a real browser lost focus to `body` after removing a player; focus behaviour around dialogs needs a browser check.
+- PAF-297: typecheck, not a grep for `s.<key>`, is what finds users of a shared styles object: `MatchReconfirmationPanel` imports `matchRegistrationStyles` as `card`.
+- PAF-298: `docs/design/padel-friend-clubhouse.pen` changed on disk during the session (new frame `W24p2` "Match detail — one group") although the session only read it; check it before committing.
+- PAF-298: `e2e/privacy-requests.spec.ts` happy path failed once in the full run (case stayed `executing` after the worker sweep) and passed on rerun with no change.
+- PAF-298: visual baselines have no platform suffix, so `fo8Zn-light.png` was generated on macOS and is first compared with Linux rendering in CI.

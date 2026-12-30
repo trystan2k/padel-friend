@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useChildMatches, useRouter } from '@tanstack/react-router';
 import { MatchDetailPage } from '../features/matches/MatchDetailPage';
+import { rosterMissing } from '../features/matches/match-detail-model';
 import { getMatchEvent } from '../features/matches/matches.functions';
 import {
   getMyMatchRegistration,
@@ -7,6 +8,12 @@ import {
   listMatchEventRegistrationRequests
 } from '../features/matches/match-registration.functions';
 import { getMyPlayerProfile } from '../features/player/player.functions';
+import {
+  getMyMembershipTimeline,
+  getPublicCommunity
+} from '../features/community/community.functions';
+import type { MatchCommunity } from '../features/matches/MatchCommunityJoin';
+import type { MatchEventDetail } from '../features/matches/match-contracts';
 import { getMyMatchInvitation } from '../features/matches/match-invitation.functions';
 import {
   getMatchEventManagement,
@@ -54,14 +61,20 @@ export async function loadMatchRequestQueue(eventId: string) {
 
 // Accepted-roster read. The RPC is gated by event readability, so a caller who
 // cannot read the event (or a malformed payload) degrades to an absent roster
-// rather than throwing; the panel falls back to its own placement row.
-export async function loadMatchRoster(eventId: string) {
+// rather than throwing; the panel falls back to its own placement row. A failed
+// read is flagged, so it is never shown as a match without players.
+export async function loadMatchRoster(
+  eventId: string,
+  event: Parameters<typeof rosterMissing>[1] = null
+) {
+  const unavailable = { roster: null, rosterUnavailable: true };
   try {
     const result = await listMatchEventRegistrations({ data: { event_id: eventId } });
-    if (result.status === 'ok') return { roster: result.entries };
-    return { roster: null };
+    if (result.status === 'unavailable') return unavailable;
+    const roster = result.status === 'ok' ? result.entries : [];
+    return rosterMissing(roster, event) ? unavailable : { roster, rosterUnavailable: false };
   } catch {
-    return { roster: null };
+    return unavailable;
   }
 }
 
@@ -73,6 +86,32 @@ export async function loadCallerLevel() {
     return typeof profile.display_level === 'number' ? profile.display_level : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * The community of a members-only match, read only while the caller could still join it and the
+ * match. A pending or inactive membership outlives a reload, so it comes from the server.
+ */
+export async function loadMatchCommunity(
+  event: Pick<MatchEventDetail, 'community_id' | 'caller_eligibility' | 'registration_open'> | null
+): Promise<MatchCommunity | null> {
+  if (event?.caller_eligibility !== 'ranked_members_only' || !event.registration_open) return null;
+  try {
+    const data = { community_id: event.community_id };
+    const [community, timeline] = await Promise.all([
+      getPublicCommunity({ data }),
+      getMyMembershipTimeline({ data: { ...data, offset: 0, limit: 50 } })
+    ]);
+    const has = (status: 'pending' | 'inactive') =>
+      timeline.intervals.some((interval) => interval.status === status);
+    return {
+      status: 'ok',
+      community,
+      membership: has('pending') ? 'pending' : has('inactive') ? 'inactive' : null
+    };
+  } catch {
+    return { status: 'error' };
   }
 }
 
@@ -95,13 +134,14 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       invitation,
       management,
       resultProposals,
-      corrections
+      corrections,
+      community
     ] = await Promise.all([
       loadCallerLevel(),
       isCreator
         ? loadMatchRequestQueue(params.eventId)
         : Promise.resolve({ queue: null, queueFailed: false }),
-      loadMatchRoster(params.eventId),
+      loadMatchRoster(params.eventId, detail.event),
       getMyMatchInvitation({ data: { event_id: params.eventId } }).catch(() => ({
         status: 'unavailable' as const
       })),
@@ -111,7 +151,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
           )
         : Promise.resolve(null),
       loadMatchResultProposals(params.eventId),
-      loadResultCorrections(params.eventId, detail.event?.community_id ?? null)
+      loadResultCorrections(params.eventId, detail.event?.community_id ?? null),
+      loadMatchCommunity(detail.event)
     ]);
     return {
       ...detail,
@@ -122,6 +163,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       proposalsError: resultProposals.proposalsError,
       proposalsForbidden: resultProposals.proposalsForbidden,
       corrections,
+      community,
       callerLevel,
       ...requestQueue,
       ...roster,
@@ -149,6 +191,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         queue={data.queue}
         queueError={data.queueFailed}
         roster={data.roster}
+        community={data.community}
         invitation={data.invitation}
         managementParticipants={data.managementParticipants}
         managementError={data.managementError}

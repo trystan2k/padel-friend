@@ -142,6 +142,27 @@ describe('match RPC decoders', () => {
   });
 });
 
+describe('venue address', () => {
+  it.each(['Calle Mayor 1\n28013 Madrid', null])('decodes %o', (venue_address) => {
+    const row = makeMatchRpcDetail({ venue_address });
+    expect(decodeMatchRpcDetail(row).venue_address).toBe(venue_address);
+    expect(signedMatchDetail(decodeMatchRpcDetail(row), null).venue_address).toBe(venue_address);
+  });
+  it('reads a payload without it as null', () => {
+    const { venue_address: _address, ...row } = makeMatchRpcDetail();
+    expect(decodeMatchRpcDetail(row).venue_address).toBeNull();
+  });
+  it('rejects a malformed value', () => {
+    expect(() => decodeMatchRpcDetail({ ...makeMatchRpcDetail(), venue_address: 7 })).toThrow(
+      'INVALID_MATCH_RESPONSE'
+    );
+  });
+  it('is not part of list rows', () => {
+    const [row] = decodeMatchRpcListRows([{ ...makeMatchRpcListRow(), venue_address: 'x' }]);
+    expect(row).not.toHaveProperty('venue_address');
+  });
+});
+
 describe('caller details', () => {
   const details = {
     caller_participation: 'reserve',

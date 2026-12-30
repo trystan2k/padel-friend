@@ -645,6 +645,15 @@ describe('result lifecycle review UI', () => {
     expect(screen.getByText(/Auto-confirm deadline:/)).toBeTruthy();
   });
 
+  it('reads the score as pairs by sets, without relying on colour', () => {
+    mount(makeProposal());
+
+    const table = screen.getByRole('table', { name: 'Set scores' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByRole('columnheader', { name: /Set 3/ })).toBeTruthy();
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(2);
+  });
+
   it('withholds approve and reject while a stale proposal waits for a refresh', async () => {
     const onRefresh = vi.fn<() => void>();
     mocks.review.mockResolvedValue({

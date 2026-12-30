@@ -57,7 +57,7 @@ type Copy = {
   };
   // PAF-5 added the real registration surface to the detail screens; the guest
   // view now carries the genuine request CTA (see the guest test).
-  matchRegistration: { join: { requestButton: string } };
+  matchRegistration: { join: { button: string } };
   matchCreate: {
     title: string;
     next: string;
@@ -559,6 +559,73 @@ test('Available — populated listing stays inside the approved visual envelope'
       clip: { x: 0, y: 0, width: 390, height: 844 },
       maxDiffPixelRatio: 0.01,
       mask: dynamicMask(page)
+    });
+  } finally {
+    await context.close();
+  }
+});
+
+test('match detail — a member about to join stays inside the approved visual envelope', async ({
+  browser
+}) => {
+  test.setTimeout(360_000);
+  const host = await createActor('Marina Alves');
+  const first = await createActor('Rafael Nunes');
+  const viewer = await createActor('Beatriz Costa');
+  const communityId = await createPublicCommunity(host);
+  await joinAsActiveMember(communityId, first);
+  await joinAsActiveMember(communityId, viewer);
+  const eventId = crypto.randomUUID();
+  await publishFixture(
+    host,
+    eventId,
+    publishInput(communityId, {
+      date: ymd(2),
+      startTime: '10:00',
+      eventType: 'competitive',
+      visibility: 'community_open',
+      teamMode: 'POST_MATCH_TEAMS',
+      venueName: 'Padel Indoor Norte',
+      mapsUrl: 'https://maps.google.com/maps/place/padelnorte',
+      photoPath: await stagePhoto(host, communityId, eventId),
+      price: '7.5'
+    })
+  );
+  const joined = await first.client.rpc('submit_match_registration', { p_match_event_id: eventId });
+  if (joined.error) throw joined.error;
+
+  // The match's zone, so the hero adds no zone name on any machine.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    colorScheme: 'light',
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    serviceWorkers: 'block'
+  });
+  await context.addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
+  const page = await context.newPage();
+  try {
+    await signIn(page, viewer);
+    await page.goto(`/matches/${eventId}`);
+    await ready(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Padel Indoor Norte' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: en.matchRegistration.join.button })
+    ).toBeVisible();
+    // The match day follows the clock: the hero's date and the closing fact are pinned as text.
+    await page.locator('main h1').evaluate((heading) => {
+      const date = heading.previousElementSibling?.querySelector('p');
+      if (date) date.textContent = 'Sat, Jan 3';
+    });
+    await page
+      .locator('main dl > div:last-child > dd')
+      .evaluate((value) => (value.textContent = 'Sat 10:00'));
+    await expect(page).toHaveScreenshot('fo8Zn-light.png', {
+      animations: 'disabled',
+      caret: 'hide',
+      clip: { x: 0, y: 0, width: 390, height: 844 },
+      maxDiffPixelRatio: 0.01
     });
   } finally {
     await context.close();

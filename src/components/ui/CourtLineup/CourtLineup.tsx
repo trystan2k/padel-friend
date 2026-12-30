@@ -5,7 +5,12 @@ import { styles } from './court-lineup.styles';
 
 /** All copy comes formatted from the caller. */
 export type CourtPlace =
-  | { free: true; label: string }
+  | {
+      free: true;
+      label: string;
+      /** The place this player would take; the label says so, such as "Your place". */
+      claim?: boolean;
+    }
   | {
       free?: false;
       /** Shown on the court, such as "You" or "Ana". */
@@ -26,25 +31,35 @@ export type CourtSide = {
 };
 
 type CourtLineupProps = {
-  /** Left and right of the net. */
-  sides: readonly [CourtSide, CourtSide];
   /** Layout only: margins, grid placement. */
   xstyle?: StyleXStyles;
-};
+} & (
+  | {
+      /** Left and right of the net. */
+      sides: readonly [CourtSide, CourtSide];
+      list?: never;
+    }
+  | {
+      sides: readonly [Pick<CourtSide, 'places'>, Pick<CourtSide, 'places'>];
+      /** Names one list of four in joining order, for a group whose pairs are not set. */
+      list: string;
+    }
+);
 
 const placeKeys = ['top', 'bottom'] as const;
 
 function PlayerPlace({ place }: { place: CourtPlace }) {
+  const claim = place.free && place.claim;
   const self = !place.free && place.isSelf;
   return (
-    <span {...stylex.props(styles.player, self && styles.selfPlayer)}>
+    <span {...stylex.props(styles.player, (self || claim) && styles.selfPlayer)}>
       {place.free ? (
-        <Avatar tone="open" />
+        <Avatar tone={claim ? 'claim' : 'open'} />
       ) : (
         <Avatar tone={self ? 'self' : 'court'} name={place.name} />
       )}
       <span {...stylex.props(styles.label)}>
-        <span {...stylex.props(styles.name)}>{place.label}</span>
+        <span {...stylex.props(styles.name, claim && styles.claimName)}>{place.label}</span>
         {!place.free && place.level && (
           <span {...stylex.props(styles.level)}> · {place.level.text}</span>
         )}
@@ -53,14 +68,28 @@ function PlayerPlace({ place }: { place: CourtPlace }) {
   );
 }
 
+function PlaceList({ label, places }: { label: string; places: readonly CourtPlace[] }) {
+  return (
+    <ul aria-label={label} {...stylex.props(styles.visuallyHidden)}>
+      {places.map((place, index) => (
+        <li key={index}>
+          {place.free
+            ? place.label
+            : [place.spokenName ?? place.label, place.level?.spoken].filter(Boolean).join(', ')}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Top view of a 20 × 10 m padel court. The drawing is hidden from assistive technology, which gets
- * one list per side with the full names.
+ * one list per side with the full names, or one for the group with `list`.
  */
-export function CourtLineup({ sides, xstyle }: CourtLineupProps) {
-  const [left, right] = sides;
+export function CourtLineup(props: CourtLineupProps) {
+  const [left, right] = props.sides;
   return (
-    <div {...stylex.props(styles.root, xstyle)}>
+    <div {...stylex.props(styles.root, props.xstyle)}>
       <div aria-hidden="true" {...stylex.props(styles.court)}>
         <span {...stylex.props(styles.floor)} />
         <span {...stylex.props(styles.wall)} />
@@ -79,21 +108,17 @@ export function CourtLineup({ sides, xstyle }: CourtLineupProps) {
           </div>
         ))}
       </div>
-      {sides.map((side, column) => (
-        <ul
-          key={column === 0 ? 'left' : 'right'}
-          aria-label={side.label}
-          {...stylex.props(styles.visuallyHidden)}
-        >
-          {side.places.map((place, index) => (
-            <li key={placeKeys[index]}>
-              {place.free
-                ? place.label
-                : [place.spokenName ?? place.label, place.level?.spoken].filter(Boolean).join(', ')}
-            </li>
-          ))}
-        </ul>
-      ))}
+      {props.list === undefined ? (
+        props.sides.map((side, column) => (
+          <PlaceList
+            key={column === 0 ? 'left' : 'right'}
+            label={side.label}
+            places={side.places}
+          />
+        ))
+      ) : (
+        <PlaceList label={props.list} places={[...left.places, ...right.places]} />
+      )}
     </div>
   );
 }

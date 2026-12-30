@@ -39,6 +39,22 @@ describe('minor match edits integration', () => {
       (select coalesce(jsonb_agg(to_jsonb(c) order by request_id),'[]') from public.match_event_management_commands c where match_event_id=e.id) as commands
       from public.match_events e join public.match_event_registration_state s on s.match_event_id=e.id where e.id='${id}'`);
   }
+  it('still edits an older match whose range excludes the organizer, and never the range', async () => {
+    const organizer = await f.member();
+    const onboarded = await organizer.client.rpc('onboard_player', {
+      p_display_name: 'Outside Organizer',
+      p_preferred_side: 'EITHER',
+      p_initial_level: 3.2
+    });
+    expect(onboarded.error).toBeNull();
+    // Fixture range is 6–7.
+    const e = await f.event({ organizer, restricted: true });
+    const range = await f.rpc(organizer, 'edit_match_event', command(e.id, { min_level: 3 }));
+    expect(range.error?.code).toBe('22023');
+    const result = await f.rpc(organizer, 'edit_match_event', command(e.id, { notes: 'Balls' }));
+    expect(result.error).toBeNull();
+    expect(result.data).toMatchObject({ changed: true, changed_fields: ['notes'] });
+  });
   it('creator edits all minor keys and other roles cannot', async () => {
     const player = await f.member();
     const outsider = await f.actor();

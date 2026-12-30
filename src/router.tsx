@@ -1,6 +1,7 @@
 import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { routeTree } from './routeTree.gen';
+import { keepScrollOnRefresh } from './lib/keep-scroll-on-refresh';
 import { currentNonce } from './lib/security-headers.server';
 
 // The per-request CSP nonce lives in request-scoped storage on the server. Start renders every
@@ -11,12 +12,15 @@ const getSsrNonce = createIsomorphicFn()
   .client(() => undefined);
 
 export function getRouter() {
-  return createRouter({
+  const scroll = keepScrollOnRefresh();
+  const router = createRouter({
     routeTree,
-    scrollRestoration: true,
+    scrollRestoration: scroll.scrollRestoration,
     defaultPreload: 'intent',
     ssr: { nonce: getSsrNonce() }
   });
+  scroll.watch(router);
+  return router;
 }
 
 declare module '@tanstack/react-router' {

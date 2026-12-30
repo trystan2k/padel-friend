@@ -8,7 +8,7 @@ type CommunityCardProps = {
   meta: ReactNode;
   /** Decorative initial or symbol in the leading tile. */
   glyph: string;
-  action: ReactNode;
+  action?: ReactNode;
   /** Full-width slot under the row, e.g. the outcome of the action. */
   children?: ReactNode;
 };
@@ -24,7 +24,7 @@ export function CommunityCard({ name, meta, glyph, action, children }: Community
           <h2 {...stylex.props(styles.name)}>{name}</h2>
           <p {...stylex.props(styles.meta)}>{meta}</p>
         </div>
-        <div {...stylex.props(styles.action)}>{action}</div>
+        {action && <div {...stylex.props(styles.action)}>{action}</div>}
       </div>
       {children}
     </div>

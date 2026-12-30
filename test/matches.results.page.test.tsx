@@ -22,7 +22,10 @@ vi.mock('../src/features/matches/match-result.functions', () => ({
   correctMatchEventResult: vi.fn<() => void>()
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: import('react').ReactNode }) => <a href="/matches">{children}</a>
+  Link: ({ children }: { children: import('react').ReactNode }) => (
+    <a href="/matches">{children}</a>
+  ),
+  useRouter: () => ({ invalidate: vi.fn<() => Promise<void>>() })
 }));
 import { RecordMatchResultPage } from '../src/features/matches/RecordMatchResultPage';
 import { MatchResultRankedBlocked } from '../src/features/matches/MatchResultRankedBlocked';

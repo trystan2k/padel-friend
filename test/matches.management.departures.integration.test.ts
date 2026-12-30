@@ -276,6 +276,73 @@ describe('match management departures integration', () => {
       replayed: true
     });
   });
+  it('lets an organizer who left join again, except on an invite-only match', async () => {
+    const rejoin = async (inviteOnly: boolean) => {
+      const event = await f.event({ inviteOnly });
+      const left = await f.rpc(f.creator, 'withdraw_match_registration', {
+        p_match_event_id: event.id,
+        p_attempt_id: await f.latestAttemptId(event.id, f.creator.id),
+        p_request_id: crypto.randomUUID()
+      });
+      expect(left.error).toBeNull();
+      // The page has to treat this value as a way back in.
+      const detail = await f.rpc(f.creator, 'get_match_event', { p_event_id: event.id });
+      expect(asRecord(detail.data).caller_eligibility).toBe('creator');
+      return f.rpc(f.creator, 'submit_match_registration', { p_match_event_id: event.id });
+    };
+    const open = await rejoin(false);
+    expect(open.error).toBeNull();
+    expect(open.data).toMatchObject({ lifecycle: 'accepted' });
+    expect((await rejoin(true)).error?.message).toBe('MATCH_REGISTRATION_INVITE_ONLY');
+  });
+  it('seats a returning organizer directly, whatever their level, never pending', async () => {
+    // Fixture range is 6–7: no level at all, a level outside it, and one outside the community (now a guest).
+    const unrated = await f.member();
+    const outside = await f.member();
+    const departed = await f.actor();
+    for (const organizer of [outside, departed]) {
+      const onboarded = await organizer.client.rpc('onboard_player', {
+        p_display_name: 'Outside Organizer',
+        p_preferred_side: 'EITHER',
+        p_initial_level: 3.2
+      });
+      expect(onboarded.error).toBeNull();
+    }
+    const leave = async (organizer: typeof unrated, options: { capacity?: number } = {}) => {
+      const event = await f.event({ organizer, restricted: true, ...options });
+      const left = await f.rpc(organizer, 'withdraw_match_registration', {
+        p_match_event_id: event.id,
+        p_attempt_id: await f.latestAttemptId(event.id, organizer.id),
+        p_request_id: crypto.randomUUID()
+      });
+      expect(left.error).toBeNull();
+      return event;
+    };
+    const rejoin = (organizer: typeof unrated, eventId: string) =>
+      f.rpc(organizer, 'submit_match_registration', { p_match_event_id: eventId });
+    for (const organizer of [unrated, outside, departed]) {
+      const event = await leave(organizer);
+      const joined = await rejoin(organizer, event.id);
+      expect(joined.error).toBeNull();
+      // Whoever left the public community comes back as what they are now: a guest, already seated.
+      expect(joined.data).toMatchObject({
+        lifecycle: 'accepted',
+        participation: 'reserve',
+        registration_source: organizer === departed ? 'guest' : 'member'
+      });
+    }
+    // Capacity still applies to the organizer.
+    const player = await f.member();
+    const full = await leave(outside, { capacity: 1 });
+    const ranged = await player.client.rpc('onboard_player', {
+      p_display_name: 'In Range Player',
+      p_preferred_side: 'EITHER',
+      p_initial_level: 6.5
+    });
+    expect(ranged.error).toBeNull();
+    expect((await rejoin(player, full.id)).error).toBeNull();
+    expect((await rejoin(outside, full.id)).error?.message).toBe('MATCH_REGISTRATION_FULL');
+  });
   it('removes one of eight into four Playing and three Reserve, preserving ordinals and exact effects', async () => {
     const members = await Promise.all(Array.from({ length: 7 }, () => f.member()));
     const event = await f.event({ accepted: members });

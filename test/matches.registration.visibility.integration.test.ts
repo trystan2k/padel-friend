@@ -337,6 +337,22 @@ describe('match registration visibility integration', () => {
         5
       );
 
+      // --- Names before joining: reading the match is what lists its players.
+      const names = async (who: Actor, eventKey: string) => {
+        const result = await who.client.rpc('list_match_event_registrations', {
+          p_match_event_id: events[eventKey]!
+        });
+        const data: unknown = result.data;
+        return (Array.isArray(data) ? data.map(rowOf) : []).map((row) => row['display_name']);
+      };
+      expect(await names(publicOutsider, 'pubOpen')).toContain('Registration Creator');
+      for (const eventKey of ['pubInvite', 'privOpen', 'privInvite']) {
+        expect({ eventKey, names: await names(publicOutsider, eventKey) }).toEqual({
+          eventKey,
+          names: []
+        });
+      }
+
       // --- Raw writes are denied for every role: no insert, no forged approval
       // anchors, no delete, and no path through the internal state/attempt tables.
       type RegistrationUpdate = Database['public']['Tables']['match_event_registrations']['Update'];

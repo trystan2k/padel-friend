@@ -73,6 +73,7 @@ const expectedDetailKeys = [
   'status',
   'team_assignment_mode',
   'timezone',
+  'venue_address',
   'venue_name',
   'visibility'
 ].sort();

@@ -98,10 +98,7 @@ describe('localized SSR resources', () => {
       'matches.card.notes',
       'matches.card.pricePerPlayer',
       'matches.card.photoAlt',
-      'matches.detail.title',
-      'matches.detail.viewCourtLocation',
       'matches.detail.viewCourtLocationFor',
-      'matches.detail.unlimitedRegistrations',
       'matches.detail.visibility.community_open',
       'matches.detail.visibility.invite_only',
       ...[
@@ -116,22 +113,16 @@ describe('localized SSR resources', () => {
       'languageNames.en',
       'languageNames.pt-BR',
       'languageNames.es',
-      'matches.detail.participants',
-      'matches.detail.accepted',
-      'matches.detail.creatorAccepted',
-      'matches.detail.timezone',
+      'matches.detail.startedToday',
+      'matches.detail.yourGroup',
+      'matches.detail.action.started',
       'matches.detail.registrationClosed',
       'matches.detail.guestApprovalRequired',
       'matches.detail.outOfRangeApprovalRequired',
-      'matches.detail.invitationInfo',
-      'matches.detail.pastScheduled',
-      'matches.detail.outcomeUnavailable',
       'matches.detail.share',
-      'matches.detail.shareUnavailable',
-      'matches.detail.copyLink',
       'matches.detail.copied',
       'matches.detail.copyFailed',
-      'matches.detail.shareUrl'
+      'matches.detail.shareShort'
     ];
     for (const locale of [en, pt, es]) {
       const paths = new Set(getTranslationKeyPaths(locale));
@@ -168,6 +159,19 @@ describe('localized SSR resources', () => {
       expect(locale.matches.corrections.repair.retryErrors.offline).toBeTruthy();
       expect(locale.matches.corrections.repair.retryErrors.unconfirmed).toBeTruthy();
     }
+  });
+
+  it('uses one queue term and agrees in gender on match detail', () => {
+    const portuguese = pt.matches.detail;
+    expect(portuguese.competitive).toBe('competitiva');
+    const { insight, action } = portuguese;
+    for (const text of [insight.queue_one, insight.queue_other, insight.queueEmpty])
+      expect(text).toMatch(/^Lotada\./);
+    for (const text of [insight.queueEmpty, action.joinReserve])
+      expect(text).toContain('fila de reserva');
+    const spanish = es.matches.detail;
+    for (const text of [spanish.insight.queueEmpty, spanish.action.joinReserve])
+      expect(text).toContain('cola de reserva');
   });
 
   it('keeps all locale translation keys in sync', () => {

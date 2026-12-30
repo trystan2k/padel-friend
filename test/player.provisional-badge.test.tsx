@@ -1,28 +1,16 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProvisionalBadge } from '../src/components/ui/ProvisionalBadge/ProvisionalBadge';
 import { createI18n, supportedLocales } from '../src/i18n/config';
 import { MatchResultTeams } from '../src/features/matches/MatchResultFacts';
-import { MatchRosterCard } from '../src/features/matches/MatchRosterCard';
-import type { ManagementParticipant } from '../src/features/matches/match-management-model';
-import type {
-  MatchRegistrationQueue,
-  MatchRosterEntry
-} from '../src/features/matches/match-registration-model';
+import type { MatchRegistrationQueue } from '../src/features/matches/match-registration-model';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
 import pt from '../src/locales/pt-BR/translation.json';
 
-vi.mock('../src/features/matches/MatchParticipantActions', () => ({
-  MatchParticipantActions: ({ name }: { name: string }) => (
-    <button type="button" aria-label={name}>
-      ⋯
-    </button>
-  )
-}));
 vi.mock('../src/features/matches/match-registration.functions', () => ({
   submitMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   decideMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -39,18 +27,6 @@ const wrap = (node: ReactNode, locale: 'en' | 'pt-BR' | 'es' = 'en') => (
   <I18nextProvider i18n={createI18n(locale)}>{node}</I18nextProvider>
 );
 
-const entry = (overrides: Partial<MatchRosterEntry>): MatchRosterEntry => ({
-  accepted_order: 1,
-  display_name: 'Marta Silva',
-  display_level: 3.5,
-  is_provisional: true,
-  participation: 'playing',
-  registration_source: 'member',
-  group_number: 1,
-  reserve_position: null,
-  ...overrides
-});
-
 describe('provisional badge', () => {
   it('renders visible localized text with a decorative icon in every locale', () => {
     const labels = { en: en, 'pt-BR': pt, es };
@@ -66,51 +42,6 @@ describe('provisional badge', () => {
 });
 
 describe('badge surfaces', () => {
-  it('marks provisional players in the public roster and not registered ones', () => {
-    render(
-      wrap(
-        <MatchRosterCard
-          eventId="event"
-          callerOrder={null}
-          waiting="queue"
-          roster={[
-            entry({}),
-            entry({ accepted_order: 2, display_name: 'Ana Real', is_provisional: false })
-          ]}
-        />
-      )
-    );
-    expect(screen.getAllByText(en.player.provisional.badge)).toHaveLength(1);
-    const row = screen.getByText('Marta Silva').closest('div');
-    expect(within(row!.parentElement!).getByText(en.player.provisional.badge)).toBeTruthy();
-  });
-
-  it('marks provisional participants on the management roster, including those not yet in the safe roster', () => {
-    const participant: ManagementParticipant = {
-      registration_id: 'r',
-      user_id: 'u',
-      attempt_id: 'a',
-      display_name: 'Marta Silva',
-      display_level: 3.5,
-      is_provisional: true,
-      lifecycle: 'accepted',
-      participation: 'playing',
-      accepted_order: 5
-    };
-    render(
-      wrap(
-        <MatchRosterCard
-          eventId="event"
-          callerOrder={null}
-          waiting="queue"
-          roster={[]}
-          participants={[participant]}
-        />
-      )
-    );
-    expect(screen.getAllByText(en.player.provisional.badge)).toHaveLength(1);
-  });
-
   it('marks provisional requesters in the registration queue', () => {
     const queue: MatchRegistrationQueue = {
       event_id: 'e',

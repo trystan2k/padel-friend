@@ -44,7 +44,8 @@ async function signIn(page: Page, baseURL: string, email: string, locale: Locale
       .fill(process.env.VERIFY_PASSWORD!);
     await page.getByRole('button', { name: copy.loginSubmit }).click();
     // An account without a player profile lands on onboarding.
-    await expect(page).toHaveURL(/\/(?:dashboard|onboarding)$/);
+    // A cold preview can take well over the default: the token request alone has taken 13s.
+    await expect(page).toHaveURL(/\/(?:dashboard|onboarding)$/, { timeout: 60_000 });
     await waitForHydratedPage(page);
   } catch {
     // Playwright's error quotes the typed value, and a page snapshot would show the form.

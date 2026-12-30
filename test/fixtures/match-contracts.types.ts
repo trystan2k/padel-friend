@@ -62,6 +62,9 @@ export const badOptions: MatchCreationOptions = { communities: [] };
 export const missingDetailSnapshot: MatchEventRpcDetail = (({ as_of: _asOf, ...rest }) => rest)(
   rawDetail
 );
+// @ts-expect-error detail requires the venue address key, even when null
+export const missingVenueAddress: MatchEventDetail = (({ venue_address: _address, ...rest }) =>
+  rest)(detail);
 // @ts-expect-error raw list requires cursor
 export const missingListCursor: MatchEventRpcListRow = (({ cursor: _cursor, ...rest }) => rest)(
   rawList

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { waitForHydratedPage } from './auth-helpers';
 import { copies, fill, resultFixtures } from './matches-results-fixtures';
 
 // PAF-167: two separately authenticated BrowserContexts stay mounted and visible; one acts, the
@@ -10,6 +11,14 @@ type Fixtures = Awaited<ReturnType<typeof resultFixtures>>;
 // target remains validated by the release performance measurement (max 3.78s under load).
 const CONVERGENCE_BUDGET_MS = 15_000;
 const m = copies.en.matches;
+// The Players page's summary line is where a mounted client sees the counts.
+const playing = (count: number) => new RegExp(`· ${fill(m.players.playing_other, { count })}$`);
+// A player alone in a filling group is not a reserve: the group's card says what it needs.
+const oneInFillingGroup = fill(m.detail.pill.needs_other, { count: 3 });
+async function openPlayers(page: Page, eventId: string) {
+  await page.goto(`/matches/${eventId}/players`);
+  await waitForHydratedPage(page);
+}
 let f: Fixtures;
 
 test.beforeAll(async ({ browser }) => {
@@ -30,15 +39,15 @@ test('a join in one client reaches the organizer view without a reload', async (
   expect(browserName).toBe('chromium');
   const eventId = await f.event(4);
   const organizer = await f.page(f.creator);
-  await f.open(organizer, eventId);
-  await expect(organizer.getByText(`4 · ${m.detail.accepted}`)).toBeVisible();
+  await openPlayers(organizer, eventId);
+  await expect(organizer.getByText(playing(4))).toBeVisible();
 
   const joiner = await f.page(f.members[8]!);
   await f.open(joiner, eventId);
   await joiner.getByRole('button', { name: copies.en.matchRegistration.join.button }).click();
-  await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toBeVisible();
+  await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toHaveCount(1);
 
-  await expect(organizer.getByText(`5 · ${m.detail.accepted}`)).toBeVisible({
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
 });
@@ -51,14 +60,15 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   const eventId = await f.event(9);
   const reserve = f.members[7]!;
   const leaver = f.members[0]!;
-  const roster = (page: Page) => page.getByRole('region', { name: reg.aria.roster });
+  const group = (page: Page, number: number) =>
+    page.getByRole('heading', { name: fill(m.card.group, { number }), exact: true });
   const reservePage = await f.page(reserve);
   await f.open(reservePage, eventId);
-  const filling = fill(reg.roster.fillingTitle, { group: 3 });
-  await expect(roster(reservePage).getByText(filling, { exact: true })).toBeVisible();
+  await expect(group(reservePage, 3)).toBeVisible();
   const organizer = await f.page(f.creator);
-  await f.open(organizer, eventId);
-  await expect(organizer.getByText(`9 · ${m.detail.accepted}`)).toBeVisible();
+  await openPlayers(organizer, eventId);
+  await expect(organizer.getByText(playing(8))).toBeVisible();
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible();
 
   // Real withdrawal by a Playing member of the first quartet.
   const leaverPage = await f.page(leaver);
@@ -71,15 +81,14 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
   await expect(leaverPage.getByRole('dialog')).toHaveCount(0);
 
   // FIFO: the Reserve moves into the second quartet, in the organizer's and the Reserve's view alike.
-  await expect(organizer.getByText(`8 · ${m.detail.accepted}`)).toBeVisible({
+  await expect(organizer.getByText(oneInFillingGroup)).toHaveCount(0, {
     timeout: CONVERGENCE_BUDGET_MS
   });
-  await expect(roster(reservePage).getByText(filling, { exact: true })).toHaveCount(0, {
+  await expect(reservePage.getByRole('heading', { name: reg.place.movedUpTitle })).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
-  await expect(
-    roster(reservePage).getByText(fill(reg.roster.groupTitle, { group: 2 }), { exact: true })
-  ).toBeVisible();
+  await expect(group(reservePage, 3)).toHaveCount(0);
+  await expect(group(reservePage, 2)).toBeVisible();
   const promoted = await f.rpc(f.creator, 'list_match_event_registrations', {
     p_match_event_id: eventId
   });
@@ -93,11 +102,9 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
 
   // Group formation: the production cutoff processor finalizes both quartets for mounted clients.
   await f.cutoff(eventId);
-  await expect(reservePage.getByRole('region', { name: m.detail.registrationClosed })).toBeVisible({
+  await expect(reservePage.getByText(reg.place.plansClosed)).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS * 2
   });
-  await expect(
-    roster(reservePage).getByText(fill(reg.roster.groupTitle, { group: 2 }), { exact: true })
-  ).toBeVisible();
+  await expect(group(reservePage, 2)).toBeVisible();
   expect(await f.notifications(reserve, 'match_registration_promoted', eventId)).toHaveLength(1);
 });

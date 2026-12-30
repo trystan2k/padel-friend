@@ -142,8 +142,8 @@ test('Competitive event defaults to Ranked in the one eligible Upcoming League (
   expect(published.league_id).toBe(spring);
   await page.goto(`/matches/${published.id}`);
   await waitForHydratedPage(page);
-  await expect(page.getByText(m.competition.ranked, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Spring League').first()).toBeVisible();
+  // The publisher's group is filling, so the pill says that; the hero names the League.
+  await expect(page.getByText(/Spring League/).first()).toBeVisible();
 });
 
 async function mailpitJson(response: Awaited<ReturnType<APIRequestContext['get']>>) {
@@ -212,7 +212,8 @@ test('provisional player joins a Ranked event, is carried on League change and k
   // The add hook swallows a failed router.invalidate(), so the toast can outlive a stale roster under
   // load: the DB row is authoritative, so reload until the committed roster renders the badge.
   await expect(async () => {
-    await organizer.reload();
+    // The badge is on the Players page.
+    await organizer.goto(`/matches/${eventId}/players`);
     await waitForHydratedPage(organizer);
     await expect(organizer.getByText(en.player.provisional.badge, { exact: true })).toHaveCount(1, {
       timeout: 3_000

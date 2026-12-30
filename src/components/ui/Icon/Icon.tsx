@@ -366,6 +366,20 @@ const paths = {
       <circle cx="18" cy="17" r="3" />
     </>
   ),
+  'circle-off': (
+    <>
+      <path d="m2 2 20 20" />
+      <path d="M8.35 2.69A10 10 0 0 1 21.3 15.65" />
+      <path d="M19.08 19.08A10 10 0 1 1 4.92 4.92" />
+    </>
+  ),
+  'user-x': (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="m17 8 5 5M22 8l-5 5" />
+    </>
+  ),
   'git-compare-arrows': (
     <>
       <circle cx="5" cy="6" r="3" />

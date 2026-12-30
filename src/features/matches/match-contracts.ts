@@ -110,11 +110,15 @@ export type MatchCallerBadge =
   | 'invited';
 export type MatchEventCard = MatchEventProjection & { photo_url: string | null };
 export type MatchEventListItem = MatchEventCard;
-export type MatchEventDetail = MatchEventProjection & { photo_url: string | null; as_of: string };
-export type MatchEventRpcDetail = MatchEventProjection & {
-  photo_path: string | null;
-  as_of: string;
-};
+/** Detail only: the saved venue's street address, null when the venue no longer matches the match. */
+type VenueAddress = { venue_address: string | null };
+export type MatchEventDetail = MatchEventProjection &
+  VenueAddress & { photo_url: string | null; as_of: string };
+export type MatchEventRpcDetail = MatchEventProjection &
+  VenueAddress & {
+    photo_path: string | null;
+    as_of: string;
+  };
 export type MatchEventRpcListRow = MatchEventProjection & {
   photo_path: string | null;
   as_of: string;

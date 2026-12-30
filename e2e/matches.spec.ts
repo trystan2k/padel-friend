@@ -28,15 +28,13 @@ type Copy = {
     card: { photoAlt: string; pricePerPlayer: string };
     detail: {
       title: string;
-      barTitle: string;
-      visibility: { community_open: string; invite_only: string };
-      creatorAccepted: string;
-      invitationInfo: string;
+      details: { perPlayer: string };
+      pill: { needs_other: string };
       fillingNotice: string;
       share: string;
-      shareUrl: string;
       viewCourtLocationFor: string;
     };
+    invitations: { title: string };
     teamMode: { PREDEFINED_TEAMS: string; POST_MATCH_TEAMS: string };
     type: { friendly: string; competitive: string };
   };
@@ -459,22 +457,20 @@ test.describe.serial('public community_open lifecycle', () => {
     const creatorPage = family.creatorPage!;
     await creatorPage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(creatorPage);
+    await expect(creatorPage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
+    // Accepted first: one of four.
     await expect(
-      creatorPage.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })
+      creatorPage.getByText(en.matches.detail.pill.needs_other.replace('{{count}}', '3'))
     ).toBeVisible();
     await expect(
-      creatorPage
-        .getByRole('region', { name: venue, exact: true })
-        .getByText(en.matches.detail.visibility.community_open, { exact: true })
+      creatorPage.getByText(en.matches.detail.details.perPlayer.replace('{{price}}', '€12.00'))
     ).toBeVisible();
-    await expect(creatorPage.getByText(en.matches.detail.creatorAccepted)).toBeVisible();
-    await expect(creatorPage.getByText('€12.00', { exact: true })).toBeVisible();
-    await expect(creatorPage.getByText('Timezone: UTC')).toBeVisible();
     const mapsLink = creatorPage.getByRole('link', {
       name: en.matches.detail.viewCourtLocationFor.replace('{{venue}}', venue)
     });
     await expect(mapsLink).toHaveAttribute('href', family.mapsUrl!);
-    const photo = creatorPage.getByRole('img', { name: en.matches.card.photoAlt });
+    // Decorative: the venue's name is right below it.
+    const photo = creatorPage.locator('main img[src*="match-event-photos"]');
     await expect(photo).toBeVisible();
     await expect
       .poll(() =>
@@ -494,14 +490,7 @@ test.describe.serial('public community_open lifecycle', () => {
     await expect(cards.getByText(venue)).toBeVisible();
     await cards.getByRole('link', { name: en.notifications.kinds.match_event_published }).click();
     await expect(memberPage).toHaveURL(new RegExp(`/matches/${eventId}$`));
-    await expect(
-      memberPage.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })
-    ).toBeVisible();
-    await expect(
-      memberPage
-        .getByRole('region', { name: venue, exact: true })
-        .getByText(en.matches.detail.visibility.community_open, { exact: true })
-    ).toBeVisible();
+    await expect(memberPage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
 
     // The member discovers the event in Available.
     await memberPage.goto('/matches');
@@ -534,15 +523,8 @@ test.describe.serial('public community_open lifecycle', () => {
     await expect(card).toBeVisible();
     await card.click();
     await expect(guestPage).toHaveURL(new RegExp(`/matches/${eventId}$`));
-    await expect(
-      guestPage.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })
-    ).toBeVisible();
-    await expect(
-      guestPage
-        .getByRole('region', { name: venue, exact: true })
-        .getByText(en.matches.detail.visibility.community_open, { exact: true })
-    ).toBeVisible();
-    const photo = guestPage.getByRole('img', { name: en.matches.card.photoAlt });
+    await expect(guestPage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
+    const photo = guestPage.locator('main img[src*="match-event-photos"]');
     await expect(photo).toBeVisible();
     await expect
       .poll(() =>
@@ -635,15 +617,10 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     ).toBeVisible();
     await inviteePage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(inviteePage);
+    await expect(inviteePage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
     await expect(
-      inviteePage.getByRole('heading', { level: 1, name: en.matches.detail.barTitle, exact: true })
+      inviteePage.getByRole('region', { name: en.matches.invitations.title })
     ).toBeVisible();
-    await expect(
-      inviteePage
-        .getByRole('region', { name: venue, exact: true })
-        .getByText(en.matches.detail.visibility.invite_only, { exact: true })
-    ).toBeVisible();
-    await expect(inviteePage.getByText(en.matches.detail.invitationInfo)).toBeVisible();
 
     const invitationRows = await matchNotificationRows(invitee, 'match_event_invitation', eventId);
     await inviteePage.goto('/notifications');

@@ -326,6 +326,9 @@ export function decodeMatchRpcDetail(value: unknown): MatchEventRpcDetail {
   const row = object(value);
   return {
     ...decodeProjection(row),
+    // Additive: a database without the field reads as null.
+    venue_address:
+      row.venue_address === undefined ? null : required(row, 'venue_address', nullableText),
     photo_path: required(row, 'photo_path', nullableNonEmptyText),
     as_of: required(row, 'as_of', timestamp)
   };

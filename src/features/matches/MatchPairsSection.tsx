@@ -24,7 +24,8 @@ export function MatchPairsSection({
   roster,
   participants,
   callerOrder,
-  canManage
+  canManage,
+  courtAbove
 }: {
   eventId: string;
   /** Null when it could not be read, which says nothing about who is playing. */
@@ -33,6 +34,8 @@ export function MatchPairsSection({
   callerOrder: number | null;
   /** The organizer of an open match that has not started. */
   canManage: boolean;
+  /** The group whose court the page already draws. */
+  courtAbove?: number | undefined;
 }) {
   const { t } = useTranslation();
   const { pending, setPairs } = useMatchManagement(eventId);
@@ -71,7 +74,9 @@ export function MatchPairsSection({
       );
   }
 
-  const visible = groups.filter((group) => group.paired || (canManage && group.attemptIds));
+  const visible = groups.filter(
+    (group) => (group.paired && group.group !== courtAbove) || (canManage && group.attemptIds)
+  );
   if (!visible.length && !current) return null;
   return (
     <div {...stylex.props(s.section)}>
@@ -80,6 +85,7 @@ export function MatchPairsSection({
           key={group.group}
           group={group}
           callerOrder={callerOrder}
+          court={group.group !== courtAbove}
           several={groups.length > 1}
           canManage={canManage && group.attemptIds !== null}
           onEdit={(button) => {
@@ -114,12 +120,14 @@ function PairGroupView({
   callerOrder,
   several,
   canManage,
+  court,
   onEdit
 }: {
   group: PairGroup;
   callerOrder: number | null;
   several: boolean;
   canManage: boolean;
+  court: boolean;
   onEdit: (button: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
@@ -138,7 +146,7 @@ function PairGroupView({
   const number = group.group;
   return (
     <>
-      {pairs && (
+      {court && pairs && (
         <section aria-labelledby={headingId} {...stylex.props(s.court)}>
           <PairedCourt
             pairs={pairs}

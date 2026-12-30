@@ -49,7 +49,6 @@
               "src/features/matches/AddMatchPlayerDialog.tsx": 1,
               "src/features/matches/MatchCancelDialog.tsx": 1,
               "src/features/matches/MatchCompetitionField.tsx": 1,
-              "src/features/matches/MatchDetailPage.tsx": 1,
               "src/features/matches/MatchDetailsForm.tsx": 4,
               "src/features/matches/MatchEditCompetitionField.tsx": 1,
               "src/features/matches/MatchEditPage.tsx": 1,

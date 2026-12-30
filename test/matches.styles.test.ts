@@ -3,27 +3,10 @@ import { readFileSync } from 'node:fs';
 import { MANAGEMENT_COMPONENTS } from './helpers/match-management-contract';
 
 describe('match styles', () => {
-  it('keeps detail photos fixed-height, roster rows compact, and cancelled badges inline', () => {
+  it('keeps detail photos fixed-height', () => {
     const shell = readFileSync('src/features/matches/match-detail-shell.styles.ts', 'utf8');
     expect(shell).toMatch(
       /image: \{[^}]*height: 'calc\(var\(--space-40\) \* 3 \+ var\(--space-12\)\)'/
-    );
-    expect(shell).toMatch(
-      /cancelledBadge: \{\s*display: 'flex',\s*justifyContent: 'flex-start',\s*minHeight: 'calc\(var\(--space-20\) \+ var\(--space-4\)\)'/
-    );
-    const registration = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
-    expect(registration).toMatch(/playerRow: \{[^}]*minHeight: control/);
-    expect(registration).toMatch(
-      /passivePlayerRow: \{ minHeight: 'calc\(var\(--space-40\) \+ var\(--space-8\)\)' \}/
-    );
-    expect(readFileSync('src/features/matches/MatchRosterCard.tsx', 'utf8')).toContain(
-      '!participants && s.passivePlayerRow'
-    );
-    expect(registration).toMatch(/playerRow: \{[^}]*paddingBlock: 'var\(--space-6\)'/);
-    expect(registration).toMatch(/rosterSection: \{[^}]*gap: 'var\(--space-8\)'/);
-    expect(registration).toMatch(/roster: \{[^}]*gap: 'var\(--space-4\)'/);
-    expect(registration).toMatch(
-      /initials: \{[^}]*width: 'calc\(var\(--space-20\) \+ var\(--space-16\)\)'/
     );
   });
   it('uses flat surface edit fields despite StyleX shorthand resets', () => {
@@ -72,7 +55,7 @@ describe('match styles', () => {
     );
   });
   it('gives detail map actions the existing tokenized touch-target link style', () => {
-    const source = readFileSync('src/features/matches/MatchDetailPage.tsx', 'utf8');
+    const source = readFileSync('src/features/matches/MatchResultDetail.tsx', 'utf8');
     expect(source).toMatch(/href=\{event\.maps_url\}[\s\S]*?stylex\.props\(shell\.maps\)/);
   });
   it('allows management fieldsets and controls to shrink inside narrow translated dialogs', () => {
@@ -127,8 +110,7 @@ describe('match styles', () => {
     );
     const registration = readFileSync('src/features/matches/match-registration.styles.ts', 'utf8');
     expect(registration).toContain("const target = 'calc(var(--space-40) + var(--space-4))'");
-    expect(registration).toContain("const control = 'calc(var(--space-40) + var(--space-12))'");
-    expect(registration.match(/minHeight: (?:target|control)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(registration).toMatch(/overflowButton: \{[^}]*minHeight: target/);
     for (const component of MANAGEMENT_COMPONENTS) {
       const source = readFileSync(`src/features/matches/${component}.tsx`, 'utf8');
       expect(source, `Inline style: ${component}`).not.toMatch(/\bstyle\s*=/);
@@ -206,7 +188,6 @@ describe('match styles', () => {
     expect(shell).toContain("gap: 'var(--space-12)'");
     expect(shell).toContain("padding: 'var(--space-16)'");
     expect(shell).toContain("borderRadius: 'var(--radius-18)'");
-    expect(shell).toContain("borderRadius: 'var(--radius-14)'");
     expect(shell).not.toContain('textTransform');
     const root = readFileSync('src/root.styles.ts', 'utf8');
     expect(root).toContain("appearance: 'none'");
@@ -215,7 +196,6 @@ describe('match styles', () => {
     expect(root).toMatch(/chip: \{[^}]*backgroundColor: 'var\(--color-surface-2\)'/);
     expect(root).toContain("fontSize: 'var(--font-size-12)'");
     expect(root).toContain("textTransform: 'uppercase'");
-    expect(shell).toMatch(/input: \{[^}]*resize: 'none'/);
     expect(root).toContain("':has(:focus-visible)'");
   });
   it('uses the theme-aware background foreground against green primary actions', () => {

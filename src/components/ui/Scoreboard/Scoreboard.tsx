@@ -19,10 +19,11 @@ export type ScoreboardPlayer = {
 export type ScoreboardSet = { a: number; b: number; unfinished?: boolean };
 
 type ScoreboardProps = {
-  title: string;
+  /** Left out, with `pill`, inside a card that already has a heading. */
+  title?: string;
   place?: string;
   /** The outcome or the state of the result. */
-  pill: { label: string; tone: StatusBadgeTone; icon?: IconName };
+  pill?: { label: string; tone: StatusBadgeTone; icon?: IconName };
   /** Both pairs, in the order of the result. */
   teams: Record<ScoreboardSide, ScoreboardPlayer[]>;
   /** The viewer's pair is drawn first; null when the viewer did not play. */
@@ -63,15 +64,17 @@ export function Scoreboard({
   const order: ScoreboardSide[] = viewerSide === 'b' ? ['b', 'a'] : ['a', 'b'];
   return (
     <div {...stylex.props(styles.card, xstyle)}>
-      <div {...stylex.props(styles.heading)}>
-        <div {...stylex.props(styles.match)}>
-          <p {...stylex.props(styles.name)}>{title}</p>
-          {place && <p {...stylex.props(styles.place)}>{place}</p>}
+      {title && pill && (
+        <div {...stylex.props(styles.heading)}>
+          <div {...stylex.props(styles.match)}>
+            <p {...stylex.props(styles.name)}>{title}</p>
+            {place && <p {...stylex.props(styles.place)}>{place}</p>}
+          </div>
+          <StatusBadge tone={pill.tone} {...(pill.icon && { icon: pill.icon })}>
+            {pill.label}
+          </StatusBadge>
         </div>
-        <StatusBadge tone={pill.tone} {...(pill.icon && { icon: pill.icon })}>
-          {pill.label}
-        </StatusBadge>
-      </div>
+      )}
       <table {...stylex.props(styles.table)}>
         <caption {...stylex.props(accessibilityStyles.visuallyHidden)}>{labels.table}</caption>
         <thead>

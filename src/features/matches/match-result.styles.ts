@@ -169,57 +169,8 @@ export const matchResultStyles = stylex.create({
     fontWeight: 'var(--font-weight-bold)'
   },
   statusCopy: { display: 'grid', gap: 'var(--space-3)' },
-  matrixName: {
-    fontSize: 'var(--font-size-12)',
-    lineHeight: 'var(--font-line-height-comfortable)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
   reviewPlaceholder: {
     ':disabled': { backgroundColor: 'var(--color-green)', color: 'var(--color-bg)', opacity: 1 }
-  },
-  scoreMatrix: {
-    width: 'calc(100% + var(--space-12))',
-    marginBlock: 'calc(0px - var(--space-8))',
-    marginInline: 'calc(0px - var(--space-6))',
-    borderSpacing: 'var(--space-6) var(--space-8)',
-    textAlign: 'center',
-    fontSize: 'var(--font-size-12)'
-  },
-  matrixCell: {
-    backgroundColor: 'var(--color-surface)',
-    borderRadius: 'var(--radius-8)',
-    padding: 0,
-    height: 'calc(var(--space-16) * 2)',
-    width: 'var(--space-40)',
-    fontWeight: 'var(--font-weight-bold)',
-    fontSize: 'var(--font-size-14)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  matrixTeam: { textAlign: 'start', height: 'calc(var(--space-18) * 2)' },
-  matrixTeamLabel: {
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-bold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  matrixHead: {
-    height: 'var(--space-20)',
-    width: 'var(--space-40)',
-    color: 'var(--color-muted)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
-  matrixTeamHead: {
-    textAlign: 'start',
-    height: 'var(--space-20)',
-    color: 'var(--color-muted)',
-    fontWeight: 'var(--font-weight-bold)',
-    textTransform: 'uppercase'
-  },
-  proposed: {
-    backgroundColor: 'var(--color-surface-2)',
-    padding: 'var(--space-12)',
-    borderRadius: 'var(--radius-16)',
-    display: 'grid',
-    gap: 'var(--space-8)'
   },
   title: {
     margin: 0,
@@ -433,31 +384,6 @@ export const matchResultReviewStyles = stylex.create({
     clipPath: 'inset(50%)',
     whiteSpace: 'nowrap'
   },
-  scoresTable: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    tableLayout: 'fixed',
-    fontVariantNumeric: 'tabular-nums'
-  },
-  scoreHeading: {
-    paddingBlock: 'var(--space-6)',
-    paddingInline: 'var(--space-4)',
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    textAlign: 'center',
-    overflowWrap: 'anywhere'
-  },
-  scoreCell: {
-    paddingBlock: 'var(--space-6)',
-    paddingInline: 'var(--space-4)',
-    borderTopWidth: 'var(--border-width-sm)',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-line)',
-    textAlign: 'center',
-    overflowWrap: 'anywhere'
-  },
-  setRowHeading: { color: 'var(--color-muted)', fontWeight: 'var(--font-weight-semibold)' },
   approvalProgress: {
     margin: 0,
     color: 'var(--color-green)',

@@ -87,7 +87,8 @@ export type SeatSummary = {
     | { kind: 'places_left' | 'more_to_play'; count: number };
 };
 
-function seats(value: number): SeatSummary['taken'] {
+/** A count as the seats a court drawing has. */
+export function seats(value: number): SeatSummary['taken'] {
   return value >= 4 ? 4 : value === 3 ? 3 : value === 2 ? 2 : value === 1 ? 1 : 0;
 }
 

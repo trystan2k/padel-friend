@@ -25,6 +25,7 @@ vi.mock('../src/features/matches/use-match-registration', () => ({
   })
 }));
 import { MatchParticipantActions } from '../src/features/matches/MatchParticipantActions';
+import { panelProps } from './helpers/match-panel-props';
 import {
   MatchRegistrationPanel,
   type MatchRegistrationEvent
@@ -64,7 +65,7 @@ describe('management departure controls', () => {
     expect(screen.getByRole('status').textContent).toBe('');
     expect(mocks.withdraw).not.toHaveBeenCalled();
   });
-  it('shows own departure reason and ordinary re-entry CTA without exposing player IDs', async () => {
+  it('offers a removed player the ordinary re-entry command without exposing player IDs', async () => {
     const event: MatchRegistrationEvent = {
       event_id: id,
       registration_cutoff_at: '2030-01-01T00:00:00Z',
@@ -90,6 +91,7 @@ describe('management departure controls', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <MatchRegistrationPanel
+          {...panelProps()}
           event={event}
           registration={{
             state: 'removed_by_creator',
@@ -104,11 +106,7 @@ describe('management departure controls', () => {
         />
       </I18nextProvider>
     );
-    expect(screen.getByText('The organizer removed you from this match.')).toBeTruthy();
-    expect(screen.getByText('Reason: Cannot attend')).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Register again at the back of the queue' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Rejoin' }));
     expect(mocks.submit).toHaveBeenCalledTimes(1);
     expect(document.body.textContent).not.toContain(id);
   });

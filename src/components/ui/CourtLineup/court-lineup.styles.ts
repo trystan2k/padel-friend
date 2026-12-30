@@ -81,6 +81,8 @@ export const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap'
   },
+  // "Your place" is the point of the drawing: it wraps instead of being cut.
+  claimName: { whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'center' },
   // The level survives a long name.
   level: { flexShrink: 0, whiteSpace: 'pre' },
   visuallyHidden: {
