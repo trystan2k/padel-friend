@@ -534,6 +534,17 @@ describe('match report (Pencil BcpYH)', () => {
     expect(h1()).toBe('Player and Ana won 2–0');
   });
 
+  it('heads the viewer\'s own card under "More details" with "You"', () => {
+    render(report({}, { match: seen(ids[0]!) }));
+    const more = screen.getByText('More details').closest('details')!;
+    const headings = within(more)
+      .getAllByRole('heading', { level: 4, hidden: true })
+      .map((heading) => heading.textContent);
+    expect(headings[0]).toBe('You');
+    expect(headings.filter((heading) => heading === 'You')).toHaveLength(1);
+    expect(headings).not.toContain('Thiago');
+  });
+
   it('shows the official level change of the viewer only when there is one', () => {
     const view = render(report({}, { match: seen(ids[0]!) }));
     expect(screen.getByText(levelSummary(createI18n('en').t, 'en', 3.8, 3.9))).toBeTruthy();

@@ -33,3 +33,7 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | U-F20 | nit | related | "0.00" versus "No change" | fixed |
 | U-F21 | nit | related | Missing final period | fixed |
 | O-1 | minor | observed | Correction request withdrawn during score entry ends on unavailable page after reload (PAF-307) | observed |
+| R1 | minor | required | Failed match reads showed a voided report as not found | fixed |
+| R2 | minor | related | "Dispute sent" stayed after an admin confirmed | fixed |
+| D1-D10 | major/minor | required/related | Second UX round: correction card, More details, voided report for non-players, spacing, third set column, badges, copy | fixed (D5, D8 as owner decided) |
+| E1-E3 | minor/nit | required/optional | Tall reason field, "You" heading, component map | fixed |

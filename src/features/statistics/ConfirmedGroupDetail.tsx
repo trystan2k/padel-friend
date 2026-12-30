@@ -227,7 +227,7 @@ export function ConfirmedGroupDetail({
         <SectionHeader title={t('statistics.detail.report.about')} level={2} id={aboutId} />
         <FactList aria-labelledby={aboutId} facts={facts} />
       </section>
-      <MoreDetails detail={detail} locale={locale} name={name} />
+      <MoreDetails detail={detail} locale={locale} name={name} callerId={callerId} />
     </ReportScreen>
   );
 }
@@ -236,11 +236,13 @@ export function ConfirmedGroupDetail({
 function MoreDetails({
   detail,
   locale,
-  name
+  name,
+  callerId
 }: {
   detail: GroupDetail;
   locale: string;
   name: (player: { display_name: string | null }) => string;
+  callerId: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const stamp = (instant: string) =>
@@ -322,7 +324,7 @@ function MoreDetails({
                   key={player.user_id}
                   player={player}
                   locale={locale}
-                  name={name(player)}
+                  name={player.user_id === callerId ? t('matches.results.you') : name(player)}
                 />
               ))}
             </div>

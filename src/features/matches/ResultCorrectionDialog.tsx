@@ -119,6 +119,7 @@ export function ResultCorrectionDialog<V extends string>({
         </p>
       )}
       <TextAreaField
+        tall
         textareaRef={textRef}
         label={fieldLabel}
         helper={t('matches.corrections.dialog.hint')}

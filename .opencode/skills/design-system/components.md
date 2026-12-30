@@ -24,7 +24,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Sticky actions | `tsb3z` | `StickyActions` |
 | Notice | `pScvz` | `Notice` |
 | Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
-| Disclosure (no frame) | none | `Disclosure` (closed block with a turning chevron; use it instead of a bare `details`) |
+| Disclosure | `Tt4U5` | `Disclosure` (closed block with a turning chevron; use it instead of a bare `details`) |
 | Section header | `J0aEXm` | `SectionHeader` |
 | Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` is the place the player would take; `xl` not built) |
 | Progress meter | `DsnQe` | `ProgressMeter` |
@@ -55,6 +55,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Glyph tile | `F2EBnx` | `GlyphTile` |
 | Set score | `u0j1tz` | `SetScore` |
 | Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
+| Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
 | Community card | `Ryxgx` | `CommunityCard` |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |

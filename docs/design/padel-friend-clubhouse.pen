@@ -76655,6 +76655,89 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "gSpQl",
+              "name": "Row 6f — Match report unavailable",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "brGQc",
+                  "name": "Match report — unavailable",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "fxTZ9",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match report"
+                        },
+                        "DuH3d": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "FRhqv",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "QZ6qI",
+                          "type": "ref",
+                          "ref": "e05Nm",
+                          "name": "Report unavailable",
+                          "width": "fill_container",
+                          "descendants": {
+                            "H5ko9A": {
+                              "fill": "$surface2"
+                            },
+                            "H5ko9A/KY0qN": {
+                              "icon": "circle-slash",
+                              "fill": "$text"
+                            },
+                            "XAizT": {
+                              "content": "This report isn’t available"
+                            },
+                            "bA1xD": {
+                              "content": "You can still see the match."
+                            },
+                            "OSBpH": {
+                              "enabled": false
+                            },
+                            "Y8JOc5/QhPuh": {
+                              "content": "Back to match"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },

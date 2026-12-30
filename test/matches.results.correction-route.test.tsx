@@ -255,9 +255,9 @@ describe('correction route', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('starts the reason field tall', () => {
+  it('starts the reason field at one line', () => {
     render(page());
-    expect(hasStyle(screen.getByRole('textbox'), textAreaStyles.tall)).toBe(true);
+    expect(hasStyle(screen.getByRole('textbox'), textAreaStyles.tall)).toBe(false);
   });
 
   it('sends nothing without a category and a text', async () => {
@@ -548,6 +548,7 @@ describe('correction command and admin decision', () => {
     expect(link('Open correction')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'Correction · Group 1' })).toBeTruthy();
     await userEvent.click(resolve);
-    expect(await screen.findByRole('dialog', { name: 'Resolve result' })).toBeTruthy();
+    const sheet = await screen.findByRole('dialog', { name: 'Resolve result' });
+    expect(hasStyle(within(sheet).getByRole('textbox'), textAreaStyles.tall)).toBe(true);
   });
 });

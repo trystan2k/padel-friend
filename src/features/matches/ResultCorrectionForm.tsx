@@ -97,7 +97,6 @@ export function ResultCorrectionForm({
           )}
         </section>
         <TextAreaField
-          tall
           textareaRef={textRef}
           label={
             category === null || category === 'SCORE'
