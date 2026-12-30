@@ -419,6 +419,13 @@ Gate: affected integration tests, `pnpm db:types:check`, privacy and erasure tes
 
 Work can start. Each has a default that applies unless the user changes it.
 
+**Owner answers (2026-12-30), these override the defaults below:**
+
+- Question 1: **allow it**. An unfinished third set after two sets to none stays enterable (unit 4; frame drawn first).
+- Question 3: **draw in Pencil first**, complete screens, tokens and shared components; owner approves before those screens are coded.
+- Question 4: approved, number only; correct the frame.
+- Question 5: approved, no cancelled heading (the PAF-308 line is dropped with owner approval).
+
 1. **Two sets to none plus an unfinished third set.** The validator accepts 6–0, 6–0, 2–1 unfinished. PAF-304 shows set 3 only at 1–1, and also says that every accepted result can be entered. Default: follow the 1–1 rule; the table test names this one exception. The winner is the same without that set.
 2. **Who may record.** The parent's manual test says "Record a result as one player". The database allows only the match creator or a community admin. Default: no change; test with a creator who played.
 3. **Frames that do not exist** (see "To add" in the design map). Default: compose them from existing components and show them to the user for approval with `DsXAh` and `Y0p4Wr`.

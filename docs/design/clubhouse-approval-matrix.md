@@ -18,6 +18,16 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Wording: "Autumn League", "Canceled", "Log in" / "Log out", "Activity log", "You moved up to playing". The English locale still has "Cancelled" and "Sign in" in places.
 > - Sample data: one 2024 calendar with Home on Fri 27 Sep, one level per player, and Tomás Roca as the player in the Level Review Section and its notifications.
 
+> **Match result frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in the Review Result Section (`XdzP1`).
+>
+> - New, score step: `bBkPc` two sets to none · `fYzda` unfinished third set.
+> - New, review step: `sutFE` time and court sheet · `AqK5W` time that occurs twice.
+> - New, after approving and several groups: `pSEXy` other pair still to answer · `u6KFJb` all groups confirmed · `ehU5p` viewer did not play.
+> - New, dispute: `s4xrbl` keep as sent · `UIcZb` void · `kLPas` result voided.
+> - New, correction: `N6dNk` request by a player · `U9710` request sent.
+> - Changed: `DsXAh` (level row shows the number only) · `CWJkF` (first option says "Players get 48 hours to check it") · `adujr` ("Something else" chip) · `GMcbD` (score and "Disputed" now visible on group 3).
+> - Also approved: `Y0p4Wr` dispute sent (unchanged).
+
 ## 1. Methodology
 
 1. Route census: every file under `src/routes` (49 at base `f78d006`) opened for `createFileRoute` target, guards (`beforeLoad`), `component`, and rendered feature component. Route roots are NOT treated as pages: layouts, outlets, redirects and endpoints are classified separately; hybrids (page + outlet) are noted.
