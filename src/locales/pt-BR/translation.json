@@ -344,8 +344,7 @@
   "player": {
     "formerPlayer": "Ex-jogador",
     "provisional": {
-      "badge": "Provisório",
-      "reviewNote": "Ainda não cadastrado — não pode revisar resultados"
+      "badge": "Provisório"
     }
   },
   "profile": {
@@ -1902,16 +1901,15 @@
         "pair": "{{first}} e {{second}}",
         "beat": "vencem {{pair}}",
         "versus": "contra {{pair}}",
-        "noResult": "Ainda sem resultado"
+        "noResult": "Ainda sem resultado",
+        "waitingAdmin": "O grupo {{number}} aguarda um administrador.",
+        "waitingResult": "O grupo {{number}} ainda não tem resultado."
       },
       "globalRating": "Somente nível global",
       "overviewDate": "{{weekday}}, {{date}}",
       "openMap": "Abrir mapa ↗",
       "matchDetails": "Detalhes da partida",
-      "playedAtLabel": "Jogado em",
       "setScores": "Placar dos sets",
-      "friendlyHelper": "Este resultado amistoso conta no histórico e nas estatísticas amistosas após a confirmação. O nível e a classificação da Liga permanecem inalterados.",
-      "reviewUnavailable": "A revisão de propostas ainda não está disponível.",
       "matrixTeams": "Times",
       "court": "Quadra",
       "title": "Registrar resultado",
@@ -1934,28 +1932,14 @@
       "setNumber": "Set {{number}}",
       "setState": {
         "inProgress": "Em andamento",
-        "notPlayed": "Não jogado",
-        "invalid": "Inválido",
-        "complete": "Concluído"
+        "notPlayed": "Não jogado"
       },
       "decrease": "Diminuir set {{number}}, {{team}}",
       "increase": "Aumentar set {{number}}, {{team}}",
-      "outcome": {
-        "team_a": "TIME A VENCE · {{winnerSets}}–{{loserSets}}",
-        "team_b": "TIME B VENCE · {{winnerSets}}–{{loserSets}}",
-        "draw": "EMPATE · terceiro set inacabado",
-        "incomplete": "INCOMPLETO",
-        "invalid": "Confira os placares dos sets"
-      },
-      "ratingEffect": "Competitiva · nível será atualizado após confirmação",
-      "ratingEffectNone": "Amistosa · sem efeito no nível",
-      "ratingEffectIncomplete": "Incompleto · sem efeito no nível",
       "playedAt": "Data em que jogaram ({{timezone}})",
       "playedAtOffset": "Este horário ocorre duas vezes. Escolha o deslocamento UTC.",
       "review": {
-        "approve": "Aprovar",
         "approving": "Registrando aprovação…",
-        "reject": "Contestar",
         "retry": "Tentar revisão novamente",
         "reviewCurrent": "Revisar proposta atual",
         "offline": "Você está sem conexão. Reconecte para revisar. Nenhuma aprovação ou contestação foi enviada.",
@@ -1974,8 +1958,6 @@
       "back": "Voltar",
       "reload": "Recarregar resultado e lista de jogadores",
       "submitting": "Enviando resultado…",
-      "pending": "Pendente · não confirmado",
-      "pendingDescription": "Nenhum efeito no nível ou nas estatísticas da Liga ainda. Jogadores elegíveis podem aprovar ou rejeitar.",
       "lifecycleStatus": {
         "pending": "Aguardando revisão",
         "disputed": "Contestado",
@@ -1983,28 +1965,12 @@
         "superseded": "Substituído",
         "correctionPending": "Correção aguardando revisão"
       },
-      "resolution": {
-        "awaitingResults": "Aguardando resultados",
-        "partiallyResolved": "Parcialmente resolvido",
-        "completed": "Resultados concluídos",
-        "title": "Resolução dos resultados",
-        "progress": "{{confirmed}} de {{expected}} grupos confirmados"
-      },
-      "autoConfirmIn": "Confirmação automática em {{hours}}h",
-      "autoConfirmCountdown": "Confirmação automática em {{time}}",
-      "deadlineReached": "Prazo encerrado · verificando resultado atual",
       "awaitingResult": "Aguardando resultado",
-      "reviewDeadline": "Prazo de revisão: {{deadline}}",
       "versionLabel": "Versão {{version}}",
       "submittedByAt": "Enviado por {{name}} · {{submittedAt}}",
       "approvalProgress": "{{received}} de {{required}} aprovações de equipe recebidas",
       "disputedBy": "Contestado por {{name}} · {{reason}}",
-      "confirmedAt": "Confirmado em {{confirmedAt}}.",
       "timelineTitle": "Histórico da proposta",
-      "confirmation": {
-        "manual": "Confirmado · manual",
-        "auto": "Confirmado · automático 48h"
-      },
       "reject": {
         "reasonRequired": "Escolha um motivo.",
         "reasons": {
@@ -2074,7 +2040,9 @@
         "deadlineElapsed": "O prazo de revisão terminou e este resultado foi confirmado. Recarregue para ver o resultado oficial.",
         "currentProposal": "O resultado atual é a versão {{version}} ({{status}}). Revise antes de realizar outra ação."
       },
-      "friendlyType": "Amistosa · Não ranqueada"
+      "friendlyType": "Amistosa · Não ranqueada",
+      "pendingDescription": "Nenhum efeito no nível ou nas estatísticas da Liga ainda. Jogadores elegíveis podem aprovar ou rejeitar.",
+      "reviewDeadline": "Prazo de revisão: {{deadline}}"
     },
     "leagueImpact": {
       "title": "Impacto no ranking",
@@ -3440,17 +3408,13 @@
         "noResult": "sem resultado",
         "neverFilled": "o grupo não se completou"
       },
-      "group": "Grupo {{number}}",
       "ratingChange": "Nível {{delta}}",
       "league": "Liga: {{name}}",
-      "leagueLink": "Abrir a liga {{name}}",
       "viewDetails": "Detalhes do resultado"
     },
     "detail": {
-      "title": "Detalhes do resultado",
       "back": "Voltar à partida",
       "summary": {
-        "played": "Disputada em {{date}} às {{time}}",
         "court": "Quadra {{label}}",
         "leagueCounts": "Conta para a classificação da liga",
         "leagueNotCounted": "Não conta para a classificação da liga",
@@ -3461,28 +3425,18 @@
         "ratingKind": "Nível"
       },
       "sections": {
-        "result": "Resultado",
-        "sets": "Placar dos sets",
         "teams": "Jogadores",
-        "rating": "Efeitos no nível",
         "confirmation": "Confirmação",
         "timeline": "Linha do tempo de auditoria"
-      },
-      "winner": {
-        "team_a": "Equipe A venceu",
-        "team_b": "Equipe B venceu",
-        "draw": "Empate",
-        "incomplete": "Incompleta: sem vencedor"
       },
       "report": {
         "title": "Relatório da partida",
         "share": "Compartilhar",
         "youWon": "Você venceu por {{score}}",
         "youLost": "Você perdeu por {{score}}",
-        "youDrew": "Você empatou em {{score}}",
         "pairWon": "{{first}} e {{second}} venceram por {{score}}",
-        "draw": "Foi um empate",
-        "incomplete": "A partida ficou incompleta",
+        "draw": "Empate, {{score}}",
+        "incomplete": "Partida incompleta",
         "gamesWithPartner": "{{won}} games a {{lost}}, com {{partner}}.",
         "games": "{{won}} games a {{lost}}.",
         "yourLevel": "Seu nível",
@@ -3491,10 +3445,13 @@
         "approvedBy": "{{name}} aprovou",
         "requestCorrection": "Solicitar uma correção",
         "staysValid": "Este resultado continua válido enquanto isso",
-        "more": "Mais detalhes"
+        "more": "Mais detalhes",
+        "confirmedItself": "Foi confirmado automaticamente",
+        "adminConfirmed": "Um administrador confirmou",
+        "correctionOpen": "Há uma correção aberta",
+        "linkCopied": "Link copiado",
+        "shareFailed": "Não foi possível compartilhar o link"
       },
-      "setsTotal": "Sets {{a}}–{{b}}",
-      "gamesTotal": "Games {{a}}–{{b}}",
       "incompleteNote": "Resultados incompletos mantêm os games registrados, mas não têm vitória, derrota ou empate nem efeito no nível.",
       "matchup": {
         "title": "Expectativa antes da partida",
@@ -3523,15 +3480,13 @@
         }
       },
       "confirmation": {
-        "manual": "Aprovado por {{name}}",
-        "automatic": "Confirmado automaticamente após a janela de revisão de 48 horas",
         "confirmedAt": "Confirmado em {{date}}",
         "effectiveAt": "Em vigor desde {{date}}",
         "submittedBy": "Enviado por {{name}} em {{date}}"
       },
       "correction": {
         "badge": "Resultado corrigido",
-        "help": "Este resultado foi corrigido antes de ser confirmado (versão {{version}})."
+        "help": "O placar foi corrigido. Esta é a versão {{version}}."
       },
       "timeline": {
         "submitted": "Resultado enviado",
@@ -3540,10 +3495,6 @@
         "confirmedManual": "Confirmado",
         "confirmedAuto": "Confirmado automaticamente",
         "by": "por {{name}}"
-      },
-      "notFound": {
-        "title": "Resultado indisponível",
-        "body": "Este resultado não existe ou você não pode vê-lo."
       }
     },
     "player": {

@@ -164,11 +164,11 @@ test('failed publication survives reload, admin retries, original facts remain a
   );
   expect((await f.proposal(group.eventId)).classification).toBe('team_b');
   await page
-    .getByRole('link', { name: copies.en.statistics.history.viewDetails, exact: true })
+    .getByRole('link', { name: copies.en.statistics.detail.report.title, exact: true })
     .click();
   await waitForHydratedPage(page);
   await expect(
-    page.getByRole('heading', { level: 1, name: copies.en.statistics.detail.title, exact: true })
+    page.getByText(copies.en.statistics.detail.report.about, { exact: true })
   ).toBeVisible();
   await expect(
     page.getByText(copies.en.statistics.detail.correction.badge, { exact: true })

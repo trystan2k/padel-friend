@@ -73,16 +73,11 @@ describe('result copy', () => {
       'suggested',
       'changeTeams',
       'setState',
-      'outcome',
-      'ratingEffect',
-      'ratingEffectNone',
       'playedAt',
       'playedAtOffset',
       'entry',
       'submitting',
-      'pending',
       'pendingDescription',
-      'autoConfirmIn',
       'reviewDeadline',
       'versionLabel'
     ]) {

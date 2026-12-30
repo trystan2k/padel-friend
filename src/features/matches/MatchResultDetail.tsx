@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultProposal } from './match-result-model';
+import { MatchResultGroups } from './MatchResultGroups';
 import { MatchResultCorrections, type ResultCorrectionsData } from './MatchResultCorrections';
 import { MatchResultReview } from './MatchResultReview';
 import type { SettledDecision } from './DisputeDecisionPage';
@@ -28,7 +29,8 @@ export function MatchResultDetail({
   onRefresh,
   proposalsError = false,
   corrections,
-  settled
+  settled,
+  selectedGroup
 }: {
   event: MatchEventDetail;
   proposals: ResultProposal[];
@@ -38,10 +40,10 @@ export function MatchResultDetail({
   corrections?: ResultCorrectionsData;
   /** The dispute the admin has just settled. */
   settled?: SettledDecision;
+  /** The group a link to a match with several groups names. */
+  selectedGroup?: number;
 }) {
   const { t, i18n } = useTranslation();
-  // The sticky action bar's mount point, for the one group that waits for the viewer.
-  const [actionBarSlot, setActionBarSlot] = useState<HTMLElement | null>(null);
   useMatchResultFreshness({
     eventId: event.event_id,
     asOf: event.as_of,
@@ -53,8 +55,6 @@ export function MatchResultDetail({
   const proposalsByGroup = new Map(proposals.map((proposal) => [proposal.group_number, proposal]));
   // One result for the whole match has screens of its own (frames sLXK7, DsXAh, alZmm).
   const single = !proposalsError && expectedGroups === 1 && proposals.length === 1;
-  const waiting = proposals.filter((proposal) => proposal.can_approve);
-  const barGroup = !single && waiting.length === 1 ? waiting[0]!.group_number : null;
   const callerId = corrections?.callerId ?? null;
   const starts = new Date(event.starts_at);
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
@@ -124,6 +124,11 @@ export function MatchResultDetail({
       </div>
     </section>
   );
+  const notice = settled && (
+    <Notice tone="success" render={<output />}>
+      {t(`matches.results.dispute.${settled === 'void' ? 'wasVoided' : 'kept'}`)}
+    </Notice>
+  );
   const page = (card?: ReactNode) => (
     <main
       data-result-route="lifecycle"
@@ -136,34 +141,8 @@ export function MatchResultDetail({
         back={{ to: '/matches', label: t('matches.back') }}
       />
       <div {...stylex.props(shell.groups)}>
-        {settled && (
-          <Notice tone="success" render={<output />}>
-            {t(`matches.results.dispute.${settled === 'void' ? 'wasVoided' : 'kept'}`)}
-          </Notice>
-        )}
+        {notice}
         {overview}
-        {!(single && proposals[0]?.status === 'pending') && (
-          <section
-            aria-label={t('matches.results.resolution.title')}
-            {...stylex.props(
-              reviewStyles.resolutionBanner,
-              event.result_summary.result_resolution === 'completed' &&
-                reviewStyles.resolutionComplete
-            )}
-          >
-            <strong>
-              {t(
-                `matches.results.resolution.${event.result_summary.result_resolution === 'awaiting_results' ? 'awaitingResults' : event.result_summary.result_resolution === 'partially_resolved' ? 'partiallyResolved' : 'completed'}`
-              )}
-            </strong>
-            <span>
-              {t('matches.results.resolution.progress', {
-                confirmed: event.result_summary.confirmed_group_count,
-                expected: expectedGroups
-              })}
-            </span>
-          </section>
-        )}
         {proposalsError && (
           <Card render={<section />} role="alert" xstyle={s.card}>
             <p {...stylex.props(s.copy)}>{t('matches.results.errors.unavailable')}</p>
@@ -185,17 +164,16 @@ export function MatchResultDetail({
                       to="/matches/$eventId/groups/$groupId"
                       params={{ eventId: event.event_id, groupId: proposal.proposal_id }}
                     >
-                      {t('statistics.history.viewDetails')}
+                      {t('statistics.detail.report.title')}
                     </ButtonLink>
                   )}
                   {card ?? (
                     <MatchResultReview
                       eventId={event.event_id}
+                      event={event}
                       proposal={proposal}
                       timezone={event.timezone}
                       asOf={event.as_of}
-                      compact={expectedGroups > 1}
-                      actionSlot={groupNumber === barGroup ? actionBarSlot : undefined}
                       callerId={callerId}
                       disputes={corrections}
                       onRefresh={onRefresh}
@@ -254,10 +232,22 @@ export function MatchResultDetail({
               )}
             />
           )}
-        {barGroup !== null && <div ref={setActionBarSlot} {...stylex.props(shell.barSlot)} />}
       </div>
     </main>
   );
+  if (!proposalsError && expectedGroups > 1)
+    return (
+      <MatchResultGroups
+        event={event}
+        proposals={proposals}
+        canRecord={canRecord}
+        corrections={corrections}
+        selected={selectedGroup}
+        notice={notice}
+        details={overview}
+        onRefresh={onRefresh}
+      />
+    );
   if (!single) return page();
   const proposal = proposals[0]!;
   return (

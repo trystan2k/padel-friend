@@ -1,8 +1,8 @@
-import type { ResultProposal } from './match-result-model';
+import type { ResultPeople } from './result-rules';
 
 /** Display gate only; amendment commands independently authorize against persisted facts. */
 export function canRequestResultCorrection(
-  proposal: Pick<ResultProposal, 'teams'>,
+  proposal: { teams: ResultPeople },
   creatorId: string,
   callerId: string | null,
   isAdmin: boolean

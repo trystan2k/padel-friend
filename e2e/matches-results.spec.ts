@@ -152,7 +152,12 @@ test('assign two groups and submit only one pending result', async ({ browserNam
     }))
   );
   await f.open(page, id);
-  await expect(page.getByText(r.pendingDescription, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: fill(r.groups.progress, { confirmed: 0, total: 2 })
+    })
+  ).toBeVisible();
   await info.attach('manual-pending-match-detail', {
     body: await page.screenshot({
       path: info.outputPath('manual-pending-match-detail.png'),

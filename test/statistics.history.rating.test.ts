@@ -117,8 +117,8 @@ describe('absent history rating evidence', () => {
           createElement(ConfirmedGroupDetail, { detail: group })
         )
       );
-    expect(render(manual)).toContain('Approved by Player');
-    expect(render(manual)).not.toContain('Confirmed automatically after the 48-hour review window');
-    expect(render(auto)).toContain('Confirmed automatically after the 48-hour review window');
+    expect(render(manual)).toContain('Player approved it');
+    expect(render(manual)).not.toContain('It confirmed itself');
+    expect(render(auto)).toContain('It confirmed itself');
   });
 });

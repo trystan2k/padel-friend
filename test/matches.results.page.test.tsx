@@ -795,3 +795,293 @@ describe('result form adapters', () => {
     expect(resultPlayedOffsets('2026-10-20', '18:30', 'UTC')).toEqual([0]);
   });
 });
+
+describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
+  const uuid = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
+  const names = ['Tomás Roca', 'Carlos Díaz', 'Pedro López', 'Ana Martínez'];
+  const person = (group: number, n: number) => ({
+    user_id: uuid(group * 10 + n),
+    display_name: names[n]!,
+    is_provisional: false
+  });
+  const me = uuid(10);
+  const sentAt = '2026-10-01T12:00:00Z';
+  const deadline = '2026-10-03T12:00:00Z';
+
+  function makeGroup(number: number, overrides: Record<string, unknown> = {}) {
+    const submittedBy = uuid(number * 10 + 2);
+    const base = {
+      ...resultProposal,
+      proposal_id: uuid(90 + number),
+      group_number: number,
+      teams: {
+        team_a: [person(number, 0), person(number, 1)],
+        team_b: [person(number, 2), person(number, 3)]
+      },
+      submitted_by: submittedBy,
+      submitted_by_name: 'Pedro López',
+      version_timeline: [
+        {
+          ...resultProposal.version_timeline[0]!,
+          submitted_by: submittedBy,
+          submitted_by_name: 'Pedro López'
+        }
+      ]
+    };
+    const proposal = parseResultProposals([{ ...base, ...overrides }])?.[0];
+    if (!proposal) throw new Error('Invalid group fixture');
+    return proposal;
+  }
+  function confirmedGroup(number: number) {
+    const confirmation = uuid(80 + number);
+    const base = makeGroup(number);
+    return makeGroup(number, {
+      status: 'confirmed',
+      confirmation: {
+        confirmation_id: confirmation,
+        source: 'AUTO_48H',
+        confirmed_at: deadline,
+        effective_at: deadline,
+        actor_id: null
+      },
+      version_timeline: [
+        { ...base.version_timeline[0]!, status: 'confirmed', confirmation_id: confirmation }
+      ]
+    });
+  }
+  const disputedGroup = (number: number, overrides: Record<string, unknown> = {}) => {
+    const base = makeGroup(number);
+    const dispute = {
+      rejector_id: uuid(number * 10),
+      rejector_name: 'Tomás Roca',
+      reason_code: 'SCORE_INCORRECT',
+      reason_note: null,
+      decided_at: sentAt
+    };
+    return makeGroup(number, {
+      status: 'disputed',
+      dispute_evidence: dispute,
+      version_timeline: [
+        {
+          ...base.version_timeline[0]!,
+          status: 'disputed',
+          decisions: [
+            {
+              reviewer_id: dispute.rejector_id,
+              reviewer_name: dispute.rejector_name,
+              decision: 'reject',
+              reason_code: dispute.reason_code,
+              reason_note: null,
+              decided_at: sentAt
+            }
+          ]
+        }
+      ],
+      ...overrides
+    });
+  };
+  const waitingForMe = () => makeGroup(1, { can_approve: true, can_reject: true });
+
+  type Groups = Partial<ComponentProps<typeof MatchResultDetail>> & {
+    confirmed?: number;
+    callerId?: string;
+    corrections?: Partial<NonNullable<ComponentProps<typeof MatchResultDetail>['corrections']>>;
+  };
+  function detail({ confirmed = 1, callerId = me, corrections, ...props }: Groups = {}) {
+    return (
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultDetail
+          event={makeMatchDetail({
+            event_id: resultProposal.event_id,
+            venue_name: 'Central Courts',
+            timezone: 'UTC',
+            event_type: 'competitive',
+            competition_status: 'ranked',
+            league_name: 'Autumn League',
+            creator_id: uuid(1),
+            is_past: true,
+            as_of: sentAt,
+            result_summary: {
+              ...makeMatchDetail().result_summary,
+              expected_group_count: 3,
+              confirmed_group_count: confirmed
+            }
+          })}
+          proposals={[waitingForMe(), confirmedGroup(2), disputedGroup(3)]}
+          canRecord={false}
+          onRefresh={vi.fn<() => void>()}
+          corrections={{
+            amendments: [],
+            amendmentsError: false,
+            isAdmin: false,
+            callerId,
+            ...corrections
+          }}
+          {...props}
+        />
+      </I18nextProvider>
+    );
+  }
+  const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
+  const others = (name = 'Other groups') => screen.getByRole('region', { name });
+  const rows = (name?: string) =>
+    within(others(name))
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+  const bar = () => document.querySelector<HTMLElement>('[data-match-action-bar]');
+
+  it('puts the own waiting group first, with its actions in the sticky bar', () => {
+    render(detail());
+    expect(h1()).toBe('1 of 3 confirmed');
+    expect(screen.getByText('Group 1 is waiting for you or Carlos.')).toBeTruthy();
+    const own = screen.getByRole('article', { name: 'Group 1' });
+    expect(within(own).getByRole('table')).toBeTruthy();
+    expect(own.textContent).toContain('Pending');
+    expect(own.compareDocumentPosition(others()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(bar()!)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['Approve result', "Something's wrong"]);
+    // The deadline and what a yes means are readable before answering.
+    expect(bar()!.textContent).toContain('It confirms itself Sat 3 Oct, 12:00.');
+    expect(within(own).getByText('What this means').closest('details')!.open).toBe(false);
+    expect(rows()).toEqual([
+      expect.stringMatching(/^2.*Tomás & Carlos.*vs Pedro & Ana|^2.*beat/),
+      expect.stringContaining('Disputed')
+    ]);
+    expect(rows()[0]).toContain('Confirmed');
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+    const more = screen.getByText('Match details').closest('details')!;
+    expect(within(more).getByRole('link', { name: /Open map/, hidden: true })).toBeTruthy();
+  });
+
+  it('shows every group in the list to a viewer who did not play', () => {
+    render(
+      detail({ callerId: uuid(1), proposals: [makeGroup(1), confirmedGroup(2), disputedGroup(3)] })
+    );
+    expect(screen.getByText('Group 1 is waiting for an answer.')).toBeTruthy();
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(rows('Groups')).toHaveLength(3);
+    expect(bar()).toBeNull();
+  });
+
+  it('gives a finished match its own heading, with the own group and no actions', () => {
+    render(detail({ confirmed: 3, proposals: [1, 2, 3].map((number) => confirmedGroup(number)) }));
+    expect(h1()).toBe('All 3 confirmed');
+    expect(screen.getByText('Every group has a confirmed result.')).toBeTruthy();
+    const own = screen.getByRole('article', { name: 'Group 1' });
+    expect(within(own).getByRole('link', { name: 'Match report' })).toBeTruthy();
+    expect(within(own).queryByRole('button')).toBeNull();
+    expect(bar()).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+  });
+
+  it('opens a picked group on top and keeps the waiting one first in the list', () => {
+    render(detail({ selectedGroup: 3 }));
+    expect(screen.getByRole('article', { name: 'Group 3' })).toBeTruthy();
+    expect(document.activeElement?.id).toBe('result-group-3');
+    expect(rows()[0]).toContain('Pending');
+    cleanup();
+    render(detail({ selectedGroup: 9 }));
+    expect(screen.getByRole('article', { name: 'Group 1' })).toBeTruthy();
+  });
+
+  it('lets the creator or an admin record a missing result from its row', () => {
+    const proposals = [confirmedGroup(1)];
+    const view = render(detail({ callerId: uuid(1), proposals, canRecord: true }));
+    expect(screen.getByText('Group 2 has no result yet.')).toBeTruthy();
+    expect(rows('Groups')[1]).toContain('No result yet');
+    view.rerender(detail({ callerId: uuid(1), proposals, canRecord: true, selectedGroup: 2 }));
+    expect(screen.getByRole('link', { name: 'Record result' })).toBeTruthy();
+    view.rerender(detail({ callerId: uuid(1), proposals, selectedGroup: 2 }));
+    expect(screen.queryByRole('link', { name: 'Record result' })).toBeNull();
+  });
+
+  it('offers a picked disputed group to settle for an admin and to correct for an organizer', () => {
+    const proposals = [
+      confirmedGroup(1),
+      confirmedGroup(2),
+      disputedGroup(3, { can_correct: true })
+    ];
+    const props = { confirmed: 2, callerId: uuid(1), proposals, selectedGroup: 3 };
+    const view = render(detail(props));
+    expect(screen.getByText('Group 3 is waiting for an admin.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Correct result' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Settle dispute' })).toBeNull();
+    view.rerender(
+      detail({ ...props, corrections: { amendments: [], amendmentsError: false, isAdmin: true } })
+    );
+    expect(screen.getByRole('link', { name: 'Settle dispute' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Correct result' })).toBeNull();
+  });
+
+  it('offers the correction of a pending group to who may correct it', () => {
+    render(
+      detail({
+        callerId: uuid(1),
+        selectedGroup: 1,
+        proposals: [makeGroup(1, { can_correct: true })]
+      })
+    );
+    expect(screen.getByRole('link', { name: 'Correct result' })).toBeTruthy();
+    expect(bar()).toBeNull();
+  });
+
+  it('keeps every open correction action on the page', () => {
+    const amendment = {
+      category: null,
+      amendment_id: uuid(70),
+      event_id: resultProposal.event_id,
+      proposal_id: uuid(92),
+      group_number: 2,
+      lifecycle: 'disputed',
+      base_confirmation_id: uuid(82),
+      base_version: 1,
+      official_confirmation_id: uuid(82),
+      requester_id: me,
+      reason: 'Score recorded backwards',
+      requested_at: sentAt,
+      candidate: {
+        version: 2,
+        submitted_by: me,
+        submitted_at: sentAt,
+        review_deadline_at: deadline,
+        teams: { team_a: [uuid(20), uuid(21)], team_b: [uuid(22), uuid(23)] },
+        sets: resultProposal.sets,
+        classification: 'incomplete',
+        played_at_utc: sentAt,
+        played_at_local: '2026-10-01 12:00:00',
+        played_at_offset_seconds: 0,
+        court_label: null,
+        team_a_approval_count: 0,
+        team_b_approval_count: 0,
+        required_team_coverage_count: 2,
+        received_team_coverage_count: 0,
+        caller_decision: null
+      },
+      decision: null,
+      pending_application: false,
+      repair_job_id: null,
+      repair: null,
+      resolution: null,
+      can_resolve: true,
+      can_submit_candidate: true,
+      can_approve: false,
+      can_reject: false,
+      can_cancel: true
+    } as ResultAmendment;
+    render(
+      detail({ corrections: { amendments: [amendment], amendmentsError: false, isAdmin: true } })
+    );
+    for (const name of ['Resolve result', 'Cancel correction'])
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Replace proposed result' })).toBeTruthy();
+  });
+
+  it('never says "No result yet" when the results could not be read', () => {
+    render(detail({ proposals: [], proposalsError: true }));
+    expect(screen.getByRole('alert').textContent).toContain('could not be loaded');
+    expect(screen.queryByText('No result yet')).toBeNull();
+  });
+});

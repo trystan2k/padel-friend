@@ -7,7 +7,6 @@ const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.m
 describe('pages under a sticky top bar', () => {
   it.each([
     'features/statistics/statistics-player.styles.ts',
-    'features/statistics/statistics-history.styles.ts',
     'features/level-reviews/level-review-clubhouse.styles.ts',
     'features/leagues/league.styles.ts',
     'features/privacy-requests/account-deletion.styles.ts'

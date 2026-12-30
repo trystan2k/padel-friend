@@ -19,7 +19,7 @@ type Tile =
     }
   | { outcome: IconOutcome; letter?: never; number?: never }
   /** A group the viewer did not play in: the tile shows its number. */
-  | { number: number; numberTone?: 'neutral' | 'amber'; outcome?: never; letter?: never };
+  | { number: number; numberTone?: 'neutral' | 'amber' | 'green'; outcome?: never; letter?: never };
 
 type ResultRowProps = Tile & {
   /** Says the outcome in words: letter and colour are never the only sign. */

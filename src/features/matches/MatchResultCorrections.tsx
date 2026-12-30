@@ -33,12 +33,15 @@ export function MatchResultCorrections({
   event,
   proposals,
   corrections: { amendments, amendmentsError, isAdmin, callerId = null },
-  onRefresh
+  onRefresh,
+  withoutRequests = false
 }: {
   event: MatchEventDetail;
   proposals: ResultProposal[];
   corrections: ResultCorrectionsData;
   onRefresh: () => void | Promise<void>;
+  /** With several groups, a correction is asked for on the group's report. */
+  withoutRequests?: boolean;
 }) {
   const { t } = useTranslation();
   useApplyingPoll(
@@ -54,6 +57,7 @@ export function MatchResultCorrections({
   );
   const requestable = proposals.filter(
     (proposal) =>
+      !withoutRequests &&
       proposal.status === 'confirmed' &&
       !liveProposals.has(proposal.proposal_id) &&
       canRequestResultCorrection(proposal, event.creator_id, callerId, isAdmin)

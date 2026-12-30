@@ -49,26 +49,8 @@ import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
 import type { SettledDecision } from './DisputeDecisionPage';
 import type { ResultProposal } from './match-result-model';
+import { shareLink } from '../../lib/share-link';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
-
-/** The share sheet, else the clipboard. Closing the sheet is a choice, not a failure. */
-export async function shareMatchLink(
-  url: string,
-  platform: { share?: Navigator['share']; clipboard?: Pick<Clipboard, 'writeText'> }
-) {
-  if (platform.share) {
-    try {
-      await platform.share({ url });
-      return 'shared' as const;
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return 'dismissed' as const;
-      if (!platform.clipboard) throw error;
-    }
-  }
-  if (!platform.clipboard) throw new Error('SHARE_UNAVAILABLE');
-  await platform.clipboard.writeText(url);
-  return 'copied' as const;
-}
 
 /** A result recorded elsewhere replaces the started page without a reload. */
 function StartedRefresh({ eventId }: { eventId: string }) {
@@ -97,7 +79,8 @@ export function MatchDetailPage({
   proposalsError = false,
   proposalsForbidden = false,
   corrections,
-  disputeSettled
+  disputeSettled,
+  selectedResultGroup
 }: {
   event: MatchEventDetail | null;
   loadError?: boolean;
@@ -122,6 +105,7 @@ export function MatchDetailPage({
   proposalsForbidden?: boolean;
   corrections?: ResultCorrectionsData;
   disputeSettled?: SettledDecision;
+  selectedResultGroup?: number;
 }) {
   const { t } = useTranslation();
   const editTrigger = useRef<HTMLButtonElement>(null);
@@ -155,7 +139,7 @@ export function MatchDetailPage({
     try {
       const platform = sharePlatform ?? (typeof window === 'undefined' ? null : window.navigator);
       if (!platform) throw new Error('SHARE_UNAVAILABLE');
-      const result = await shareMatchLink(canonical, platform);
+      const result = await shareLink(canonical, platform);
       setFeedback({ id: eventId, copied: result === 'copied', failed: false });
     } catch {
       setFeedback({ id: eventId, copied: false, failed: true });
@@ -179,6 +163,7 @@ export function MatchDetailPage({
         proposalsError={proposalsError}
         corrections={corrections}
         settled={disputeSettled}
+        selectedGroup={selectedResultGroup}
       />
     );
   const cancelled = event.status === 'cancelled';

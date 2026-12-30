@@ -1,5 +1,4 @@
 import * as stylex from '@stylexjs/stylex';
-import { Card } from '../../components/ui/Card/Card';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +8,7 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
@@ -18,7 +18,6 @@ import { MatchResultSent } from './MatchResultSent';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
 import { MatchResultScoreboard } from './MatchResultScoreboard';
-import { MatchResultTeams } from './MatchResultFacts';
 import type { ResultProposal, ResultRejectionReason } from './match-result-model';
 import { resultScreenStyles as screenStyles } from './match-result-screen.styles';
 import { canRequestResultCorrection } from './result-correction-entitlements';
@@ -27,18 +26,15 @@ import {
   formatResultMoment,
   pendingStakes,
   resultMeaning,
-  resultOutcome,
   resultPhase,
   resultView,
   shortName,
-  reviewClock,
   scoreText,
   viewerSide,
   whoCanAnswer
 } from './result-rules';
 import { ResultMeaning } from './ResultMeaning';
 import { useResultClock } from './use-result-clock';
-import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { matchResultReviewStyles as s, matchResultStyles as base } from './match-result.styles';
 import { useMatchResultReview } from './use-match-result-review';
 
@@ -57,10 +53,11 @@ export function MatchResultReview({
   proposal,
   timezone,
   asOf,
-  compact = false,
   recording = false,
   actionSlot,
   screen,
+  event: groupEvent,
+  reportLink = false,
   callerId = null,
   disputes,
   onRefresh
@@ -69,7 +66,10 @@ export function MatchResultReview({
   proposal: ResultProposal;
   timezone: string;
   asOf: string;
-  compact?: boolean;
+  /** Names the card's scoreboard, on the match page. */
+  event?: MatchEventDetail;
+  /** Several groups: a confirmed card links to its report itself. */
+  reportLink?: boolean;
   recording?: boolean;
   /**
    * With several groups, the detail's sticky bar takes the actions of the one that waits for the
@@ -84,6 +84,7 @@ export function MatchResultReview({
   onRefresh: () => void | Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
+  const matchEvent = groupEvent ?? screen?.event;
   const [rejectOpen, setRejectOpen] = useState(false);
   const rejectTrigger = useRef<HTMLButtonElement>(null);
   const resultCard = useRef<HTMLElement>(null);
@@ -131,18 +132,9 @@ export function MatchResultReview({
         {t('matches.results.settle.link')}
       </ButtonLink>
     );
-  const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
-  const fullDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: timezone
-  });
-  const pending = proposal.status === 'pending';
-  const resultDeadline = fullDate.format(new Date(proposal.review_deadline_at));
-  const submittedAt = fullDate.format(new Date(proposal.submitted_at));
-  const submitterName = proposal.submitted_by_name ?? t('matches.results.unknownPlayer');
   const stale = review.feedback?.kind === 'stale' ? review.feedback : null;
   const canReviewCurrent = stale !== null && proposal.version >= stale.version;
+  const fullDate = (instant: string) => moment(instant);
   const currentFeedback = review.feedback;
   const feedbackCopy = (() => {
     const feedback = currentFeedback;
@@ -163,22 +155,9 @@ export function MatchResultReview({
     return t(feedback.copy);
   })();
 
-  const outcome = resultOutcome(proposal.teams, proposal.sets, null);
-  const statusLabel = voided
-    ? t('matches.results.pill.voided')
-    : proposal.status === 'pending'
-      ? proposal.version > 1
-        ? t('matches.results.lifecycleStatus.correctionPending')
-        : t('matches.results.pending')
-      : proposal.status === 'disputed'
-        ? t('matches.results.lifecycleStatus.disputed')
-        : t(
-            proposal.confirmation?.source === 'AUTO_48H'
-              ? 'matches.results.confirmation.auto'
-              : proposal.confirmation?.source === 'ADMIN_OVERRIDE'
-                ? 'matches.corrections.adminOverride'
-                : 'matches.results.confirmation.manual'
-          );
+  const pending = proposal.status === 'pending';
+  const moment = (instant: string, options?: { dateOnly?: boolean; short?: boolean }) =>
+    formatResultMoment(instant, i18n.language, timezone, options);
 
   // Row sizing only inside the card: in the column sticky bar a flex basis would become height.
   const actionStyle = actionSlot === undefined ? s.action : undefined;
@@ -212,7 +191,7 @@ export function MatchResultReview({
               <span>
                 {t('matches.results.submittedByAt', {
                   name: entry.submitted_by_name ?? t('matches.results.unknownPlayer'),
-                  submittedAt: fullDate.format(new Date(entry.submitted_at))
+                  submittedAt: fullDate(entry.submitted_at)
                 })}
               </span>
             </p>
@@ -247,8 +226,8 @@ export function MatchResultReview({
         <VoidedFacts
           aria-label={t('matches.results.meaning.title')}
           event={{
-            competition_status: screen?.event.competition_status ?? null,
-            league_name: screen?.event.league_name ?? null,
+            competition_status: matchEvent?.competition_status ?? null,
+            league_name: matchEvent?.league_name ?? null,
             timezone
           }}
           resolution={resolution}
@@ -323,80 +302,89 @@ export function MatchResultReview({
     />
   );
 
+  const phase = resultPhase(proposal, { now, resolutions });
+  const place = [
+    moment(proposal.played_at_utc, { dateOnly: true }),
+    t('matches.results.group', { number: proposal.group_number }),
+    matchEvent?.event_type === 'friendly' && t('matches.results.entry.friendly'),
+    matchEvent?.competition_status === 'ranked' && t('matches.competition.ranked')
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  // What a waiting result says to whoever is not being asked here; the sticky bar says the rest.
+  const waitingText =
+    phase === 'confirming'
+      ? t('matches.results.clock.confirming')
+      : phase === 'pending'
+        ? t('matches.results.clock.confirmsItselfSentence', {
+            moment: moment(proposal.review_deadline_at)
+          })
+        : null;
+  const waitingLines = [
+    proposal.caller_decision === 'approve'
+      ? t('matches.results.approved.pendingIntro')
+      : !showApprove &&
+        (proposal.submitted_by_name
+          ? t('matches.results.sent.by', { name: shortName(proposal.submitted_by_name) })
+          : t('matches.results.sent.byUnknown')),
+    (actionSlot === undefined || !showApprove) && waitingText
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const card = (
-    <Card
-      render={<article />}
+    <article
       ref={resultCard}
       aria-label={t('matches.results.group', { number: proposal.group_number })}
       tabIndex={-1}
       data-result-status={proposal.status}
-      xstyle={[s.resultCard, compact && s.compactResultCard]}
+      {...stylex.props(screenStyles.section)}
     >
-      {compact || pending ? (
-        <CompactResultSummary
-          proposal={proposal}
-          statusLabel={statusLabel}
-          timezone={timezone}
-          asOf={asOf}
-          halted={halted}
-        />
-      ) : (
-        <>
-          <header {...stylex.props(s.resultHeader)}>
-            <h3 {...stylex.props(s.groupHeading)}>
-              {t('matches.results.group', { number: proposal.group_number })}
-            </h3>
-            <span
-              {...stylex.props(
-                s.statusBadge,
-                proposal.status === 'disputed' ? s.statusDisputed : s.statusConfirmed,
-                voided && s.statusAwaiting
-              )}
-            >
-              {statusLabel}
-            </span>
-          </header>
-          <p {...stylex.props(s.resultMeta)}>
-            <span>
-              {t('matches.results.versionLabel', { version: proposal.version })} ·{' '}
-              {t('matches.results.submittedByAt', {
-                name: submitterName,
-                submittedAt
-              })}
-            </span>
-            <span>{t('matches.results.reviewDeadline', { deadline: resultDeadline })}</span>
-          </p>
-          <div {...stylex.props(s.facts)}>
-            <MatchResultTeams teams={proposal.teams} />
-            <section aria-label={t('matches.results.setScores')}>
-              <MatchResultScoreboard proposal={proposal} phase={voided ? 'voided' : undefined} />
-              {!voided && (
-                <p {...stylex.props(s.impactCopy)}>
-                  {t(`matches.results.outcome.${proposal.classification}`, {
-                    ...(outcome.code === 'win' && {
-                      winnerSets: outcome.winnerSets,
-                      loserSets: outcome.loserSets
-                    })
-                  })}
-                </p>
-              )}
-            </section>
-          </div>
-          {proposal.status === 'disputed' ? (
-            halted
-          ) : (
-            <>
-              <p {...stylex.props(s.impactCopy)}>
-                {t('matches.results.confirmedAt', {
-                  confirmedAt: fullDate.format(new Date(proposal.confirmation!.confirmed_at))
-                })}
-              </p>
-              {!proposal.rating_effective && (
-                <p {...stylex.props(s.impactCopy)}>{t('matches.results.ratingEffectNone')}</p>
-              )}
-            </>
-          )}
-        </>
+      <MatchResultScoreboard
+        proposal={proposal}
+        callerId={callerId}
+        title={matchEvent?.venue_name}
+        place={place}
+        phase={phase}
+      />
+      {halted}
+      {pending && waitingLines && <p {...stylex.props(screenStyles.message)}>{waitingLines}</p>}
+      {pending && showApprove && phase === 'pending' && matchEvent && (
+        <details>
+          <summary {...stylex.props(base.summary)}>{t('matches.results.meaning.title')}</summary>
+          <ResultMeaning
+            aria-label={t('matches.results.meaning.title')}
+            meaning={resultMeaning({
+              match: matchEvent,
+              teams: proposal.teams,
+              sets: proposal.sets,
+              callerId
+            })}
+          />
+        </details>
+      )}
+      {/* A blocked result has its correction in the warning below. */}
+      {pending && proposal.can_correct && !proposal.ranked_blocked && (
+        <ButtonLink
+          variant="secondary"
+          size="md"
+          to="/matches/$eventId/record"
+          params={{ eventId }}
+          search={{
+            correctionProposalId: proposal.proposal_id,
+            groupNumber: proposal.group_number
+          }}
+        >
+          {t('matches.results.correctResult')}
+        </ButtonLink>
+      )}
+      {reportLink && proposal.status === 'confirmed' && (
+        <TextLink
+          to="/matches/$eventId/groups/$groupId"
+          params={{ eventId, groupId: proposal.proposal_id }}
+        >
+          {t('statistics.detail.report.title')}
+        </TextLink>
       )}
 
       {history}
@@ -459,10 +447,7 @@ export function MatchResultReview({
           <ReviewActionHost
             slot={actionSlot}
             empty={!showApprove && !showReject}
-            helper={
-              answerHelper &&
-              `${t('matches.results.group', { number: proposal.group_number })} · ${answerHelper}`
-            }
+            helper={showApprove && waitingText}
           >
             {showApprove && (
               <Button
@@ -495,7 +480,7 @@ export function MatchResultReview({
           </output>
         ) : null)}
       {!screen && dialog}
-    </Card>
+    </article>
   );
 
   if (!screen) return card;
@@ -521,7 +506,6 @@ export function MatchResultReview({
     if (done || (!pending && !justApproved && !disputed)) return page(card);
 
     const confirmed = justApproved && recorded?.status === 'confirmed';
-    const phase = resultPhase(proposal, { now, resolutions });
     const waiting = phase === 'ranked_blocked' ? phase : phase === 'confirming' ? phase : 'pending';
     const view = resultView(proposal, callerId);
     const outcomeShown = justApproved || (view === 'answered' && waiting !== 'confirming');
@@ -535,8 +519,6 @@ export function MatchResultReview({
     const actionable = asking && review.online && (!scoreChanged || canReviewCurrent);
     const approveShown = actionable && showApprove;
     const rejectShown = actionable && showReject;
-    const moment = (instant: string, options?: { dateOnly: boolean }) =>
-      formatResultMoment(instant, i18n.language, timezone, options);
     const sent = !disputed && !outcomeShown && !asking;
     const scoreboard = (
       <MatchResultScoreboard
@@ -559,7 +541,6 @@ export function MatchResultReview({
           <MatchResultRankedBlocked
             eventId={eventId}
             proposal={proposal}
-            page
             withoutCorrection={disputed}
           />
         )}
@@ -675,9 +656,7 @@ export function MatchResultReview({
               callerId={callerId}
               blocked={waiting === 'ranked_blocked'}
               sentAt={moment(proposal.submitted_at)}
-              confirmsAt={formatResultMoment(proposal.review_deadline_at, i18n.language, timezone, {
-                short: true
-              })}
+              confirmsAt={moment(proposal.review_deadline_at, { short: true })}
             >
               {scoreboard}
               {notices}
@@ -866,117 +845,9 @@ function ReviewActionHost({
   if (slot === undefined) return <div {...stylex.props(s.actionRow)}>{children}</div>;
   if (!slot || empty) return null;
   return createPortal(
-    <StickyActions data-match-action-bar="" helper={helper} xstyle={shell.actionBar}>
+    <StickyActions data-match-action-bar="" helper={helper}>
       {children}
     </StickyActions>,
     slot
-  );
-}
-
-function CompactResultSummary({
-  proposal,
-  statusLabel,
-  timezone,
-  asOf,
-  halted
-}: {
-  proposal: ResultProposal;
-  statusLabel: string;
-  timezone: string;
-  asOf: string;
-  halted: ReactNode;
-}) {
-  const { t, i18n } = useTranslation();
-  const now = useResultClock(asOf, {
-    subject: `${proposal.proposal_id}:${proposal.version}`,
-    ticking: proposal.status === 'pending'
-  });
-  const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
-  const fullDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: timezone
-  });
-  const submittedAt = fullDate.format(new Date(proposal.submitted_at));
-  const countdown = t('matches.results.autoConfirmIn', {
-    hours: reviewClock({
-      submittedAt: proposal.submitted_at,
-      deadlineAt: proposal.review_deadline_at,
-      now
-    }).hoursLeft
-  });
-  const teamNames = (side: 'team_a' | 'team_b') =>
-    proposal.teams[side]
-      .map(
-        (player) =>
-          (player.display_name ?? t('matches.results.unknownPlayer')) +
-          (player.is_provisional ? ` (${t('player.provisional.badge')})` : '')
-      )
-      .join(' + ');
-  const scores = proposal.sets.map((set) => `${set.team_a_games}–${set.team_b_games}`).join(' · ');
-
-  return (
-    <>
-      <header {...stylex.props(s.resultHeader)}>
-        <h3 {...stylex.props(s.groupHeading)}>
-          {t('matches.results.group', { number: proposal.group_number })}
-        </h3>
-        <span
-          {...stylex.props(
-            s.statusBadge,
-            proposal.status === 'pending'
-              ? s.statusPending
-              : proposal.status === 'disputed'
-                ? s.statusDisputed
-                : s.statusConfirmed
-          )}
-        >
-          {statusLabel}
-        </span>
-      </header>
-      <section aria-label={t('matches.results.setScores')} {...stylex.props(s.compactFacts)}>
-        <span>
-          {t('matches.results.teams.team_a')}: {teamNames('team_a')}
-        </span>
-        <strong>{scores}</strong>
-        <span>
-          {t('matches.results.teams.team_b')}: {teamNames('team_b')}
-        </span>
-      </section>
-      <p {...stylex.props(s.resultMeta)}>
-        {t('matches.results.versionLabel', { version: proposal.version })} ·{' '}
-        {t('matches.results.submittedByAt', {
-          name: proposal.submitted_by_name ?? t('matches.results.unknownPlayer'),
-          submittedAt
-        })}
-      </p>
-      {proposal.status === 'pending' ? (
-        <div {...stylex.props(s.compactLifecycle)}>
-          <p {...stylex.props(s.impactCopy)}>{t('matches.results.pendingDescription')}</p>
-          <p {...stylex.props(s.approvalProgress)}>
-            {t('matches.results.approvalProgress', {
-              received: proposal.received_team_coverage_count,
-              required: proposal.required_team_coverage_count
-            })}
-          </p>
-          <p role="timer" aria-label={countdown} {...stylex.props(s.countdown)}>
-            {countdown}
-          </p>
-        </div>
-      ) : proposal.status === 'disputed' ? (
-        halted
-      ) : (
-        <div {...stylex.props(s.compactLifecycle)}>
-          <p {...stylex.props(s.impactCopy)}>
-            {t('matches.results.confirmedAt', {
-              confirmedAt: fullDate.format(new Date(proposal.confirmation!.confirmed_at))
-            })}
-          </p>
-          {!proposal.rating_effective && (
-            <p {...stylex.props(s.impactCopy)}>{t('matches.results.ratingEffectNone')}</p>
-          )}
-        </div>
-      )}
-    </>
   );
 }

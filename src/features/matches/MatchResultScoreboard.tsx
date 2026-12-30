@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Scoreboard } from '../../components/ui/Scoreboard/Scoreboard';
 import type { StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
-import type { ResultProposal } from './match-result-model';
+import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { resultOutcome, viewerSide, type ResultPhase, type ResultSide } from './result-rules';
 
 const PHASE_TONES: Record<ResultPhase | 'not_sent', StatusBadgeTone> = {
@@ -38,7 +38,10 @@ export function MatchResultScoreboard({
   phase,
   neutral = false
 }: {
-  proposal: Pick<ResultProposal, 'teams' | 'sets'> & Partial<Pick<ResultProposal, 'status'>>;
+  proposal: Pick<ResultProposal, 'sets'> &
+    Partial<Pick<ResultProposal, 'status'>> & {
+      teams: Record<ResultSide, readonly ResultPlayer[]>;
+    };
   /** Draws the viewer's pair first and calls them "You". */
   callerId?: string | null;
   title?: string;

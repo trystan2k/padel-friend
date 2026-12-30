@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProvisionalBadge } from '../src/components/ui/ProvisionalBadge/ProvisionalBadge';
 import { createI18n, supportedLocales } from '../src/i18n/config';
-import { MatchResultTeams } from '../src/features/matches/MatchResultFacts';
+import { MatchResultScoreboard } from '../src/features/matches/MatchResultScoreboard';
 import type { MatchRegistrationQueue } from '../src/features/matches/match-registration-model';
 import en from '../src/locales/en/translation.json';
 import es from '../src/locales/es/translation.json';
@@ -68,31 +68,28 @@ describe('badge surfaces', () => {
     expect(screen.getAllByText(en.player.provisional.badge)).toHaveLength(1);
   });
 
-  it('marks provisional result players and explains they cannot review', () => {
-    const teams = {
-      team_a: [
-        { user_id: '1', display_name: 'Marta Silva', is_provisional: true },
-        { user_id: '2', display_name: 'Ana Real', is_provisional: false }
-      ],
-      team_b: [
-        { user_id: '3', display_name: 'Rui Santos', is_provisional: false },
-        { user_id: '4', display_name: 'Eva Costa', is_provisional: false }
-      ]
-    };
-    const { rerender } = render(wrap(<MatchResultTeams teams={teams} />));
-    expect(screen.getAllByText(en.player.provisional.badge)).toHaveLength(1);
-    expect(screen.getByText(en.player.provisional.reviewNote)).toBeTruthy();
-    rerender(
+  it('marks provisional result players on the scoreboard', () => {
+    const player = (user_id: string, display_name: string, is_provisional = false) => ({
+      user_id,
+      display_name,
+      is_provisional
+    });
+    render(
       wrap(
-        <MatchResultTeams
-          teams={{
-            team_a: teams.team_a.map((player) => ({ ...player, is_provisional: false })),
-            team_b: teams.team_b
+        <MatchResultScoreboard
+          proposal={{
+            sets: [{ position: 1, team_a_games: 6, team_b_games: 4, completed: true }],
+            teams: {
+              team_a: [player('1', 'Marta Silva', true), player('2', 'Ana Real')],
+              team_b: [player('3', 'Rui Santos'), player('4', 'Eva Costa')]
+            }
           }}
         />
       )
     );
-    expect(screen.queryByText(en.player.provisional.badge)).toBeNull();
-    expect(screen.queryByText(en.player.provisional.reviewNote)).toBeNull();
+    const marked = screen.getAllByText((text) => text.includes(`(${en.player.provisional.badge})`));
+    expect(marked.map((node) => node.textContent)).toEqual([
+      `Marta Silva (${en.player.provisional.badge})`
+    ]);
   });
 });

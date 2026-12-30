@@ -24,3 +24,5 @@
 - PAF-307: a unit test run stalled for about 300 s and timed out many unrelated tests at once; the next run passed. Cause not found.
 - PAF-307: the dark theme of a Pencil frame cannot be screenshotted without editing the file, so dark was compared by token only while another session was drawing in it.
 - PAF-307: a new route file is unknown to `pnpm typecheck` until `pnpm build` regenerates the route tree.
+- PAF-308: a throwaway screenshot spec that resolves a dispute cannot clean up (`result_dispute_resolutions` restricts the review delete), so the test fails after its screenshots and the stack needs `pnpm db:reset`.
+- PAF-308: no fixture for a several-group result; the visual check again needed a throwaway E2E spec (three groups, `p_played_local` needs the event zone's local time, offset and instant).

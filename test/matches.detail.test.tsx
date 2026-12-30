@@ -28,7 +28,8 @@ vi.mock('@tanstack/react-router', async (original) => ({
     </a>
   )
 }));
-import { MatchDetailPage, shareMatchLink } from '../src/features/matches/MatchDetailPage';
+import { shareLink } from '../src/lib/share-link';
+import { MatchDetailPage } from '../src/features/matches/MatchDetailPage';
 import { loadMatchDetail } from '../src/routes/_protected.matches.$eventId';
 import type { MatchEventDetail } from '../src/features/matches/match-contracts';
 import { makeMatchDetail } from './helpers/match-fixtures';
@@ -487,7 +488,7 @@ describe('match detail surface', () => {
       configurable: true,
       value: { writeText }
     });
-    expect(await shareMatchLink(canonical, window.navigator)).toBe('copied');
+    expect(await shareLink(canonical, window.navigator)).toBe('copied');
     expect(writeText).toHaveBeenCalledWith(canonical);
     const view = render(
       <I18nextProvider i18n={createI18n('en')}>
@@ -529,7 +530,7 @@ describe('match detail surface', () => {
     const dismissed = Object.assign(new Error('cancelled'), { name: 'AbortError' });
     const writeText = vi.fn<(text: string) => Promise<void>>();
     await expect(
-      shareMatchLink('https://example.test', {
+      shareLink('https://example.test', {
         share: () => Promise.reject(dismissed),
         clipboard: { writeText }
       })

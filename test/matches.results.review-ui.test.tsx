@@ -91,7 +91,6 @@ function receipt(
 function mount(
   proposal = makeProposal(),
   onRefresh = vi.fn<() => void>(),
-  compact = false,
   asOf = resultProposal.submitted_at
 ) {
   return render(
@@ -101,7 +100,6 @@ function mount(
         proposal={proposal}
         timezone="UTC"
         asOf={asOf}
-        compact={compact}
         onRefresh={onRefresh}
       />
     </I18nextProvider>
@@ -167,7 +165,7 @@ describe('result lifecycle review UI', () => {
         />
       </I18nextProvider>
     );
-    expect(slot.textContent).toContain('Group 1 · One yes from you or Player confirms it.');
+    expect(slot.textContent).toContain('It confirms itself Sat 3 Oct, 12:00.');
     const bar = slot.querySelector<HTMLElement>('[data-match-action-bar]');
     if (!bar) throw new Error('Missing sticky action bar');
     const buttons = within(bar).getAllByRole('button');
@@ -243,15 +241,12 @@ describe('result lifecycle review UI', () => {
 
     expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
     expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
-    expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
     expect(
-      screen.getByText(
-        'No rating or League stats apply yet. Eligible players may approve or reject.'
-      )
+      screen.getByText('Player sent the result. It confirms itself Sat 3 Oct, 12:00.')
     ).toBeTruthy();
   });
 
-  it('labels confirmed non-ratable facts without implying rating effects', () => {
+  it('shows a confirmed card as its score alone, with no third set claimed and no actions', () => {
     mount(
       makeProposal({
         status: 'confirmed',
@@ -280,75 +275,66 @@ describe('result lifecycle review UI', () => {
       })
     );
 
-    expect(screen.getByText('Confirmed · manual')).toBeTruthy();
-    expect(screen.getByText('Friendly · no rating effect')).toBeTruthy();
+    expect(screen.getByRole('article').getAttribute('data-result-status')).toBe('confirmed');
+    expect(screen.queryByText(/third set/i)).toBeNull();
+    expect(screen.queryByText(/confirms itself/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Approve result' })).toBeNull();
     expect(screen.queryByRole('button', { name: "Something's wrong" })).toBeNull();
   });
 
-  it('keeps multi-group pending facts, countdown, and eligible actions in compact cards', () => {
-    mount(makeProposal({ can_approve: true, can_reject: true }), vi.fn(), true);
+  it('shows the score, the deadline and the eligible actions in the card', () => {
+    mount(makeProposal({ can_approve: true, can_reject: true }));
 
-    expect(screen.getByRole('heading', { name: 'Group 1' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Set scores' })).toBeTruthy();
-    expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Set scores' })).toBeTruthy();
+    expect(screen.getByText('It confirms itself Sat 3 Oct, 12:00.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Approve result' })).toBeTruthy();
     expect(screen.getByRole('button', { name: "Something's wrong" })).toBeTruthy();
   });
 
-  it('keeps countdown anchored to asOf when the device wall clock jumps', async () => {
+  it('keeps the deadline anchored to asOf when the device wall clock jumps', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(resultProposal.submitted_at));
-    mount(makeProposal(), vi.fn(), true);
+    mount(makeProposal());
 
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     vi.setSystemTime(new Date('2036-10-01T12:00:00.000Z'));
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
 
-    expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
+    expect(screen.getByText(/It confirms itself Sat 3 Oct, 12:00/)).toBeTruthy();
   });
 
-  it.each([false, true])(
-    'reseeds %s countdown when proposal version changes without an asOf change',
-    async (compact) => {
-      vi.useFakeTimers();
-      const asOf = '2026-10-01T12:00:00.000Z';
-      vi.setSystemTime(new Date(asOf));
-      const firstVersion = makeProposal({
-        submitted_at: '2026-10-01T10:00:00.000Z',
-        review_deadline_at: '2026-10-03T10:00:00.000Z',
-        version_timeline: [
-          {
-            version: 1,
-            status: 'pending',
-            submitted_by: resultIds[0]!,
-            submitted_by_name: 'Player',
-            submitted_at: '2026-10-01T10:00:00.000Z',
-            review_deadline_at: '2026-10-03T10:00:00.000Z',
-            decisions: [],
-            confirmation_id: null
-          }
-        ]
-      });
-      const view = mount(firstVersion, vi.fn<() => void>(), compact, asOf);
-      await act(async () => vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000));
-      expect(screen.getByRole('timer', { name: 'Auto-confirms in 44h' })).toBeTruthy();
+  it('says the result is being confirmed at the deadline, and waits again for a new version', async () => {
+    vi.useFakeTimers();
+    const asOf = '2026-10-03T09:30:00.000Z';
+    vi.setSystemTime(new Date(asOf));
+    const firstVersion = makeProposal({
+      submitted_at: '2026-10-01T10:00:00.000Z',
+      review_deadline_at: '2026-10-03T10:00:00.000Z',
+      version_timeline: [
+        {
+          ...resultProposal.version_timeline[0],
+          submitted_at: '2026-10-01T10:00:00.000Z',
+          review_deadline_at: '2026-10-03T10:00:00.000Z'
+        }
+      ]
+    });
+    const view = mount(firstVersion, vi.fn<() => void>(), asOf);
+    await act(async () => vi.advanceTimersByTimeAsync(60 * 60 * 1000));
+    expect(screen.getByText(/It is being confirmed/)).toBeTruthy();
 
-      view.rerender(
-        <I18nextProvider i18n={createI18n('en')}>
-          <MatchResultReview
-            eventId={firstVersion.event_id}
-            proposal={makeVersionTwoProposal()}
-            timezone="UTC"
-            asOf={asOf}
-            compact={compact}
-            onRefresh={vi.fn<() => void>()}
-          />
-        </I18nextProvider>
-      );
-      expect(screen.getByRole('timer', { name: 'Auto-confirms in 48h' })).toBeTruthy();
-    }
-  );
+    view.rerender(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultReview
+          eventId={firstVersion.event_id}
+          proposal={makeVersionTwoProposal()}
+          timezone="UTC"
+          asOf={asOf}
+          onRefresh={vi.fn<() => void>()}
+        />
+      </I18nextProvider>
+    );
+    expect(screen.getByText(/It confirms itself Sat 3 Oct, 12:00/)).toBeTruthy();
+  });
 
   it('preserves approval announcement after authoritative status becomes confirmed', async () => {
     mocks.review.mockResolvedValue(receipt('confirmed'));
@@ -622,8 +608,8 @@ describe('result lifecycle review UI', () => {
       expect(within(notice).queryByRole('link')).toBeNull();
     });
 
-    it('stays visible in the compact multi-group card', () => {
-      mount(makeProposal({ ranked_blocked: blocked, can_correct: true }), vi.fn(), true);
+    it('offers the organizer the correction in the card', () => {
+      mount(makeProposal({ ranked_blocked: blocked, can_correct: true }));
       const notice = screen.getByRole('region', { name: "Can't count as Ranked yet" });
       expect(within(notice).getByRole('link', { name: 'Correct result' })).toBeTruthy();
     });

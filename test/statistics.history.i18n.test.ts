@@ -25,8 +25,8 @@ describe('statistics history translations', () => {
         expect(message.trim()).not.toBe('');
     for (const type of ['competitive', 'friendly'] as const)
       expect(data.matches.type[type].trim()).not.toBe('');
-    for (const key of ['manual', 'automatic'] as const)
-      expect(data.statistics.detail.confirmation[key].trim()).not.toBe('');
+    for (const key of ['approvedBy', 'confirmedItself', 'adminConfirmed'] as const)
+      expect(data.statistics.detail.report[key].trim()).not.toBe('');
     for (const key of ['friendly', 'incomplete', 'not_rated', 'missing_evidence'] as const)
       expect(data.statistics.detail.rating.absent[key].trim()).not.toBe('');
     for (const key of ['empty', 'loadMore', 'loadingMore', 'myStatistics'] as const)

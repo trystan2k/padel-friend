@@ -15,14 +15,12 @@ export function MatchResultRankedBlocked({
   eventId,
   proposal,
   recording = false,
-  page = false,
   withoutCorrection = false
 }: {
   eventId: string;
   proposal: ResultProposal;
+  /** On the record page. Elsewhere it is the warning `Notice` of frames o6Tg2, w5Fki. */
   recording?: boolean;
-  /** Under the score on the single-result screens: the warning `Notice` of frames o6Tg2, w5Fki. */
-  page?: boolean;
   /** The page already offers the correction. */
   withoutCorrection?: boolean;
 }) {
@@ -38,7 +36,6 @@ export function MatchResultRankedBlocked({
     )
     .join(', ');
   const headingId = `ranked-blocked-${proposal.proposal_id}`;
-  const Heading = recording ? 'h2' : 'h4';
   const correctionLink = (
     <ButtonLink
       variant="secondary"
@@ -58,7 +55,7 @@ export function MatchResultRankedBlocked({
     : t('matches.results.rankedBlocked.organizerOnly');
   const action = proposal.can_correct && !withoutCorrection && correctionLink;
 
-  if (page)
+  if (!recording)
     return (
       <Notice
         tone="warning"
@@ -75,35 +72,25 @@ export function MatchResultRankedBlocked({
       </Notice>
     );
 
-  const copy = (
-    <>
-      <Heading id={headingId} {...stylex.props(s.rankedBlockedTitle)}>
-        {t('matches.results.rankedBlocked.title')}
-      </Heading>
-      <p {...stylex.props(s.impactCopy)}>
-        {t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}
-      </p>
-      <p {...stylex.props(s.impactCopy)}>{resolution}</p>
-      {action}
-    </>
-  );
-
   return (
     <section
-      data-result-section={recording ? 'ranked-blocked' : undefined}
+      data-result-section="ranked-blocked"
       aria-labelledby={headingId}
-      {...stylex.props(recording ? r.blocked : s.rankedBlocked)}
+      {...stylex.props(r.blocked)}
     >
-      {recording ? (
-        <>
-          <span aria-hidden="true" {...stylex.props(r.outcomeIcon)}>
-            !
-          </span>
-          <div {...stylex.props(r.blockedCopy)}>{copy}</div>
-        </>
-      ) : (
-        copy
-      )}
+      <span aria-hidden="true" {...stylex.props(r.outcomeIcon)}>
+        !
+      </span>
+      <div {...stylex.props(r.blockedCopy)}>
+        <h2 id={headingId} {...stylex.props(s.rankedBlockedTitle)}>
+          {t('matches.results.rankedBlocked.title')}
+        </h2>
+        <p {...stylex.props(s.impactCopy)}>
+          {t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}
+        </p>
+        <p {...stylex.props(s.impactCopy)}>{resolution}</p>
+        {action}
+      </div>
     </section>
   );
 }

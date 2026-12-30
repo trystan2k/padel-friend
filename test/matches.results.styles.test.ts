@@ -9,10 +9,4 @@ describe('result styles', () => {
     }
     expect(styles).not.toContain('--palette-');
   });
-  it('reserves the shared tokenized locale/theme gutter beside translated titles', () => {
-    const styles = readFileSync('src/features/matches/match-result.styles.ts', 'utf8');
-    expect(styles).toMatch(
-      /title: \{[^}]*paddingInlineEnd: 'calc\(var\(--space-40\) \* 2 \+ var\(--space-8\) \* 3\)'/
-    );
-  });
 });

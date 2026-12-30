@@ -42,6 +42,9 @@ vi.mock('@tanstack/react-router', () => ({
 import { MatchHistory } from '../src/features/statistics/MatchHistory';
 import { ConfirmedGroupDetail } from '../src/features/statistics/ConfirmedGroupDetail';
 import { decodeGroupDetail } from '../src/features/statistics/statistics-decoders';
+import type { ReportMatch } from '../src/features/statistics/ConfirmedGroupDetail';
+import type { GroupDetail } from '../src/features/statistics/statistics-history-contracts';
+import { levelSummary } from '../src/features/notifications/notification-level';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const filters = {
@@ -262,19 +265,6 @@ describe('match history UI', () => {
       data: { ...filters, limit: 20, includePartner: true }
     });
   });
-  it('links the League name of a confirmed result, without showing its address', () => {
-    const leagueId = '44444444-4444-4444-8444-444444444444';
-    render(
-      wrap(
-        <ConfirmedGroupDetail
-          detail={{ ...rankedDetail(), league: { id: leagueId, name: 'Autumn', eligible: true } }}
-        />
-      )
-    );
-    const link = screen.getByRole('link', { name: 'Open league Autumn' });
-    expect(link.getAttribute('href')).toBe(`/community/${id}/leagues/${leagueId}`);
-    expect(link.textContent).toBe('Autumn');
-  });
   it('renders explicitly absent player ratings in confirmed detail', () => {
     const rating = {
       state: 'not_applied',
@@ -362,6 +352,7 @@ describe('match history UI', () => {
     });
     rerender(wrap(<ConfirmedGroupDetail detail={override} />));
     expect(screen.getByText(createI18n('en').t('matches.corrections.adminOverride'))).toBeTruthy();
+    expect(screen.getByText('An admin confirmed it')).toBeTruthy();
     rerender(
       wrap(
         <ConfirmedGroupDetail
@@ -394,72 +385,7 @@ describe('match history UI', () => {
   });
 });
 
-const rankedDetail = () => {
-  const at = '2030-01-01T12:00:00.000000Z';
-  const rating = {
-    state: 'not_applied',
-    reason: 'friendly',
-    before_level: null,
-    after_level: null,
-    delta: null,
-    before_reliability: null,
-    after_reliability: null,
-    expected_score: null
-  };
-  const player = (n: number) => ({
-    user_id: `${n}1111111-1111-4111-8111-111111111111`,
-    display_name: `Player ${n}`,
-    is_provisional: false,
-    rating
-  });
-  return decodeGroupDetail({
-    event_id: id,
-    game_group_id: id,
-    group_number: 1,
-    statistics_revision: 1,
-    community: { id, name: 'Club' },
-    venue_name: 'Court',
-    court_label: null,
-    timezone: 'UTC',
-    starts_at: at,
-    played_at: at,
-    played_at_local: '2030-01-01T12:00:00',
-    played_at_offset_seconds: 0,
-    match_type: 'friendly',
-    league: null,
-    result: {
-      classification: 'draw',
-      winner: 'draw',
-      sets: [{ position: 1, team_a_games: 2, team_b_games: 1, completed: false }],
-      sets_a: 0,
-      sets_b: 0,
-      games_a: 2,
-      games_b: 1
-    },
-    teams: { team_a: [player(1), player(2)], team_b: [player(3), player(4)] },
-    rating_state: 'friendly',
-    matchup: {
-      team_a_strength: null,
-      team_b_strength: null,
-      team_a_expected: null,
-      team_b_expected: null,
-      upset: null,
-      reason: 'friendly'
-    },
-    confirmation: {
-      source: 'AUTO_48H',
-      automatic: true,
-      confirmed_at: at,
-      effective_at: at,
-      approver: null
-    },
-    submitter: { user_id: id, display_name: 'Player', submitted_at: at },
-    correction: { corrected: false, version: 1 },
-    timeline: []
-  });
-};
-
-describe('confirmed group detail composition (Pencil BcpYH)', () => {
+describe('match report (Pencil BcpYH)', () => {
   const at = '2030-01-01T12:00:00.000000Z';
   const ids = [
     id,
@@ -545,56 +471,215 @@ describe('confirmed group detail composition (Pencil BcpYH)', () => {
       timeline: []
     });
 
-  it('opens with the result hero: both teams, the set scores and the verdict line', () => {
-    render(wrap(<ConfirmedGroupDetail detail={detail()} />));
-    const hero = screen.getByRole('region', { name: 'Result' });
-    expect(hero.textContent).toContain('Thiago and Ana');
-    expect(hero.textContent).toContain('Pedro and Carlos');
-    const table = within(hero).getByRole('table', { name: 'Result' });
-    const [first, second] = within(table).getAllByRole('row').slice(1);
-    const scores = (line: HTMLElement) =>
-      within(line)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent);
-    expect(scores(first!)).toEqual(['6', '3', '6']);
-    expect(scores(second!)).toEqual(['4', '6', '3']);
-    expect(within(hero).getByText('Team A won')).toBeTruthy();
-    expect(within(hero).getByText('Sets 2–1 · Games 15–13')).toBeTruthy();
+  const report = (
+    overrides: Partial<GroupDetail> = {},
+    props: Partial<Omit<ComponentProps<typeof ConfirmedGroupDetail>, 'detail'>> = {},
+    language: Locale = 'en'
+  ) => wrap(<ConfirmedGroupDetail detail={{ ...detail(), ...overrides }} {...props} />, language);
+  const seen = (callerId: string | null, extra: Partial<ReportMatch> = {}): ReportMatch => ({
+    callerId,
+    creatorId: 'somebody-else',
+    isAdmin: false,
+    amendments: [],
+    amendmentsError: false,
+    ...extra
+  });
+  const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
+  const about = () => screen.getByRole('region', { name: 'About this result' });
+  const straight = () => ({
+    ...detail().result,
+    sets: [
+      { position: 1, team_a_games: 6, team_b_games: 4, completed: true },
+      { position: 2, team_a_games: 6, team_b_games: 3, completed: true }
+    ],
+    sets_a: 2,
+    sets_b: 0,
+    games_a: 12,
+    games_b: 7
   });
 
-  it('follows the hero with the team blocks, then sets, matchup, meta, confirmation and audit', () => {
-    render(wrap(<ConfirmedGroupDetail detail={detail()} />));
-    const names = [
-      'Result',
-      'Players',
-      'Set scores',
-      'Pre-match outlook',
-      'Confirmation',
-      'Audit timeline'
-    ];
-    const regions = names.map((name) => screen.getByRole('region', { name }));
-    for (let index = 1; index < regions.length; index += 1)
-      expect(
-        regions[index - 1]!.compareDocumentPosition(regions[index]!) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
-    const meta = screen.getByText('Padel Indoor').closest('dl')!;
-    expect(
-      regions[2]!.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      meta.compareDocumentPosition(regions[4]!) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+  it.each([
+    ['en', 0, 'You won 2–0', '12 games to 7, with Ana.'],
+    ['en', 1, 'You won 2–0', '12 games to 7, with Thiago.'],
+    ['en', 2, 'You lost 0–2', '7 games to 12, with Carlos.'],
+    ['en', null, 'Thiago and Ana won 2–0', '12 games to 7.'],
+    ['es', 0, 'Ganaste 2–0', '12 juegos a 7, con Ana.'],
+    ['pt-BR', 0, 'Você venceu por 2–0', null]
+  ] as const)('heads the report in %s for viewer %s', (language, index, heading, body) => {
+    render(
+      report(
+        { result: straight() },
+        { match: seen(index === null ? 'an-onlooker' : ids[index]!) },
+        language
+      )
+    );
+    expect(h1()).toBe(heading);
+    // The body is checked where the copy has one.
+    expect(screen.queryByText(body ?? heading)).toBeTruthy();
   });
 
-  it('shows each team block with its set score and every player rating effect', () => {
-    render(wrap(<ConfirmedGroupDetail detail={detail()} />));
-    const players = screen.getByRole('region', { name: 'Players' });
-    const [teamA, teamB] = within(players).getAllByRole('heading', { level: 3 });
-    expect(teamA!.textContent).toBe('Team A 2');
-    expect(teamB!.textContent).toBe('Team B 1');
-    expect(within(players).getAllByText('3.80')).toHaveLength(4);
-    expect(within(players).getAllByText('3.90')).toHaveLength(4);
-    expect(within(players).getAllByText('+0.10')).toHaveLength(4);
+  it('names draws and incomplete matches, and a deleted player without a name', () => {
+    const drawn = { ...straight(), classification: 'draw' as const, sets_a: 1, sets_b: 1 };
+    const view = render(report({ result: drawn }, { match: seen(ids[0]!) }));
+    expect(h1()).toBe('Draw, 1–1');
+    view.rerender(report({ result: { ...straight(), classification: 'incomplete' } }));
+    expect(h1()).toBe('Incomplete match');
+    const { team_a, team_b } = detail().teams;
+    view.rerender(
+      report({
+        result: straight(),
+        teams: { team_a: [{ ...team_a[0]!, display_name: null }, team_a[1]!], team_b }
+      })
+    );
+    expect(h1()).toBe('Player and Ana won 2–0');
+  });
+
+  it('shows the official level change of the viewer only when there is one', () => {
+    const view = render(report({}, { match: seen(ids[0]!) }));
+    expect(screen.getByText(levelSummary(createI18n('en').t, 'en', 3.8, 3.9))).toBeTruthy();
+    const level = () => screen.queryByText('Your level', { selector: 'span' });
+    expect(level()).toBeTruthy();
+    view.rerender(report({}, { match: seen('an-onlooker') }));
+    expect(level()).toBeNull();
+    view.rerender(report({ match_type: 'friendly' }, { match: seen(ids[0]!) }));
+    expect(level()).toBeNull();
+    const without = (reason: 'missing_evidence' | 'not_rated') => ({
+      team_a: detail().teams.team_a.map((entry) => ({
+        ...entry,
+        rating: { ...entry.rating, state: 'unavailable' as const, reason, after_level: null }
+      })),
+      team_b: detail().teams.team_b
+    });
+    view.rerender(report({ teams: without('missing_evidence') }, { match: seen(ids[0]!) }));
+    expect(screen.getByText('Your level updates soon')).toBeTruthy();
+    view.rerender(report({ teams: without('not_rated') }, { match: seen(ids[0]!) }));
+    expect(screen.queryByText('Your level updates soon')).toBeNull();
+  });
+
+  it.each([
+    ['MANUAL', false, 2, 'Pedro approved it'],
+    ['MANUAL', false, 0, 'You approved it'],
+    ['AUTO_48H', true, null, 'It confirmed itself'],
+    ['ADMIN_OVERRIDE', false, 2, 'An admin confirmed it']
+  ] as const)('says how a %s result was confirmed', (source, automatic, by, text) => {
+    render(
+      report(
+        {
+          confirmation: {
+            ...detail().confirmation,
+            source,
+            automatic,
+            approver: by === null ? null : { user_id: ids[by]!, display_name: 'Pedro' }
+          }
+        },
+        { match: seen(ids[0]!) }
+      )
+    );
+    expect(within(about()).getByText(text)).toBeTruthy();
+    expect(within(about()).getByText('Tue 1 Jan, 12:00')).toBeTruthy();
+  });
+
+  it('links the League and says what it took from the result', () => {
+    const league = { id: ids[3]!, name: 'Autumn', eligible: true };
+    const view = render(report({ result: straight(), league }, { match: seen(ids[0]!) }));
+    const leagueRow = within(about()).getByRole('link', { name: 'Autumn adds a win' });
+    expect(leagueRow.getAttribute('href')).toBe(`/community/${id}/leagues/${league.id}`);
+    expect(within(about()).getByText('Two sets up for you and Ana')).toBeTruthy();
+    view.rerender(report({ league: { ...league, eligible: false } }));
+    expect(within(about()).getByText('Does not count for the league standings')).toBeTruthy();
+  });
+
+  it.each([
+    ['a player', seen(ids[1]!), true],
+    ['the creator', seen('the-creator', { creatorId: 'the-creator' }), true],
+    ['a community admin', seen('an-admin', { isAdmin: true }), true],
+    ['another reader', seen('an-onlooker'), false],
+    ['an unread match of corrections', seen(ids[1]!, { amendmentsError: true }), false]
+  ])('offers %s a correction request only when allowed', (_who, match, allowed) => {
+    render(report({}, { match }));
+    const link = screen.queryByRole('link', { name: 'Request a correction' });
+    expect(link !== null).toBe(allowed);
+    expect(link?.getAttribute('href') ?? null).toBe(
+      allowed ? `/matches/${id}/results/${id}/correction` : null
+    );
+  });
+
+  it('points at an open correction instead of asking twice, and shows a voided result', () => {
+    const open = { proposal_id: id, lifecycle: 'requested', resolution: null };
+    const amendments = (entry: object) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      [entry] as ReportMatch['amendments'];
+    const view = render(report({}, { match: seen(ids[0]!, { amendments: amendments(open) }) }));
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'A correction is open' })).toBeTruthy();
+    view.rerender(
+      report(
+        {},
+        {
+          match: seen(ids[0]!, {
+            amendments: amendments({
+              ...open,
+              lifecycle: 'applied',
+              resolution: { decision: 'void' }
+            })
+          })
+        }
+      )
+    );
+    expect(h1()).toBe('Result voided');
+    expect(screen.getByText('Voided')).toBeTruthy();
+    expect(screen.queryByText('Your level', { selector: 'span' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+  });
+
+  it('says a corrected score was corrected', () => {
+    render(report({ correction: { corrected: true, version: 2 } }));
+    expect(within(about()).getByText('Corrected result')).toBeTruthy();
+    expect(within(about()).getByText('The score was corrected. This is version 2.')).toBeTruthy();
+  });
+
+  it('keeps everything the old page showed under closed "More details"', () => {
+    render(report({ court_label: '3', league: { id, name: 'Autumn', eligible: true } }));
+    const more = screen.getByText('More details').closest('details')!;
+    expect(more.open).toBe(false);
+    for (const name of ['Players', 'Pre-match outlook', 'Confirmation', 'Audit timeline'])
+      expect(within(more).getByRole('heading', { name, hidden: true })).toBeTruthy();
+    for (const value of ['3.80', '3.90', '+0.10'])
+      expect(within(more).getAllByText(value)).toHaveLength(4);
+    for (const text of [
+      'Rating changes were applied for all four players.',
+      'Club',
+      'Padel Indoor · Court 3',
+      'Autumn · Counts for the league standings',
+      'Team A strength: 3.90',
+      'Submitted by Thiago on Tue 1 Jan, 12:00',
+      'Effective Tue 1 Jan, 12:00'
+    ])
+      expect(more.textContent).toContain(text);
+  });
+
+  it('shares only the address and a short title', async () => {
+    const shareSheet = vi.fn<Navigator['share']>().mockResolvedValue();
+    render(report({}, { sharePlatform: { share: shareSheet } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(shareSheet).toHaveBeenCalledWith({
+      url: `${window.location.origin}/matches/${id}/groups/${id}`,
+      title: 'Match report'
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('copies the link without a share sheet, and stays quiet when the sheet is closed', async () => {
+    const writeText = vi.fn<Clipboard['writeText']>().mockResolvedValue();
+    const view = render(report({}, { sharePlatform: { clipboard: { writeText } } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(screen.getByRole('status').textContent).toContain('Link copied');
+    view.unmount();
+    const closed = vi
+      .fn<Navigator['share']>()
+      .mockRejectedValue(Object.assign(new Error('closed'), { name: 'AbortError' }));
+    render(report({}, { sharePlatform: { share: closed } }));
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

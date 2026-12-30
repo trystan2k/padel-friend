@@ -151,6 +151,7 @@ export function RecordMatchResultPage(props: Props) {
               eventId={event.event_id}
               proposal={sent}
               recording
+              event={event}
               timezone={event.timezone}
               asOf={event.as_of}
               onRefresh={onReload}

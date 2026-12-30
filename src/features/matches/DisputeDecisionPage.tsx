@@ -232,12 +232,7 @@ function Decide({
           <Notice tone="neutral">{t('matches.results.settle.notDisputed')}</Notice>
         )}
         {scoreboard}
-        <MatchResultRankedBlocked
-          eventId={event.event_id}
-          proposal={proposal}
-          page
-          withoutCorrection
-        />
+        <MatchResultRankedBlocked eventId={event.event_id} proposal={proposal} withoutCorrection />
         {corrections.amendmentsError ? (
           <LoadError
             title={t('matches.corrections.unavailable')}

@@ -130,7 +130,23 @@ export async function loadMatchCommunity(
   }
 }
 
+/** The address result notifications use. A wrong value is ignored. */
+export function validateResultSearch(search: Record<string, unknown>) {
+  const positive = (value: unknown) =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  const group = positive(search.result_group);
+  const version = positive(search.result_version);
+  const proposal = search.result_proposal;
+  return {
+    ...(group !== undefined && { result_group: group }),
+    ...(typeof proposal === 'string' &&
+      /^[0-9a-f-]{36}$/i.test(proposal) && { result_proposal: proposal }),
+    ...(version !== undefined && { result_version: version })
+  };
+}
+
 export const Route = createFileRoute('/_protected/matches/$eventId')({
+  validateSearch: validateResultSearch,
   loader: async ({ params }) => {
     // Read the edit version BEFORE its draft facts. A mutation between reads
     // can then only make the version stale (explicit conflict), never pair old
@@ -189,6 +205,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
   },
   component: () => {
     const data = Route.useLoaderData();
+    const search = Route.useSearch();
     const router = useRouter();
     const hasChild = useChildMatches({ select: (matches) => matches.length > 0 });
     const eventId = data.event?.event_id;
@@ -231,6 +248,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         proposalsForbidden={data.proposalsForbidden}
         corrections={data.corrections}
         disputeSettled={settled}
+        selectedResultGroup={search.result_group}
       />
     );
   }

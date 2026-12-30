@@ -163,15 +163,12 @@ test('opposing team approval confirms submitted group', async ({ browserName }) 
   expect(proposals.status).toBe('confirmed');
   // Done leaves for the normal confirmed page.
   await page.getByRole('button', { name: r.approved.done, exact: true }).click();
-  await expect(card.getByText(r.confirmation.manual, { exact: true })).toBeVisible();
+  await expect(card.getByText(r.pill.confirmed, { exact: true })).toBeVisible();
   expect(proposals.received_team_coverage_count).toBe(1);
   expect(
     await sql(`select source from public.match_event_result_confirmations
       where proposal_id='${proposal.proposal_id}'`)
   ).toEqual([{ source: 'MANUAL' }]);
-  await expect(page.getByRole('region', { name: r.resolution.title })).toContainText(
-    fill(r.resolution.progress, { confirmed: 1, expected: 1 })
-  );
 });
 
 test('result alerts lead through review, correction, fresh deadline and scheduled confirmation', async () => {
@@ -414,7 +411,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(confirmedNotice).toHaveCount(1);
   await confirmedNotice.getByRole('link').click();
   const confirmedCard = confirmedPage.locator('article[data-result-status="confirmed"]');
-  await expect(confirmedCard).toContainText(pt.matches.results.confirmation.auto);
+  await expect(confirmedCard).toContainText(pt.matches.results.pill.confirmed);
   await expect(confirmedPage).toHaveURL(/result_version=2#result-group-1$/);
   await confirmedPage.context().close();
 });
