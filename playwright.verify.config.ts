@@ -38,6 +38,9 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: path.join(runDir, 'results.json') }]],
   use: {
     baseURL,
+    // Without these a locator that never appears waits until the test timeout.
+    actionTimeout: 60_000,
+    navigationTimeout: 60_000,
     headless: false,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
