@@ -256,7 +256,12 @@ function Correction({
     </Notice>
   );
   const doneLink = (variant: 'primary' | 'secondary') => (
-    <ButtonLink variant={variant} to="/matches/$eventId" params={{ eventId: event.event_id }}>
+    <ButtonLink
+      variant={variant}
+      size={variant === 'secondary' ? 'md' : 'lg'}
+      to="/matches/$eventId"
+      params={{ eventId: event.event_id }}
+    >
       {t('matches.corrections.page.done')}
     </ButtonLink>
   );
@@ -341,6 +346,7 @@ function Correction({
     return (
       <Button
         variant="secondary"
+        size="md"
         busy={command.pending}
         focusableWhenDisabled
         onClick={() =>
@@ -622,6 +628,7 @@ function Correction({
           {rejectShown && (
             <Button
               variant="secondary"
+              size="md"
               ref={rejectTrigger}
               busy={command.pending}
               focusableWhenDisabled

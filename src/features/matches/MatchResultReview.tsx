@@ -482,6 +482,7 @@ export function MatchResultReview({
             {showReject && (
               <Button
                 variant="secondary"
+                size={actionSlot === undefined ? undefined : 'md'}
                 xstyle={actionStyle}
                 ref={rejectTrigger}
                 busy={review.pending}
@@ -748,6 +749,7 @@ export function MatchResultReview({
             {failure?.retryable && review.online && (
               <Button
                 variant="secondary"
+                size="md"
                 busy={review.pending}
                 focusableWhenDisabled
                 onClick={() => void review.retry()}
@@ -771,6 +773,7 @@ export function MatchResultReview({
             {rejectShown && (
               <Button
                 variant="secondary"
+                size="md"
                 ref={rejectTrigger}
                 busy={review.pending}
                 focusableWhenDisabled

@@ -50,8 +50,8 @@ export const resultCorrectionStyles = stylex.create({
     overflowWrap: 'anywhere'
   },
   error: { margin: 0, color: 'var(--color-red)', overflowWrap: 'anywhere' },
-  actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
-  action: { flexGrow: 1, flexShrink: 1, flexBasis: 'calc(var(--space-40) * 3)', minWidth: 0 },
+  // Frames CBxOY and creKZ: full-width actions, one under the other.
+  actions: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
   list: {
     display: 'flex',
     flexDirection: 'column',

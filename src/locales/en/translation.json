@@ -1905,7 +1905,9 @@
         "versus": "vs {{pair}}",
         "noResult": "No result yet",
         "waitingAdmin": "Group {{number}} is waiting for an admin.",
-        "waitingResult": "Group {{number}} has no result yet."
+        "waitingResult": "Group {{number}} has no result yet.",
+        "voided_one": "Group {{numbers}} was voided.",
+        "voided_other": "Groups {{numbers}} were voided."
       },
       "globalRating": "Global rating only",
       "overviewDate": "{{weekday}}, {{date}}",
@@ -2900,11 +2902,13 @@
       }
     },
     "changes": {
-      "title": "Rating changes",
+      "title": "Level changes",
       "groupTitle": "Group {{number}}",
-      "description": "Each player who played receives one rating change per group. Reserves who did not play are not rated.",
-      "loading": "Loading rating changes…",
-      "explainLabel": "Explain rating change for {{name}}, group {{number}}"
+      "description": "How each player’s level moved in each group. Reserves who didn’t play aren’t listed.",
+      "loading": "Loading level changes…",
+      "explainLabel": "Explain level change for {{name}}, group {{number}}",
+      "reliability": "Level reliability from {{before}} to {{after}}",
+      "played": "Played {{date}}"
     },
     "errors": {
       "unauthenticated": "Your session expired. Sign in again.",
@@ -3423,12 +3427,12 @@
         "venue": "Venue",
         "type": "Match type",
         "league": "League",
-        "ratingKind": "Rating"
+        "played": "Played"
       },
       "sections": {
         "teams": "Players",
         "confirmation": "Confirmation",
-        "timeline": "Audit timeline"
+        "timeline": "What happened"
       },
       "report": {
         "title": "Match report",
@@ -3455,34 +3459,35 @@
       },
       "incompleteNote": "Incomplete results keep their recorded games but have no win, loss or draw and no rating effect.",
       "matchup": {
-        "title": "Pre-match outlook",
-        "strength": "{{team}} strength: {{value}}",
-        "expected": "{{team}} expected win chance: {{value}}",
+        "title": "Before the match",
+        "strength": "{{team}} level: {{value}}",
+        "expected": "{{team}} chance to win: {{value}}",
         "upset": "Upset",
-        "upsetAria": "Upset: winning team had a low expected win chance"
+        "upsetAria": "Upset: the winning team was less likely to win"
       },
       "rating": {
         "state": {
-          "applied": "Rating changes were applied for all four players.",
-          "friendly": "Friendly matches do not change ratings.",
-          "incomplete": "Incomplete results do not change ratings.",
-          "unavailable": "Rating evidence is not available yet."
+          "applied": "All four levels were updated.",
+          "friendly": "Friendly matches don’t change levels.",
+          "incomplete": "Incomplete results don’t change levels.",
+          "unavailable": "Level changes aren’t available yet."
         },
         "before": "Before",
         "after": "After",
         "change": "Change",
-        "reliability": "Reliability {{before}}% to {{after}}%",
-        "expected": "Expected score {{value}}",
+        "reliabilityLabel": "Level reliability",
+        "reliability": "From {{before}}% to {{after}}%",
+        "winChance": "Chance to win before the match",
         "absent": {
-          "friendly": "No rating change: friendly match",
-          "incomplete": "No rating change: incomplete result",
-          "not_rated": "No rating change: not rated",
-          "missing_evidence": "Rating evidence missing"
+          "friendly": "No level change: friendly match",
+          "incomplete": "No level change: incomplete result",
+          "not_rated": "No level change: this match didn’t count",
+          "missing_evidence": "Level change not available"
         }
       },
       "confirmation": {
         "confirmedAt": "Confirmed {{date}}",
-        "effectiveAt": "Effective {{date}}",
+        "effectiveAt": "Counts from {{date}}",
         "submittedBy": "Submitted by {{name}} on {{date}}"
       },
       "correction": {

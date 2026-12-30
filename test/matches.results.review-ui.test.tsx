@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as stylex from '@stylexjs/stylex';
-import type { StyleXStyles } from '@stylexjs/stylex';
+import { hasStyle } from './helpers/stylex';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -60,13 +60,6 @@ import { MatchResultDetail } from '../src/features/matches/MatchResultDetail';
 import { MatchResultReview } from '../src/features/matches/MatchResultReview';
 import { matchResultReviewStyles } from '../src/features/matches/match-result.styles';
 import type { ResultAmendment } from '../src/features/matches/result-amendment-model';
-
-function hasStyle(element: Element, style: StyleXStyles) {
-  return stylex
-    .props(style)
-    .className!.split(' ')
-    .every((name) => element.classList.contains(name));
-}
 
 function makeProposal(overrides: Record<string, unknown> = {}): ResultProposal {
   const proposal = parseResultProposals([{ ...resultProposal, ...overrides }])?.[0];
@@ -179,6 +172,8 @@ describe('result lifecycle review UI', () => {
     // The bar is a column: the card row's flex basis would turn into a 160px height there.
     for (const button of buttons)
       expect(hasStyle(button, matchResultReviewStyles.action)).toBe(false);
+    // Frame tsb3z: a large first action above a medium second one.
+    expect(buttons.map((button) => hasStyle(button, buttonStyles.md))).toEqual([false, true]);
     expect(
       within(screen.getByRole('article', { name: /Group/ })).queryByRole('button', {
         name: 'Approve'

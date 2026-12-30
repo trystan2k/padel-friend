@@ -72255,7 +72255,7 @@
                                   "content": "Keep the confirmed result"
                                 },
                                 "qkIZA": {
-                                  "content": "no rating change"
+                                  "content": "Levels stay as they are"
                                 }
                               }
                             },
@@ -72273,7 +72273,7 @@
                                   "content": "Accept the corrected result"
                                 },
                                 "qkIZA": {
-                                  "content": "ratings and standings are recalculated"
+                                  "content": "Levels and the league table are worked out again"
                                 }
                               }
                             },
@@ -72291,7 +72291,7 @@
                                   "content": "Void result"
                                 },
                                 "qkIZA": {
-                                  "content": "the result no longer counts"
+                                  "content": "The match no longer counts"
                                 }
                               }
                             },
@@ -72312,7 +72312,7 @@
                                   "content": ""
                                 },
                                 "kR5He": {
-                                  "content": "Up to 500 characters. This is stored in the audit trail."
+                                  "content": "Up to 500 characters. Admins can read it later."
                                 },
                                 "Jr0ti": {
                                   "enabled": false
@@ -72330,7 +72330,7 @@
                               "width": "fill_container",
                               "descendants": {
                                 "ZlJym": {
-                                  "content": "Your decision is audited and cannot be edited. Replacing or voiding a confirmed result queues an update that recalculates ratings, statistics and League standings."
+                                  "content": "You can't change this decision later. If you replace or void a confirmed result, levels, statistics and the league table are worked out again."
                                 }
                               }
                             }

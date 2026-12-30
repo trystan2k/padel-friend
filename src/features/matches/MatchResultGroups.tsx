@@ -66,7 +66,7 @@ export function MatchResultGroups({
   details: ReactNode;
   onRefresh: () => void | Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const listId = useId();
   const [actionBarSlot, setActionBarSlot] = useState<HTMLElement | null>(null);
   const callerId = corrections?.callerId ?? null;
@@ -116,9 +116,14 @@ export function MatchResultGroups({
     if (disputed !== undefined)
       return t('matches.results.groups.waitingAdmin', { number: disputed });
     const missing = groups.find((number) => !byGroup.has(number));
-    return missing === undefined
-      ? undefined
-      : t('matches.results.groups.waitingResult', { number: missing });
+    if (missing !== undefined)
+      return t('matches.results.groups.waitingResult', { number: missing });
+    // Nothing is waiting: what keeps the count short is a voided result.
+    const voided = groups.filter((number) => phaseOf(byGroup.get(number)!) === 'voided');
+    return t('matches.results.groups.voided', {
+      count: voided.length,
+      numbers: new Intl.ListFormat(i18n.language).format(voided.map(String))
+    });
   })();
 
   const name = (player: { user_id: string; display_name: string | null }) =>

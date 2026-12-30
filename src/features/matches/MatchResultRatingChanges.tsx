@@ -79,7 +79,7 @@ export function MatchResultRatingChanges({
                           })}
                         </p>
                         <p {...stylex.props(s.copy)}>
-                          {t('rating.history.reliabilityChange', {
+                          {t('rating.changes.reliability', {
                             before: formatPercentPoints(player.before_reliability_percent, locale),
                             after: formatPercentPoints(player.after_reliability_percent, locale)
                           })}
@@ -121,7 +121,11 @@ export function MatchResultRatingChanges({
                 ))}
               </ul>
               <p {...stylex.props(s.copy)}>
-                <time dateTime={group.played_at}>{formatRatingDate(group.played_at, locale)}</time>
+                <time dateTime={group.played_at}>
+                  {t('rating.changes.played', {
+                    date: formatRatingDate(group.played_at, locale)
+                  })}
+                </time>
               </p>
             </section>
           ))}

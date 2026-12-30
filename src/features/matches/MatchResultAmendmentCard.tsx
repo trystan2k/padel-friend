@@ -87,7 +87,11 @@ export function MatchResultAmendmentCard({
     !onCorrectionPage &&
     (amendment.lifecycle === 'requested' ||
       amendment.lifecycle === 'proposal_pending' ||
+      amendment.lifecycle === 'disputed' ||
       amendment.lifecycle === 'approved_pending_repair');
+  // Frame CBxOY: a disputed card leads to the correction page, which holds the replacement.
+  const submitShown =
+    amendment.can_submit_candidate && (onCorrectionPage || amendment.lifecycle !== 'disputed');
   const reviewing = amendment.lifecycle === 'proposal_pending' && candidate !== null;
   const feedback = command.feedback;
   const failureCopy = feedback && feedback.kind !== 'done' ? t(feedback.copy) : null;
@@ -203,7 +207,6 @@ export function MatchResultAmendmentCard({
           <ButtonLink
             size="md"
             variant={amendment.can_approve || amendment.can_reject ? 'primary' : 'secondary'}
-            xstyle={c.action}
             to="/matches/$eventId/results/$proposalId/correction"
             params={{ eventId: event.event_id, proposalId: amendment.proposal_id }}
           >
@@ -214,10 +217,11 @@ export function MatchResultAmendmentCard({
             )}
           </ButtonLink>
         )}
-        {amendment.can_submit_candidate && (
+        {submitShown && (
           <ButtonLink
+            // Frame TSj3J: replacing a score is the secondary action; the first one leads.
+            variant={candidate ? 'secondary' : 'primary'}
             size="md"
-            xstyle={c.action}
             to="/matches/$eventId/record"
             params={{ eventId: event.event_id }}
             search={{
@@ -233,7 +237,6 @@ export function MatchResultAmendmentCard({
           <Button
             variant="secondary"
             size="md"
-            xstyle={c.action}
             ref={resolveTrigger}
             busy={command.pending}
             focusableWhenDisabled
@@ -246,7 +249,6 @@ export function MatchResultAmendmentCard({
           <Button
             variant="secondary"
             size="md"
-            xstyle={c.action}
             busy={command.pending}
             focusableWhenDisabled
             onClick={() =>

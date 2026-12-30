@@ -1,18 +1,16 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui/Card/Card';
 import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList, type Fact } from '../../components/ui/FactList/FactList';
 import { LevelChange } from '../../components/ui/LevelChange/LevelChange';
-import { Notice } from '../../components/ui/Notice/Notice';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { TopBar, TopBarAction } from '../../components/ui/TopBar/TopBar';
-import { shareLink } from '../../lib/share-link';
+import { ReportScreen, useConfirmationFact, type SharePlatform } from '../matches/ReportScreen';
 import { resultScreenStyles as screen } from '../matches/match-result-screen.styles';
 import { MatchResultScoreboard } from '../matches/MatchResultScoreboard';
 import type { ResultAmendment } from '../matches/result-amendment-model';
@@ -26,12 +24,7 @@ import {
 } from '../matches/result-rules';
 import { resultLeagueFact } from '../matches/ResultMeaning';
 import { levelSummary } from '../notifications/notification-level';
-import {
-  formatFraction,
-  formatLevel,
-  formatLevelDelta,
-  formatPercentPoints
-} from '../player/rating-format';
+import { formatLevel, formatLevelDelta, formatPercentPoints } from '../player/rating-format';
 import type {
   DetailPlayer,
   DetailTimelineEntry,
@@ -62,11 +55,11 @@ export function ConfirmedGroupDetail({
 }: {
   detail: GroupDetail;
   match?: ReportMatch;
-  sharePlatform?: Parameters<typeof shareLink>[1];
+  sharePlatform?: SharePlatform;
 }) {
   const { t, i18n } = useTranslation();
   const aboutId = useId();
-  const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
+  const confirmationFact = useConfirmationFact();
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const moment = (instant: string, dateOnly = false) =>
     formatResultMoment(instant, i18n.language, detail.timezone, { dateOnly });
@@ -150,22 +143,14 @@ export function ConfirmedGroupDetail({
       })
     });
   }
-  const approver = confirmation.approver;
-  facts.push({
-    key: 'confirmation',
-    icon: 'check',
-    tone: 'green',
-    title: confirmation.automatic
-      ? t('statistics.detail.report.confirmedItself')
-      : confirmation.source === 'ADMIN_OVERRIDE'
-        ? t('statistics.detail.report.adminConfirmed')
-        : approver && approver.user_id === callerId
-          ? t('matches.results.approved.youApproved')
-          : t('statistics.detail.report.approvedBy', {
-              name: approver ? name(approver) : t('matches.results.unknownPlayer')
-            }),
-    meta: moment(confirmation.confirmed_at)
-  });
+  facts.push(
+    confirmationFact({
+      source: confirmation.source,
+      approver: confirmation.approver,
+      callerId,
+      moment: moment(confirmation.confirmed_at)
+    })
+  );
   if (detail.correction.corrected)
     facts.push({
       key: 'corrected',
@@ -194,91 +179,56 @@ export function ConfirmedGroupDetail({
       )
     });
 
-  // The address and a title only: the link can reach people outside the community.
-  async function share() {
-    setShared(null);
-    try {
-      const outcome = await shareLink(
-        new URL(
-          `/matches/${detail.event_id}/groups/${detail.game_group_id}`,
-          window.location.origin
-        ).toString(),
-        sharePlatform ?? window.navigator,
-        t('statistics.detail.report.title')
-      );
-      if (outcome === 'copied') setShared('copied');
-    } catch {
-      setShared('failed');
-    }
-  }
-
   return (
-    <main data-route-chrome="navigation" {...stylex.props(screen.page)}>
-      <TopBar
-        titleAs="p"
-        title={t('statistics.detail.report.title')}
-        back={{
-          to: '/matches/$eventId',
-          params: { eventId: detail.event_id },
-          label: t('statistics.detail.back')
-        }}
-        trailing={
-          <TopBarAction onClick={() => void share()}>
-            {t('statistics.detail.report.share')}
-          </TopBarAction>
-        }
+    <ReportScreen
+      eventId={detail.event_id}
+      groupId={detail.game_group_id}
+      sharePlatform={sharePlatform}
+    >
+      <PageHeading title={heading} body={body} />
+      <MatchResultScoreboard
+        proposal={{ teams, sets }}
+        callerId={callerId}
+        title={detail.venue_name}
+        place={[
+          moment(detail.played_at, true),
+          t('matches.results.group', { number: detail.group_number }),
+          !competitive && t('matches.results.entry.friendly'),
+          league && t('matches.competition.ranked')
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        phase="confirmed"
       />
-      <div {...stylex.props(screen.content)}>
-        {shared && (
-          <Notice tone={shared === 'copied' ? 'success' : 'error'} render={<output />}>
-            {t(`statistics.detail.report.${shared === 'copied' ? 'linkCopied' : 'shareFailed'}`)}
-          </Notice>
-        )}
-        <PageHeading title={heading} body={body} />
-        <MatchResultScoreboard
-          proposal={{ teams, sets }}
-          callerId={callerId}
-          title={detail.venue_name}
-          place={[
-            moment(detail.played_at, true),
-            t('matches.results.group', { number: detail.group_number }),
-            !competitive && t('matches.results.entry.friendly'),
-            league && t('matches.competition.ranked')
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          phase="confirmed"
-        />
-        {rated &&
-          (own.state === 'applied' && own.before_level !== null && own.after_level !== null ? (
-            <LevelChange
-              label={t('statistics.detail.report.yourLevel')}
-              before={own.before_level}
-              after={own.after_level}
-              locale={i18n.language}
-              noChangeLabel={t('notifications.level.noChange')}
-              summary={levelSummary(t, i18n.language, own.before_level, own.after_level)}
+      {rated &&
+        (own.state === 'applied' && own.before_level !== null && own.after_level !== null ? (
+          <LevelChange
+            label={t('statistics.detail.report.yourLevel')}
+            before={own.before_level}
+            after={own.after_level}
+            locale={i18n.language}
+            noChangeLabel={t('notifications.level.noChange')}
+            summary={levelSummary(t, i18n.language, own.before_level, own.after_level)}
+          />
+        ) : (
+          own.reason !== 'not_rated' && (
+            <FactList
+              facts={[
+                {
+                  key: 'level',
+                  icon: 'trending-up',
+                  title: t('matches.results.approved.levelSoon')
+                }
+              ]}
             />
-          ) : (
-            own.reason !== 'not_rated' && (
-              <FactList
-                facts={[
-                  {
-                    key: 'level',
-                    icon: 'trending-up',
-                    title: t('matches.results.approved.levelSoon')
-                  }
-                ]}
-              />
-            )
-          ))}
-        <section aria-labelledby={aboutId} {...stylex.props(screen.section)}>
-          <SectionHeader title={t('statistics.detail.report.about')} level={2} id={aboutId} />
-          <FactList aria-labelledby={aboutId} facts={facts} />
-        </section>
-        <MoreDetails detail={detail} locale={locale} name={name} />
-      </div>
-    </main>
+          )
+        ))}
+      <section aria-labelledby={aboutId} {...stylex.props(screen.section)}>
+        <SectionHeader title={t('statistics.detail.report.about')} level={2} id={aboutId} />
+        <FactList aria-labelledby={aboutId} facts={facts} />
+      </section>
+      <MoreDetails detail={detail} locale={locale} name={name} />
+    </ReportScreen>
   );
 }
 
@@ -371,7 +321,7 @@ function MoreDetails({
               <> · {t('statistics.detail.summary.court', { label: detail.court_label })}</>
             )}
           </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.history.title')}</dt>
+          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.played')}</dt>
           <dd {...stylex.props(s.factValue)}>
             <time dateTime={detail.played_at}>{stamp(detail.played_at)}</time>
           </dd>
@@ -508,9 +458,7 @@ function PlayerRatingCard({
           <dd {...stylex.props(s.factValue)}>
             {formatLevelDelta(rating.delta, locale, t('notifications.level.noChange'))}
           </dd>
-          <dt {...stylex.props(s.factLabel)}>
-            {t('statistics.history.ratingChange', { delta: '' }).trim()}
-          </dt>
+          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.reliabilityLabel')}</dt>
           <dd {...stylex.props(s.factValue)}>
             {t('statistics.detail.rating.reliability', {
               before: formatPercentPoints(rating.before_reliability, locale)
@@ -519,11 +467,9 @@ function PlayerRatingCard({
               after: formatPercentPoints(rating.after_reliability, locale).replace('%', '').trim()
             })}
           </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.ratingKind')}</dt>
+          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.winChance')}</dt>
           <dd {...stylex.props(s.factValue)}>
-            {t('statistics.detail.rating.expected', {
-              value: formatFraction(rating.expected_score, locale)
-            })}
+            {formatPercentPoints(rating.expected_score * 100, locale)}
           </dd>
         </dl>
       ) : (

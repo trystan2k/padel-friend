@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
+import { hasStyle } from './helpers/stylex';
 import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
 import type { ResultAmendment } from '../src/features/matches/result-amendment-model';
@@ -32,8 +34,18 @@ vi.mock('../src/features/result-repairs/repair.functions', () => ({
   retryResultRepair: vi.fn<() => void>()
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search }: { children: ReactNode; to: string; search?: object }) => (
-    <a href={to} data-search={JSON.stringify(search)}>
+  Link: ({
+    children,
+    to,
+    search,
+    className
+  }: {
+    children: ReactNode;
+    to: string;
+    search?: object;
+    className?: string;
+  }) => (
+    <a href={to} data-search={JSON.stringify(search)} className={className}>
       {children}
     </a>
   ),
@@ -334,6 +346,10 @@ describe('correction route', () => {
     expect(screen.getByText('Tiago asked for a correction')).toBeTruthy();
     const enter = screen.getByRole('link', { name: 'Enter corrected result' });
     expect(JSON.parse(enter.dataset['search']!)).toMatchObject({ amendmentId: AMENDMENT });
+    expect(hasStyle(enter, buttonStyles.md)).toBe(false);
+    expect(
+      hasStyle(screen.getByRole('button', { name: 'Cancel correction' }), buttonStyles.md)
+    ).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Cancel correction' }));
     expect(mocks.cancel.mock.calls[0]![0].data).toMatchObject({ amendment_id: AMENDMENT });
   });
@@ -454,6 +470,18 @@ describe('correction route after a void', () => {
 });
 
 describe('correction command and admin decision', () => {
+  it('offers to replace a disputed score as a secondary action', () => {
+    const disputed = review({
+      lifecycle: 'disputed',
+      can_approve: false,
+      can_reject: false,
+      can_submit_candidate: true
+    });
+    render(page(corrections({ amendments: [disputed] })));
+    const replace = screen.getByRole('link', { name: 'Replace proposed result' });
+    expect(hasStyle(replace, buttonStyles.secondary)).toBe(true);
+  });
+
   it('sends a changed note as a new command', async () => {
     mocks.review.mockResolvedValue({ status: 'error', code: 'unavailable' });
     render(page(corrections({ amendments: [review()] })));
@@ -481,6 +509,8 @@ describe('correction command and admin decision', () => {
     const resolve = screen.getByRole('button', { name: 'Resolve result' });
     const done = screen.getByRole('link', { name: 'Done' });
     expect(resolve.parentElement).toBe(done.parentElement);
+    expect(hasStyle(done, buttonStyles.md)).toBe(true);
+    expect(link('Open correction')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'Correction · Group 1' })).toBeTruthy();
     await userEvent.click(resolve);
     expect(await screen.findByRole('dialog', { name: 'Resolve result' })).toBeTruthy();

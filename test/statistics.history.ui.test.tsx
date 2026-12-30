@@ -330,7 +330,7 @@ describe('match history UI', () => {
       timeline: []
     });
     const { rerender } = render(wrap(<ConfirmedGroupDetail detail={detail} />));
-    expect(screen.getAllByText('No rating change: friendly match')).toHaveLength(5);
+    expect(screen.getAllByText('No level change: friendly match')).toHaveLength(5);
     expect(screen.queryByLabelText(/Upset:/)).toBeNull();
     const override = decodeGroupDetail({
       ...detail,
@@ -361,7 +361,7 @@ describe('match history UI', () => {
       )
     );
     expect(screen.queryByLabelText(/Upset:/)).toBeNull();
-    expect(screen.getByText('Rating evidence missing')).toBeTruthy();
+    expect(screen.getByText('Level change not available')).toBeTruthy();
     rerender(
       wrap(
         <ConfirmedGroupDetail
@@ -379,7 +379,7 @@ describe('match history UI', () => {
         />
       )
     );
-    expect(screen.getByLabelText('Upset: winning team had a low expected win chance')).toBeTruthy();
+    expect(screen.getByLabelText('Upset: the winning team was less likely to win')).toBeTruthy();
     expect(screen.queryByText('0.00')).toBeNull();
     expect(screen.getByRole('link', { name: 'Back to match' })).toBeTruthy();
   });
@@ -624,20 +624,25 @@ describe('match report (Pencil BcpYH)', () => {
     render(report({ court_label: '3', league: { id, name: 'Autumn', eligible: true } }));
     const more = screen.getByText('More details').closest('details')!;
     expect(more.open).toBe(false);
-    for (const name of ['Players', 'Pre-match outlook', 'Confirmation', 'Audit timeline'])
+    for (const name of ['Players', 'Before the match', 'Confirmation', 'What happened'])
       expect(within(more).getByRole('heading', { name, hidden: true })).toBeTruthy();
     for (const value of ['3.80', '3.90', '+0.10'])
       expect(within(more).getAllByText(value)).toHaveLength(4);
     for (const text of [
-      'Rating changes were applied for all four players.',
+      'All four levels were updated.',
+      'Level reliabilityFrom ',
+      'Chance to win before the match',
+      'PlayedTue 1 Jan',
       'Club',
       'Padel Indoor · Court 3',
       'Autumn · Counts for the league standings',
-      'Team A strength: 3.90',
+      'Team A level: 3.90',
       'Submitted by Thiago on Tue 1 Jan, 12:00',
-      'Effective Tue 1 Jan, 12:00'
+      'Counts from Tue 1 Jan, 12:00'
     ])
       expect(more.textContent).toContain(text);
+    for (const jargon of ['Expected score', 'Rating', 'Match history'])
+      expect(more.textContent).not.toContain(jargon);
   });
 
   it('shares only the address and a short title', async () => {

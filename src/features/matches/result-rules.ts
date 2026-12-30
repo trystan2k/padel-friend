@@ -347,6 +347,34 @@ export function resultPhase(
 }
 
 /**
+ * The voided result at a report address, from what the match page has read. The server serves no
+ * report for it; the proposals only reach readers who could also read that report.
+ */
+export function findVoidedResult<P extends Parameters<typeof resultPhase>[0]>(
+  {
+    event,
+    proposals,
+    corrections
+  }: {
+    event: { as_of: string } | null;
+    proposals: readonly P[];
+    corrections: Pick<Parameters<typeof resultPhase>[1], 'resolutions' | 'amendments'>;
+  },
+  proposalId: string
+): P | undefined {
+  if (!event) return undefined;
+  return proposals.find(
+    (proposal) =>
+      proposal.proposal_id === proposalId &&
+      resultPhase(proposal, {
+        now: Date.parse(event.as_of),
+        resolutions: corrections.resolutions,
+        amendments: corrections.amendments
+      }) === 'voided'
+  );
+}
+
+/**
  * "Mon 30 Sep, 12:05" in the match's zone; `short` leaves the date out ("Mon 12:05") and `dateOnly`
  * the time ("Mon 30 Sep").
  */

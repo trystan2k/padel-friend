@@ -1905,7 +1905,9 @@
         "versus": "contra {{pair}}",
         "noResult": "Ainda sem resultado",
         "waitingAdmin": "O grupo {{number}} aguarda um administrador.",
-        "waitingResult": "O grupo {{number}} ainda não tem resultado."
+        "waitingResult": "O grupo {{number}} ainda não tem resultado.",
+        "voided_one": "O grupo {{numbers}} foi anulado.",
+        "voided_other": "Os grupos {{numbers}} foram anulados."
       },
       "globalRating": "Somente nível global",
       "overviewDate": "{{weekday}}, {{date}}",
@@ -2900,11 +2902,13 @@
       }
     },
     "changes": {
-      "title": "Mudanças de rating",
+      "title": "Mudanças de nível",
       "groupTitle": "Grupo {{number}}",
-      "description": "Cada jogador que jogou recebe uma mudança de rating por grupo. Reservas que não jogaram não são avaliados.",
-      "loading": "Carregando mudanças de rating…",
-      "explainLabel": "Explicar a mudança de rating de {{name}}, grupo {{number}}"
+      "description": "Como o nível de cada jogador mudou em cada grupo. Reservas que não jogaram não aparecem.",
+      "loading": "Carregando mudanças de nível…",
+      "explainLabel": "Explicar a mudança de nível de {{name}}, grupo {{number}}",
+      "reliability": "Confiabilidade do nível: de {{before}} para {{after}}",
+      "played": "Jogado em {{date}}"
     },
     "errors": {
       "unauthenticated": "Sua sessão expirou. Entre novamente.",
@@ -3423,12 +3427,12 @@
         "venue": "Local",
         "type": "Tipo de partida",
         "league": "Liga",
-        "ratingKind": "Nível"
+        "played": "Jogada"
       },
       "sections": {
         "teams": "Jogadores",
         "confirmation": "Confirmação",
-        "timeline": "Linha do tempo de auditoria"
+        "timeline": "O que aconteceu"
       },
       "report": {
         "title": "Relatório da partida",
@@ -3455,34 +3459,35 @@
       },
       "incompleteNote": "Resultados incompletos mantêm os games registrados, mas não têm vitória, derrota ou empate nem efeito no nível.",
       "matchup": {
-        "title": "Expectativa antes da partida",
-        "strength": "Força de {{team}}: {{value}}",
-        "expected": "Chance esperada de vitória de {{team}}: {{value}}",
+        "title": "Antes da partida",
+        "strength": "Nível de {{team}}: {{value}}",
+        "expected": "Chance de vitória de {{team}}: {{value}}",
         "upset": "Zebra",
-        "upsetAria": "Zebra: a equipe vencedora tinha baixa chance esperada de vitória"
+        "upsetAria": "Zebra: venceu a equipe que tinha menos chance"
       },
       "rating": {
         "state": {
-          "applied": "As mudanças de nível foram aplicadas aos quatro jogadores.",
+          "applied": "O nível dos quatro jogadores foi atualizado.",
           "friendly": "Partidas amistosas não mudam o nível.",
           "incomplete": "Resultados incompletos não mudam o nível.",
-          "unavailable": "A evidência de nível ainda não está disponível."
+          "unavailable": "As mudanças de nível ainda não estão disponíveis."
         },
         "before": "Antes",
         "after": "Depois",
         "change": "Mudança",
-        "reliability": "Confiabilidade de {{before}}% para {{after}}%",
-        "expected": "Pontuação esperada {{value}}",
+        "reliabilityLabel": "Confiabilidade do nível",
+        "reliability": "De {{before}}% para {{after}}%",
+        "winChance": "Chance de vitória antes da partida",
         "absent": {
           "friendly": "Sem mudança de nível: partida amistosa",
           "incomplete": "Sem mudança de nível: resultado incompleto",
-          "not_rated": "Sem mudança de nível: não pontuada",
-          "missing_evidence": "Evidência de nível ausente"
+          "not_rated": "Sem mudança de nível: esta partida não contou",
+          "missing_evidence": "Mudança de nível indisponível"
         }
       },
       "confirmation": {
         "confirmedAt": "Confirmado em {{date}}",
-        "effectiveAt": "Em vigor desde {{date}}",
+        "effectiveAt": "Vale a partir de {{date}}",
         "submittedBy": "Enviado por {{name}} em {{date}}"
       },
       "correction": {

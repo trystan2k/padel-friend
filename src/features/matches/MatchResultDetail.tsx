@@ -73,6 +73,44 @@ export function MatchResultDetail({
     timeStyle: 'short',
     timeZone: event.timezone
   });
+  const chips = (
+    <div {...stylex.props(shell.chips)}>
+      <StatusBadge tone={event.event_type === 'competitive' ? 'positive' : 'neutral'}>
+        {t(`matches.type.${event.event_type}`)}
+      </StatusBadge>
+      <StatusBadge>
+        {t(
+          event.event_type === 'competitive'
+            ? 'matches.results.globalRating'
+            : 'matches.results.friendlyType'
+        )}
+      </StatusBadge>
+      <StatusBadge>{t(`matches.detail.visibility.${event.visibility}`)}</StatusBadge>
+    </div>
+  );
+  const title = event.notes ?? event.venue_name;
+  const schedule = (
+    <>
+      {t('matches.results.overviewDate', {
+        weekday: weekday.format(starts),
+        date: date.format(starts)
+      })}{' '}
+      · {time.format(starts)}
+      {event.duration_minutes !== null && (
+        <>–{time.format(new Date(starts.getTime() + event.duration_minutes * 60_000))}</>
+      )}
+    </>
+  );
+  const map = (
+    <a
+      href={event.maps_url}
+      target="_blank"
+      rel="noopener noreferrer"
+      {...stylex.props(shell.maps)}
+    >
+      {t('matches.results.openMap')}
+    </a>
+  );
   const overview = (
     <section aria-labelledby="match-overview-heading" {...stylex.props(shell.hero)}>
       {event.photo_url && (
@@ -82,49 +120,33 @@ export function MatchResultDetail({
           {...stylex.props(shell.image)}
         />
       )}
-      <div {...stylex.props(shell.chips)}>
-        <StatusBadge tone={event.event_type === 'competitive' ? 'positive' : 'neutral'}>
-          {t(`matches.type.${event.event_type}`)}
-        </StatusBadge>
-        <StatusBadge>
-          {t(
-            event.event_type === 'competitive'
-              ? 'matches.results.globalRating'
-              : 'matches.results.friendlyType'
-          )}
-        </StatusBadge>
-        <StatusBadge>{t(`matches.detail.visibility.${event.visibility}`)}</StatusBadge>
-      </div>
+      {chips}
       <div {...stylex.props(shell.heroBody)}>
         <h2 id="match-overview-heading" {...stylex.props(shell.title, shell.venue)}>
-          {event.notes ?? event.venue_name}
+          {title}
         </h2>
-        <p {...stylex.props(shell.schedule)}>
-          {t('matches.results.overviewDate', {
-            weekday: weekday.format(starts),
-            date: date.format(starts)
-          })}{' '}
-          · {time.format(starts)}
-          {event.duration_minutes !== null && (
-            <>–{time.format(new Date(starts.getTime() + event.duration_minutes * 60_000))}</>
-          )}
-        </p>
+        <p {...stylex.props(shell.schedule)}>{schedule}</p>
       </div>
       <div {...stylex.props(shell.venueCard)}>
         <span {...stylex.props(shell.venueText)}>
           <span {...stylex.props(shell.venueName)}>{event.venue_name}</span>
           {event.court_notes && <span {...stylex.props(shell.note)}>{event.court_notes}</span>}
         </span>
-        <a
-          href={event.maps_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          {...stylex.props(shell.maps)}
-        >
-          {t('matches.results.openMap')}
-        </a>
+        {map}
       </div>
     </section>
+  );
+  // Frame u0AZIu: what "Match details" opens to under a result, without the photo and venue row.
+  const summary = (
+    <Card render={<section />} aria-labelledby="match-summary-heading" xstyle={shell.summary}>
+      {chips}
+      <h2 id="match-summary-heading" {...stylex.props(shell.title, shell.summaryTitle)}>
+        {title}
+      </h2>
+      <p {...stylex.props(shell.copy)}>{schedule}</p>
+      {event.court_notes && <p {...stylex.props(shell.note)}>{event.court_notes}</p>}
+      {map}
+    </Card>
   );
   const notice = settled && (
     <Notice tone="success" render={<output />}>
@@ -260,7 +282,7 @@ export function MatchResultDetail({
         corrections={corrections}
         selected={selectedGroup}
         notice={notice}
-        details={overview}
+        details={summary}
         onRefresh={onRefresh}
       />
     );
@@ -279,7 +301,7 @@ export function MatchResultDetail({
       screen={{
         event,
         isAdmin: corrections?.isAdmin === true,
-        details: <Disclosure title={t('matches.results.matchDetails')}>{overview}</Disclosure>,
+        details: <Disclosure title={t('matches.results.matchDetails')}>{summary}</Disclosure>,
         page
       }}
     />

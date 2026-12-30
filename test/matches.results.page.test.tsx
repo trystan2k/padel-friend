@@ -892,6 +892,7 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
           event={makeMatchDetail({
             event_id: resultProposal.event_id,
             venue_name: 'Central Courts',
+            photo_url: 'https://example.com/court.jpg',
             timezone: 'UTC',
             event_type: 'competitive',
             competition_status: 'ranked',
@@ -952,6 +953,11 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
     expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
     const more = screen.getByText('Match details').closest('details')!;
     expect(within(more).getByRole('link', { name: /Open map/, hidden: true })).toBeTruthy();
+    // Frame u0AZIu: a short card, without the venue photo.
+    expect(within(more).queryByRole('img', { hidden: true, name: 'Match venue' })).toBeNull();
+    expect(
+      within(more).getByRole('heading', { hidden: true, name: 'Central Courts' })
+    ).toBeTruthy();
   });
 
   it('shows every group in the list to a viewer who did not play', () => {
@@ -973,6 +979,42 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
     expect(within(own).queryByRole('button')).toBeNull();
     expect(bar()).toBeNull();
     expect(screen.queryByRole('link', { name: 'Request a correction' })).toBeNull();
+  });
+
+  it('names the voided group when nothing else is waiting', () => {
+    const voided = (number: number) => ({
+      resolution_id: uuid(60 + number),
+      event_id: resultProposal.event_id,
+      proposal_id: uuid(90 + number),
+      group_number: number,
+      resolution_kind: 'first_confirmation' as const,
+      amendment_id: null,
+      base_confirmation_id: null,
+      candidate_version: 1,
+      decision: 'void' as const,
+      confirmation_id: null,
+      actor_id: uuid(1),
+      justification: 'Not played.',
+      evidence_review_id: null,
+      decided_at: sentAt
+    });
+    const view = (numbers: number[]) =>
+      detail({
+        confirmed: 3 - numbers.length,
+        proposals: [1, 2, 3].map((n) =>
+          numbers.includes(n) ? disputedGroup(n) : confirmedGroup(n)
+        ),
+        corrections: {
+          resolutions: numbers.map(voided),
+          amendments: [],
+          amendmentsError: false,
+          isAdmin: false
+        }
+      });
+    const { rerender } = render(view([3]));
+    expect(screen.getByText('Group 3 was voided.')).toBeTruthy();
+    rerender(view([2, 3]));
+    expect(screen.getByText('Groups 2 and 3 were voided.')).toBeTruthy();
   });
 
   it('opens a picked group on top and keeps the waiting one first in the list', () => {
@@ -1074,7 +1116,9 @@ describe('results of several groups (GMcbD, u6KFJb, ehU5p)', () => {
     );
     for (const name of ['Resolve result', 'Cancel correction'])
       expect(screen.getByRole('button', { name })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Replace proposed result' })).toBeTruthy();
+    // A disputed score is replaced on the correction page.
+    expect(screen.getByRole('link', { name: 'Open correction' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Replace proposed result' })).toBeNull();
   });
 
   it('never says "No result yet" when the results could not be read', () => {

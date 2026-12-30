@@ -26,3 +26,4 @@
 - PAF-307: a new route file is unknown to `pnpm typecheck` until `pnpm build` regenerates the route tree.
 - PAF-308: a throwaway screenshot spec that resolves a dispute cannot clean up (`result_dispute_resolutions` restricts the review delete), so the test fails after its screenshots and the stack needs `pnpm db:reset`.
 - PAF-308: no fixture for a several-group result; the visual check again needed a throwaway E2E spec (three groups, `p_played_local` needs the event zone's local time, offset and instant).
+- PAF-300 review fixes: `pnpm exec` inside a temporary worktree with a symlinked `node_modules` started a dependency check that rewrote 18 shims in the real `node_modules/.bin` with the worktree's path; repaired by substituting the repo path back. Call the binary directly or install in the worktree.
