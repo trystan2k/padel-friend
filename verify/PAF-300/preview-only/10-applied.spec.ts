@@ -37,7 +37,7 @@ async function resolve(admin: Page, address: string, option: RegExp) {
   await expect(sheet(admin)).toBeHidden();
 }
 
-/** The repair job applies one correction a minute. */
+/** Waits for the result repair job, which applies one correction a minute. */
 async function applied(page: Page, path: string, shown: () => Promise<boolean>) {
   await expect
     .poll(
@@ -87,7 +87,8 @@ test('10: an accepted correction is applied; a disputed one replaced and voided'
   await expect(h1(p3)).toHaveText(/The new result is being applied|Correction applied/);
   // Best effort: the job may have applied it already.
   await shot(p3, 'zLhL4');
-  // The open page re-reads by itself; a reload would offer a new request instead.
+  // Waits for the result repair job. The open page re-reads by itself; a reload would offer a new
+  // request instead.
   await expect(text(p3, 'Correction applied')).toBeVisible({ timeout: 420_000 });
   await shot(p3, 'w0xOLB');
   await visit(p3, apply);

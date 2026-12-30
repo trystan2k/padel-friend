@@ -9,6 +9,7 @@ export const styles = stylex.create({
     boxSizing: 'border-box',
     display: 'inline-flex',
     flexShrink: 0,
+    // Still applies beside fit-content: without it, enlarged initials make an oval.
     aspectRatio: '1',
     paddingInline: 'var(--space-2)',
     alignItems: 'center',

@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
@@ -117,5 +118,22 @@ describe('SetScore', () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }));
     expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+});
+
+// jsdom has no layout: the style source is the contract.
+describe('SetScore with a wrong set', () => {
+  const source = readFileSync('src/components/ui/SetScore/set-score.styles.ts', 'utf8');
+  const style = (key: string) =>
+    new RegExp(`\\n  ${key}: \\{[\\s\\S]*?\\n  \\}`).exec(source)?.[0] ?? '';
+
+  // At 390px the content is only just wide enough for one row (frame u0j1tz).
+  it('keeps the content as wide as a right set: the padding gives back the thicker border', () => {
+    expect(style('root')).toContain("padding: 'var(--space-12)'");
+    expect(style('root')).toContain("borderWidth: 'var(--border-width-sm)'");
+    expect(style('invalid')).toContain("borderWidth: 'var(--border-width-md)'");
+    expect(style('invalid')).toContain(
+      "padding: 'calc(var(--space-12) - (var(--border-width-md) - var(--border-width-sm)))'"
+    );
   });
 });

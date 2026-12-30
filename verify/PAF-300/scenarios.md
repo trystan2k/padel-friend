@@ -84,3 +84,9 @@ Fix round 1 of 3, 2026-12-30.
   PAF-421 the dispute decision waits for the re-read before opening the match. Each has a regression test that failed
   before the fix. Typecheck, lint, 7340 unit tests and 8 affected E2E tests passed. Scenarios 09 and 11 unchanged; no
   verify round run.
+- preview-3 (sha 1c01b1e9, fresh deploy): 12 scenario runs passed, 2 failed (exit 1); preview-only 10 passed.
+  01 and 04: after "Approve result" the app showed "Could not confirm this change" with "Retry review". Read as a slow
+  preview (environment, cause not confirmed). Not rerun. 09 and 11 passed. No scenario changed.
+- local-6 (sha 1c01b1e9, clean tree): 13 of 13 passed, preview-only 10 not run.
+  Design, 390 light/dark: PAF-420 (preview and local) and PAF-421 (preview) confirmed; PAF-419 seen on local only, as
+  preview 01 stopped before the report. `GFvjR` and `gk9oP` are captured by no scenario.

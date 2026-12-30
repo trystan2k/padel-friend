@@ -48,3 +48,6 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | V5 | minor | required | PAF-419: report names the court twice, "Court Court 2" (Dqhpx) | fixed |
 | V6 | minor | required | PAF-420: invalid set wraps its label above the steppers at 390 on phone pixel ratios (wsXWA, u0j1tz) | fixed |
 | V7 | minor | related | PAF-421: old "Result disputed" card shows under "Result kept" until the match is re-read | fixed |
+| O5 | minor | related | PR 135: PAF-420 E2E was a geometry probe in a second browser, against the E2E policy; now a style test in the SetScore unit tests | fixed |
+| O6 | nit | related | PR 135: repair-job timeout comments in verify scenario 10 did not name the result repair job | fixed |
+| O7 | nit | related | PR 135: Avatar `aspectRatio` called dead; it is not: at 200% text removing it makes ovals (md "MW" 53.8×40.6 instead of 53.8×53.8, Chromium). Kept, with a comment | rejected |

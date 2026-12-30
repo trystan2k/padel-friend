@@ -1,4 +1,4 @@
-import { chromium, expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForHydratedPage } from './auth-helpers';
 import {
   copies,
@@ -24,45 +24,6 @@ test.afterAll(async () => {
   await f?.cleanup();
 });
 test.beforeEach(() => test.setTimeout(120_000));
-
-/**
- * PAF-420: a wrong set stays on one row at 390px, with full touch targets. Only the forced scale
- * factor draws the 1.5px error border as a phone does; emulated pixel ratios snap it to 1px.
- */
-async function expectWrongSetOnOneRow(signedIn: Page, id: string, baseURL: string) {
-  const browser = await chromium.launch({ args: ['--force-device-scale-factor=2'] });
-  try {
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 390, height: 844 },
-      storageState: await signedIn.context().storageState()
-    });
-    const page = await context.newPage();
-    await openRecord(page, id);
-    await page.getByRole('button', { name: r.entry.continue, exact: true }).click();
-    const label = fill(r.setNumber, { number: 1 });
-    const set = page.getByRole('group', { name: label, exact: true });
-    const fields = [set.getByRole('textbox').nth(0), set.getByRole('textbox').nth(1)] as const;
-    await fields[0].fill('6');
-    await fields[1].fill('5');
-    await fields[1].blur();
-    await expect(fields[0]).toHaveAttribute('aria-invalid', 'true');
-    const middles = await Promise.all(
-      [set.getByText(label, { exact: true }), ...fields].map(async (part) => {
-        const box = (await part.boundingBox())!;
-        return box.y + box.height / 2;
-      })
-    );
-    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
-    const steppers = (await set.getByRole('button').all()).slice(0, 4);
-    for (const target of [...fields, ...steppers]) {
-      const box = (await target.boundingBox())!;
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-    }
-  } finally {
-    await browser.close();
-  }
-}
 
 test('assign two groups and submit only one pending result', async ({ browserName }, info) => {
   expect(browserName).toBe('chromium');
@@ -99,7 +60,6 @@ test('assign two groups and submit only one pending result', async ({ browserNam
     }),
     contentType: 'image/png'
   });
-  await expectWrongSetOnOneRow(page, id, info.project.use.baseURL!);
   const stale = await f.page(f.creator);
   await openRecord(stale, id);
   await enterScore(stale);
