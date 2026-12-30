@@ -1,11 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ResultProposal, ResultSubmission } from './match-result-model';
-import { MatchResultTeams, resultSetWins } from './MatchResultFacts';
+import { MatchResultTeams } from './MatchResultFacts';
 import { MatchResultScoreboard } from './MatchResultScoreboard';
 import { matchResultStyles as s } from './match-result.styles';
+import { resultSetWins, reviewClock } from './result-rules';
+import { useResultClock } from './use-result-clock';
 
 export function MatchResultPending({
   proposal,
@@ -21,21 +23,11 @@ export function MatchResultPending({
   approvalProgress?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const clockKey = `${proposal.proposal_id}:${proposal.version}:${asOf}`;
-  const [clock, setClock] = useState(() => ({ key: clockKey, now: Date.parse(asOf) }));
+  const now = useResultClock(asOf, { subject: `${proposal.proposal_id}:${proposal.version}` });
   const receiptHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusReceipt) receiptHeading.current?.focus();
   }, [focusReceipt]);
-  useEffect(() => {
-    const seed = Date.parse(asOf);
-    const observedAt = performance.now();
-    const timer = setInterval(
-      () => setClock({ key: clockKey, now: seed + (performance.now() - observedAt) }),
-      60000
-    );
-    return () => clearInterval(timer);
-  }, [asOf, clockKey]);
   const deadline = new Date(proposal.review_deadline_at);
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const date = new Intl.DateTimeFormat(locale, {
@@ -52,8 +44,11 @@ export function MatchResultPending({
   const facts = 'teams' in proposal ? proposal : null;
   const wins = resultSetWins(facts?.sets ?? []);
   const winner = wins.team_a > wins.team_b ? 'team_a' : 'team_b';
-  const now = clock.key === clockKey ? clock.now : Date.parse(asOf);
-  const remainingHours = Math.max(0, Math.ceil((deadline.getTime() - now) / 3600000));
+  const remainingHours = reviewClock({
+    submittedAt: proposal.submitted_at,
+    deadlineAt: proposal.review_deadline_at,
+    now
+  }).hoursLeft;
   const countdownLabel = t('matches.results.autoConfirmIn', { hours: remainingHours });
   return (
     <section

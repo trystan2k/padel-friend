@@ -6,13 +6,6 @@ import type { ResultPlayer, ResultSetRow } from './match-result-model';
 import { matchResultStyles as s } from './match-result.styles';
 import { recordResultStyles as r } from './record-match-result.styles';
 
-export function resultSetWins(sets: ResultSetRow[]) {
-  return {
-    team_a: sets.filter((set) => set.completed && set.team_a_games > set.team_b_games).length,
-    team_b: sets.filter((set) => set.completed && set.team_b_games > set.team_a_games).length
-  };
-}
-
 export function MatchResultTeams({
   teams
 }: {

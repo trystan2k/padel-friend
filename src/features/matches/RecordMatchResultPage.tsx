@@ -35,7 +35,8 @@ import { useUpdateGuard } from '../pwa/update-guard';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import { MatchResultPending } from './MatchResultPending';
 import { MatchResultReview } from './MatchResultReview';
-import { MatchResultScores, resultSetWins } from './MatchResultFacts';
+import { MatchResultScores } from './MatchResultFacts';
+import { resultSetWins } from './result-rules';
 import { matchResultStyles as s } from './match-result.styles';
 import { recordResultStyles as r } from './record-match-result.styles';
 

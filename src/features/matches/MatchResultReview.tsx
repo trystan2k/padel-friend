@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
@@ -10,8 +10,10 @@ import { MatchResultPending } from './MatchResultPending';
 import { MatchResultRankedBlocked } from './MatchResultRankedBlocked';
 import { MatchResultRejectDialog } from './MatchResultRejectDialog';
 import { MatchResultScoreboard } from './MatchResultScoreboard';
-import { MatchResultTeams, resultSetWins } from './MatchResultFacts';
+import { MatchResultTeams } from './MatchResultFacts';
 import type { ResultProposal, ResultRejectionReason } from './match-result-model';
+import { resultSetWins, reviewClock } from './result-rules';
+import { useResultClock } from './use-result-clock';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { matchResultReviewStyles as s, matchResultStyles as base } from './match-result.styles';
 import { useMatchResultReview } from './use-match-result-review';
@@ -428,9 +430,10 @@ function CompactResultSummary({
   asOf: string;
 }) {
   const { t, i18n } = useTranslation();
-  const clockKey = `${proposal.proposal_id}:${proposal.version}:${asOf}`;
-  const [clock, setClock] = useState(() => ({ key: clockKey, now: Date.parse(asOf) }));
-  const now = clock.key === clockKey ? clock.now : Date.parse(asOf);
+  const now = useResultClock(asOf, {
+    subject: `${proposal.proposal_id}:${proposal.version}`,
+    ticking: proposal.status === 'pending'
+  });
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const fullDate = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -439,7 +442,11 @@ function CompactResultSummary({
   });
   const submittedAt = fullDate.format(new Date(proposal.submitted_at));
   const countdown = t('matches.results.autoConfirmIn', {
-    hours: Math.max(0, Math.ceil((Date.parse(proposal.review_deadline_at) - now) / 3600000))
+    hours: reviewClock({
+      submittedAt: proposal.submitted_at,
+      deadlineAt: proposal.review_deadline_at,
+      now
+    }).hoursLeft
   });
   const teamNames = (side: 'team_a' | 'team_b') =>
     proposal.teams[side]
@@ -450,17 +457,6 @@ function CompactResultSummary({
       )
       .join(' + ');
   const scores = proposal.sets.map((set) => `${set.team_a_games}–${set.team_b_games}`).join(' · ');
-
-  useEffect(() => {
-    if (proposal.status !== 'pending') return undefined;
-    const seed = Date.parse(asOf);
-    const observedAt = performance.now();
-    const timer = setInterval(
-      () => setClock({ key: clockKey, now: seed + (performance.now() - observedAt) }),
-      60000
-    );
-    return () => clearInterval(timer);
-  }, [asOf, clockKey, proposal.status]);
 
   return (
     <>
