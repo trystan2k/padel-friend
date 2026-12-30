@@ -2,9 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Card } from '../../components/ui/Card/Card';
 import { useTranslation } from 'react-i18next';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
-import type { ResultPlayer, ResultSetRow } from './match-result-model';
+import type { ResultPlayer } from './match-result-model';
 import { matchResultStyles as s } from './match-result.styles';
-import { recordResultStyles as r } from './record-match-result.styles';
 
 export function MatchResultTeams({
   teams
@@ -31,47 +30,6 @@ export function MatchResultTeams({
       {[...teams.team_a, ...teams.team_b].some((player) => player.is_provisional) && (
         <p {...stylex.props(s.copy)}>{t('player.provisional.reviewNote')}</p>
       )}
-    </Card>
-  );
-}
-
-export function MatchResultScores({
-  sets,
-  teamNames
-}: {
-  sets: ResultSetRow[];
-  teamNames: readonly string[];
-}) {
-  const { t } = useTranslation();
-  return (
-    <Card
-      render={<section />}
-      data-result-section="score-summary"
-      xstyle={s.card}
-      aria-label={t('matches.results.setScores')}
-    >
-      <p {...stylex.props(s.copy)}>
-        {t('matches.results.record.matchup', { first: teamNames[0], second: teamNames[1] })}
-      </p>
-      <p {...stylex.props(r.summaryScore)} aria-hidden="true">
-        {sets.map((set) => `${set.team_a_games}–${set.team_b_games}`).join(' · ')}
-      </p>
-      <ul {...stylex.props(s.srOnly)}>
-        {sets.map((set) => (
-          <li key={set.position}>
-            {t('matches.results.record.setSummary', {
-              set: t('matches.results.setNumber', { number: set.position }),
-              first: set.team_a_games,
-              second: set.team_b_games,
-              status: t(
-                set.completed
-                  ? 'matches.results.setState.complete'
-                  : 'matches.results.setState.inProgress'
-              )
-            })}
-          </li>
-        ))}
-      </ul>
     </Card>
   );
 }

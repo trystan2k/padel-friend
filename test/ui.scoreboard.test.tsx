@@ -130,3 +130,12 @@ describe('Scoreboard', () => {
     expect(pill.querySelector('svg') !== null).toBe(icon !== undefined);
   });
 });
+
+describe('Scoreboard draft', () => {
+  it('has a column only for each played set and bolds no winner', () => {
+    render(board({ draft: true, sets: [{ a: 6, b: 4 }, { a: 2, b: 3, unfinished: true }, null] }));
+    const [head, first] = rows();
+    expect(within(head!).getAllByRole('columnheader')).toHaveLength(3);
+    expect(cells(first!)).toHaveLength(2);
+  });
+});

@@ -13,8 +13,9 @@ Folders are in `src/components/ui/` unless a path is given.
 | Tab bar | `hLFcm` | `TabBar` |
 | Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
 | Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
-| Text link | `QFH5u` | `TextLink` |
+| Text link | `QFH5u` | `TextLink` (`TextButton` for an action with the same look) |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
+| Native select (no frame) | none | `SelectField` |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
 | Chip | `wtM71` | `Chip`, `CheckboxChip`, `RadioChip` |
 | Option card | `EEFcX` | `OptionCard` |

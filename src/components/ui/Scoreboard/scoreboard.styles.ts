@@ -99,6 +99,7 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
+  draft: { color: 'var(--color-on-hero)' },
   lit: { color: 'var(--color-on-hero)', fontWeight: 'var(--font-weight-bold)' },
   games: {
     color: 'var(--color-hero-muted)',

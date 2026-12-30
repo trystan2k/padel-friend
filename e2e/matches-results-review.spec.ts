@@ -8,6 +8,7 @@ import {
   openRecord,
   resultFixtures,
   review,
+  send,
   reviewAction,
   sql,
   type Actor
@@ -38,8 +39,7 @@ async function submitProposal(fixtures: Fixtures, eventId: string, actor: Actor,
       .selectOption(String(groupNumber));
   await enterScore(page);
   await review(page);
-  await page.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(page.getByText(r.pending, { exact: true })).toBeVisible();
+  await send(page);
   const proposals = await fixtures.rpc(fixtures.creator, 'get_match_event_result_proposals', {
     p_match_event_id: eventId
   });
@@ -263,18 +263,18 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   const disputedCard = correctionPage.locator('article[data-result-status="disputed"]');
   await disputedCard.getByRole('link', { name: r.correctResult, exact: true }).click();
   await waitForHydratedPage(correctionPage);
-  await correctionPage.getByRole('button', { name: r.confirmTeams, exact: true }).click();
-  for (const [index, [teamA, teamB]] of [
-    [6, 4],
-    [4, 6],
-    [3, 2]
-  ].entries()) {
-    await correctionPage.locator(`#score-${index}-team_a`).fill(String(teamA));
-    await correctionPage.locator(`#score-${index}-team_b`).fill(String(teamB));
-    await correctionPage.locator(`#score-${index}-team_b`).blur();
-  }
-  await correctionPage.getByRole('button', { name: r.record.reviewAction, exact: true }).click();
-  await correctionPage.getByRole('button', { name: r.correctSubmit, exact: true }).click();
+  // The disputed result opens prefilled with 6–4, 4–6 and a stopped 2–1.
+  await correctionPage.getByRole('button', { name: r.entry.continue, exact: true }).click();
+  const thirdSet = correctionPage.getByRole('group', {
+    name: fill(r.setNumber, { number: 3 }),
+    exact: true
+  });
+  await thirdSet.getByRole('textbox').nth(0).fill('3');
+  await thirdSet.getByRole('textbox').nth(1).fill('2');
+  await thirdSet.getByRole('textbox').nth(1).blur();
+  await thirdSet.getByRole('button', { name: r.entry.weStopped, exact: true }).click();
+  await correctionPage.getByRole('button', { name: r.entry.reviewResult, exact: true }).click();
+  await correctionPage.getByRole('button', { name: r.entry.sendCorrection, exact: true }).click();
   await expect(correctionPage.locator('article[data-result-status="pending"]')).toBeVisible();
   await correctionPage.context().close();
 

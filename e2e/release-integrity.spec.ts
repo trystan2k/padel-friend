@@ -12,7 +12,7 @@ import { finalize, ledger, eventCount } from './player-ratings-fixtures';
 import { acquireRatingSuite, releaseRatingSuite } from './rating-suite-lock';
 import { releaseWorld, copies, day, sql, PLAYED_GROUP_2 } from './release-fixtures';
 import type { Actor, ReleaseWorld, Teams } from './release-fixtures';
-import { enterScore, openRecord, review } from './matches-results-fixtures';
+import { enterScore, openRecord, review, send } from './matches-results-fixtures';
 import { fill } from './matches-management-fixtures';
 
 // PAF-170: the release loop from membership to notification with isolated authenticated contexts,
@@ -195,11 +195,8 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
     WINNING_SETS.map(([a, b]) => [a, b, true] as [number, number, boolean])
   );
   await review(organizerRecord);
-  await organizerRecord.getByRole('button', { name: r.submit, exact: true }).click();
   // Post-submit refetch flip: use the convergence budget under suite load.
-  await expect(organizerRecord.getByText(r.pending, { exact: true })).toBeVisible({
-    timeout: CONVERGENCE_BUDGET_MS
-  });
+  await send(organizerRecord, 'en', CONVERGENCE_BUDGET_MS);
   const first = await proposalRow(eventId, 1);
   const firstTeams = teamsOf(first);
   expect([...firstTeams.team_a, ...firstTeams.team_b].sort()).toEqual(

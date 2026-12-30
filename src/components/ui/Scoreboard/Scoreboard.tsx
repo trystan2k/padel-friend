@@ -34,6 +34,8 @@ type ScoreboardProps = {
   winner?: ScoreboardSide | null;
   /** The winning pair is lit only once the result is confirmed. */
   confirmed?: boolean;
+  /** Not sent yet: nobody is dimmed, the viewer's pair is bold and only played sets have a column. */
+  draft?: boolean;
   labels: {
     /** Names the table. */
     table: string;
@@ -58,10 +60,12 @@ export function Scoreboard({
   sets,
   winner = null,
   confirmed = false,
+  draft = false,
   labels,
   xstyle
 }: ScoreboardProps) {
   const order: ScoreboardSide[] = viewerSide === 'b' ? ['b', 'a'] : ['a', 'b'];
+  const columns = draft ? SET_NUMBERS.filter((number) => sets[number - 1]) : SET_NUMBERS;
   return (
     <div {...stylex.props(styles.card, xstyle)}>
       {title && pill && (
@@ -82,7 +86,7 @@ export function Scoreboard({
             <th scope="col" {...stylex.props(styles.pairColumn)}>
               <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{labels.pairs}</span>
             </th>
-            {SET_NUMBERS.map((number) => (
+            {columns.map((number) => (
               <th key={number} scope="col" {...stylex.props(styles.setColumn, styles.setHeading)}>
                 <span aria-hidden="true">{number}</span>
                 <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
@@ -109,14 +113,21 @@ export function Scoreboard({
                         />
                       ))}
                     </span>
-                    <span {...stylex.props(styles.names, lit && styles.lit)}>
+                    <span
+                      {...stylex.props(
+                        styles.names,
+                        lit && styles.lit,
+                        draft && styles.draft,
+                        draft && side === viewerSide && styles.lit
+                      )}
+                    >
                       {teams[side].map((player, index) => (
                         <span key={index}>{player.label}</span>
                       ))}
                     </span>
                   </div>
                 </th>
-                {SET_NUMBERS.map((number) => {
+                {columns.map((number) => {
                   const set = sets[number - 1];
                   const other = side === 'a' ? 'b' : 'a';
                   const won = !!set && !set.unfinished && set[side] > set[other];

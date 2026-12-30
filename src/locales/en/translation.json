@@ -1657,21 +1657,7 @@
     },
     "results": {
       "record": {
-        "scoreTitle": "Enter the score",
-        "reviewTitle": "Check and submit",
-        "reviewAction": "Review",
-        "matchup": "{{first}} vs {{second}}",
-        "setSummary": "{{set}}: {{first}} to {{second}} · {{status}}",
-        "ratingUnavailable": "Estimated rating change unavailable before confirmation.",
-        "competitiveUnranked": "Competitive · Unranked",
-        "competitive": "Competitive",
-        "confirmationNote": "Eligible players have 48 hours to approve or report a problem. If nobody rejects the result, it confirms automatically.",
-        "outcome": {
-          "team_a": "Team A wins · {{winnerSets}}–{{loserSets}}",
-          "team_b": "Team B wins · {{winnerSets}}–{{loserSets}}",
-          "draw": "Draw · third set unfinished",
-          "incomplete": "Incomplete"
-        }
+        "scoreTitle": "Enter the score"
       },
       "you": "You",
       "verdict": {
@@ -1755,7 +1741,11 @@
         "timeCourtTitle": "Time and court",
         "timeCourtDescription": "Change when or where you played.",
         "courtHint": "Optional · up to 100 characters",
-        "save": "Save"
+        "save": "Save",
+        "games": "Set {{number}}, {{team}}",
+        "fixSetShort": "Fix set {{number}} first.",
+        "friendly": "Friendly",
+        "sendCorrection": "Send corrected score"
       },
       "sent": {
         "title": "Result sent",
@@ -1882,16 +1872,7 @@
       "openMap": "Open map ↗",
       "matchDetails": "Match details",
       "playedAtLabel": "Played at",
-      "choosePlayedAt": "Choose date and time played",
-      "matchRecap": "Match recap",
       "setScores": "Set scores",
-      "community": "Community",
-      "venueGroup": "Venue · Group",
-      "eventType": "Event type",
-      "competitiveType": "Competitive · Ranked",
-      "friendlyType": "Friendly · Unranked",
-      "correctSet": "Correct Set {{number}} before reviewing the result.",
-      "invalidCompletedSet": "Set {{number}} · {{team}}: {{score}} is not a completed set. Check {{team}}’s score or mark this set unfinished.",
       "friendlyHelper": "This friendly result counts in match history and friendly stats after confirmation. Rating and League standings stay unchanged.",
       "autoConfirmDescription": "If nobody rejects by deadline, proposal confirms automatically.",
       "proposalTitle": "Result proposal",
@@ -1914,26 +1895,19 @@
       "confirmPlayers": "Confirm who played",
       "suggested": "Suggested teams follow the accepted order. Confirm or change who played together.",
       "changeTeams": "Change teams",
-      "confirmTeams": "Confirm teams",
       "playerSlot": "{{team}} · player {{number}}",
       "unknownPlayer": "Player",
       "groupLabel": "Game group",
       "group": "Group {{number}}",
-      "sets": "Enter each set",
       "setNumber": "Set {{number}}",
       "setState": {
-        "complete": "Complete",
         "inProgress": "In progress",
         "notPlayed": "Not played",
-        "invalid": "Invalid"
+        "invalid": "Invalid",
+        "complete": "Complete"
       },
-      "setStateLabel": "Set {{number}} completion",
-      "addSet": "Add set",
-      "removeSet": "Remove last set",
       "decrease": "Decrease set {{number}}, {{team}}",
       "increase": "Increase set {{number}}, {{team}}",
-      "scoreHelp": "Complete sets: 6–0 to 6–4, 7–5 or 7–6. Add the next set only after completing the previous one.",
-      "outcomeLabel": "MATCH OUTCOME",
       "outcome": {
         "team_a": "TEAM A WINS · {{winnerSets}}–{{loserSets}}",
         "team_b": "TEAM B WINS · {{winnerSets}}–{{loserSets}}",
@@ -1941,22 +1915,12 @@
         "incomplete": "INCOMPLETE",
         "invalid": "Finish checking the set scores"
       },
-      "outcomeHelper": {
-        "team_a": "Team A won two completed sets. Submit for review before rating changes apply.",
-        "team_b": "Team B won two completed sets. Submit for review before rating changes apply.",
-        "draw": "One completed set each. The unfinished third set won’t decide the result.",
-        "incomplete": "Result records as incomplete. No rating, reliability or League effect applies."
-      },
       "ratingEffect": "Competitive · rating will update",
       "ratingEffectNone": "Friendly · no rating effect",
       "ratingEffectIncomplete": "Incomplete · no rating effect",
       "playedAt": "Played on ({{timezone}})",
-      "playedTime": "Local time played",
       "playedAtOffset": "This time occurs twice. Choose its UTC offset.",
-      "chooseOffset": "Choose offset",
-      "courtLabel": "Court label",
       "court": "Court",
-      "notProvided": "Not provided",
       "review": {
         "approve": "Approve",
         "approving": "Recording approval…",
@@ -1978,7 +1942,6 @@
       },
       "back": "Back",
       "reload": "Reload latest result and roster",
-      "submit": "Submit result",
       "submitting": "Submitting result…",
       "pending": "Pending · not confirmed",
       "pendingDescription": "No rating or League stats apply yet. Eligible players may approve or reject.",
@@ -2050,11 +2013,9 @@
       },
       "correctResult": "Correct result",
       "correctTitle": "Correct result",
-      "correctSubmit": "Submit correction",
       "correcting": "Submitting correction…",
       "correctionSubmitted": "Correction v{{version}} submitted for review.",
       "reviewUpdatedResult": "Review updated result",
-      "setError": "Set {{number}} · {{team}}: {{message}}",
       "teamError": "{{team}}: {{message}}",
       "errors": {
         "invalidRequest": "Check the result details.",
@@ -2091,7 +2052,8 @@
         "staleVersion": "This result changed. Reload the latest version before reviewing or correcting it.",
         "deadlineElapsed": "The review deadline passed and this result was confirmed. Reload to see the official result.",
         "currentProposal": "Current result is version {{version}} ({{status}}). Review it before taking another action."
-      }
+      },
+      "friendlyType": "Friendly · Unranked"
     },
     "leagueImpact": {
       "title": "Ranking impact",

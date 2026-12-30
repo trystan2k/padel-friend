@@ -60,51 +60,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-16)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  compactNumber: {
-    width: '100%',
-    minWidth: 0,
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-10)',
-    textAlign: 'center',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    ':focus-visible': { outline: 'var(--border-width-lg) solid var(--color-green)' },
-    ':is([aria-invalid="true"])': {
-      outline: 'var(--border-width-sm) solid var(--color-red)',
-      color: 'var(--color-red)'
-    }
-  },
-  stateControl: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    cursor: 'pointer',
-    ':disabled': { cursor: 'default' }
-  },
-  statePill: {
-    margin: 0,
-    display: 'inline-flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBlock: 'var(--space-6)',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-20)',
-    fontSize: 'var(--font-size-12)',
-    fontWeight: 'var(--font-weight-semibold)',
-    maxWidth: '100%',
-    overflowWrap: 'anywhere'
-  },
-  neutral: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-muted)' },
-  invalidState: { color: 'var(--color-red)' },
   summary: {
     listStyle: 'none',
     cursor: 'pointer',
@@ -128,7 +83,6 @@ export const matchResultStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  inputField: { display: 'grid', gap: 'var(--space-6)', fontWeight: 'var(--font-weight-semibold)' },
   pendingRows: { display: 'grid', gap: 'var(--space-8)' },
   pendingProgress: {
     margin: 0,

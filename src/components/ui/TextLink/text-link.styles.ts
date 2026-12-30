@@ -13,5 +13,12 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)',
     textDecoration: 'none'
+  },
+  button: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    textAlign: 'start',
+    cursor: 'pointer'
   }
 });

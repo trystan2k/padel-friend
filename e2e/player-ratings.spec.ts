@@ -6,6 +6,7 @@ import { eventCount, ledger, removeProvisionalEvidence, states } from './player-
 import {
   copies,
   enterScore,
+  send,
   fill,
   openRecord,
   resultFixtures,
@@ -216,8 +217,7 @@ test('manual confirmation changes the level; Me, history and explanation show th
     [6, 3, true]
   ]);
   await review(submitter);
-  await submitter.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(submitter.getByText(r.pending, { exact: true })).toBeVisible();
+  await send(submitter);
 
   const teams = await teamsOf(eventId);
   const mine = teams.team_a.includes(f.creator.id) ? 'team_a' : 'team_b';

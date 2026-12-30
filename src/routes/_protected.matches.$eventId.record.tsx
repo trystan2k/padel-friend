@@ -50,6 +50,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
     const data = Route.useLoaderData();
     const search = Route.useSearch();
     const router = useRouter();
+    const callerId = Route.useRouteContext({ select: (context) => context.authUserId });
     const { amendments, ...pageData } = data;
     const amendment =
       amendments.find(
@@ -59,12 +60,13 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
       <RecordMatchResultPage
         key={`${data.event?.event_id}:${data.event?.as_of}`}
         {...pageData}
+        callerId={callerId}
         amendment={amendment}
         onCorrect={amendment ? amendmentCandidateSubmitter(amendment) : undefined}
         correctionProposalId={search.correctionProposalId}
         initialGroup={search.groupNumber}
         onReload={() => void router.invalidate()}
-        onCorrected={async () => {
+        onSent={async () => {
           await router.invalidate();
           if (data.event)
             await router.navigate({

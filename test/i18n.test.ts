@@ -219,14 +219,7 @@ describe('localized SSR resources', () => {
 
   it('detects missing result errors and nested outcome/state keys', () => {
     const results = en.matches.results;
-    for (const namespace of [
-      'errors',
-      'outcome',
-      'outcomeHelper',
-      'steps',
-      'teams',
-      'setState'
-    ] as const) {
+    for (const namespace of ['errors', 'outcome', 'steps', 'teams', 'setState'] as const) {
       for (const key of Object.keys(results[namespace])) {
         const changed = {
           ...en,

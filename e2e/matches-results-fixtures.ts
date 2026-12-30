@@ -74,7 +74,7 @@ export async function openRecord(page: Page, id: string) {
 export async function correctTeams(page: Page, locale: Locale = 'en') {
   const r = copies[locale].matches.results;
   await page.getByRole('button', { name: r.changeTeams, exact: true }).click();
-  const slots = page.locator('form select');
+  const slots = page.locator('[data-result-section="teams"] select');
   await expect(slots).toHaveCount(4);
   const ids = await slots
     .first()
@@ -96,6 +96,7 @@ export async function correctTeams(page: Page, locale: Locale = 'en') {
   return { team_a: actual.slice(0, 2), team_b: actual.slice(2) };
 }
 
+/** From the players step: the games of each set as team A, team B, and whether it was finished. */
 export async function enterScore(
   page: Page,
   scores: [number, number, boolean][] = [
@@ -106,32 +107,51 @@ export async function enterScore(
   locale: Locale = 'en'
 ) {
   const r = copies[locale].matches.results;
-  await page.getByRole('button', { name: r.confirmTeams, exact: true }).click();
+  // The viewer's pair is the first column, whichever team it is.
+  const swapped =
+    (await page
+      .locator('[data-result-section="teams"] > div')
+      .nth(1)
+      .getByText(r.you, { exact: true })
+      .count()) > 0;
+  await page.getByRole('button', { name: r.entry.continue, exact: true }).click();
   for (const [index, [a, b, complete]] of scores.entries()) {
-    if (index) await page.getByRole('button', { name: r.addSet }).click();
+    if (index === 2)
+      await page.getByRole('switch', { name: r.entry.thirdSetQuestion, exact: true }).click();
     const row = page.getByRole('group', {
       name: fill(r.setNumber, { number: index + 1 }),
       exact: true
     });
-    await row.getByRole('textbox', { name: r.teams.team_a, exact: true }).fill(String(a));
-    await row.getByRole('textbox', { name: r.teams.team_b, exact: true }).fill(String(b));
-    await row.getByRole('textbox', { name: r.teams.team_b, exact: true }).blur();
-    if (complete)
-      await row.getByRole('button', { name: fill(r.setStateLabel, { number: index + 1 }) }).click();
+    const fields = row.getByRole('textbox');
+    await fields.nth(0).fill(String(swapped ? b : a));
+    await fields.nth(1).fill(String(swapped ? a : b));
+    await fields.nth(1).blur();
+    if (!complete) await row.getByRole('button', { name: r.entry.weStopped, exact: true }).click();
   }
-  await page
-    .getByLabel(fill(r.playedAt, { timezone: 'UTC' }), { exact: true })
-    .fill('2026-10-23T18:30');
-  await page.getByLabel(fill(r.playedAt, { timezone: 'UTC' }), { exact: true }).blur();
-  await page.getByLabel(r.courtLabel, { exact: true }).fill('Court 2');
 }
 
 export async function review(page: Page, locale: Locale = 'en') {
   const r = copies[locale].matches.results;
-  await page.getByRole('button', { name: r.record.reviewAction, exact: true }).click();
+  await page.getByRole('button', { name: r.entry.reviewResult, exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: r.record.reviewTitle, exact: true })
+    page.getByRole('heading', { name: r.entry.reviewHeading, exact: true })
   ).toBeVisible();
+  await page.getByRole('button', { name: r.entry.playedMissing }).click();
+  const sheet = page.getByRole('dialog', { name: r.entry.timeCourtTitle });
+  await sheet
+    .getByLabel(fill(r.playedAt, { timezone: 'UTC' }), { exact: true })
+    .fill('2026-10-23T18:30');
+  await sheet.getByLabel(r.court, { exact: true }).fill('Court 2');
+  await sheet.getByRole('button', { name: r.entry.save, exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
+/** Sends the reviewed result and waits for the match page that shows it. */
+export async function send(page: Page, locale: Locale = 'en', timeout?: number) {
+  const r = copies[locale].matches.results;
+  await page.getByRole('button', { name: r.entry.send, exact: true }).click();
+  await expect(page).not.toHaveURL(/\/record/, { timeout });
+  await expect(page.locator('[data-result-status="pending"]').first()).toBeVisible({ timeout });
 }
 
 export async function officialSnapshot(community: string) {

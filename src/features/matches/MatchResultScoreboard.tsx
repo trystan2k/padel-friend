@@ -63,7 +63,8 @@ export function MatchResultScoreboard({
           label: t(
             `matches.results.pill.${phase === 'ranked_blocked' ? 'pending' : phase === 'not_sent' ? 'notSent' : phase}`
           ),
-          tone: PHASE_TONES[phase]
+          tone: PHASE_TONES[phase],
+          ...(phase === 'not_sent' && { icon: 'pencil' as const })
         }
       }
       teams={{ a: players('team_a'), b: players('team_b') }}
@@ -75,6 +76,7 @@ export function MatchResultScoreboard({
           : null;
       })}
       winner={outcome.code === 'win' ? scoreboardSide(outcome.winner) : null}
+      draft={phase === 'not_sent'}
       confirmed={phase ? phase === 'confirmed' : proposal.status === 'confirmed'}
       labels={{
         table: t('matches.results.setScores'),

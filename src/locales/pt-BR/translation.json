@@ -1657,21 +1657,7 @@
     },
     "results": {
       "record": {
-        "scoreTitle": "Informe o placar",
-        "reviewTitle": "Confira e envie",
-        "reviewAction": "Revisar",
-        "matchup": "{{first}} x {{second}}",
-        "setSummary": "{{set}}: {{first}} a {{second}} · {{status}}",
-        "ratingUnavailable": "Estimativa da variação da classificação indisponível antes da confirmação.",
-        "competitiveUnranked": "Competitivo · Não ranqueado",
-        "competitive": "Competitivo",
-        "confirmationNote": "Jogadores elegíveis têm 48 horas para aprovar ou relatar um problema. Se ninguém rejeitar o resultado, ele será confirmado automaticamente.",
-        "outcome": {
-          "team_a": "Equipe A vence · {{winnerSets}}–{{loserSets}}",
-          "team_b": "Equipe B vence · {{winnerSets}}–{{loserSets}}",
-          "draw": "Empate · terceiro set inacabado",
-          "incomplete": "Incompleto"
-        }
+        "scoreTitle": "Informe o placar"
       },
       "you": "Você",
       "verdict": {
@@ -1755,7 +1741,11 @@
         "timeCourtTitle": "Horário e quadra",
         "timeCourtDescription": "Altere quando ou onde vocês jogaram.",
         "courtHint": "Opcional · até 100 caracteres",
-        "save": "Salvar"
+        "save": "Salvar",
+        "games": "Set {{number}}, {{team}}",
+        "fixSetShort": "Corrija o set {{number}} primeiro.",
+        "friendly": "Amistoso",
+        "sendCorrection": "Enviar placar corrigido"
       },
       "sent": {
         "title": "Resultado enviado",
@@ -1882,16 +1872,7 @@
       "openMap": "Abrir mapa ↗",
       "matchDetails": "Detalhes da partida",
       "playedAtLabel": "Jogado em",
-      "choosePlayedAt": "Escolha a data e a hora da partida",
-      "matchRecap": "Resumo da partida",
       "setScores": "Placar dos sets",
-      "community": "Comunidade",
-      "venueGroup": "Local · Grupo",
-      "eventType": "Tipo de evento",
-      "competitiveType": "Competitiva · Ranqueada",
-      "friendlyType": "Amistosa · Não ranqueada",
-      "correctSet": "Corrija o Set {{number}} antes de revisar o resultado.",
-      "invalidCompletedSet": "Set {{number}} · {{team}}: {{score}} não é um set concluído. Confira o placar de {{team}} ou marque este set como em andamento.",
       "friendlyHelper": "Este resultado amistoso conta no histórico e nas estatísticas amistosas após a confirmação. O nível e a classificação da Liga permanecem inalterados.",
       "autoConfirmDescription": "Se ninguém rejeitar até o prazo, a proposta será confirmada automaticamente.",
       "proposalTitle": "Proposta de resultado",
@@ -1915,26 +1896,19 @@
       "confirmPlayers": "Confirme quem jogou",
       "suggested": "Os times sugeridos seguem a ordem de aceitação. Confirme ou altere quem jogou junto.",
       "changeTeams": "Alterar times",
-      "confirmTeams": "Confirmar times",
       "playerSlot": "{{team}} · jogador {{number}}",
       "unknownPlayer": "Jogador",
       "groupLabel": "Grupo de jogo",
       "group": "Grupo {{number}}",
-      "sets": "Informe cada set",
       "setNumber": "Set {{number}}",
       "setState": {
-        "complete": "Concluído",
         "inProgress": "Em andamento",
         "notPlayed": "Não jogado",
-        "invalid": "Inválido"
+        "invalid": "Inválido",
+        "complete": "Concluído"
       },
-      "setStateLabel": "Conclusão do set {{number}}",
-      "addSet": "Adicionar set",
-      "removeSet": "Remover último set",
       "decrease": "Diminuir set {{number}}, {{team}}",
       "increase": "Aumentar set {{number}}, {{team}}",
-      "scoreHelp": "Sets concluídos: 6–0 a 6–4, 7–5 ou 7–6. Adicione o próximo set somente após concluir o anterior.",
-      "outcomeLabel": "RESULTADO DA PARTIDA",
       "outcome": {
         "team_a": "TIME A VENCE · {{winnerSets}}–{{loserSets}}",
         "team_b": "TIME B VENCE · {{winnerSets}}–{{loserSets}}",
@@ -1942,21 +1916,11 @@
         "incomplete": "INCOMPLETO",
         "invalid": "Confira os placares dos sets"
       },
-      "outcomeHelper": {
-        "team_a": "O Time A venceu a maioria dos sets concluídos.",
-        "team_b": "O Time B venceu a maioria dos sets concluídos.",
-        "draw": "Um set concluído para cada time. O terceiro set inacabado não decide o resultado.",
-        "incomplete": "Menos de dois sets concluídos. Sem efeito no nível ou na Liga."
-      },
       "ratingEffect": "Competitiva · nível será atualizado após confirmação",
       "ratingEffectNone": "Amistosa · sem efeito no nível",
       "ratingEffectIncomplete": "Incompleto · sem efeito no nível",
       "playedAt": "Data em que jogaram ({{timezone}})",
-      "playedTime": "Horário local da partida",
       "playedAtOffset": "Este horário ocorre duas vezes. Escolha o deslocamento UTC.",
-      "chooseOffset": "Escolher deslocamento",
-      "courtLabel": "Identificação da quadra (opcional)",
-      "notProvided": "Não informado",
       "review": {
         "approve": "Aprovar",
         "approving": "Registrando aprovação…",
@@ -1978,7 +1942,6 @@
       },
       "back": "Voltar",
       "reload": "Recarregar resultado e lista de jogadores",
-      "submit": "Enviar resultado",
       "submitting": "Enviando resultado…",
       "pending": "Pendente · não confirmado",
       "pendingDescription": "Nenhum efeito no nível ou nas estatísticas da Liga ainda. Jogadores elegíveis podem aprovar ou rejeitar.",
@@ -2050,11 +2013,9 @@
       },
       "correctResult": "Corrigir resultado",
       "correctTitle": "Corrigir resultado",
-      "correctSubmit": "Enviar correção",
       "correcting": "Enviando correção…",
       "correctionSubmitted": "Correção v{{version}} enviada para revisão.",
       "reviewUpdatedResult": "Revisar resultado atualizado",
-      "setError": "Set {{number}} · {{team}}: {{message}}",
       "teamError": "{{team}}: {{message}}",
       "errors": {
         "invalidRequest": "Confira os dados do resultado.",
@@ -2091,7 +2052,8 @@
         "staleVersion": "Este resultado mudou. Recarregue a versão mais recente antes de revisar ou corrigir.",
         "deadlineElapsed": "O prazo de revisão terminou e este resultado foi confirmado. Recarregue para ver o resultado oficial.",
         "currentProposal": "O resultado atual é a versão {{version}} ({{status}}). Revise antes de realizar outra ação."
-      }
+      },
+      "friendlyType": "Amistosa · Não ranqueada"
     },
     "leagueImpact": {
       "title": "Impacto no ranking",

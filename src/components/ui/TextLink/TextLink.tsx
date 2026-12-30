@@ -1,3 +1,4 @@
+import { Button as BaseButton } from '@base-ui/react/button';
 import * as stylex from '@stylexjs/stylex';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { ComponentProps, ReactNode } from 'react';
@@ -29,6 +30,15 @@ export function TextAnchor({
       {children}
     </a>
   );
+}
+
+/** An action with the text link look, such as "Remove third set". */
+export function TextButton({
+  xstyle,
+  ref,
+  ...props
+}: Omit<ComponentProps<typeof BaseButton>, 'className' | 'style'> & { xstyle?: StyleXStyles }) {
+  return <BaseButton ref={ref} {...props} {...textLinkProps([styles.button, xstyle])} />;
 }
 
 export function TextLink({ children, xstyle, ...props }: TextLinkProps) {
