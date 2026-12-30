@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Avatar } from '../src/components/ui/Avatar/Avatar';
@@ -46,5 +47,20 @@ describe('Avatar', () => {
       )
     );
     expect(looks.size).toBe(6);
+  });
+});
+
+// jsdom has no layout: the style source is the contract.
+describe('Avatar with enlarged text', () => {
+  const source = readFileSync('src/components/ui/Avatar/avatar.styles.ts', 'utf8');
+
+  it.each(['md', 'lg'])('grows the %s circle with its initials', (size) => {
+    const style = new RegExp(`\\n  ${size}: \\{[^}]*\\}`).exec(source)?.[0] ?? '';
+    expect(style).toContain(`minWidth: ${size}`);
+    expect(style).toContain(`minHeight: ${size}`);
+    // Fit-content keeps a column or grid parent from stretching the circle.
+    expect(style).toContain("width: 'fit-content'");
+    expect(style).toContain("height: 'fit-content'");
+    expect(source).toContain("aspectRatio: '1'");
   });
 });
