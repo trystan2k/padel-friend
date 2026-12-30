@@ -13,7 +13,7 @@ import { resultIds, resultProposal } from './helpers/match-result-fixtures';
 
 const mocks = vi.hoisted(() => ({
   resolve: vi.fn<(options: { data: Record<string, unknown> }) => Promise<unknown>>(),
-  invalidate: vi.fn<() => Promise<void>>(),
+  invalidate: vi.fn<(options?: { sync?: boolean }) => Promise<void>>(),
   navigate: vi.fn<(options: unknown) => Promise<void>>(),
   data: {} as Record<string, unknown>
 }));
@@ -222,6 +222,29 @@ describe('dispute decision route', () => {
       replace: true,
       state: { disputeSettled: decision }
     });
+  });
+
+  it('opens the match only once it has been read again', async () => {
+    mocks.resolve.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
+    render(page());
+    // As the router does: a plain invalidate resolves at once and reloads in the background,
+    // so the next page would open on the cached disputed result; `sync` waits for the read.
+    let read = false;
+    mocks.invalidate.mockImplementation(async (options) => {
+      const reload = new Promise<void>((done) => setTimeout(done, 20)).then(() => {
+        read = true;
+      });
+      if (options?.sync) await reload;
+    });
+    let readWhenOpened: boolean | undefined;
+    mocks.navigate.mockImplementation(async () => {
+      readWhenOpened = read;
+    });
+    await userEvent.click(radio('Keep it as sent'));
+    await userEvent.type(screen.getByRole('textbox'), 'Checked with the club.');
+    await userEvent.click(button('Keep result')!);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+    expect(readWhenOpened).toBe(true);
   });
 
   it('says another admin was faster and shows what was decided', async () => {

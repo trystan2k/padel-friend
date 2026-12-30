@@ -45,3 +45,6 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | V2 | minor | required | PAF-416: unfinished set read to screen readers as "In progress" | fixed |
 | V3 | minor | related | PAF-417: avatar initials overflow their circle at 200% text | fixed |
 | V4 | minor | related | PAF-418: picked group's focus ring tight against the sender line (lUTwf) | fixed |
+| V5 | minor | required | PAF-419: report names the court twice, "Court Court 2" (Dqhpx) | fixed |
+| V6 | minor | required | PAF-420: invalid set wraps its label above the steppers at 390 on phone pixel ratios (wsXWA, u0j1tz) | fixed |
+| V7 | minor | related | PAF-421: old "Result disputed" card shows under "Result kept" until the match is re-read | fixed |

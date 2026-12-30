@@ -75,3 +75,12 @@ Fix round 1 of 3, 2026-12-30.
 - Fixed: the helper reads the candidate version; scenario 10 opens history entries to find its matches and waits on
   the open page for "Correction applied". Scenario 10 passed alone on the local stack; frames `zLhL4`, `w0xOLB`,
   `ZW4NG` matched in light and dark. Needs a fresh preview deploy.
+- preview-2 (sha 8762d48a): 12 scenario runs passed, 2 failed (exit 1); preview-only 10 passed.
+  09: "Send dispute" got `unavailable` after 15 s. 11: a match page took over 40 s, then the next load was aborted.
+  Both read as preview slowness (cause not confirmed); both passed on local-5. No scenario changed.
+  50 frames compared at 390 light/dark. Open, low: "Court Court 2" in the report details; the invalid-set card stacks
+  its label unlike `wsXWA`; "Result kept" shows over the disputed card for under 3 s.
+- Fix round 2 of 3 (on `8762d48a`, uncommitted): PAF-419 court named once; PAF-420 invalid set stays on one row at 390;
+  PAF-421 the dispute decision waits for the re-read before opening the match. Each has a regression test that failed
+  before the fix. Typecheck, lint, 7340 unit tests and 8 affected E2E tests passed. Scenarios 09 and 11 unchanged; no
+  verify round run.

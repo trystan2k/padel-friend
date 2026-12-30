@@ -18,7 +18,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId/results/$prop
         proposals={data.proposals}
         proposalsError={data.proposalsError}
         corrections={data.corrections}
-        onRefresh={() => router.invalidate()}
+        // Waits for the read: a background reload would open the match on the cached dispute.
+        onRefresh={() => router.invalidate({ sync: true })}
         onSettled={(decision) =>
           router.navigate({
             to: '/matches/$eventId',
