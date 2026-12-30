@@ -199,3 +199,12 @@ describe('mark all read while offline', () => {
     expect(center).toMatch(/markAll: \{[^}]*'\[aria-disabled="true"\]': \{ cursor: 'not-allowed'/);
   });
 });
+
+describe('picked result group', () => {
+  it('rings it clear of its content', () => {
+    const styles = readFileSync('src/features/matches/match-result.styles.ts', 'utf8');
+    expect(styles).toMatch(
+      /groupTarget: \{[^}]*outlineOffset: \{[^}]*':focus-visible': 'var\(--space-8\)'/
+    );
+  });
+});

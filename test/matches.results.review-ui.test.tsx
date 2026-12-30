@@ -1427,7 +1427,9 @@ describe('answering one of several groups', () => {
     render(groups([waiting(), otherGroup()]));
     const target = document.getElementById('result-group-1')!;
     expect(hasStyle(target, matchResultReviewStyles.groupTarget)).toBe(true);
-    expect(target.className).toContain(stylex.props(controlStyles.focusRing).className);
+    // The shared ring, with the group's own offset.
+    const [outline] = stylex.props(controlStyles.focusRing).className!.split(' ');
+    expect(target.classList.contains(outline!)).toBe(true);
     expect(hasStyle(screen.getByRole('article', { name: 'Group 1' }), groupBlocks)).toBe(true);
   });
 });

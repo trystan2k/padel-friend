@@ -18,7 +18,11 @@ export const matchResultReviewStyles = stylex.create({
   groupStack: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
   groupBlocks: { gap: 'var(--space-24)' },
   // Takes focus when a link names the group.
-  groupTarget: { borderRadius: 'var(--radius-20)' },
+  // The ring stands off, clear of the card and the sender line under it. Apply after `focusRing`.
+  groupTarget: {
+    borderRadius: 'var(--radius-20)',
+    outlineOffset: { default: null, ':focus-visible': 'var(--space-8)' }
+  },
   resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
   compactLifecycle: {
     display: 'grid',

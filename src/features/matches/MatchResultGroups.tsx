@@ -202,7 +202,7 @@ export function MatchResultGroups({
       key={byGroup.get(number)?.proposal_id ?? number}
       id={`result-group-${number}`}
       tabIndex={-1}
-      {...stylex.props(review.groupTarget, controlStyles.focusRing)}
+      {...stylex.props(controlStyles.focusRing, review.groupTarget)}
     >
       {card ?? (
         <div {...stylex.props(screen.section, review.groupBlocks)}>

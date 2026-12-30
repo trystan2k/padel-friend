@@ -41,3 +41,7 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | O2 | minor | related | PR 135: raw button in SetScore; now the shared TextButton | fixed |
 | O3 | minor | related | PR 135: record page read corrections after the event; only the admin capability waits now | fixed |
 | O4 | minor | required | PR 135: applying poll restarted on every render | fixed |
+| V1 | minor | required | PAF-415: "voided" message missing on a single-result match (v3nSP) | fixed |
+| V2 | minor | required | PAF-416: unfinished set read to screen readers as "In progress" | fixed |
+| V3 | minor | related | PAF-417: avatar initials overflow their circle at 200% text | fixed |
+| V4 | minor | related | PAF-418: picked group's focus ring tight against the sender line (lUTwf) | fixed |

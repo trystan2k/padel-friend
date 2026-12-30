@@ -193,8 +193,8 @@ export function MatchResultDetail({
                   tabIndex={-1}
                   {...stylex.props(
                     reviewStyles.groupStack,
-                    reviewStyles.groupTarget,
-                    controlStyles.focusRing
+                    controlStyles.focusRing,
+                    reviewStyles.groupTarget
                   )}
                 >
                   {proposal.status === 'confirmed' && !voided(proposal) && (
