@@ -1,6 +1,6 @@
 import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RadioChip } from '../../components/ui/Chip/RadioChip';
 import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
@@ -43,6 +43,8 @@ export function MatchPlayersForm({
 }) {
   const { t, i18n } = useTranslation();
   const [customLevel, setCustomLevel] = useState(false);
+  const [editingRange, setEditingRange] = useState(false);
+  const rangeErrorId = useId();
   const suggested =
     levelDefaults?.min == null || levelDefaults.max == null
       ? null
@@ -57,6 +59,12 @@ export function MatchPlayersForm({
     value.minLevel !== '' &&
     value.maxLevel !== '' &&
     excludesLevel(level, Number(value.minLevel), Number(value.maxLevel));
+  // Either end can be the wrong one, so the range has one error. A half-typed number is not judged.
+  const rangeError =
+    errors.minLevel ?? (excluded && !editingRange ? 'levelExcludesOrganizer' : undefined);
+  const rangeErrorProps = rangeError
+    ? { invalid: true, describedBy: rangeErrorId }
+    : { invalid: false };
   const formatValue =
     value.maximumRegistrations === ''
       ? customFormat
@@ -151,23 +159,36 @@ export function MatchPlayersForm({
         </p>
       )}
       {value.levelRestriction && (
-        <div {...stylex.props(s.levels)}>
-          <MatchDetailTextField
-            name="minLevel"
-            type="number"
-            value={value.minLevel}
-            onChange={(next) => change('minLevel', next)}
-            error={errors.minLevel ?? (excluded ? 'levelExcludesOrganizer' : undefined)}
-            constraints={{ step: 0.5, min: 0, max: 7 }}
-          />
-          <MatchDetailTextField
-            name="maxLevel"
-            type="number"
-            value={value.maxLevel}
-            onChange={(next) => change('maxLevel', next)}
-            error={errors.maxLevel}
-            constraints={{ step: 0.5, min: 0, max: 7 }}
-          />
+        <div
+          {...stylex.props(s.levelRange)}
+          onFocus={() => setEditingRange(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setEditingRange(false);
+          }}
+        >
+          <div {...stylex.props(s.levels)}>
+            <MatchDetailTextField
+              name="minLevel"
+              type="number"
+              value={value.minLevel}
+              onChange={(next) => change('minLevel', next)}
+              {...rangeErrorProps}
+              constraints={{ step: 0.5, min: 0, max: 7 }}
+            />
+            <MatchDetailTextField
+              name="maxLevel"
+              type="number"
+              value={value.maxLevel}
+              onChange={(next) => change('maxLevel', next)}
+              {...rangeErrorProps}
+              constraints={{ step: 0.5, min: 0, max: 7 }}
+            />
+          </div>
+          {rangeError && (
+            <span id={rangeErrorId} role="alert" {...stylex.props(s.fieldError)}>
+              {t(`matchCreate.errors.${rangeError}`)}
+            </span>
+          )}
         </div>
       )}
     </div>

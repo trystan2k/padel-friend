@@ -40,7 +40,9 @@ export function MatchDetailTextField({
   error,
   type = 'text',
   constraints = {},
-  placeholder
+  placeholder,
+  invalid,
+  describedBy
 }: {
   name: DetailField | 'startsAt';
   value: string;
@@ -49,6 +51,9 @@ export function MatchDetailTextField({
   type?: HTMLInputTypeAttribute;
   constraints?: Pick<InputHTMLAttributes<HTMLInputElement>, 'min' | 'max' | 'step'>;
   placeholder?: string;
+  /** For an error shown outside the field, shared with other fields. */
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -59,6 +64,8 @@ export function MatchDetailTextField({
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
       error={error ? t(`matchCreate.errors.${error}`) : undefined}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
       xstyle={s.textFieldScroll}
       {...constraints}
     />

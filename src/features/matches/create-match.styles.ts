@@ -122,6 +122,8 @@ export const createMatchStyles = stylex.create({
     whiteSpace: 'nowrap',
     borderWidth: 0
   },
+  // The two level fields and the one error line below them.
+  levelRange: { display: 'grid', gap: 'var(--space-6)', minWidth: 0 },
   levels: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',

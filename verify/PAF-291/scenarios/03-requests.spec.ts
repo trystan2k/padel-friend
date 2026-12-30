@@ -114,6 +114,8 @@ test('03: request, approve, decline, request again', async ({ actor, shot }) => 
   await organizer.getByRole('radio', { name: create.players.customRange }).click();
   await organizer.getByLabel(fields.minLevel).fill('3.5');
   await organizer.getByLabel(fields.maxLevel).fill('5');
+  // The message waits until focus leaves the range.
+  await organizer.getByLabel(fields.maxLevel).blur();
   const main = organizer.getByRole('main');
   await expect(main).toContainText('The range has to include your level, 2.5.');
   await expect(main).toContainText(create.errors.levelExcludesOrganizer);

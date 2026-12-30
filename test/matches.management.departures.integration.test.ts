@@ -324,7 +324,12 @@ describe('match management departures integration', () => {
       const event = await leave(organizer);
       const joined = await rejoin(organizer, event.id);
       expect(joined.error).toBeNull();
-      expect(joined.data).toMatchObject({ lifecycle: 'accepted', participation: 'reserve' });
+      // Whoever left the public community comes back as what they are now: a guest, already seated.
+      expect(joined.data).toMatchObject({
+        lifecycle: 'accepted',
+        participation: 'reserve',
+        registration_source: organizer === departed ? 'guest' : 'member'
+      });
     }
     // Capacity still applies to the organizer.
     const player = await f.member();

@@ -1116,8 +1116,19 @@ describe('create match wizard — Base UI controls (wHaAb, vAxZh)', () => {
     const min = input(en.matchCreate.fields.minLevel);
     await user.clear(min);
     await user.type(min, '3.5');
-    expect(screen.getByText(en.matchCreate.errors.levelExcludesOrganizer)).toBeTruthy();
-    expect(min.getAttribute('aria-invalid')).toBe('true');
+    // Not while the range is still being typed, including the move to the other end.
+    await user.tab();
+    const max = input(en.matchCreate.fields.maxLevel);
+    expect(document.activeElement).toBe(max);
+    expect(screen.queryByText(en.matchCreate.errors.levelExcludesOrganizer)).toBeNull();
+    await user.tab();
+    // One line for the whole range, describing both ends.
+    const message = screen.getByText(en.matchCreate.errors.levelExcludesOrganizer);
+    for (const end of [min, max]) {
+      expect(end.getAttribute('aria-invalid')).toBe('true');
+      expect(end.getAttribute('aria-describedby')).toContain(message.id);
+    }
+    expect(max.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await user.click(button(en.matchCreate.next));
     await user.click(button(en.matchCreate.next));
     await user.click(button(en.matchCreate.publish));
