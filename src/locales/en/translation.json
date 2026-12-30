@@ -1385,7 +1385,7 @@
       "autoConfirm": "It confirms itself {{deadline}} if nobody rejects it.",
       "rejectBlocks": "A rejection stops the automatic confirmation; a Community Admin then decides.",
       "pendingApplication": "Approved, not applied yet. The confirmed result stays official until the update is applied.",
-      "resolvedBy": "Community Admin decision: {{decision}}. {{justification}}",
+      "resolvedBy": "A community admin decided: {{decision}}. {{justification}}",
       "adminOverride": "A community admin confirmed it.",
       "submitCandidate": "Enter corrected result",
       "resubmit": "Replace proposed result",
@@ -1404,7 +1404,7 @@
         "requested": "Correction requested",
         "proposal_pending": "Corrected result in review",
         "disputed": "Corrected result disputed",
-        "approved_pending_repair": "Approved · confirmed result still authoritative",
+        "approved_pending_repair": "Approved · the current result still counts",
         "applied": "Correction applied",
         "rejected": "Correction rejected",
         "canceled": "Correction cancelled"
