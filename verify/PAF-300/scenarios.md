@@ -68,3 +68,5 @@ Fix round 1 of 3, 2026-12-30.
 - Owner approved the four expectation changes (05, 11, 12 twice) and the extras (frames updated apart).
 - Fixed: PAF-415 (voided message), PAF-416 ("Not finished"), PAF-417 (avatar at 200% text), PAF-418 (focus ring).
 - Green: typecheck, lint, test:unit (7335), 10 affected E2E tests. Verify local round not rerun yet (waits for the commits).
+
+- local-5 (sha 257b6461, clean tree): 13 of 13 passed, preview-only 10 not run. No scenario or seed changes.
