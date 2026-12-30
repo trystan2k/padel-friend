@@ -205,7 +205,7 @@ export function MatchResultGroups({
       {...stylex.props(review.groupTarget, controlStyles.focusRing)}
     >
       {card ?? (
-        <div {...stylex.props(screen.section)}>
+        <div {...stylex.props(screen.section, review.groupBlocks)}>
           <FactList
             facts={[
               {

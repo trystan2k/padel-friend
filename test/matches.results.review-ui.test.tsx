@@ -1297,6 +1297,8 @@ function voidedBy(proposal: ResultProposal): ResultAmendment {
   };
 }
 
+const { groupBlocks } = matchResultReviewStyles;
+
 describe('a correction voided the confirmed result', () => {
   it('says it is voided, with no report and nothing to ask for', () => {
     render(detail(confirmed(), pedro, {}, 'en', { amendments: [voidedBy(confirmed())] }));
@@ -1318,6 +1320,30 @@ describe('a correction voided the confirmed result', () => {
     expect(within(correction).getByText('Result voided')).toBeTruthy();
     expect(within(correction).queryByText('Correction applied')).toBeNull();
   });
+
+  it('says an admin confirmed a correction, but not for a void', () => {
+    const one = confirmed();
+    const decided: ResultAmendment = {
+      ...voidedBy(one),
+      decision: {
+        source: 'ADMIN_OVERRIDE',
+        actor_id: resultIds[0]!,
+        note: 'Checked.',
+        decided_at: '2026-10-02T18:20:00Z'
+      }
+    };
+    const view = render(groups([one, otherGroup()], {}, { amendments: [decided] }));
+    expect(screen.queryByText('A community admin confirmed it.')).toBeNull();
+    view.rerender(
+      groups([one, otherGroup()], {}, { amendments: [{ ...decided, resolution: null }] })
+    );
+    expect(screen.getByText('A community admin confirmed it.')).toBeTruthy();
+  });
+});
+
+it('offers the match report as a full-size button', () => {
+  render(detail(confirmed(), pedro));
+  expect(hasStyle(screen.getByRole('link', { name: 'Match report' }), buttonStyles.md)).toBe(true);
 });
 
 describe('answering one of several groups', () => {
@@ -1379,7 +1405,20 @@ describe('answering one of several groups', () => {
     const target = document.getElementById('result-group-1')!;
     expect(hasStyle(target, matchResultReviewStyles.groupTarget)).toBe(true);
     expect(target.className).toContain(stylex.props(controlStyles.focusRing).className);
+    expect(hasStyle(screen.getByRole('article', { name: 'Group 1' }), groupBlocks)).toBe(true);
   });
+});
+
+it('drops "Dispute sent" once the dispute has been settled', async () => {
+  mocks.review.mockResolvedValue(receipt('disputed'));
+  const view = render(detail(waiting({ can_reject: true }), pedro));
+  await userEvent.click(button("Something's wrong")!);
+  const sheet = await screen.findByRole('dialog', { name: "What's wrong?" });
+  await userEvent.click(within(sheet).getByRole('radio', { name: 'Score' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Send dispute' }));
+  await waitFor(() => expect(h1()).toBe('Dispute sent'));
+  view.rerender(detail(confirmed(), pedro));
+  expect(h1()).not.toBe('Dispute sent');
 });
 
 it('asks again about a later version after "Done"', async () => {

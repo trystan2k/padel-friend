@@ -12,14 +12,17 @@ export const resultCorrectionStyles = stylex.create({
     lineHeight: 'var(--font-line-height-tight)',
     overflowWrap: 'anywhere'
   },
-  card: {
+  // One correction: the card of the request, then its score, actions and history.
+  correction: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-10)',
+    gap: 'var(--space-12)',
     minWidth: 0,
-    // Not `anywhere`: the scoreboard inside would split names mid-word.
+    borderRadius: 'var(--radius-20)',
+    // Not `anywhere`: the scoreboard would split names mid-word.
     overflowWrap: 'break-word'
   },
+  card: { gap: 'var(--space-12)', minWidth: 0 },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', minWidth: 0 },
   facts: {
     display: 'flex',
@@ -31,12 +34,11 @@ export const resultCorrectionStyles = stylex.create({
   factLabel: {
     margin: 0,
     color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-12)',
-    textTransform: 'uppercase',
-    letterSpacing: 'var(--font-letter-spacing-1-5)'
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)'
   },
-  factValue: { margin: 0, fontWeight: 'var(--font-weight-semibold)', overflowWrap: 'anywhere' },
-  proposed: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
+  factValue: { margin: 0, fontSize: 'var(--font-size-15)', overflowWrap: 'anywhere' },
+  proposed: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   proposedLabel: {
     margin: 0,
     fontSize: 'var(--font-size-14)',

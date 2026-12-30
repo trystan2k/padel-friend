@@ -101,7 +101,9 @@ export function MatchResultReview({
   useEffect(() => {
     if (done) resultCard.current?.focus();
   }, [done]);
+  // A dispute that has been settled since is no longer news.
   const justDisputed =
+    (proposal.status === 'pending' || proposal.status === 'disputed') &&
     review.feedback?.kind === 'recorded' &&
     review.feedback.decision === 'reject' &&
     review.feedback.version === proposal.version;
@@ -354,15 +356,26 @@ export function MatchResultReview({
       aria-label={t('matches.results.group', { number: proposal.group_number })}
       tabIndex={-1}
       data-result-status={proposal.status}
-      {...stylex.props(screenStyles.section)}
+      // With several groups the card's blocks are blocks of the page (frames vdSg7 and TRc3h).
+      {...stylex.props(screenStyles.section, reportLink && s.groupBlocks)}
     >
-      <MatchResultScoreboard
-        proposal={proposal}
-        callerId={callerId}
-        title={matchEvent?.venue_name}
-        place={place}
-        phase={phase}
-      />
+      <div {...stylex.props(screenStyles.section)}>
+        <MatchResultScoreboard
+          proposal={proposal}
+          callerId={callerId}
+          title={matchEvent?.venue_name}
+          place={place}
+          phase={phase}
+        />
+        {reportLink && proposal.status === 'confirmed' && !voided && (
+          <TextLink
+            to="/matches/$eventId/groups/$groupId"
+            params={{ eventId, groupId: proposal.proposal_id }}
+          >
+            {t('statistics.detail.report.title')}
+          </TextLink>
+        )}
+      </div>
       {haltedCard}
       {pending && waitingLines && <p {...stylex.props(screenStyles.message)}>{waitingLines}</p>}
       {pending && showApprove && phase === 'pending' && matchEvent && (
@@ -393,15 +406,6 @@ export function MatchResultReview({
           {t('matches.results.correctResult')}
         </ButtonLink>
       )}
-      {reportLink && proposal.status === 'confirmed' && !voided && (
-        <TextLink
-          to="/matches/$eventId/groups/$groupId"
-          params={{ eventId, groupId: proposal.proposal_id }}
-        >
-          {t('statistics.detail.report.title')}
-        </TextLink>
-      )}
-
       {history}
 
       {stale && (

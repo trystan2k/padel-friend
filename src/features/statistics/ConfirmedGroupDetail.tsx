@@ -2,9 +2,9 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../../components/ui/Card/Card';
 import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList, type Fact } from '../../components/ui/FactList/FactList';
+import { FactRows, type FactRow } from '../../components/ui/FactRows/FactRows';
 import { LevelChange } from '../../components/ui/LevelChange/LevelChange';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
@@ -245,135 +245,148 @@ function MoreDetails({
   const { t, i18n } = useTranslation();
   const stamp = (instant: string) =>
     formatResultMoment(instant, i18n.language, detail.timezone, {});
+  const at = (instant: string) => <time dateTime={instant}>{stamp(instant)}</time>;
   const { matchup, confirmation, league, teams } = detail;
+  const upset = matchup.reason === null && matchup.upset;
+  const outlook =
+    matchup.reason === null &&
+    matchup.team_a_strength !== null &&
+    matchup.team_b_strength !== null &&
+    matchup.team_a_expected !== null &&
+    matchup.team_b_expected !== null
+      ? (['team_a', 'team_b'] as const).flatMap((side) => {
+          const team = t(`matches.results.teams.${side}`);
+          const a = side === 'team_a';
+          return [
+            {
+              key: `${side}-strength`,
+              label: t('statistics.detail.matchup.strength', { team }),
+              value: formatLevel(a ? matchup.team_a_strength! : matchup.team_b_strength!, locale)
+            },
+            {
+              key: `${side}-expected`,
+              label: t('statistics.detail.matchup.expected', { team }),
+              value: formatPercentPoints(
+                (a ? matchup.team_a_expected! : matchup.team_b_expected!) * 100,
+                locale
+              )
+            }
+          ];
+        })
+      : null;
+  const summary: FactRow[] = [
+    {
+      key: 'community',
+      label: t('statistics.detail.summary.community'),
+      value: detail.community.name
+    },
+    {
+      key: 'venue',
+      label: t('statistics.detail.summary.venue'),
+      value: [
+        detail.venue_name,
+        detail.court_label && t('statistics.detail.summary.court', { label: detail.court_label })
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    },
+    { key: 'played', label: t('statistics.detail.summary.played'), value: at(detail.played_at) },
+    {
+      key: 'type',
+      label: t('statistics.detail.summary.type'),
+      value: t(`matches.type.${detail.match_type}`)
+    }
+  ];
+  if (league)
+    summary.push({
+      key: 'league',
+      label: t('statistics.detail.summary.league'),
+      value: `${league.name} · ${t(
+        league.eligible
+          ? 'statistics.detail.summary.leagueCounts'
+          : 'statistics.detail.summary.leagueNotCounted'
+      )}`
+    });
   return (
     <Disclosure title={t('statistics.detail.report.more')}>
-      <Block title={t('statistics.detail.sections.teams')}>
-        <p {...stylex.props(s.copy)}>
-          {t(`statistics.detail.rating.state.${detail.rating_state}`)}
-        </p>
-        {(['team_a', 'team_b'] as const).map((side) => (
-          <div key={side} {...stylex.props(s.team)}>
-            <h3 {...stylex.props(s.teamLabel)}>{t(`matches.results.teams.${side}`)}</h3>
-            {teams[side].map((player) => (
-              <PlayerRatingCard
-                key={player.user_id}
-                player={player}
-                locale={locale}
-                name={name(player)}
-              />
-            ))}
-          </div>
-        ))}
-      </Block>
-
-      <Block title={t('statistics.detail.matchup.title')}>
-        {matchup.reason === null &&
-        matchup.team_a_strength !== null &&
-        matchup.team_b_strength !== null &&
-        matchup.team_a_expected !== null &&
-        matchup.team_b_expected !== null ? (
-          <>
-            {(['team_a', 'team_b'] as const).map((side) => (
-              <div key={side}>
-                <p {...stylex.props(s.copy)}>
-                  {t('statistics.detail.matchup.strength', {
-                    team: t(`matches.results.teams.${side}`),
-                    value: formatLevel(
-                      side === 'team_a' ? matchup.team_a_strength! : matchup.team_b_strength!,
-                      locale
-                    )
-                  })}
-                </p>
-                <p {...stylex.props(s.copy)}>
-                  {t('statistics.detail.matchup.expected', {
-                    team: t(`matches.results.teams.${side}`),
-                    value: formatPercentPoints(
-                      (side === 'team_a' ? matchup.team_a_expected! : matchup.team_b_expected!) *
-                        100,
-                      locale
-                    )
-                  })}
-                </p>
-              </div>
-            ))}
-            {matchup.upset && (
-              <output aria-label={t('statistics.detail.matchup.upsetAria')}>
-                <StatusBadge tone="positive">{t('statistics.detail.matchup.upset')}</StatusBadge>
-              </output>
-            )}
-          </>
-        ) : (
+      <div {...stylex.props(s.details)}>
+        <Block title={t('statistics.detail.sections.teams')}>
           <p {...stylex.props(s.copy)}>
-            {t(`statistics.detail.rating.absent.${matchup.reason ?? 'missing_evidence'}`)}
+            {t(`statistics.detail.rating.state.${detail.rating_state}`)}
           </p>
-        )}
-      </Block>
-
-      <Card>
-        <dl {...stylex.props(s.facts)}>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.community')}</dt>
-          <dd {...stylex.props(s.factValue)}>{detail.community.name}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.venue')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {detail.venue_name}
-            {detail.court_label && (
-              <> · {t('statistics.detail.summary.court', { label: detail.court_label })}</>
-            )}
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.played')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            <time dateTime={detail.played_at}>{stamp(detail.played_at)}</time>
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.type')}</dt>
-          <dd {...stylex.props(s.factValue)}>{t(`matches.type.${detail.match_type}`)}</dd>
-          {league && (
-            <>
-              <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.league')}</dt>
-              <dd {...stylex.props(s.factValue)}>
-                {league.name} ·{' '}
-                {t(
-                  league.eligible
-                    ? 'statistics.detail.summary.leagueCounts'
-                    : 'statistics.detail.summary.leagueNotCounted'
-                )}
-              </dd>
-            </>
-          )}
-        </dl>
-        {detail.result.classification === 'incomplete' && (
-          <p {...stylex.props(s.copy)}>{t('statistics.detail.incompleteNote')}</p>
-        )}
-      </Card>
-
-      <Block title={t('statistics.detail.sections.confirmation')}>
-        <p {...stylex.props(s.copy)}>
-          {t('statistics.detail.confirmation.confirmedAt', {
-            date: stamp(confirmation.confirmed_at)
-          })}
-        </p>
-        <p {...stylex.props(s.copy)}>
-          {t('statistics.detail.confirmation.effectiveAt', {
-            date: stamp(confirmation.effective_at)
-          })}
-        </p>
-        <p {...stylex.props(s.copy)}>
-          {t('statistics.detail.confirmation.submittedBy', {
-            name: name(detail.submitter),
-            date: stamp(detail.submitter.submitted_at)
-          })}
-        </p>
-      </Block>
-
-      <Block title={t('statistics.detail.sections.timeline')}>
-        <ol {...stylex.props(s.timeline)}>
-          {detail.timeline.map((entry) => (
-            <li key={`${entry.kind}-${entry.occurred_at}`}>
-              <TimelineText entry={entry} stamp={stamp} />
-            </li>
+          {(['team_a', 'team_b'] as const).map((side) => (
+            <div key={side} {...stylex.props(screen.section)}>
+              <h3 {...stylex.props(s.teamLabel)}>{t(`matches.results.teams.${side}`)}</h3>
+              {teams[side].map((player) => (
+                <PlayerRatingCard
+                  key={player.user_id}
+                  player={player}
+                  locale={locale}
+                  name={name(player)}
+                />
+              ))}
+            </div>
           ))}
-        </ol>
-      </Block>
+        </Block>
+
+        <Block title={t('statistics.detail.matchup.title')}>
+          {outlook ? (
+            <>
+              <FactRows rows={outlook} />
+              {upset && (
+                <output aria-label={t('statistics.detail.matchup.upsetAria')}>
+                  <StatusBadge tone="positive">{t('statistics.detail.matchup.upset')}</StatusBadge>
+                </output>
+              )}
+            </>
+          ) : (
+            <p {...stylex.props(s.copy)}>
+              {t(`statistics.detail.rating.absent.${matchup.reason ?? 'missing_evidence'}`)}
+            </p>
+          )}
+        </Block>
+
+        <div {...stylex.props(screen.section)}>
+          <FactRows rows={summary} />
+          {detail.result.classification === 'incomplete' && (
+            <p {...stylex.props(s.copy)}>{t('statistics.detail.incompleteNote')}</p>
+          )}
+        </div>
+
+        <Block title={t('statistics.detail.sections.confirmation')}>
+          <FactRows
+            rows={[
+              {
+                key: 'confirmed',
+                label: t('statistics.detail.confirmation.confirmedAt'),
+                value: at(confirmation.confirmed_at)
+              },
+              {
+                key: 'effective',
+                label: t('statistics.detail.confirmation.effectiveAt'),
+                value: at(confirmation.effective_at)
+              },
+              {
+                key: 'submitted',
+                label: t('statistics.detail.confirmation.submittedBy', {
+                  name: name(detail.submitter)
+                }),
+                value: at(detail.submitter.submitted_at)
+              }
+            ]}
+          />
+        </Block>
+
+        <Block title={t('statistics.detail.sections.timeline')}>
+          <FactRows
+            rows={detail.timeline.map((entry) => ({
+              key: `${entry.kind}-${entry.occurred_at}`,
+              label: <TimelineText entry={entry} />,
+              value: at(entry.occurred_at)
+            }))}
+          />
+        </Block>
+      </div>
     </Disclosure>
   );
 }
@@ -383,19 +396,15 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} {...stylex.props(screen.section)}>
       <SectionHeader title={title} level={2} id={id} />
-      <Card xstyle={s.block}>{children}</Card>
+      {children}
     </section>
   );
 }
 
-function TimelineText({
-  entry,
-  stamp: format
-}: {
-  entry: DetailTimelineEntry;
-  stamp: (instant: string) => string;
-}) {
+/** What happened and who did it, such as "Approved by Ana". */
+function TimelineText({ entry }: { entry: DetailTimelineEntry }) {
   const { t } = useTranslation();
+  const admin = entry.kind === 'confirmed' && entry.source === 'ADMIN_OVERRIDE';
   const key =
     entry.kind === 'confirmed'
       ? entry.source === 'AUTO_48H'
@@ -404,23 +413,15 @@ function TimelineText({
       : entry.kind;
   return (
     <>
-      <strong>
-        {entry.kind === 'confirmed' && entry.source === 'ADMIN_OVERRIDE'
-          ? t('matches.corrections.adminOverride')
-          : t(`statistics.detail.timeline.${key}`, { version: entry.version })}
-      </strong>
+      {t(`statistics.detail.timeline.${key}`, { version: entry.version })}
       {entry.actor && (
         <>
           {' '}
-          {t('statistics.detail.timeline.by', {
+          {t(`statistics.detail.timeline.${admin ? 'byAdmin' : 'by'}`, {
             name: entry.actor.display_name ?? t('matches.results.unknownPlayer')
           })}
         </>
       )}
-      <br />
-      <time dateTime={entry.occurred_at} {...stylex.props(s.copy)}>
-        {format(entry.occurred_at)}
-      </time>
     </>
   );
 }
@@ -437,7 +438,7 @@ function PlayerRatingCard({
   const { t } = useTranslation();
   const { rating } = player;
   return (
-    <div {...stylex.props(s.player)}>
+    <>
       <h4 {...stylex.props(s.playerName)}>
         {name}
         {player.is_provisional && <ProvisionalBadge />}
@@ -449,34 +450,45 @@ function PlayerRatingCard({
       rating.before_reliability !== null &&
       rating.after_reliability !== null &&
       rating.expected_score !== null ? (
-        <dl {...stylex.props(s.facts)}>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.before')}</dt>
-          <dd {...stylex.props(s.factValue)}>{formatLevel(rating.before_level, locale)}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.after')}</dt>
-          <dd {...stylex.props(s.factValue)}>{formatLevel(rating.after_level, locale)}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.change')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {formatLevelDelta(rating.delta, locale, t('notifications.level.noChange'))}
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.reliabilityLabel')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {t('statistics.detail.rating.reliability', {
-              before: formatPercentPoints(rating.before_reliability, locale)
-                .replace('%', '')
-                .trim(),
-              after: formatPercentPoints(rating.after_reliability, locale).replace('%', '').trim()
-            })}
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.winChance')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {formatPercentPoints(rating.expected_score * 100, locale)}
-          </dd>
-        </dl>
+        <FactRows
+          rows={[
+            {
+              key: 'before',
+              label: t('statistics.detail.rating.before'),
+              value: formatLevel(rating.before_level, locale)
+            },
+            {
+              key: 'after',
+              label: t('statistics.detail.rating.after'),
+              value: formatLevel(rating.after_level, locale)
+            },
+            {
+              key: 'change',
+              label: t('statistics.detail.rating.change'),
+              value: formatLevelDelta(rating.delta, locale, t('notifications.level.noChange'))
+            },
+            {
+              key: 'reliability',
+              label: t('statistics.detail.rating.reliabilityLabel'),
+              value: t('statistics.detail.rating.reliability', {
+                before: formatPercentPoints(rating.before_reliability, locale)
+                  .replace('%', '')
+                  .trim(),
+                after: formatPercentPoints(rating.after_reliability, locale).replace('%', '').trim()
+              })
+            },
+            {
+              key: 'chance',
+              label: t('statistics.detail.rating.winChance'),
+              value: formatPercentPoints(rating.expected_score * 100, locale)
+            }
+          ]}
+        />
       ) : (
         <p {...stylex.props(s.copy)}>
           {t(`statistics.detail.rating.absent.${rating.reason ?? 'missing_evidence'}`)}
         </p>
       )}
-    </div>
+    </>
   );
 }

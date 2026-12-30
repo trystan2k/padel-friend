@@ -75621,7 +75621,7 @@
                                       "fontSize": "$font-size-15",
                                       "fontWeight": "$font-weight-regular",
                                       "lineHeight": "$line-height-body",
-                                      "content": "Rating changes were applied for all four players.",
+                                      "content": "All four levels were updated.",
                                       "textGrowth": "fixed-width"
                                     },
                                     {
@@ -75738,10 +75738,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating change"
+                                                  "content": "Level reliability"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Reliability 62% to 66%"
+                                                  "content": "From 62% to 66%"
                                                 }
                                               }
                                             },
@@ -75760,10 +75760,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating"
+                                                  "content": "Chance to win before the match"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Expected score 0.54"
+                                                  "content": "54%"
                                                 }
                                               }
                                             }
@@ -75872,10 +75872,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating change"
+                                                  "content": "Level reliability"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Reliability 62% to 66%"
+                                                  "content": "From 62% to 66%"
                                                 }
                                               }
                                             },
@@ -75894,10 +75894,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating"
+                                                  "content": "Chance to win before the match"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Expected score 0.54"
+                                                  "content": "54%"
                                                 }
                                               }
                                             }
@@ -76019,10 +76019,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating change"
+                                                  "content": "Level reliability"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Reliability 62% to 66%"
+                                                  "content": "From 62% to 66%"
                                                 }
                                               }
                                             },
@@ -76041,10 +76041,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating"
+                                                  "content": "Chance to win before the match"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Expected score 0.54"
+                                                  "content": "54%"
                                                 }
                                               }
                                             }
@@ -76153,10 +76153,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating change"
+                                                  "content": "Level reliability"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Reliability 62% to 66%"
+                                                  "content": "From 62% to 66%"
                                                 }
                                               }
                                             },
@@ -76175,10 +76175,10 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Rating"
+                                                  "content": "Chance to win before the match"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Expected score 0.54"
+                                                  "content": "54%"
                                                 }
                                               }
                                             }
@@ -76204,7 +76204,7 @@
                                       "width": "fill_container",
                                       "descendants": {
                                         "GDmJT": {
-                                          "content": "Pre-match outlook"
+                                          "content": "Before the match"
                                         },
                                         "T8vX9Z": {
                                           "enabled": false
@@ -76233,7 +76233,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Team A strength"
+                                                  "content": "Team A level"
                                                 },
                                                 "BhYSj": {
                                                   "content": "3.78"
@@ -76255,7 +76255,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Team A expected win chance"
+                                                  "content": "Team A chance to win"
                                                 },
                                                 "BhYSj": {
                                                   "content": "54%"
@@ -76277,7 +76277,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Team B strength"
+                                                  "content": "Team B level"
                                                 },
                                                 "BhYSj": {
                                                   "content": "3.66"
@@ -76299,7 +76299,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Team B expected win chance"
+                                                  "content": "Team B chance to win"
                                                 },
                                                 "BhYSj": {
                                                   "content": "46%"
@@ -76385,7 +76385,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Match history"
+                                                  "content": "Played"
                                                 },
                                                 "BhYSj": {
                                                   "content": "Sat 21 Sep, 10:30"
@@ -76432,7 +76432,7 @@
                                                   "content": "League"
                                                 },
                                                 "BhYSj": {
-                                                  "content": "Autumn League"
+                                                  "content": "Autumn League · Counts for the league standings"
                                                 }
                                               }
                                             }
@@ -76509,7 +76509,7 @@
                                               "width": "fill_container",
                                               "descendants": {
                                                 "yUhIZ": {
-                                                  "content": "Effective"
+                                                  "content": "Counts from"
                                                 },
                                                 "BhYSj": {
                                                   "content": "Sun 22 Sep, 09:20"
@@ -76560,7 +76560,7 @@
                                       "width": "fill_container",
                                       "descendants": {
                                         "GDmJT": {
-                                          "content": "Audit timeline"
+                                          "content": "What happened"
                                         },
                                         "T8vX9Z": {
                                           "enabled": false

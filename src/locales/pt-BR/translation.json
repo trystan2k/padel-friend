@@ -1381,11 +1381,12 @@
       "proposed": "Correção proposta",
       "proposedVersion": "Resultado proposto · versão {{version}}",
       "proposedBy": "Proposto por {{name}} · {{date}}",
+      "proposedByAdmin": "Proposto por um admin · {{date}}",
       "autoConfirm": "Confirma sozinho em {{deadline}} se ninguém rejeitar.",
       "rejectBlocks": "Uma rejeição interrompe a confirmação automática; então um Admin da comunidade decide.",
       "pendingApplication": "Aprovada, ainda não aplicada. O resultado confirmado continua oficial até a atualização ser aplicada.",
       "resolvedBy": "Decisão do Admin da comunidade: {{decision}}. {{justification}}",
-      "adminOverride": "Confirmada por uma decisão auditada do Admin da comunidade.",
+      "adminOverride": "Um admin da comunidade confirmou.",
       "submitCandidate": "Informar resultado corrigido",
       "resubmit": "Substituir resultado proposto",
       "cancel": "Cancelar correção",
@@ -1931,6 +1932,7 @@
       "changeTeams": "Alterar times",
       "playerSlot": "{{team}} · jogador {{number}}",
       "unknownPlayer": "Jogador",
+      "anAdmin": "Um admin",
       "groupLabel": "Grupo de jogo",
       "group": "Grupo {{number}}",
       "setNumber": "Set {{number}}",
@@ -3455,13 +3457,15 @@
         "adminConfirmed": "Um administrador confirmou",
         "correctionOpen": "Há uma correção aberta",
         "linkCopied": "Link copiado",
-        "shareFailed": "Não foi possível compartilhar o link"
+        "shareFailed": "Não foi possível compartilhar o link",
+        "unavailable": "Este relatório não está disponível",
+        "unavailableBody": "Você ainda pode ver a partida."
       },
       "incompleteNote": "Resultados incompletos mantêm os games registrados, mas não têm vitória, derrota ou empate nem efeito no nível.",
       "matchup": {
         "title": "Antes da partida",
-        "strength": "Nível de {{team}}: {{value}}",
-        "expected": "Chance de vitória de {{team}}: {{value}}",
+        "strength": "Nível de {{team}}",
+        "expected": "Chance de vitória de {{team}}",
         "upset": "Zebra",
         "upsetAria": "Zebra: venceu a equipe que tinha menos chance"
       },
@@ -3486,9 +3490,9 @@
         }
       },
       "confirmation": {
-        "confirmedAt": "Confirmado em {{date}}",
-        "effectiveAt": "Vale a partir de {{date}}",
-        "submittedBy": "Enviado por {{name}} em {{date}}"
+        "confirmedAt": "Confirmado",
+        "effectiveAt": "Vale a partir de",
+        "submittedBy": "Enviado por {{name}}"
       },
       "correction": {
         "badge": "Resultado corrigido",
@@ -3500,7 +3504,8 @@
         "approved": "Aprovado",
         "confirmedManual": "Confirmado",
         "confirmedAuto": "Confirmado automaticamente",
-        "by": "por {{name}}"
+        "by": "por {{name}}",
+        "byAdmin": "por {{name}}, admin da comunidade"
       }
     },
     "player": {

@@ -28,6 +28,7 @@ import {
   reviewResultAmendment
 } from './result-amendment.functions';
 import {
+  correctionActorName,
   formatResultMoment,
   pendingStakes,
   resultPhase,
@@ -213,7 +214,12 @@ function Correction({
     person(second)
   ];
   const fullName = (id: string) => person(id).display_name;
-  const firstName = (id: string) => shortName(fullName(id)) ?? t('matches.results.unknownPlayer');
+  const anAdmin = t('matches.results.anAdmin');
+  const actorName = (id: string) => correctionActorName(id, players, event, anAdmin);
+  const firstName = (id: string) => {
+    const name = actorName(id);
+    return name === anAdmin ? name : (shortName(name) ?? t('matches.results.unknownPlayer'));
+  };
 
   const moment = (instant: string, options?: { dateOnly?: boolean; short?: boolean }) =>
     formatResultMoment(instant, i18n.language, event.timezone, options);
@@ -567,7 +573,7 @@ function Correction({
           }),
       meta: !elapsed && t('matches.results.clock.unlessDisputed')
     };
-    const sender = fullName(candidate!.submitted_by);
+    const sender = actorName(candidate!.submitted_by);
     const sentAt = moment(candidate!.submitted_at);
     const approveShown = view === 'check' && item.can_approve && !elapsed;
     const rejectShown = view === 'check' && item.can_reject && !elapsed;

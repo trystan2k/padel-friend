@@ -51,22 +51,44 @@ const cells = (row: HTMLElement) =>
     .map((cell) => cell.textContent);
 
 describe('Scoreboard', () => {
-  it('reads as a table of pairs by three sets, with the viewer pair first', () => {
+  it('reads as a table of pairs by sets, with the viewer pair first', () => {
     render(board());
     const [head, first, second] = rows();
     expect(
       within(head!)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Pair', '1Set 1', '2Set 2', '3Set 3']);
+    ).toEqual(['Pair', '1Set 1', '2Set 2']);
     expect(within(first!).getByRole('rowheader').textContent).toContain('You🎾 Leo');
-    expect(cells(first!)).toEqual(['6', '7', '–Not played']);
+    expect(cells(first!)).toEqual(['6', '7']);
     expect(within(second!).getByRole('rowheader').textContent).toContain(
       'Mariana CostaFormer player'
     );
-    expect(cells(second!)).toEqual(['4', '5', '–Not played']);
+    expect(cells(second!)).toEqual(['4', '5']);
     expect(screen.getByText('Northside Padel')).toBeTruthy();
     expect(screen.getByText('?')).toBeTruthy();
+  });
+
+  it.each<[string, Props['sets'], string[]]>([
+    [
+      'one set each',
+      [
+        { a: 6, b: 4 },
+        { a: 4, b: 6 }
+      ],
+      ['4', '6', '–Not played']
+    ],
+    [
+      'an unfinished second set',
+      [
+        { a: 6, b: 4 },
+        { a: 5, b: 2, unfinished: true }
+      ],
+      ['4', '2 Not finished', '–Not played']
+    ]
+  ])('keeps the third set column after %s', (_case, sets, expected) => {
+    render(board({ sets, viewerSide: null }));
+    expect(cells(rows()[2]!)).toEqual(expected);
   });
 
   it('keeps the order of the result when the viewer did not play', () => {

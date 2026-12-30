@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
+import { styles as textAreaStyles } from '../src/components/ui/TextField/text-area-field.styles';
 import { hasStyle } from './helpers/stylex';
 import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
@@ -254,6 +255,11 @@ describe('correction route', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('starts the reason field tall', () => {
+    render(page());
+    expect(hasStyle(screen.getByRole('textbox'), textAreaStyles.tall)).toBe(true);
+  });
+
   it('sends nothing without a category and a text', async () => {
     render(page());
     await userEvent.click(screen.getByRole('button', { name: 'Request correction' }));
@@ -496,6 +502,35 @@ describe('correction command and admin decision', () => {
     }
     const [first, second] = mocks.review.mock.calls.map((call) => call[0].data.command_id);
     expect(second).not.toBe(first);
+  });
+
+  it('keeps the request in its card, with the score and actions beside it', () => {
+    const disputed = review({ lifecycle: 'disputed', can_approve: false, can_reject: false });
+    render(page(corrections({ isAdmin: true, amendments: [disputed] })));
+    const card = screen.getByText('Reason').closest('dl')!.parentElement!;
+    expect(within(card).getByRole('heading', { name: 'Correction · Group 1' })).toBeTruthy();
+    expect(within(card).queryByRole('table')).toBeNull();
+    const correction = screen.getByRole('article', { name: 'Correction for group 1' });
+    expect(within(correction).getByRole('table')).toBeTruthy();
+    expect(card.parentElement).toBe(correction);
+    expect(within(card).getByText('Corrected result disputed').querySelector('svg')).toBeTruthy();
+  });
+
+  it.each([
+    ['the organizer by name', 'creator-id', /^Alex Rivera sent it on /, 'Proposed by Alex Rivera'],
+    ['anybody else as an admin', 'someone', /^An admin sent it on /, 'Proposed by an admin']
+  ])('names %s as the sender', (_case, sender, sent, proposed) => {
+    const waiting = review({ candidate: { ...candidate, submitted_by: sender } });
+    const view = render(page(corrections({ amendments: [waiting] })));
+    expect(screen.getByText(sent)).toBeTruthy();
+    view.rerender(
+      page(
+        corrections({
+          amendments: [{ ...waiting, lifecycle: 'disputed', can_approve: false, can_reject: false }]
+        })
+      )
+    );
+    expect(screen.getByText(new RegExp(`^${proposed} · `))).toBeTruthy();
   });
 
   it('makes "Resolve result" the sticky main action and keeps the heading order', async () => {

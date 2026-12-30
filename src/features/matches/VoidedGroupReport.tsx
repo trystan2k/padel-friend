@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../../components/ui/Card/Card';
 import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { FactList } from '../../components/ui/FactList/FactList';
+import { FactRows } from '../../components/ui/FactRows/FactRows';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { historyStyles as h } from '../statistics/statistics-history.styles';
@@ -59,6 +59,7 @@ export function VoidedGroupReport({
     )
   )?.decided_at;
 
+  const at = (instant: string) => <time dateTime={instant}>{moment(instant)}</time>;
   const by = (who: string | null | undefined) =>
     t('statistics.detail.timeline.by', { name: name(who) });
   const timeline: { key: string; title: string; actor?: string; at?: string }[] = [
@@ -135,46 +136,47 @@ export function VoidedGroupReport({
         </section>
       )}
       <Disclosure title={t('statistics.detail.report.more')}>
-        <Card>
-          <dl {...stylex.props(h.facts)}>
-            <dt {...stylex.props(h.factLabel)}>{t('statistics.detail.summary.venue')}</dt>
-            <dd {...stylex.props(h.factValue)}>
-              {event.venue_name}
-              {proposal.court_label && (
-                <> · {t('statistics.detail.summary.court', { label: proposal.court_label })}</>
-              )}
-            </dd>
-            <dt {...stylex.props(h.factLabel)}>{t('statistics.detail.summary.played')}</dt>
-            <dd {...stylex.props(h.factValue)}>
-              <time dateTime={proposal.played_at_utc}>{moment(proposal.played_at_utc)}</time>
-            </dd>
-            <dt {...stylex.props(h.factLabel)}>{t('statistics.detail.summary.type')}</dt>
-            <dd {...stylex.props(h.factValue)}>{t(`matches.type.${event.event_type}`)}</dd>
-          </dl>
-        </Card>
-        <section aria-labelledby={timelineId} {...stylex.props(screen.section)}>
-          <SectionHeader
-            title={t('statistics.detail.sections.timeline')}
-            level={2}
-            id={timelineId}
+        <div {...stylex.props(h.details)}>
+          <FactRows
+            rows={[
+              {
+                key: 'venue',
+                label: t('statistics.detail.summary.venue'),
+                value: [
+                  event.venue_name,
+                  proposal.court_label &&
+                    t('statistics.detail.summary.court', { label: proposal.court_label })
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              },
+              {
+                key: 'played',
+                label: t('statistics.detail.summary.played'),
+                value: at(proposal.played_at_utc)
+              },
+              {
+                key: 'type',
+                label: t('statistics.detail.summary.type'),
+                value: t(`matches.type.${event.event_type}`)
+              }
+            ]}
           />
-          <Card>
-            <ol {...stylex.props(h.timeline)}>
-              {timeline.map((entry) => (
-                <li key={entry.key}>
-                  <strong>{entry.title}</strong>
-                  {entry.actor && <> {entry.actor}</>}
-                  <br />
-                  {entry.at && (
-                    <time dateTime={entry.at} {...stylex.props(h.copy)}>
-                      {moment(entry.at)}
-                    </time>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </section>
+          <section aria-labelledby={timelineId} {...stylex.props(screen.section)}>
+            <SectionHeader
+              title={t('statistics.detail.sections.timeline')}
+              level={2}
+              id={timelineId}
+            />
+            <FactRows
+              rows={timeline.map((entry) => ({
+                key: entry.key,
+                label: [entry.title, entry.actor].filter(Boolean).join(' '),
+                value: entry.at && at(entry.at)
+              }))}
+            />
+          </section>
+        </div>
       </Disclosure>
     </ReportScreen>
   );

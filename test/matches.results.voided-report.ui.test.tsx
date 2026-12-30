@@ -8,6 +8,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
 import type { ResultDisputeResolution } from '../src/features/matches/result-dispute-model';
+import { ReportUnavailable } from '../src/features/matches/ReportUnavailable';
 import { VoidedGroupReport } from '../src/features/matches/VoidedGroupReport';
 import { createI18n } from '../src/i18n/config';
 import { makeMatchDetail } from './helpers/match-fixtures';
@@ -102,7 +103,18 @@ describe('report of a voided result', () => {
     const more = screen.getByText('More details').closest('details')!;
     expect(more.open).toBe(false);
     await userEvent.click(screen.getByText('More details'));
-    const entries = within(more).getAllByRole('listitem');
-    expect(entries.at(-1)!.textContent).toBe('Result voidedSun 4 Oct, 18:20');
+    const history = within(more).getByRole('region', { name: 'What happened' });
+    const rows = within(history).getAllByRole('term');
+    expect(rows.at(-1)!.parentElement!.textContent).toBe('Result voidedSun 4 Oct, 18:20');
   });
+});
+
+it('gives a viewer who cannot open a report a way back to the match', () => {
+  render(
+    <I18nextProvider i18n={createI18n('en')}>
+      <ReportUnavailable eventId={parsed.event_id} />
+    </I18nextProvider>
+  );
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('This report isn’t available');
+  expect(screen.getByRole('link', { name: 'Back to match' })).toBeTruthy();
 });

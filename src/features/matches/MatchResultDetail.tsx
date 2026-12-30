@@ -200,7 +200,7 @@ export function MatchResultDetail({
                   {proposal.status === 'confirmed' && !voided(proposal) && (
                     <ButtonLink
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       to="/matches/$eventId/groups/$groupId"
                       params={{ eventId: event.event_id, groupId: proposal.proposal_id }}
                     >

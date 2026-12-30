@@ -71,7 +71,17 @@ export function Scoreboard({
   xstyle
 }: ScoreboardProps) {
   const order: ScoreboardSide[] = viewerSide === 'b' ? ['b', 'a'] : ['a', 'b'];
-  const columns = draft ? SET_NUMBERS.filter((number) => sets[number - 1]) : SET_NUMBERS;
+  // A match won in two sets has no third one to draw; at one set each the gap is worth showing.
+  const straight =
+    !sets[2] &&
+    (['a', 'b'] as const).some((side) =>
+      [sets[0], sets[1]].every(
+        (set) => set && !set.unfinished && set[side] > set[side === 'a' ? 'b' : 'a']
+      )
+    );
+  const columns = SET_NUMBERS.filter((number) =>
+    draft ? sets[number - 1] : number < 3 || !straight
+  );
   return (
     <div {...stylex.props(styles.card, xstyle)}>
       {title && pill && (

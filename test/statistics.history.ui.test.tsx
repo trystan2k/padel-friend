@@ -351,8 +351,8 @@ describe('match history UI', () => {
       ]
     });
     rerender(wrap(<ConfirmedGroupDetail detail={override} />));
-    expect(screen.getByText(createI18n('en').t('matches.corrections.adminOverride'))).toBeTruthy();
     expect(screen.getByText('An admin confirmed it')).toBeTruthy();
+    expect(screen.getByText('Confirmed by Admin, community admin')).toBeTruthy();
     rerender(
       wrap(
         <ConfirmedGroupDetail
@@ -626,8 +626,13 @@ describe('match report (Pencil BcpYH)', () => {
     expect(more.open).toBe(false);
     for (const name of ['Players', 'Before the match', 'Confirmation', 'What happened'])
       expect(within(more).getByRole('heading', { name, hidden: true })).toBeTruthy();
-    for (const value of ['3.80', '3.90', '+0.10'])
-      expect(within(more).getAllByText(value)).toHaveLength(4);
+    // Four players each; 3.90 is also team A's level before the match.
+    for (const [value, times] of [
+      ['3.80', 4],
+      ['3.90', 5],
+      ['+0.10', 4]
+    ] as const)
+      expect(within(more).getAllByText(value)).toHaveLength(times);
     for (const text of [
       'All four levels were updated.',
       'Level reliabilityFrom ',
@@ -636,9 +641,9 @@ describe('match report (Pencil BcpYH)', () => {
       'Club',
       'Padel Indoor · Court 3',
       'Autumn · Counts for the league standings',
-      'Team A level: 3.90',
-      'Submitted by Thiago on Tue 1 Jan, 12:00',
-      'Counts from Tue 1 Jan, 12:00'
+      'Team A level3.90',
+      'Submitted by ThiagoTue 1 Jan, 12:00',
+      'Counts fromTue 1 Jan, 12:00'
     ])
       expect(more.textContent).toContain(text);
     for (const jargon of ['Expected score', 'Rating', 'Match history'])

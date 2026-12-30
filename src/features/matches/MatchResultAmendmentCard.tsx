@@ -12,6 +12,7 @@ import type { MatchEventDetail } from './match-contracts';
 import type { ResultPlayer } from './match-result-model';
 import { MatchResultScoreboard } from './MatchResultScoreboard';
 import type { ResultAmendment } from './result-amendment-model';
+import { correctionActorName } from './result-rules';
 import { cancelResultAmendment, resolveResultDispute } from './result-amendment.functions';
 import { ResultCorrectionDialog } from './ResultCorrectionDialog';
 import { resultCorrectionStyles as c } from './result-correction.styles';
@@ -67,8 +68,16 @@ export function MatchResultAmendmentCard({
       timeZone: event.timezone
     }).format(new Date(iso));
   const candidate = amendment.candidate;
-  const playerName = (id: string) =>
-    names.get(id)?.display_name ?? t('matches.results.unknownPlayer');
+  const proposer = (id: string, at: string) => {
+    const anAdmin = t('matches.results.anAdmin');
+    const name = correctionActorName(id, names, event, anAdmin);
+    return name === anAdmin
+      ? t('matches.corrections.proposedByAdmin', { date: when(at) })
+      : t('matches.corrections.proposedBy', {
+          name: name ?? t('matches.results.unknownPlayer'),
+          date: when(at)
+        });
+  };
   const player = (id: string): ResultPlayer =>
     names.get(id) ?? { user_id: id, display_name: null, is_provisional: false };
   const pair = ([first, second]: [string, string]): [ResultPlayer, ResultPlayer] => [
@@ -83,6 +92,16 @@ export function MatchResultAmendmentCard({
         : amendment.lifecycle === 'canceled' || voided
           ? 'neutral'
           : 'warning';
+  const icon =
+    tone === 'danger'
+      ? 'flag'
+      : tone === 'warning'
+        ? 'hourglass'
+        : tone === 'positive'
+          ? 'circle-check'
+          : voided
+            ? 'circle-slash'
+            : null;
   const openOnPage =
     !onCorrectionPage &&
     (amendment.lifecycle === 'requested' ||
@@ -97,38 +116,40 @@ export function MatchResultAmendmentCard({
   const failureCopy = feedback && feedback.kind !== 'done' ? t(feedback.copy) : null;
 
   return (
-    <Card
-      render={<article />}
+    // Frames TSj3J, CBxOY and creKZ: the card holds the request; what follows from it sits below.
+    <article
       ref={card}
       tabIndex={-1}
       id={`amendment-${amendment.amendment_id}`}
       aria-label={t('matches.corrections.cardLabel', { number: amendment.group_number })}
       data-amendment-lifecycle={amendment.lifecycle}
       data-pending-application={amendment.pending_application}
-      xstyle={c.card}
+      {...stylex.props(c.correction)}
     >
-      <div {...stylex.props(c.badges)}>
-        <StatusBadge tone={tone}>
-          {voided
-            ? t('matches.results.voided.heading')
-            : t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
-        </StatusBadge>
-        {amendment.category && (
-          <StatusBadge>
-            {t(`matches.corrections.page.categories.${amendment.category}`)}
+      <Card xstyle={c.card}>
+        <div {...stylex.props(c.badges)}>
+          <StatusBadge tone={tone} {...(icon && { icon })}>
+            {voided
+              ? t('matches.results.voided.heading')
+              : t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
           </StatusBadge>
-        )}
-      </div>
-      <Heading {...stylex.props(c.sectionTitle)}>
-        {t('matches.corrections.cardTitle', { number: amendment.group_number })}
-      </Heading>
-      <p {...stylex.props(c.muted)}>
-        {t('matches.corrections.requestedAt', { date: when(amendment.requested_at) })}
-      </p>
-      <dl {...stylex.props(c.facts)}>
-        <dt {...stylex.props(c.factLabel)}>{t('matches.corrections.reason')}</dt>
-        <dd {...stylex.props(c.factValue)}>{amendment.reason}</dd>
-      </dl>
+          {amendment.category && (
+            <StatusBadge>
+              {t(`matches.corrections.page.categories.${amendment.category}`)}
+            </StatusBadge>
+          )}
+        </div>
+        <Heading {...stylex.props(c.sectionTitle)}>
+          {t('matches.corrections.cardTitle', { number: amendment.group_number })}
+        </Heading>
+        <p {...stylex.props(c.muted)}>
+          {t('matches.corrections.requestedAt', { date: when(amendment.requested_at) })}
+        </p>
+        <dl {...stylex.props(c.facts)}>
+          <dt {...stylex.props(c.factLabel)}>{t('matches.corrections.reason')}</dt>
+          <dd {...stylex.props(c.factValue)}>{amendment.reason}</dd>
+        </dl>
+      </Card>
 
       {candidate && (
         <section aria-label={t('matches.corrections.proposed')} {...stylex.props(c.proposed)}>
@@ -142,10 +163,7 @@ export function MatchResultAmendmentCard({
             }}
           />
           <p {...stylex.props(c.muted)}>
-            {t('matches.corrections.proposedBy', {
-              name: playerName(candidate.submitted_by),
-              date: when(candidate.submitted_at)
-            })}
+            {proposer(candidate.submitted_by, candidate.submitted_at)}
           </p>
           {reviewing && (
             <>
@@ -188,9 +206,10 @@ export function MatchResultAmendmentCard({
           })}
         </p>
       )}
-      {amendment.decision?.source === 'ADMIN_OVERRIDE' && (
-        <p {...stylex.props(c.muted)}>{t('matches.corrections.adminOverride')}</p>
-      )}
+      {amendment.decision?.source === 'ADMIN_OVERRIDE' &&
+        amendment.resolution?.decision !== 'void' && (
+          <p {...stylex.props(c.muted)}>{t('matches.corrections.adminOverride')}</p>
+        )}
 
       {feedback && (
         <output
@@ -382,6 +401,6 @@ export function MatchResultAmendmentCard({
           }
         />
       )}
-    </Card>
+    </article>
   );
 }

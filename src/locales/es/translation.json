@@ -1381,11 +1381,12 @@
       "proposed": "Corrección propuesta",
       "proposedVersion": "Resultado propuesto · versión {{version}}",
       "proposedBy": "Propuesto por {{name}} · {{date}}",
+      "proposedByAdmin": "Propuesto por un admin · {{date}}",
       "autoConfirm": "Se confirma solo el {{deadline}} si nadie lo rechaza.",
       "rejectBlocks": "Un rechazo detiene la confirmación automática; entonces decide un Admin de la comunidad.",
       "pendingApplication": "Aprobada, aún no aplicada. El resultado confirmado sigue siendo el oficial hasta que se aplique la actualización.",
       "resolvedBy": "Decisión del Admin de la comunidad: {{decision}}. {{justification}}",
-      "adminOverride": "Confirmada por una decisión auditada del Admin de la comunidad.",
+      "adminOverride": "Lo confirmó un admin de la comunidad.",
       "submitCandidate": "Introducir resultado corregido",
       "resubmit": "Sustituir resultado propuesto",
       "cancel": "Cancelar corrección",
@@ -1931,6 +1932,7 @@
       "changeTeams": "Cambiar equipos",
       "playerSlot": "{{team}} · jugador {{number}}",
       "unknownPlayer": "Jugador",
+      "anAdmin": "Un admin",
       "groupLabel": "Grupo de juego",
       "group": "Grupo {{number}}",
       "setNumber": "Set {{number}}",
@@ -3455,13 +3457,15 @@
         "adminConfirmed": "Lo confirmó un administrador",
         "correctionOpen": "Hay una corrección abierta",
         "linkCopied": "Enlace copiado",
-        "shareFailed": "No se pudo compartir el enlace"
+        "shareFailed": "No se pudo compartir el enlace",
+        "unavailable": "Este informe no está disponible",
+        "unavailableBody": "Aún puedes ver el partido."
       },
       "incompleteNote": "Los resultados incompletos conservan los juegos registrados, pero no tienen victoria, derrota ni empate ni efecto en el nivel.",
       "matchup": {
         "title": "Antes del partido",
-        "strength": "Nivel de {{team}}: {{value}}",
-        "expected": "Probabilidad de ganar de {{team}}: {{value}}",
+        "strength": "Nivel de {{team}}",
+        "expected": "Probabilidad de ganar de {{team}}",
         "upset": "Sorpresa",
         "upsetAria": "Sorpresa: ganó el equipo con menos probabilidades"
       },
@@ -3486,9 +3490,9 @@
         }
       },
       "confirmation": {
-        "confirmedAt": "Confirmado el {{date}}",
-        "effectiveAt": "Cuenta desde el {{date}}",
-        "submittedBy": "Enviado por {{name}} el {{date}}"
+        "confirmedAt": "Confirmado",
+        "effectiveAt": "Cuenta desde",
+        "submittedBy": "Enviado por {{name}}"
       },
       "correction": {
         "badge": "Resultado corregido",
@@ -3500,7 +3504,8 @@
         "approved": "Aprobado",
         "confirmedManual": "Confirmado",
         "confirmedAuto": "Confirmado automáticamente",
-        "by": "por {{name}}"
+        "by": "por {{name}}",
+        "byAdmin": "por {{name}}, admin de la comunidad"
       }
     },
     "player": {

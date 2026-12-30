@@ -16,6 +16,7 @@ export const matchResultStyles = stylex.create({
 export const matchResultReviewStyles = stylex.create({
   // A match with one card per group: the report button keeps off its scoreboard.
   groupStack: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
+  groupBlocks: { gap: 'var(--space-24)' },
   // Takes focus when a link names the group.
   groupTarget: { borderRadius: 'var(--radius-20)' },
   resultCard: { display: 'grid', gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },

@@ -38,6 +38,7 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Match report: `lsvda` link copied, correction open · `GFvjR` did not play, deleted player · `ZW4NG` voided · `Dqhpx` "More details" open.
 > - No new frame: the screen after answering one group of several is `DsXAh` / `pSEXy` / `Y0p4Wr`; "Done" and back return to the groups.
 > - Ahead of the build on 2026-12-30: `TSj3J` has "Resolve result" in the sticky bar. `TSj3J` and `CBxOY` keep the proposed score outside the card, so names fit.
+> - Owner decision, 2026-12-30: `CBxOY` covers the correction card only; the match page keeps its photo header.
 
 > **Dispute state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built.
 >

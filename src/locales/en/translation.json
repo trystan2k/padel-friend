@@ -1381,11 +1381,12 @@
       "proposed": "Proposed correction",
       "proposedVersion": "Proposed result · version {{version}}",
       "proposedBy": "Proposed by {{name}} · {{date}}",
+      "proposedByAdmin": "Proposed by an admin · {{date}}",
       "autoConfirm": "It confirms itself {{deadline}} if nobody rejects it.",
       "rejectBlocks": "A rejection stops the automatic confirmation; a Community Admin then decides.",
       "pendingApplication": "Approved, not applied yet. The confirmed result stays official until the update is applied.",
       "resolvedBy": "Community Admin decision: {{decision}}. {{justification}}",
-      "adminOverride": "Confirmed by an audited Community Admin override.",
+      "adminOverride": "A community admin confirmed it.",
       "submitCandidate": "Enter corrected result",
       "resubmit": "Replace proposed result",
       "cancel": "Cancel correction",
@@ -1930,6 +1931,7 @@
       "changeTeams": "Change teams",
       "playerSlot": "{{team}} · player {{number}}",
       "unknownPlayer": "Player",
+      "anAdmin": "An admin",
       "groupLabel": "Game group",
       "group": "Group {{number}}",
       "setNumber": "Set {{number}}",
@@ -3455,13 +3457,15 @@
         "adminConfirmed": "An admin confirmed it",
         "correctionOpen": "A correction is open",
         "linkCopied": "Link copied",
-        "shareFailed": "Couldn’t share the link"
+        "shareFailed": "Couldn’t share the link",
+        "unavailable": "This report isn’t available",
+        "unavailableBody": "You can still see the match."
       },
       "incompleteNote": "Incomplete results keep their recorded games but have no win, loss or draw and no rating effect.",
       "matchup": {
         "title": "Before the match",
-        "strength": "{{team}} level: {{value}}",
-        "expected": "{{team}} chance to win: {{value}}",
+        "strength": "{{team}} level",
+        "expected": "{{team}} chance to win",
         "upset": "Upset",
         "upsetAria": "Upset: the winning team was less likely to win"
       },
@@ -3486,9 +3490,9 @@
         }
       },
       "confirmation": {
-        "confirmedAt": "Confirmed {{date}}",
-        "effectiveAt": "Counts from {{date}}",
-        "submittedBy": "Submitted by {{name}} on {{date}}"
+        "confirmedAt": "Confirmed",
+        "effectiveAt": "Counts from",
+        "submittedBy": "Submitted by {{name}}"
       },
       "correction": {
         "badge": "Corrected result",
@@ -3500,7 +3504,8 @@
         "approved": "Approved",
         "confirmedManual": "Confirmed",
         "confirmedAuto": "Confirmed automatically",
-        "by": "by {{name}}"
+        "by": "by {{name}}",
+        "byAdmin": "by {{name}}, community admin"
       }
     },
     "player": {

@@ -89,6 +89,25 @@ describe('confirmed group route loader', () => {
       loader(parent)({ params: { eventId, groupId }, context: { locale: 'en' } })
     ).rejects.toMatchObject({ isNotFound: true });
   });
+  it.each([
+    ['the match', { failed: true }],
+    ['the results', { proposalsError: true }],
+    ['the corrections', { corrections: { amendmentsError: true } }]
+  ])('offers a retry when %s could not be read for a missing report', async (_read, failure) => {
+    mocks.detail.mockResolvedValueOnce({ status: 'error', code: 'STATISTICS_NOT_FOUND' });
+    expect(
+      await loader(match(failure))({ params: { eventId, groupId }, context: { locale: 'en' } })
+    ).toMatchObject({ result: { status: 'error', code: 'STATISTICS_UNAVAILABLE' } });
+  });
+  it('keeps the page for a viewer who sees the match but not its results', async () => {
+    mocks.detail.mockResolvedValueOnce({ status: 'error', code: 'STATISTICS_NOT_FOUND' });
+    expect(
+      await loader(match({ proposalsForbidden: true }))({
+        params: { eventId, groupId },
+        context: { locale: 'en' }
+      })
+    ).toMatchObject({ result: { status: 'error', code: 'STATISTICS_NOT_FOUND' } });
+  });
   it('retains typed unavailable state on reader failure', async () => {
     mocks.detail.mockRejectedValueOnce(new Error('offline'));
     expect(

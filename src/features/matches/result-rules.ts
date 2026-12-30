@@ -347,8 +347,25 @@ export function resultPhase(
 }
 
 /**
+ * Who asked for or sent a correction. The reads name the players and the organizer; anybody else
+ * who may act on a result is a community admin, so `admin` stands for them.
+ */
+export function correctionActorName(
+  userId: string,
+  players: ReadonlyMap<string, { display_name: string | null }>,
+  match: { creator_id: string | null; creator_name: string | null },
+  admin: string
+): string | null {
+  const player = players.get(userId);
+  if (player) return player.display_name;
+  return (userId === match.creator_id && match.creator_name) || admin;
+}
+
+/**
  * The voided result at a report address, from what the match page has read. The server serves no
- * report for it; the proposals only reach readers who could also read that report.
+ * report for it. The proposals reach fewer readers than the report did (the organizer, community
+ * admins and accepted players), so showing it from them widens no access; others get the
+ * unavailable page.
  */
 export function findVoidedResult<P extends Parameters<typeof resultPhase>[0]>(
   {

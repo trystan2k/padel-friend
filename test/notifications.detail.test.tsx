@@ -273,8 +273,8 @@ describe('result notification blocks', () => {
     expect(screen.getByText(en.player.formerPlayer)).toBeTruthy();
     expect(screen.getByText('Central Court · Group 2')).toBeTruthy();
     expect(cells()).toEqual([
-      ['6', '7', '–'],
-      ['4', '5', '–']
+      ['6', '7'],
+      ['4', '5']
     ]);
     expect(screen.getByRole('link', { name: copy.result.viewResult })).toBeTruthy();
     expect(screen.queryByText(/Review by/)).toBeNull();
@@ -325,8 +325,8 @@ describe('result notification blocks', () => {
       { caller_side: null },
       'confirmed',
       [
-        ['6', '7', '–'],
-        ['4', '5', '–']
+        ['6', '7'],
+        ['4', '5']
       ]
     ]
   ])('shows a %s', (_name, extra, pill, expected) => {
