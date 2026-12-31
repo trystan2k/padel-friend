@@ -472,6 +472,23 @@ describe('correction route', () => {
     }
   });
 
+  it('holds the answers over a read that landed before the command was answered', async () => {
+    let answer!: () => void;
+    mocks.review.mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve(receipt())))
+    );
+    mocks.invalidate.mockRejectedValue(new Error('slow'));
+    const data = corrections({ amendments: [review()] });
+    const view = render(page(data));
+    const approve = () => screen.getByRole('button', { name: 'Approve correction' });
+    await userEvent.click(approve());
+    // Started before the command was stored: newer than what was clicked on, still the old facts.
+    view.rerender(page(data, 'en', '2026-10-04T20:00:05Z'));
+    await act(async () => answer());
+    await waitFor(() => expect(screen.getByText('Loading…')).toBeTruthy());
+    expect(approve().getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('holds every admin action after a recorded decision the page cannot show yet', async () => {
     mocks.resolve.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
     mocks.invalidate.mockRejectedValue(new Error('slow'));

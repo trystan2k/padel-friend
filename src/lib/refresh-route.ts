@@ -5,6 +5,7 @@ export const ROUTE_READ_DEADLINE_MS = 15_000;
 
 type RefreshableRouter = {
   invalidate: AnyRouter['invalidate'];
+  clearCache?: AnyRouter['clearCache'];
   state?: { matches: ReadonlyArray<{ status: string }> };
 };
 
@@ -26,7 +27,14 @@ export function refreshRoute(router: RefreshableRouter): Promise<void> {
     new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('ROUTE_READ_TIMEOUT')), ROUTE_READ_DEADLINE_MS);
     })
-  ]).finally(() => clearTimeout(timer));
+  ])
+    .catch((error: unknown) => {
+      // A preload that finished before this read may hold older facts than the screen: without the
+      // read, opening its page would show them.
+      router.clearCache?.({ filter: (match) => match.preload });
+      throw error;
+    })
+    .finally(() => clearTimeout(timer));
   // Buttons call this without waiting: a failed read must not surface as an unhandled rejection.
   read.catch(() => undefined);
   return read;

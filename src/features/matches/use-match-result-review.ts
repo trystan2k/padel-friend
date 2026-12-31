@@ -65,10 +65,14 @@ export function useMatchResultReview({
     null
   );
   const refreshRef = useRef(onRefresh);
+  const asOfRef = useRef(asOf);
 
   useEffect(() => {
     refreshRef.current = onRefresh;
   }, [onRefresh]);
+  useEffect(() => {
+    asOfRef.current = asOf;
+  }, [asOf]);
 
   useEffect(() => {
     const update = () => setOnline(isOnline());
@@ -143,7 +147,10 @@ export function useMatchResultReview({
             version: response.value.version,
             status: response.value.status
           });
-          if (!(await refresh())) awaitNewerRead({ event_id: proposal.event_id, as_of: asOf });
+          // Taken at the answer, not at the click: a read may have landed in between with old facts.
+          const answeredOn = asOfRef.current;
+          if (!(await refresh()))
+            awaitNewerRead({ event_id: proposal.event_id, as_of: answeredOn });
           return true;
         }
         if (response.status === 'conflict' && response.code === 'stale_version') {
@@ -187,7 +194,7 @@ export function useMatchResultReview({
         setPending(false);
       }
     },
-    [asOf, proposal, refresh]
+    [proposal, refresh]
   );
 
   const approve = useCallback(

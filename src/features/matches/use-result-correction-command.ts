@@ -89,7 +89,6 @@ export function useCorrectionCommand(
       inFlight.current = true;
       setPending(true);
       setFeedback(null);
-      const sentFrom = matchRef.current;
       const refresh = async () => {
         try {
           await refreshRef.current();
@@ -104,7 +103,9 @@ export function useCorrectionCommand(
         if (response.status === 'ok') {
           ids.current.delete(key);
           setFeedback({ kind: 'done', copy: doneCopy });
-          if (!(await refresh())) awaitNewerRead(sentFrom);
+          // Taken at the answer, not at the click: a read may have landed in between with old facts.
+          const answeredOn = matchRef.current;
+          if (!(await refresh())) awaitNewerRead(answeredOn);
           return true;
         }
         if (response.status === 'conflict') {

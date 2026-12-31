@@ -6,7 +6,7 @@ import { hasStyle } from './helpers/stylex';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetAwaitedReads } from '../src/features/matches/awaiting-result-read';
+import { awaitNewerRead, forgetAwaitedReads } from '../src/features/matches/awaiting-result-read';
 import type {
   ResultCommandReceipt,
   ResultCommandResponse,
@@ -1511,5 +1511,79 @@ describe('an answer whose re-read is late', () => {
     view.rerender(element('2026-10-05T00:00:00.000Z'));
     await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
     expect(link().getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('holds them over a read that landed before the answer did', async () => {
+    let answer!: () => void;
+    mocks.review.mockImplementation(
+      () => new Promise((resolve) => (answer = () => resolve(receipt('pending'))))
+    );
+    const onRefresh = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('slow'));
+    const proposal = makeProposal({ can_approve: true, can_correct: true });
+    const element = (asOf: string) => (
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultReview
+          eventId={proposal.event_id}
+          proposal={proposal}
+          timezone="UTC"
+          asOf={asOf}
+          onRefresh={onRefresh}
+        />
+      </I18nextProvider>
+    );
+    const view = render(element(resultProposal.submitted_at));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
+    view.rerender(element(new Date(Date.parse(resultProposal.submitted_at) + 5_000).toISOString()));
+    await act(async () => answer());
+
+    await waitFor(() => expect(screen.getByText('Loading…')).toBeTruthy());
+  });
+
+  it('says it once on a screen with several held areas', () => {
+    const event = makeMatchDetail({
+      event_id: resultProposal.event_id,
+      as_of: '2026-10-04T12:00:00.000Z',
+      result_summary: { ...makeMatchDetail().result_summary, expected_group_count: 1 }
+    });
+    const official = makeProposal({
+      status: 'confirmed',
+      confirmation: {
+        confirmation_id: resultIds[3],
+        source: 'AUTO_48H',
+        confirmed_at: '2026-10-03T12:00:00Z',
+        effective_at: '2026-10-03T12:00:00Z',
+        actor_id: null
+      },
+      version_timeline: [
+        {
+          ...resultProposal.version_timeline[0],
+          status: 'confirmed',
+          confirmation_id: resultIds[3]
+        }
+      ]
+    });
+    awaitNewerRead(event);
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultDetail
+          event={event}
+          proposals={[official]}
+          canRecord={false}
+          corrections={{
+            amendments: [],
+            amendmentsError: false,
+            isAdmin: true,
+            callerId: resultIds[3]
+          }}
+          onRefresh={vi.fn<() => void>()}
+        />
+      </I18nextProvider>
+    );
+
+    // The result card and the correction request are both held.
+    expect(
+      screen.getByText('Request a correction').closest('a')!.getAttribute('aria-disabled')
+    ).toBe('true');
+    expect(screen.getAllByText('Loading…')).toHaveLength(1);
   });
 });

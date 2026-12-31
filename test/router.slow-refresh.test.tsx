@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useApplyingPoll } from '../src/features/matches/use-result-correction-command';
 import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
 import { REFRESH_INTERVAL_MS } from '../src/lib/authoritative-refresh';
+import { refreshRoute, ROUTE_READ_DEADLINE_MS } from '../src/lib/refresh-route';
 import { useRouteRefresh } from '../src/lib/use-route-refresh';
 import { createI18n } from '../src/i18n/config';
 import { getRouter } from '../src/router';
@@ -89,6 +90,87 @@ describe('a re-read slower than its cadence', () => {
       useApplyingPoll(true, () => router.invalidate({ sync: true }));
     });
     expect(screen.getByText('result disputed')).toBeTruthy();
+  });
+});
+
+// The held actions trust every read applied after a command's re-read to be newer than the command.
+describe('a read started before a command', () => {
+  async function mountPages(readMs: () => number) {
+    const root = createRootRoute();
+    const read = () =>
+      new Promise<string>((resolve) => {
+        const value = stored;
+        setTimeout(() => resolve(value), readMs());
+      });
+    const form = createRoute({
+      getParentRoute: () => root,
+      path: '/',
+      loader: read,
+      component: function Form() {
+        return <p>form {form.useLoaderData()}</p>;
+      }
+    });
+    const match = createRoute({
+      getParentRoute: () => root,
+      path: '/match',
+      loader: read,
+      component: function Match() {
+        return <p>match {match.useLoaderData()}</p>;
+      }
+    });
+    const router = getRouter();
+    Reflect.apply(router.update, router, [
+      {
+        ...router.options,
+        history: createMemoryHistory(),
+        routeTree: root.addChildren([form, match])
+      }
+    ]);
+    render(<RouterProvider router={router} />);
+    await elapse(readMs());
+    return router;
+  }
+
+  it('is never applied once a later re-read has started', async () => {
+    let readMs = 10;
+    const router = await mountPages(() => readMs);
+
+    stored = 'older';
+    readMs = 5_000;
+    void router.invalidate({ sync: true });
+    await elapse(1_000);
+    stored = 'sent';
+    readMs = 10_000;
+    void router.invalidate({ sync: true });
+
+    await elapse(5_000);
+    expect(screen.getByText('form pending')).toBeTruthy();
+    await elapse(6_000);
+    expect(screen.getByText('form sent')).toBeTruthy();
+  });
+
+  it.each([
+    ['finished', 1_000],
+    ['still running', 0]
+  ])('does not show a preload that %s when the re-read is given up', async (_, preloadFor) => {
+    let readMs = 10;
+    const router = await mountPages(() => readMs);
+    readMs = 1_000;
+    // This test's route tree is not the app's registered one.
+    void Reflect.apply(router.preloadRoute, router, [{ to: '/match' }]);
+    await elapse(preloadFor);
+
+    stored = 'sent';
+    readMs = ROUTE_READ_DEADLINE_MS * 2;
+    const reread = refreshRoute(router).catch((error: Error) => error.message);
+    await elapse(ROUTE_READ_DEADLINE_MS);
+    expect(await reread).toBe('ROUTE_READ_TIMEOUT');
+
+    void router.navigate({ href: '/match' });
+    await elapse(2_000);
+    expect(screen.queryByText('match pending')).toBeNull();
+    await elapse(ROUTE_READ_DEADLINE_MS * 2);
+    expect(screen.getByText('match sent')).toBeTruthy();
   });
 });
 

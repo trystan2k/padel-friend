@@ -78,8 +78,9 @@ Scenarios for the journey live in `verify/PAF-300/`; each round is logged there.
 | preview-3, local-6 | 1c01b1e9 | preview 12 passed, 2 failed; local 13 of 13       |
 | preview-4, local-7 | cc4c3ccc | preview 10 passed, 4 failed; local 13 of 13       |
 | preview-5, local-8 | a5c5dc04 | preview 13 passed, 1 failed; local 13 of 13       |
+| preview-6, local-9 | 21bc666b | preview 14 of 14; local 13 of 13                  |
 
-No round had a full preview pass. The failures of the last preview rounds were mostly database statement timeouts on the preview.
+preview-6 was the first full preview pass. The failures of the rounds just before it were mostly database statement timeouts on the preview.
 
 ### Defects found by verification (sub-issues)
 
@@ -113,4 +114,12 @@ Follow-ups left in the backlog:
 - Typecheck and lint clean; unit: 413 files, 7360 tests passing.
 - E2E: the match result, review, correction and repair specs, 5 tests passing.
 - The five new tests fail with the hold switched off.
-- `pnpm complete-check` and verification rounds: not run.
+- `pnpm complete-check`: passed on 21bc666b on its second run. The first failed one integration test (`release-integrity … restores the representative source twice`), which did not reproduce.
+- Verification on 21bc666b: passed with gaps (local-9 13 of 13, preview-6 14 of 14). No read was slow enough to show the held actions, and the Spanish report was not captured on preview.
+
+### Held actions, second review (on c40bb157)
+
+- "Loading…" is now shown and announced once per screen (O11).
+- The hold is taken from the data on screen when the command is answered, so a read that landed while waiting no longer releases it (O12).
+- A re-read that is given up also drops preloaded pages, which could hold older facts than the screen (O13).
+- Typecheck, lint, 7366 unit tests and the 5 result E2E tests passed before commit. `pnpm complete-check` and verification rounds were not run on this change.
