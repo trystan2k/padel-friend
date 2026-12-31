@@ -107,7 +107,7 @@ Every server function that answers with a fallback, such as `unavailable`, write
 | `…_UNAVAILABLE`, `…_FAILED`     | An error the server swallowed with no failed call behind it, for example `HOME_MATCHES_UNAVAILABLE` |
 | `UNKNOWN`                       | None of these                                                                                       |
 
-Some operations keep their own event name (`result.review`, `match.join`, `request.failure`, …) and carry the same fields instead of a second `function.fallback` line. A `request.failure` line also has these fields when the thrown code is a domain rejection.
+Some operations keep their own event name (`result.review`, `match.join`, `request.failure`, …) and carry the same fields instead of a second `function.fallback` line. Only a line that reports a fallback or a severe failure gets them: a domain rejection, such as a `request.failure` line with `FORBIDDEN` or `REQUEST_INVALID`, stays without unless a severe failure happened before it.
 
 Where to look:
 

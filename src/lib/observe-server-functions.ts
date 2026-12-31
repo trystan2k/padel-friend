@@ -10,6 +10,8 @@ export const observeServerFunctions = createMiddleware({ type: 'function' }).ser
     observeOperation(
       serverFnMeta.name,
       async () => next(),
-      (handled) => Reflect.get(handled, 'result')
+      // Reading the answer must never turn it into an error.
+      (handled: unknown) =>
+        handled && typeof handled === 'object' ? Reflect.get(handled, 'result') : undefined
     )
 );

@@ -117,6 +117,15 @@ function isWrapper(code: string) {
   return /_(UNAVAILABLE|FAILED)$/.test(code) && !NOTED_CAUSES.has(code);
 }
 
+/** Whether a line written by the handler is the one line of its operation. */
+function claimsOperation(operation: Operation, outcome: DiagnosticOutcome, code: unknown) {
+  if (isFallbackCode(code)) return true;
+  if (outcome !== 'failure') return false;
+  return (
+    mainFailure(operation)?.severe === true || (typeof code === 'string' && isThrownFallback(code))
+  );
+}
+
 /** The latest severe failure, otherwise the latest one. */
 function mainFailure({ failures }: Operation) {
   const all = [...failures.values()];
@@ -164,10 +173,11 @@ export function emitDiagnostic(
   const context = storage.getStore();
   const operation = context?.operation;
   const code = fields.code;
-  // The first failure line written inside an operation is that operation's one line: it gains
-  // the real cause here, and the fallback middleware stays silent.
+  // The first line written inside an operation that reports a fallback or a severe failure is
+  // that operation's one line: it gains the real cause here, and the fallback middleware stays
+  // silent. A domain rejection the caller may swallow must not take that place.
   let merged = fields;
-  if (operation && !operation.reported && (outcome === 'failure' || isFallbackCode(code))) {
+  if (operation && !operation.reported && claimsOperation(operation, outcome, code)) {
     operation.reported = true;
     const added = operationFields(operation, typeof code === 'string' ? code : 'INTERNAL');
     // The failed RPC or table says more than a caller's generic source such as 'server-function'.

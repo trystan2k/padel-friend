@@ -43,6 +43,16 @@ describe('start instance', () => {
     await expect(csrf('cross-site', 'router')).resolves.toBe(200);
   });
 
+  it.each([undefined, null, 'done'])('passes a %s chain result through', async (handled) => {
+    const returned = runWithDiagnostics({ kind: 'request', id: 'req-1' }, async () =>
+      serverOf(observeServerFunctions)({
+        serverFnMeta: { name: 'reviewMatchEventResult' },
+        next: async () => handled
+      })
+    );
+    await expect(returned).resolves.toBe(handled);
+  });
+
   it('logs under the server function name and returns the chain result untouched', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const handled = { result: { status: 'error', code: 'unavailable' }, context: {} };

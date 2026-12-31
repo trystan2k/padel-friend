@@ -9,6 +9,7 @@ import {
   runWithDiagnostics,
   traceOperation
 } from '../src/lib/diagnostics.server';
+import { toClientError } from '../src/lib/client-error.server';
 
 let logged: Record<string, unknown>[];
 
@@ -137,6 +138,22 @@ describe('fallback lines', () => {
     ]);
     expect(logged.map((line) => line.event)).not.toContain('function.fallback');
   });
+
+  it.each(['42501', '22023'])(
+    'keeps the one line for a later fallback after a swallowed %s rejection',
+    async (state) => {
+      await observe(async () => {
+        fail(state, false);
+        toClientError({ code: state, message: 'refused' });
+        fail('57014');
+        return unavailable;
+      });
+      expect(logged.filter((line) => 'operation' in line)).toMatchObject([
+        { event: 'function.fallback', failure: '57014' }
+      ]);
+      expect(logged).toHaveLength(2);
+    }
+  );
 
   it.each([
     ['success', { status: 'ok' }],
