@@ -69,6 +69,21 @@ One profiled approval. Profiling inflates times about 5 to 7 times (every one of
 
 So the cost, and its growth with history, is the JSON folding that rebuilds summaries and daily buckets from all facts, twice. Temp-table creation, locks and notifications do not appear among the costs. A late or out-of-order result adds a rating replay (about 1 s profiled for 523 groups), not part of the numbers above.
 
+## Approval after U4 (single-pass statistics)
+
+Same command and data (`20270102090000_statistics_summary_single_pass`). No failures.
+
+| Confirmed groups | p50 before → after | p95 before → after | max before → after |
+| -- | -- | -- | -- |
+| 171 | 693 → 192 ms | 913 → 310 ms | 914 → 311 ms |
+| 1 042 | 3 616 → 666 ms | 3 794 → 719 ms | 4 005 → 728 ms |
+
+The local target (p95 at most 1 s at 1 000 groups) is met. p50 grows 3.5 times for 6 times the history.
+
+One profiled approval at 1 042 groups: 904 ms, of which `statistics_publish` about 650 ms (almost all the one summary aggregate), `rating_group_ledgered_at` 109 ms (1 568 calls), `statistics_recent` 62 ms. `statistics_json_add`, `statistics_cand` and `statistics_utc_text` are no longer called. Profiling now inflates far less than in the baseline, because few functions run per approval.
+
+Still growing with history, not changed because the target is met: the summary rebuild reads all groups of the affected community and players, and the rating checks read all eligible groups in the app.
+
 ## Match readers (profiled, baseline)
 
 | Function | 171 groups | 1 042 groups |
