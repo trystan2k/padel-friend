@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.0](https://github.com/trystan2k/padel-friend/compare/v0.22.0...v0.23.0) (2026-12-31)
+
+
+### Features
+
+* log the real cause when an action answers unavailable ([#137](https://github.com/trystan2k/padel-friend/issues/137)) ([75ff625](https://github.com/trystan2k/padel-friend/commit/75ff6257c6244551a5b08e70452eb8cf78a3f2a3))
+* redesign match results from recording to correction ([#135](https://github.com/trystan2k/padel-friend/issues/135)) ([9c9201b](https://github.com/trystan2k/padel-friend/commit/9c9201bc4e1170632448c7bc99209a7304006626))
+* refresh pages on demand and speed up result approval ([#138](https://github.com/trystan2k/padel-friend/issues/138)) ([ed8eda5](https://github.com/trystan2k/padel-friend/commit/ed8eda5859f5511ae0b30a65aa5f5a63da68b98b))
+
 ## [0.22.0](https://github.com/trystan2k/padel-friend/compare/v0.21.0...v0.22.0) (2026-12-30)
 
 
