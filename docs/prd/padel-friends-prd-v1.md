@@ -2929,7 +2929,7 @@ The backend is authoritative.
 
 ## 45.1 Realtime Expectations
 
-Changes should propagate quickly to active clients for:
+Open screens never re-read on a timer. A client sees others' changes when it opens a page, acts, returns to the foreground, reconnects or pulls to refresh (decided 31 Dec 2026, PAF-423). This applies to:
 
 - registration joined/withdrawn;
 - Playing/Reserve status changes;

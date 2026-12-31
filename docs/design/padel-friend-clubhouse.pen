@@ -30231,9 +30231,9 @@
                                 "color": "$shadow-popover-color",
                                 "offset": {
                                   "x": 0,
-                                  "y": "$space-8"
+                                  "y": "$space-4"
                                 },
-                                "blur": "$space-24"
+                                "blur": "$space-16"
                               },
                               "stroke": "$hairline",
                               "strokeWidth": "$border-width-md",
@@ -30283,9 +30283,9 @@
                                 "color": "$shadow-popover-color",
                                 "offset": {
                                   "x": 0,
-                                  "y": "$space-8"
+                                  "y": "$space-4"
                                 },
-                                "blur": "$space-24"
+                                "blur": "$space-16"
                               },
                               "stroke": "$hairline",
                               "strokeWidth": "$border-width-md",
@@ -30335,9 +30335,9 @@
                                 "color": "$shadow-popover-color",
                                 "offset": {
                                   "x": 0,
-                                  "y": "$space-8"
+                                  "y": "$space-4"
                                 },
-                                "blur": "$space-24"
+                                "blur": "$space-16"
                               },
                               "stroke": "$hairline",
                               "strokeWidth": "$border-width-md",
