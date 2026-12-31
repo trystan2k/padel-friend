@@ -10,7 +10,7 @@ import {
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import { rereadMounted, type RefreshStatus } from '../lib/authoritative-refresh';
+import { onRouteRead, rereadMounted, type RefreshStatus } from '../lib/authoritative-refresh';
 import { isOffline } from '../lib/connectivity';
 import { accessibilityStyles } from './accessibility.styles';
 import { refreshStatusStyles as s } from './refresh-status.styles';
@@ -172,20 +172,22 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
   }, []);
   const [retrying, setRetrying] = useState(false);
   const [held, setHeld] = useState(false);
+  const clearHeld = useCallback(() => {
+    setHeld(false);
+    setPull((phase) => (phase === 'held' ? null : phase));
+  }, []);
+  // A page that was read since is no longer the one that was kept.
+  useEffect(() => onRouteRead(clearHeld), [clearHeld]);
   const retry = useCallback(async () => {
     setRetrying(true);
-    setHeld(false);
+    clearHeld();
     // Offline nothing is read, which is a failure to say again, not a held page.
     const outcome = isOffline() ? 'failed' : await rereadMounted();
     // One turn even then, so that the notice is announced again.
     await new Promise((resolve) => setTimeout(resolve, 0));
     setHeld(outcome === 'skipped');
     setRetrying(false);
-  }, []);
-  const clearHeld = useCallback(() => {
-    setHeld(false);
-    setPull((phase) => (phase === 'held' ? null : phase));
-  }, []);
+  }, [clearHeld]);
   const failed = failures.size > 0;
   if (!failed && held) setHeld(false);
   const api = useMemo(

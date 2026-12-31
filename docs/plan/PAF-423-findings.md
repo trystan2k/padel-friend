@@ -29,3 +29,7 @@
 | U11 | minor | required | src/components/RefreshStatusProvider.tsx | Own-retry screens hide the pull indicator; headerless pill has no top offset | fixed |
 | U12 | minor | required | src/components/RefreshStatusProvider.tsx, frame `e6fnr` | No visible notice after a pull on a held page | fixed (with a stale warning already up, it keeps its retry and shows the held text) |
 | U13 | minor | required | src/root.styles.ts, headerless error screens | Language/theme chips cover error text (pre-existing) | fixed (space reserved above the content on every headerless error screen) |
+| D1 | minor | required | src/lib/use-route-refresh.ts:11 | Readers that stay mounted across a filter change keep the stale notice | fixed (address is part of the scope; League and match result readers too; a scope that was left starts clean) |
+| D2 | minor | required | src/components/RefreshStatusProvider.tsx:80 | Held notice survives a later successful route read | fixed |
+| U14 | minor | required | statistics error screens | Chips cover error screens; shared notice repeats their retry | fixed |
+| U15 | minor | required | src/components/RefreshStatusProvider.tsx | A failed retry still says the page was kept | fixed |

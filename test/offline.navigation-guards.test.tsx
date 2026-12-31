@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
   Outlet: () => null,
-  useRouterState: () => '/matches',
   createRootRoute: (options: Options) => {
     mocks.routes.root = options;
     return { options };

@@ -11,13 +11,11 @@ import { usePageReread } from '../src/lib/use-page-reread';
 
 const mocks = vi.hoisted(() => ({
   invalidate: vi.fn<() => Promise<void>>().mockResolvedValue(),
-  list: vi.fn<() => Promise<unknown>>(),
-  href: '/level-reviews'
+  list: vi.fn<() => Promise<unknown>>()
 }));
 
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: mocks.invalidate }),
-  useRouterState: () => mocks.href,
   Link: ({ children }: { children?: React.ReactNode }) => <a href="/">{children}</a>
 }));
 vi.mock('../src/features/level-reviews/level-review.functions', () => ({

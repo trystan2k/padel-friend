@@ -1,9 +1,10 @@
-import { useRouter, useRouterState } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useClearHeld } from '../components/RefreshStatusProvider';
 import { isPageRereadHeld, SKIPPED } from './authoritative-refresh';
 import { refreshRoute } from './refresh-route';
 import { useAuthoritativeRefresh } from './use-authoritative-refresh';
+import { usePageAddress } from './use-page-address';
 
 /**
  * The route reader of every signed-in page, so that a page without its own reader is read again
@@ -12,15 +13,13 @@ import { useAuthoritativeRefresh } from './use-authoritative-refresh';
  */
 export function usePageReread() {
   const router = useRouter();
-  const href = useRouterState({
-    select: (state) => (state.resolvedLocation ?? state.location).href
-  });
+  const address = usePageAddress();
   const clearHeld = useClearHeld();
   useEffect(() => {
-    if (href) clearHeld?.();
-  }, [clearHeld, href]);
+    if (address !== undefined) clearHeld?.();
+  }, [clearHeld, address]);
   useAuthoritativeRefresh({
-    scope: `page:${href}`,
+    scope: `page:${address}`,
     route: true,
     refresh: async () => (isPageRereadHeld() ? SKIPPED : refreshRoute(router))
   });

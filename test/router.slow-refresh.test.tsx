@@ -272,6 +272,7 @@ describe('a re-read that does not end well', () => {
 describe('the notice of a page that was left', () => {
   const stale = () => screen.queryByRole('button', { name: 'Try again' });
   let readOne: () => Promise<string> | string;
+  let appRouter: ReturnType<typeof getRouter>;
 
   async function mountApp() {
     readOne = () => 'one';
@@ -305,6 +306,7 @@ describe('the notice of a page that was left', () => {
       component: () => <p>page two</p>
     });
     const router = getRouter();
+    appRouter = router;
     Reflect.apply(router.update, router, [
       { ...router.options, history: createMemoryHistory(), routeTree: root.addChildren([one, two]) }
     ]);
@@ -330,6 +332,19 @@ describe('the notice of a page that was left', () => {
     expect(screen.queryAllByText(held)).toHaveLength(2);
     await leave();
     expect(screen.queryAllByText(held)).toHaveLength(0);
+  });
+
+  it('drops the held notice once the route is read again', async () => {
+    await mountApp();
+    act(() => screen.getByRole('button', { name: 'pull' }).click());
+    expect(screen.queryAllByText('To keep what’s on this page, it wasn’t refreshed.')).toHaveLength(
+      2
+    );
+    act(() => void refreshRoute(appRouter));
+    await elapse(100);
+    expect(screen.queryAllByText('To keep what’s on this page, it wasn’t refreshed.')).toHaveLength(
+      0
+    );
   });
 
   it('does not follow to the next page', async () => {
@@ -377,5 +392,55 @@ describe('a read that a newer one replaced', () => {
     await act(() => newer);
     await elapse(0);
     expect(older).toBe('fresh');
+  });
+});
+
+describe('a list reader that stays mounted across a filter change', () => {
+  const stale = () => screen.queryByRole('button', { name: 'Try again' });
+
+  it('leaves its notice with the filter it was raised on', async () => {
+    let fail = false;
+    const root = createRootRoute();
+    const list = createRoute({
+      getParentRoute: () => root,
+      path: '/',
+      validateSearch: (search): { f?: number } => (search.f === 2 ? { f: 2 } : {}),
+      loaderDeps: ({ search }) => search,
+      loader: () => {
+        if (fail) throw new TypeError('Failed to fetch');
+        return 'rows';
+      },
+      component: function List() {
+        useRouteRefresh({ scope: 'matches:my' });
+        return <p>list</p>;
+      }
+    });
+    const router = getRouter();
+    Reflect.apply(router.update, router, [
+      { ...router.options, history: createMemoryHistory(), routeTree: root.addChildren([list]) }
+    ]);
+    keepPageOnLostRead(router);
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <RefreshStatusProvider>
+          <RouterProvider router={router} />
+        </RefreshStatusProvider>
+      </I18nextProvider>
+    );
+    await elapse(10);
+    const go = async (href: string) => {
+      act(() => void router.navigate({ href }));
+      await elapse(2_000);
+    };
+    fail = true;
+    act(() => void rereadMounted());
+    await elapse(100);
+    expect(stale()).toBeTruthy();
+    fail = false;
+    await go('/?f=2');
+    expect(stale()).toBeNull();
+    // Coming back to the first filter does not bring its old notice back.
+    await go('/');
+    expect(stale()).toBeNull();
   });
 });

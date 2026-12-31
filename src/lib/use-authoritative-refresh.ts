@@ -32,6 +32,7 @@ export function useAuthoritativeRefresh({
     scope,
     status: 'idle'
   });
+  if (state.scope !== scope) setState({ scope, status: 'idle' });
   const latest = useRef({ refresh, onFatal });
   const loop = useRef<RefreshLoop | null>(null);
   useEffect(() => {

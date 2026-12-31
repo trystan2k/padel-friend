@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { usePageAddress } from '../../lib/use-page-address';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 
 /** Longest delay `setTimeout` accepts; a farther cutoff is reached in several timers. */
@@ -14,7 +15,13 @@ export function useRefreshWhenVisible(
   cutoffAt: string | null = null,
   scope = 'league'
 ) {
-  const { refreshNow } = useAuthoritativeRefresh({ scope, enabled, route: true, refresh });
+  const address = usePageAddress();
+  const { refreshNow } = useAuthoritativeRefresh({
+    scope: `${scope}@${address}`,
+    enabled,
+    route: true,
+    refresh
+  });
   useEffect(() => {
     if (!enabled) return undefined;
     const cutoff = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;

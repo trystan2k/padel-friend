@@ -209,6 +209,20 @@ describe('stale notice', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
+  it('does not say a page was kept when the retry after a held pull fails', async () => {
+    read.mockRejectedValueOnce(new Error('NETWORK')).mockResolvedValue(SKIPPED);
+    renderPage();
+    await comeBack();
+    await drag(content(), { y: 100 });
+    expect(screen.getByRole('status').textContent).toBe(held);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('Updates may be out of date.')
+    );
+    expect(screen.queryByText(held)).toBeNull();
+  });
+
   it('lets a later failure be announced after a held pull', async () => {
     read.mockResolvedValueOnce(SKIPPED).mockRejectedValue(new Error('NETWORK'));
     renderPage();

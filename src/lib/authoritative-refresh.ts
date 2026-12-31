@@ -82,8 +82,17 @@ export function holdPageReread() {
 
 export const isPageRereadHeld = () => holds > 0;
 
+const routeReadListeners = new Set<() => void>();
+
+/** Calls `listener` after every successful read of a route; returns the removal. */
+export function onRouteRead(listener: () => void) {
+  routeReadListeners.add(listener);
+  return () => void routeReadListeners.delete(listener);
+}
+
 /** The outcome of a route read made outside the readers, such as the one after a command. */
 export function reportRouteRead(ok: boolean) {
+  if (ok) for (const listener of routeReadListeners) listener();
   for (const reader of readers) if (reader.route) reader.settle(ok);
 }
 

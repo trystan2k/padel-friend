@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { usePageAddress } from '../../lib/use-page-address';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import type { ResultProposal } from './match-result-model';
 
@@ -21,8 +22,9 @@ export function useMatchResultFreshness({
   proposals: ResultProposal[];
   onRefresh: () => void | Promise<void>;
 }) {
+  const address = usePageAddress();
   const { refreshNow } = useAuthoritativeRefresh({
-    scope: `result:${eventId}`,
+    scope: `result:${eventId}@${address}`,
     route: true,
     refresh: async () => {
       await onRefresh();

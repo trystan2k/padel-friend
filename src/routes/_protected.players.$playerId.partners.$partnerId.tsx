@@ -1,3 +1,4 @@
+import { rootStyles } from '../root.styles';
 import { trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
@@ -99,7 +100,7 @@ function PairStatisticsPage() {
     );
   }
   return (
-    <main>
+    <main {...stylex.props(rootStyles.belowChips)}>
       <h1>{t('statistics.navigation.pair')}</h1>
       <div {...stylex.props(statisticsStyles.pageError)}>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />

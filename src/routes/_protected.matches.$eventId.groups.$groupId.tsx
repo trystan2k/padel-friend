@@ -1,3 +1,4 @@
+import { rootStyles } from '../root.styles';
 import { missedRead, trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router';
@@ -83,7 +84,7 @@ function GroupDetailPage() {
   if (result.code === 'STATISTICS_NOT_FOUND' && event)
     return <ReportUnavailable eventId={event.event_id} />;
   return (
-    <main>
+    <main {...stylex.props(rootStyles.belowChips)}>
       <h1>{t('statistics.detail.report.title')}</h1>
       <div {...stylex.props(statisticsStyles.pageError)}>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
