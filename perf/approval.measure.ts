@@ -22,6 +22,11 @@ import {
 const VOLUMES = (process.env.MEASURE_VOLUMES ?? '150,1000').split(',').map(Number);
 const APPROVALS = Number(process.env.MEASURE_APPROVALS ?? 20);
 const KITS = 4;
+// `MEASURE_COMMUNITIES=1` puts the whole history in the approving community. `MEASURE_QUARTETS`
+// then says who played it: 4 quartets (the approving players have a quarter), or 1 (all of it).
+const ONE_COMMUNITY = process.env.MEASURE_COMMUNITIES === '1';
+const QUARTETS = Number(process.env.MEASURE_QUARTETS ?? KITS);
+const SUFFIX = ONE_COMMUNITY ? `-one-community-${QUARTETS}q` : '';
 const SLOW = { timeoutMs: 900_000 };
 const OUTPUT = 'test-results/measure';
 
@@ -143,7 +148,11 @@ it.skipIf(!environment.env)(
         for (const [lane, kit] of kits.entries()) {
           const groups: BulkConfirmedGroup[] = [];
           for (let i = seeded + lane; i < volume; i += KITS) groups.push(history(i));
-          await insertBulkConfirmedGroups(kit, groups, SLOW);
+          const players = kits[lane % QUARTETS]!;
+          const target = ONE_COMMUNITY
+            ? { ...players, communityId: focal.communityId, creator: focal.creator }
+            : kit;
+          await insertBulkConfirmedGroups(target, groups, SLOW);
         }
         seeded = volume;
         // Bulk rows have no rating ledger: the first approval replays the stream and ledgers them.
@@ -207,12 +216,13 @@ it.skipIf(!environment.env)(
           },
           readers
         };
-        writeFileSync(`${OUTPUT}/summary-${volume}.json`, JSON.stringify(report, null, 1));
+        writeFileSync(`${OUTPUT}/summary-${volume}${SUFFIX}.json`, JSON.stringify(report, null, 1));
         console.info(`APPROVAL ${volume} p50=${report.p50} p95=${report.p95} max=${report.max}`);
         expect(failures).toEqual([]);
       }
     } finally {
-      for (const kit of kits.reverse()) await kit.cleanup();
+      // The shared community's groups belong to every quartet, so its own kit is removed first.
+      for (const kit of ONE_COMMUNITY ? kits : kits.reverse()) await kit.cleanup();
     }
   },
   3_600_000

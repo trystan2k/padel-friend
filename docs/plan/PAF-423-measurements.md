@@ -7,7 +7,7 @@ Local, test stack A, idle machine. Numbers are the **baseline** (before U2 and U
 | Command | Measures |
 | -- | -- |
 | `pnpm measure:requests` (about 7 min, resets stack A) | Server function calls (browser) and Supabase requests (API gateway log), per page: one load, one return to foreground, one idle visible minute |
-| `pnpm measure:approval` (about 3 min) | Approval p50/p95 through the API, plus nested statement plans (`auto_explain`) and per-function time (`track_functions`) for one approval and the two match readers. `MEASURE_VOLUMES=150,1000`, `MEASURE_APPROVALS=20`. Writes `test-results/measure/summary-<volume>.json` |
+| `pnpm measure:approval` (about 3 min) | Approval p50/p95 through the API, plus nested statement plans (`auto_explain`) and per-function time (`track_functions`) for one approval and the two match readers. `MEASURE_VOLUMES=150,1000`, `MEASURE_APPROVALS=20`, `MEASURE_COMMUNITIES=1` and `MEASURE_QUARTETS` (see below). Writes `test-results/measure/summary-<volume>.json` |
 
 Both are outside every gate. Sources are in `perf/`.
 
@@ -83,6 +83,29 @@ The local target (p95 at most 1 s at 1 000 groups) is met. p50 grows 3.5 times f
 One profiled approval at 1 042 groups: 904 ms, of which `statistics_publish` about 650 ms (almost all the one summary aggregate), `rating_group_ledgered_at` 109 ms (1 568 calls), `statistics_recent` 62 ms. `statistics_json_add`, `statistics_cand` and `statistics_utc_text` are no longer called. Profiling now inflates far less than in the baseline, because few functions run per approval.
 
 Still growing with history, not changed because the target is met: the summary rebuild reads all groups of the affected community and players, and the rating checks read all eligible groups in the app.
+
+## Approval with all history in one community
+
+The runs above spread the history over 4 communities. Here about 1 000 confirmed groups are all in the approving community (`MEASURE_VOLUMES=1000 MEASURE_COMMUNITIES=1`, `MEASURE_QUARTETS=4` or `1`). 20 approvals each, no failures. "Before" is the same data without `20270102090000`.
+
+| Who played the groups | p50 before → after | p95 before → after | max before → after |
+| -- | -- | -- | -- |
+| 4 quartets: the 4 approving players have about a quarter (1 021 groups) | 3 770 → 685 ms | 4 004 → 732 ms | 4 147 → 733 ms |
+| 1 quartet: the 4 approving players are in every group (1 001 to 1 021 groups) | 8 017 → 2 245 ms | 8 095 → 2 476 ms | 8 127 → 2 698 ms |
+
+A large community alone stays within the 1 s target. **Players who each have about 1 000 confirmed groups do not (p95 2.5 s).** So the cost follows the history of the approving players more than the size of their community. The second shape is a deliberate worst case: 4 people playing each other 1 000 times.
+
+One profiled approval in the worst case: 2 541 ms, of which the summary aggregate 2 319 ms, rating checks about 140 ms. Its plan (one instrumented run, so read as shares):
+
+* The ordered per-subject aggregate (sequence, recent, extrema) is the largest node, about 1.5 s for 62 000 rows.
+* Sorting the 252 000 relation and activity counter rows is about 1.3 s and spills to disk (30 MB, default `work_mem`).
+* Producing those rows is about 0.7 s: 16 candidates per row, most of them discarded.
+
+What a further fix would need (not implemented):
+
+1. Smaller steps, same design: a function-level `work_mem` to stop the spills, counter rows generated per subject kind, and extremum values built only for the winner. These lower the constant only. Their gain is not measured, and reaching 1 s from 2.5 s with them alone is doubtful.
+2. To stop the growth: update lifetime rows from the new group alone (add counters and relations, extend sequence, recent and extrema) and rebuild only the changed day. This holds only when the group is the latest of its subjects; late results, corrections, voids and rating replays still need the full recompute, and equivalence between the two paths must be proven.
+3. Deferring the summaries to a job needs the owner's separate approval.
 
 ## Match readers (profiled, baseline)
 
