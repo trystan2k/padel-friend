@@ -38,3 +38,4 @@ No scenario is preview only.
 - local-1: 01 and 03 passed; 02 failed only on the router logging "Error: OPERATION_FAILED". Owner approved allowing that console error in 02.
 - preview-1: 01 failed on a helper error ("Route is already handled": recovery removed the route under a delayed reply); 02 and 03 passed. Helper fixed, no assertion changed (scenario error, no fix round).
 - Sign-off, code `5fbc7eba`: `local-3` 5/5 on a clean tree; `preview-2` 5/5 (deployment 8994279477). 390 light and dark: `AkVpC` matches apart from the approved chips. Report: `report.html`, "OK with gaps", waiting for the owner to validate.
+- preview-3, code `999e2bf5`: 4/5; 03 failed with `/login` answering 500 (app defect, also on `main`). Sub-issue PAF-425, fix round 1.

@@ -10,7 +10,7 @@ permalink: development-logs/task-paf-424
 - Date: 2026-12-31
 - Project: PadelFriend
 - Branch: `feature/PAF-424-keep-page-when-background-read-fails`
-- Commits: `bc24c901`, `311d9530`, `cf82552d`, `c2024f99`, `1ae66012` and the follow-up fixes
+- Commits: `bc24c901`, `311d9530`, `cf82552d`, `c2024f99`, `1ae66012`, `999e2bf5`, `e153c16e`
 
 ## Objective
 
@@ -28,6 +28,11 @@ a translated screen with a retry.
 - After the verification run the owner asked for the shared header: the screen now shows `AppHeader`
   with the language and theme buttons (frames `AkVpC`, and `uU6ej` with the tab bar).
 - The standalone document takes its head tags from the root `head()` only.
+
+- PAF-425, found by the preview verification: the server bundle is built as one file, so an aborted
+  request cannot leave a shared `import()` pending on Workers (`vite.config.ts`, a static
+  `cloudflare:workers` import in `post-response.server.ts`, artifact test). `complete-check` passed on
+  `e153c16e`.
 
 ## Files changed
 

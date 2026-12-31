@@ -26,8 +26,6 @@ const EXECUTABLE = /\.(?:m?js|html)$/;
 const DEV_STYLE_REFERENCE = /virtual:stylex|virtual_stylex|\/virtual:stylex\.css/;
 // The SSR manifest is the server code that lists the stylesheets, in whichever file it was bundled.
 const STYLESHEET_MANIFEST = /\bcss:\s*\[/;
-// PAF-425: in workerd a runtime `import()` belongs to the request that started it. When that request
-// is aborted the promise never settles, and whoever cached it fails every later request.
 // StyleX atomic rule: a hashed class whose body reads a design token.
 const STYLEX_ATOMIC_RULE = /\.x[a-z0-9]{3,}\s*\{[^}]*var\(--/;
 const STYLEX_PRIORITY_LAYER = /@layer priority1\b/;
@@ -52,6 +50,8 @@ function findDevStyleReferences(files: EmittedFile[]): string[] {
     .map(({ file }) => file);
 }
 
+// PAF-425: in workerd a runtime `import()` belongs to the request that started it. When that request
+// is aborted the promise never settles, and whoever cached it fails every later request.
 /** Parsed, not searched: bundled error messages and comments mention `import()` too. */
 function hasDynamicImport(source: string): boolean {
   const pending: unknown[] = [parseAst(source)];

@@ -23,3 +23,9 @@ Reviews of `bc24c901`, then of the fix round `311d9530`.
 | C7 | code | minor | required | Raw selects moved outside the `no-raw-control` lint scope | fixed: moved to `ui/`, rule extended to `src/components` |
 | C8 | code | nit | optional | Standalone controls test did not check the saved choices | fixed |
 | U5 | ux | nit | required | New shared component missing from `components.md` | fixed |
+| V2 | verify (preview-3) | major | related | `/login` 500 on Workers after an aborted request; also on `main` | fixed (PAF-425), user decided to fix here; preview run pending |
+| C9 | code | nit | required | Test comment above the wrong constant | fixed |
+| C10 | code | nit | optional | No test that the task is handed to `waitUntil` | observed |
+| O5 | oc-review | minor | optional | Raw selects in `ui/` are outside `no-raw-control` | dismissed: `ui/` is where the rule puts native controls |
+| O6 | oc-review | minor | required | PR description cites an older `complete-check` commit | fixed: description updated |
+| O7 | oc-review | minor | optional | Commit list typo and unnamed follow-ups in the dev log | no typo (8-character hash); commits now named |
