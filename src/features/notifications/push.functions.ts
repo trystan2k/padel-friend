@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { noteFailure } from '../../lib/diagnostics.server';
 import { getAdminClient } from '../../lib/supabase/admin.server';
 import { requireAuthenticatedClient } from '../auth/auth.server';
 import { readPushConfig, toPublicPushConfig } from './push-config.server';
@@ -32,7 +33,10 @@ export const registerMyPushSubscription = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ ok: true } | { ok: false; code: PushFailureCode }> => {
     const { client } = await requireAuthenticatedClient();
     const config = readPushConfig();
-    if (!config.enabled || !config.keyId) return { ok: false, code: 'unavailable' };
+    if (!config.enabled || !config.keyId) {
+      noteFailure(new Error('PUSH_CONFIG_UNAVAILABLE'));
+      return { ok: false, code: 'unavailable' };
+    }
     const { error } = await client.rpc('register_my_push_subscription', {
       p_endpoint: data.subscription.endpoint,
       p_p256dh: data.subscription.keys.p256dh,
@@ -69,7 +73,10 @@ export const sendMyTestPush = createServerFn({ method: 'POST' })
       // A broken configuration is reported like a disabled one; the scheduler diagnoses it.
     }
     // Checked before reserving, so an outage does not use up the limit.
-    if (!keyring) return { result: 'unavailable' };
+    if (!keyring) {
+      noteFailure(new Error('PUSH_CONFIG_UNAVAILABLE'));
+      return { result: 'unavailable' };
+    }
     try {
       return {
         result: await deliverTestPush({

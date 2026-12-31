@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  recordManualRatingFailure,
   sweepJobDiagnostics,
   sweepJobDiagnosticsOnSchedule
 } from '../src/features/result-repairs/job-diagnostics.server';
 import { getAdminClient, type AdminClient } from '../src/lib/supabase/admin.server';
-import { requestReference } from '../src/lib/diagnostics.server';
+import { recordFailure, requestReference } from '../src/lib/diagnostics.server';
+import { observed } from './helpers/observed';
 
 vi.mock('../src/lib/supabase/admin.server', () => ({
   getAdminClient: vi.fn<typeof getAdminClient>()
@@ -22,6 +24,31 @@ function clientFor(data: unknown, failMark = false) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- service RPC test double
   return { client: { rpc } as unknown as AdminClient, rpc };
 }
+describe('manual rating failure evidence', () => {
+  it('leaves the command its own cause and log line', async () => {
+    const rpc = vi.fn<() => Promise<{ data: null; error: { message: string } }>>(async () => {
+      recordFailure('evidence', { failure: 'HTTP_503', severe: true });
+      return { data: null, error: { message: 'private sql' } };
+    });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- service RPC test double
+    const client = { rpc } as unknown as AdminClient;
+    const { lines } = await observed(async () => {
+      recordFailure('command', { failure: '57014', severe: true });
+      await recordManualRatingFailure(
+        { details: 'rating_projection' },
+        reference,
+        reference,
+        client
+      );
+      return { status: 'error', code: 'unavailable' };
+    });
+    expect(lines).toMatchObject([
+      { event: 'rating.failure', code: 'RATING_EVIDENCE_UNAVAILABLE' },
+      { event: 'function.fallback', failure: '57014' }
+    ]);
+  });
+});
+
 describe('committed DB-job diagnostic sweep', () => {
   it('creates its admin client inside the scheduled server-only wrapper', async () => {
     const { client, rpc } = clientFor([]);

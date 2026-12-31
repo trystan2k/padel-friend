@@ -20,6 +20,7 @@ vi.mock('../src/features/leagues/league-standings-decoders', () => ({
 import { readHome } from '../src/features/home/home.server';
 import { makeMatchCreationOptions, makeMatchRpcListRow } from './helpers/match-fixtures';
 import { resultProposal } from './helpers/match-result-fixtures';
+import { observed } from './helpers/observed';
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -233,6 +234,19 @@ describe('readHome', () => {
       status: 'ok',
       value: { skill: { status: 'empty' }, league: { status: 'error' } }
     });
+  });
+
+  it.each([
+    ['a time zone payload it cannot decode', 'get_match_creation_options', {}],
+    ['an unread count it cannot read', 'count_my_unread_notifications', 'four']
+  ])('notes %s and answers as before', async (_name, rpcName, data) => {
+    const options = { rpc: { [rpcName]: () => ({ data, error: null }) } };
+    const plain = await readHome(fakeClient(options).client, USER, { community_id: A });
+    const { value, lines } = await observed(() =>
+      readHome(fakeClient(options).client, USER, { community_id: A })
+    );
+    expect(value).toEqual({ ...plain, asOf: value.asOf });
+    expect(lines).toMatchObject([{ operation: 'testOperation', code: 'PARTIAL' }]);
   });
 
   it('flags a partial action list when an organizer request read fails', async () => {

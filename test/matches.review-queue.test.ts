@@ -5,6 +5,7 @@ import {
 } from '../src/features/matches/result-review-queue.server';
 import { makeMatchRpcListRow } from './helpers/match-fixtures';
 import { resultProposal } from './helpers/match-result-fixtures';
+import { observed } from './helpers/observed';
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
 const COMMUNITY = '00000000-0000-4000-8000-00000000000a';
@@ -145,6 +146,20 @@ describe('results waiting for the caller', () => {
       total: 1,
       partial: true
     });
+  });
+
+  it('notes proposals it cannot read and answers as before', async () => {
+    const { client } = fakeClient(ok([candidate(1)]), { [eventId(1)]: ok('not a list') });
+    const { value, lines } = await observed(() => readResultsToReview(client, USER, null));
+    expect(value).toEqual({ status: 'unavailable' });
+    expect(lines).toMatchObject([{ code: 'UNAVAILABLE', failure: 'UNREADABLE_RESPONSE' }]);
+  });
+
+  it('notes a list it cannot decode', async () => {
+    const { lines } = await observed(() =>
+      readResultsToReview(fakeClient(ok('not a list')).client, USER, null)
+    );
+    expect(lines).toMatchObject([{ code: 'UNAVAILABLE' }]);
   });
 
   it('rejects a lost session', async () => {

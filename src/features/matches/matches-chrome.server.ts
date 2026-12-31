@@ -1,4 +1,5 @@
 import { toClientError } from '../../lib/client-error.server';
+import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
 import { readMemberships, readUnread } from '../community/memberships.server';
 import type { HomeCommunity } from '../home/home-contracts';
@@ -21,6 +22,7 @@ async function orElse<T>(read: Promise<T>, fallback: T): Promise<T> {
     return await read;
   } catch (error) {
     if (isSessionLoss(error)) throw toClientError(error);
+    noteFailure(error);
     return fallback;
   }
 }

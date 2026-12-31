@@ -1,4 +1,5 @@
 import { toClientError } from '../../lib/client-error.server';
+import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
 import type { PlayerClient } from '../player/player.server';
 import type { MatchEventRpcListRow, ResultsToReview, ResultToReview } from './match-contracts';
@@ -59,6 +60,7 @@ export async function readResultReviewQueue(
         assertSession(reply.error);
         const proposals = reply.error ? null : parseResultProposals(reply.data);
         if (!proposals) {
+          if (!reply.error) noteFailure(new Error('UNREADABLE_RESPONSE'));
           partial = true;
           return null;
         }
@@ -114,6 +116,7 @@ export async function readResultsToReview(
     return { status: 'ok', items: waiting.slice(0, SHOWN), total: waiting.length, partial };
   } catch (error) {
     if (isSessionLoss(error)) throw toClientError(error);
+    noteFailure(error);
     return { status: 'unavailable' };
   }
 }

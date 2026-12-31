@@ -1,3 +1,5 @@
+import { outsideOperation } from './diagnostics.server';
+
 // `cloudflare:workers` only exists inside workerd; keeping the specifier out of the
 // static graph lets Node (unit tests, tooling) load this module and fall back.
 const WORKERS_MODULE = 'cloudflare:workers';
@@ -32,7 +34,8 @@ export function afterResponse(task: () => Promise<unknown>): Promise<void> {
   const gate = new Promise<void>((resolve) => {
     open = resolve;
   });
-  const running = gate.then(task).catch(() => undefined);
+  // Work after the response says nothing about the answer the caller already has.
+  const running = gate.then(() => outsideOperation(task)).catch(() => undefined);
   const registered = import(/* @vite-ignore */ WORKERS_MODULE)
     .then((workers: unknown) => {
       if (isWorkersModule(workers)) workers.waitUntil(running);
