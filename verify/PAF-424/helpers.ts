@@ -23,7 +23,8 @@ export async function failReads(page: Page) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fulfill({ status: 500, contentType: 'text/plain', body: 'OPERATION_FAILED' });
   });
-  return () => page.unroute(SERVER_FUNCTIONS, undefined);
+  // Waits for the replies still being delayed: removing the route under them fails the run.
+  return () => page.unrouteAll({ behavior: 'wait' });
 }
 
 /** A page that is returned to reads again. */
