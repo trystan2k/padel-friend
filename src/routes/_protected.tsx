@@ -1,10 +1,12 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 import { optionalReturnPath } from '../features/auth/return-path';
 import { useEffect } from 'react';
+import { isOffline } from '../lib/connectivity';
+import { markRereadFailed } from '../lib/keep-page-on-lost-read';
 import {
+  answerFor,
   confirmIdentity,
-  lastAnswer,
-  orWithoutResponse,
+  orFailedRead,
   rememberAnswer
 } from '../lib/offline-navigation';
 import { useAuthIdentityGuard } from '../lib/use-auth-identity-guard';
@@ -30,10 +32,17 @@ function ProtectedLayout() {
 }
 
 export const Route = createFileRoute('/_protected')({
-  beforeLoad: async ({ location }) => {
-    const status = await orWithoutResponse(
+  beforeLoad: async ({ location, cause }) => {
+    const status = await orFailedRead(
       async () => rememberAnswer(await getOnboardingStatus()),
-      lastAnswer
+      async (error) => {
+        const last = await answerFor(error);
+        if (!last) return null;
+        // The page stays, so its re-read has to say that it is out of date.
+        markRereadFailed({ cause, location });
+        if (!isOffline()) console.warn('reread_failed', error);
+        return last;
+      }
     );
     if (!status.authenticated) {
       throw redirect({

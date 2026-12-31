@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { createI18n, resolveLocale } from '../i18n/config';
 import { getInitialLocale, saveLocale } from '../i18n/locale.functions';
-import { orWithoutResponse } from '../lib/offline-navigation';
+import { orFailedRead } from '../lib/offline-navigation';
 import { PwaRegistration } from '../components/PwaRegistration';
 import { DevStyleXInject } from '../components/DevStyleXInject';
 import '@fontsource/figtree/400.css';
@@ -38,7 +38,7 @@ function renderedPreferences() {
 
 export const Route = createRootRoute({
   beforeLoad: () =>
-    orWithoutResponse(
+    orFailedRead(
       async () => ({ locale: await getInitialLocale(), theme: await getInitialTheme() }),
       renderedPreferences
     ),

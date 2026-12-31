@@ -1,6 +1,7 @@
 import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { routeTree } from './routeTree.gen';
+import { RouteErrorScreen } from './components/RouteErrorScreen';
 import { keepPageOnLostRead } from './lib/keep-page-on-lost-read';
 import { keepScrollOnRefresh } from './lib/keep-scroll-on-refresh';
 import { currentNonce } from './lib/security-headers.server';
@@ -18,6 +19,7 @@ export function getRouter() {
     routeTree,
     scrollRestoration: scroll.scrollRestoration,
     defaultPreload: 'intent',
+    defaultErrorComponent: RouteErrorScreen,
     ssr: { nonce: getSsrNonce() }
   });
   scroll.watch(router);
