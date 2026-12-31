@@ -106,8 +106,8 @@ function OpponentStatisticsPage() {
   }
   return (
     <main {...stylex.props(rootStyles.belowChips)}>
-      <h1>{t('statistics.navigation.opponent')}</h1>
       <div {...stylex.props(statisticsStyles.pageError)}>
+        <h1>{t('statistics.navigation.opponent')}</h1>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
       </div>
     </main>

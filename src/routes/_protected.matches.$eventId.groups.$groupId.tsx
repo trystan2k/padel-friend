@@ -85,8 +85,8 @@ function GroupDetailPage() {
     return <ReportUnavailable eventId={event.event_id} />;
   return (
     <main {...stylex.props(rootStyles.belowChips)}>
-      <h1>{t('statistics.detail.report.title')}</h1>
       <div {...stylex.props(statisticsStyles.pageError)}>
+        <h1>{t('statistics.detail.report.title')}</h1>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
       </div>
     </main>
