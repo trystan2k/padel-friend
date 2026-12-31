@@ -14,12 +14,18 @@ import { refreshRoute } from '../src/lib/refresh-route';
 import { getRouter } from '../src/router';
 import { Route as RootRoute } from '../src/routes/__root';
 import { Route as ProtectedRoute } from '../src/routes/_protected';
+import { Route as PlatformAdminRoute } from '../src/routes/_protected.platform-admin';
 
 // The app's own root and sign-in guard in a real router, with the server functions they read.
 const mocks = vi.hoisted(() => ({
   status: vi.fn<() => Promise<unknown>>(),
   locale: vi.fn<() => Promise<string>>(),
-  session: vi.fn<() => Promise<unknown>>()
+  session: vi.fn<() => Promise<unknown>>(),
+  data: vi.fn<() => Promise<string>>(),
+  access: vi.fn<() => Promise<{ is_platform_admin: boolean }>>()
+}));
+vi.mock('../src/features/level-reviews/level-review.functions', () => ({
+  getLevelReviewAccess: mocks.access
 }));
 // Without Start's compiler an isomorphic function runs its server half: this is a browser.
 vi.mock('@tanstack/react-start', async (original) => ({
@@ -71,6 +77,26 @@ const pageRoute = createRoute({
     </main>
   )
 });
+/** A page whose own read can fail, under the guard. */
+const dataRoute = createRoute({
+  getParentRoute: () => ProtectedRoute,
+  path: '/data',
+  loader: () => mocks.data(),
+  component: () => <p>data page</p>
+});
+Reflect.apply(Reflect.get(PlatformAdminRoute, 'update'), PlatformAdminRoute, [
+  { id: '/platform-admin', path: '/platform-admin', getParentRoute: () => ProtectedRoute }
+]);
+const queueRoute = createRoute({
+  getParentRoute: () => PlatformAdminRoute,
+  path: '/queue',
+  component: () => (
+    <label>
+      Note
+      <input />
+    </label>
+  )
+});
 const publicPage = (path: '/other' | '/login' | '/onboarding') =>
   createRoute({
     getParentRoute: () => (path === '/other' ? ProtectedRoute : RootRoute),
@@ -78,15 +104,20 @@ const publicPage = (path: '/other' | '/login' | '/onboarding') =>
     component: () => <p>at {path}</p>
   });
 const routeTree = RootRoute.addChildren([
-  ProtectedRoute.addChildren([pageRoute, publicPage('/other')]),
+  ProtectedRoute.addChildren([
+    pageRoute,
+    dataRoute,
+    PlatformAdminRoute.addChildren([queueRoute]),
+    publicPage('/other')
+  ]),
   publicPage('/login'),
   publicPage('/onboarding')
 ]);
 
-function mount() {
+function mount(path = '/page') {
   const router = createRouter({
     routeTree,
-    history: createMemoryHistory({ initialEntries: ['/page'] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
     // The app's own screen for a route without one.
     defaultErrorComponent: getRouter().options.defaultErrorComponent!
   });
@@ -124,6 +155,8 @@ beforeEach(() => {
   mocks.status.mockReset().mockResolvedValue(signedIn);
   mocks.locale.mockReset().mockResolvedValue('en');
   mocks.session.mockReset().mockResolvedValue(sessionOf('player-1'));
+  mocks.data.mockReset().mockResolvedValue('data');
+  mocks.access.mockReset().mockResolvedValue({ is_platform_admin: true });
 });
 
 afterEach(() => {
@@ -218,6 +251,171 @@ describe('a re-read whose sign-in guard fails', () => {
 
     await reread(router);
     expect(await screen.findByText(`at ${to}`)).toBeTruthy();
+  });
+});
+
+it('redirects when the answer turns signed out while the session is checked', async () => {
+  const router = await openPage();
+  let check!: (value: unknown) => void;
+  mocks.session.mockImplementationOnce(() => new Promise((resolve) => (check = resolve)));
+  mocks.status.mockRejectedValueOnce(timeout()).mockResolvedValue(signedOut);
+  let read: Promise<unknown> = Promise.resolve();
+  act(() => void (read = refreshRoute(router).catch(() => undefined)));
+  await waitFor(() => expect(mocks.session).toHaveBeenCalled());
+  // A link preload gets the answer meanwhile.
+  await act(async () => {
+    await Reflect.apply(router.preloadRoute, router, [{ to: '/other' }]);
+  });
+
+  await act(async () => {
+    check(sessionOf(null));
+    await read;
+  });
+  expect(await screen.findByText('at /login')).toBeTruthy();
+});
+
+describe('a re-read of a platform-admin page', () => {
+  const note = () => screen.queryByRole<HTMLInputElement>('textbox', { name: 'Note' })?.value;
+  async function openQueue() {
+    const router = mount('/platform-admin/queue');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Note' }), 'seen');
+    return router;
+  }
+
+  it('that fails keeps the page, says so and recovers', async () => {
+    const router = await openQueue();
+    mocks.access.mockRejectedValue(timeout());
+
+    expect(await reread(router)).toBeInstanceOf(Error);
+    expect(note()).toBe('seen');
+    expect(notice()).toBeTruthy();
+
+    mocks.access.mockResolvedValue({ is_platform_admin: true });
+    expect(await reread(router)).toBeUndefined();
+    expect(note()).toBe('seen');
+    expect(notice()).toBeNull();
+  });
+
+  it.each([
+    ['a refusal', () => Promise.reject(new Error('LEVEL_REVIEW_FORBIDDEN'))],
+    ['access that was taken away', async () => ({ is_platform_admin: false })]
+  ])('still drops the page for %s', async (_, answer) => {
+    const router = await openQueue();
+    mocks.access.mockImplementation(answer);
+
+    await reread(router);
+    expect(note()).toBeUndefined();
+  });
+
+  it('leaves no notice behind when the retry of its error screen succeeds', async () => {
+    mocks.access.mockRejectedValue(timeout());
+    mount('/platform-admin/queue');
+    await screen.findByRole('alert');
+    // The tab is left and returned to.
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
+    mocks.access.mockResolvedValue({ is_platform_admin: true });
+    await userEvent.click(
+      screen.getByRole('button', { name: createI18n('en').t('levelReview.errors.retry') })
+    );
+    expect(await screen.findByRole('textbox', { name: 'Note' })).toBeTruthy();
+    expect(notice()).toBeNull();
+  });
+
+  it('never lets a first load through', async () => {
+    mocks.access.mockRejectedValue(timeout());
+    mount('/platform-admin/queue');
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(note()).toBeUndefined();
+  });
+});
+
+describe('the retry of the error screen', () => {
+  /** A read that settles when the test says so. */
+  function held<T>(read: { mockImplementation: (run: () => Promise<T>) => unknown }) {
+    const settle: { fail: () => void; succeed: (value: T) => void } = {
+      fail: () => {},
+      succeed: () => {}
+    };
+    read.mockImplementation(
+      () =>
+        new Promise<T>((resolve, reject) => {
+          settle.succeed = resolve;
+          settle.fail = () => reject(timeout());
+        })
+    );
+    return settle;
+  }
+  const announced = () => document.querySelector('main output')!;
+  const settled = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
+  it.each([
+    ['the sign-in guard', '/page', () => mocks.status, signedIn],
+    ['the page’s own read', '/data', () => mocks.data, 'data']
+  ] as const)(
+    'stays busy until the read of %s settles, adds none for another tap and says when it failed',
+    async (_name, path, readOf, answer) => {
+      const read = readOf() as ReturnType<typeof vi.fn<() => Promise<unknown>>>;
+      read.mockRejectedValue(timeout());
+      mount(path);
+      await waitFor(() => expect(errorTitle()).toBeTruthy());
+      let settle = held(read);
+      const calls = read.mock.calls.length;
+
+      await userEvent.click(retryButton());
+      await settled();
+      await userEvent.click(retryButton());
+      await userEvent.keyboard('{Enter}');
+      expect(read).toHaveBeenCalledTimes(calls + 1);
+      expect(retryButton().getAttribute('aria-busy')).toBe('true');
+      expect(document.activeElement).toBe(retryButton());
+      const region = announced();
+      expect(region.textContent).toBe('');
+
+      const seenEmpty = new Set<Element>();
+      const watch = new MutationObserver(() => {
+        const now = announced();
+        if (now && now.textContent === '') seenEmpty.add(now);
+      });
+      watch.observe(document, { subtree: true, childList: true, characterData: true });
+      await act(async () => settle.fail());
+      await settled();
+      watch.disconnect();
+      // A live region is only spoken when it changes: the one that says it was there empty first.
+      expect(seenEmpty.has(announced()) || announced() === region).toBe(true);
+      expect(announced().textContent).toBe(createI18n('en').t('loadError.title'));
+      expect(retryButton().getAttribute('aria-busy')).toBeNull();
+      expect(document.activeElement).toBe(retryButton());
+
+      settle = held(read);
+      await userEvent.click(retryButton());
+      expect(announced().textContent).toBe('');
+      await act(async () => settle.succeed(answer));
+      await waitFor(() => expect(errorTitle()).toBeNull());
+    }
+  );
+
+  it('that succeeds leaves no notice behind from a re-read that failed before it', async () => {
+    mocks.data.mockRejectedValue(timeout());
+    mount('/data');
+    await waitFor(() => expect(errorTitle()).toBeTruthy());
+    // The tab is left and returned to.
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await settled();
+
+    mocks.data.mockResolvedValue('data');
+    await userEvent.click(retryButton());
+    expect(await screen.findByText('data page')).toBeTruthy();
+    await settled();
+    expect(notice()).toBeNull();
   });
 });
 

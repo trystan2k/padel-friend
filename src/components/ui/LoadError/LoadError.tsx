@@ -19,6 +19,11 @@ type LoadErrorProps = {
    * load and focus goes to the heading.
    */
   afterAction?: boolean;
+  /**
+   * For a card that its own retry replaces with a new one: the caller holds the retry, `onRetry`
+   * only starts it, and this says where it stands (`null` before the first).
+   */
+  attempt?: 'running' | 'failed' | null;
   xstyle?: StyleXStyles;
 };
 
@@ -29,26 +34,47 @@ export function LoadError({
   onRetry,
   headingLevel,
   afterAction = false,
+  attempt,
   xstyle
 }: LoadErrorProps) {
   useOwnRetry();
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const retriedBefore = useRef(Boolean(attempt));
   const running = useRef(false);
   const mounted = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [ownBusy, setBusy] = useState(false);
+  const [ownFailed, setFailed] = useState(false);
+  const busy = ownBusy || attempt === 'running';
+  // The card that shows a caller's failure may be new: it says so one turn after it appears, since a
+  // live region is only spoken when it changes.
+  const [said, setSaid] = useState(false);
+  const failed = ownFailed || (attempt === 'failed' && said);
+  useEffect(() => {
+    const turn = setTimeout(() => setSaid(attempt === 'failed'));
+    return () => clearTimeout(turn);
+  }, [attempt]);
   const shownTitle = title ?? t('loadError.title');
 
   useEffect(() => {
     mounted.current = true;
-    if (!afterAction) heading.current?.focus();
+    if (retriedBefore.current) {
+      // This card replaced the one that was retried: focus goes back to its button, unless the
+      // reader has moved on.
+      if (document.activeElement === document.body) button.current?.focus();
+    } else if (!afterAction) heading.current?.focus();
     return () => {
       mounted.current = false;
     };
   }, [afterAction]);
 
   async function retry() {
+    if (attempt !== undefined) {
+      // The caller holds this retry and says where it stands.
+      void onRetry();
+      return;
+    }
     if (running.current) return;
     running.current = true;
     setBusy(true);
@@ -77,7 +103,13 @@ export function LoadError({
         {...(afterAction && { role: 'alert' as const })}
         {...(xstyle && { xstyle })}
         actions={
-          <Button size="md" busy={busy} focusableWhenDisabled onClick={() => void retry()}>
+          <Button
+            ref={button}
+            size="md"
+            busy={busy}
+            focusableWhenDisabled
+            onClick={() => void retry()}
+          >
             {t('loadError.retry')}
           </Button>
         }

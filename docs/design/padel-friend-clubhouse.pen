@@ -44587,7 +44587,7 @@
                   "type": "frame",
                   "id": "AkVpC",
                   "name": "Page could not load",
-                  "context": "Default error screen of the router: a first load that failed, or any route without its own error screen. No top bar or tab bar, because the page is unknown.",
+                  "context": "Default error screen of the router: a first load that failed, or any route without its own error screen. No top bar. The tab bar stays when a page inside the app fails; the floating language and theme chips show top right. May scroll slightly in short landscape.",
                   "width": 390,
                   "height": 844,
                   "fill": "$bg",

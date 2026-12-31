@@ -40,7 +40,9 @@ export async function answerFor(error: unknown) {
   if (isTransportFailure(error) || !answer?.authenticated) return answer;
   // The server answers again: another tab may have signed out or switched account since.
   const { data } = await getBrowserClient().auth.getSession();
-  return answer?.userId === data.session?.user.id ? answer : null;
+  // The answer may have changed while waiting: a "signed out" one only redirects.
+  if (!answer?.authenticated) return answer;
+  return answer.userId === data.session?.user.id ? answer : null;
 }
 
 /** `fallback` stands in only when the read failed; a `null` fallback rethrows. */
