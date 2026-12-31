@@ -29,6 +29,7 @@ beforeEach(() => vi.stubGlobal('scrollTo', vi.fn<() => void>()));
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -74,7 +75,15 @@ describe('a re-read of the page', () => {
     load.mockResolvedValueOnce('first').mockRejectedValueOnce(bug);
     await reread(await page());
     expect(warn).toHaveBeenCalledWith('reread_failed', bug);
-    warn.mockRestore();
+  });
+
+  it('that fails offline logs nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    load.mockResolvedValueOnce('first').mockRejectedValueOnce(lost());
+    const router = await page();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await reread(router);
+    expect(warn).not.toHaveBeenCalledWith('reread_failed', expect.anything());
   });
 
   it('that fails on the server keeps what is shown', async () => {

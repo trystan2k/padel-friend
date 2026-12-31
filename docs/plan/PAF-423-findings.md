@@ -35,3 +35,5 @@
 | U15 | minor | required | src/components/RefreshStatusProvider.tsx | A failed retry still says the page was kept | fixed |
 | O1 | minor | related | src/lib/read-failures.ts:98 | OpenCode: a code `TypeError` on a re-read is swallowed without a trace | fixed (logged) |
 | O2 | nit | - | src/features/app-shell/PullToRefresh.tsx:20 | OpenCode: imperative `overscroll-behavior` | dismissed: a global CSS rule would also remove the native gesture on signed-out pages, which have no replacement |
+| O3 | minor | related | src/lib/keep-page-on-lost-read.ts:127 | OpenCode: warning also logged when offline | fixed |
+| O4 | minor | related | test/router.lost-reread.test.tsx:78 | OpenCode: spy not restored on a failed assertion | fixed |

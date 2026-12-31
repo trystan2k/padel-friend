@@ -1,4 +1,5 @@
 import type { AnyRoute, AnyRouter } from '@tanstack/react-router';
+import { isOffline } from './connectivity';
 import { isReadFailure } from './read-failures';
 
 type Reread = {
@@ -124,7 +125,8 @@ export function keepPageOnLostRead(router: Pick<AnyRouter, 'routesById' | 'state
         if (!own || kept === undefined) throw error;
         own.failed = true;
         // A bug in loader code can look like a lost request (`TypeError`): leave a trace of it.
-        console.warn('reread_failed', error);
+        // Offline is expected, and says nothing.
+        if (!isOffline()) console.warn('reread_failed', error);
         return kept;
       }
       const failures = listOf(data, 'readFailures');
