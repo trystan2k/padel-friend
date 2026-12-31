@@ -2,6 +2,8 @@ import { useUpdateGuard } from '../pwa/update-guard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MATCH_RESULT_ERROR_COPY } from './match-result-error-copy';
 import type { ResultAmendmentResponse } from './result-amendment-model';
+import { awaitNewerRead } from './awaiting-result-read';
+import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 
 export type CorrectionFeedback =
   | { kind: 'done'; copy: string }
@@ -26,6 +28,23 @@ const ERROR_COPY: Record<string, string> = {
   ranked_ineligible: 'matches.corrections.errors.rankedIneligible'
 };
 
+const REPAIR_POLL_MS = 10_000;
+
+/**
+ * An approved correction is applied by a background processor: poll while one is pending so the
+ * official facts flip as soon as the repair commits.
+ */
+export function useApplyingPoll(applying: boolean, onRefresh: () => void | Promise<void>) {
+  useAuthoritativeRefresh({
+    scope: 'applying-correction',
+    enabled: applying,
+    intervalMs: REPAIR_POLL_MS,
+    refresh: async () => {
+      await onRefresh();
+    }
+  });
+}
+
 export function correctionErrorCopy(code: string): string {
   return ERROR_COPY[code] ?? MATCH_RESULT_ERROR_COPY.unavailable;
 }
@@ -35,7 +54,10 @@ export function correctionErrorCopy(code: string): string {
  * settles, so a lost response is retried as the same command (exactly once) and a changed payload
  * is a new command. Conflicts and stale reads refresh the page data instead of retrying blindly.
  */
-export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
+export function useCorrectionCommand(
+  onRefresh: () => void | Promise<void>,
+  match: { event_id: string; as_of: string }
+) {
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<CorrectionFeedback | null>(null);
   useUpdateGuard(pending || feedback?.kind === 'error');
@@ -45,6 +67,10 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
   useEffect(() => {
     refreshRef.current = onRefresh;
   }, [onRefresh]);
+  const matchRef = useRef(match);
+  useEffect(() => {
+    matchRef.current = match;
+  });
 
   const run = useCallback(
     async <T>(
@@ -66,8 +92,10 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
       const refresh = async () => {
         try {
           await refreshRef.current();
+          return true;
         } catch {
           // The next focus or polling refresh retries the read.
+          return false;
         }
       };
       try {
@@ -75,7 +103,9 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
         if (response.status === 'ok') {
           ids.current.delete(key);
           setFeedback({ kind: 'done', copy: doneCopy });
-          await refresh();
+          // Taken at the answer, not at the click: a read may have landed in between with old facts.
+          const answeredOn = matchRef.current;
+          if (!(await refresh())) awaitNewerRead(answeredOn);
           return true;
         }
         if (response.status === 'conflict') {

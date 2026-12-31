@@ -5,7 +5,7 @@ import { createResultAmendmentFixtures } from './helpers/result-amendment-fixtur
 
 const COMMANDS = [
   'public.get_result_amendments(uuid)',
-  'public.request_result_amendment(uuid, uuid, text, uuid)',
+  'public.request_result_amendment(uuid, uuid, text, uuid, text)',
   'public.submit_result_amendment_candidate(uuid, uuid, jsonb, jsonb, jsonb, uuid, bigint, text)',
   'public.review_result_amendment(uuid, uuid, bigint, text, uuid, text, text)',
   'public.cancel_result_amendment(uuid, uuid)'

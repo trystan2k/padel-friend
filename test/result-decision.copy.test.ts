@@ -8,14 +8,9 @@ describe('result status copy', () => {
     const copy = JSON.parse(
       readFileSync(new URL(`../src/locales/${locale}/translation.json`, import.meta.url), 'utf8')
     ).matches.results;
-    for (const value of [
-      copy.pending,
-      copy.autoConfirmIn,
-      copy.confirmation.manual,
-      copy.confirmation.auto
-    ])
+    for (const value of [copy.pill.pending, copy.clock.confirmsItself, copy.clock.confirming]) {
       expect(sentenceCase(value)).toBe(true);
-    for (const value of [copy.pending, copy.autoConfirmIn])
       expect(value).not.toBe(value.toUpperCase());
+    }
   });
 });

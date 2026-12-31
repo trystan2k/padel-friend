@@ -8,6 +8,7 @@ import {
   openRecord,
   resultFixtures,
   review,
+  send,
   reviewAction,
   sql,
   type Actor
@@ -38,8 +39,7 @@ async function submitProposal(fixtures: Fixtures, eventId: string, actor: Actor,
       .selectOption(String(groupNumber));
   await enterScore(page);
   await review(page);
-  await page.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(page.getByText(r.pending, { exact: true })).toBeVisible();
+  await send(page);
   const proposals = await fixtures.rpc(fixtures.creator, 'get_match_event_result_proposals', {
     p_match_event_id: eventId
   });
@@ -121,21 +121,20 @@ async function reviewFromMatch(
     exact: true
   });
   await expect(card).toBeVisible();
-  if (action === 'approve') {
-    await reviewAction(card, r.review.approve).click();
-  } else {
-    await reviewAction(card, r.review.reject).click();
-  }
+  await reviewAction(card, action === 'approve' ? r.check.approve : r.check.wrong).click();
   return { page, card };
 }
 
-async function rejectWithReason(page: Page, reason = r.reject.reasons.scoreIncorrect) {
-  const dialog = page.getByRole('dialog', { name: r.reject.title, exact: true });
+async function rejectWithReason(page: Page, reason = r.dispute.options.scoreIncorrect) {
+  const dialog = page.getByRole('dialog', { name: r.dispute.title, exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(r.reject.autoConfirmNotice, { exact: true })).toBeVisible();
-  await dialog.getByRole('radio', { name: reason, exact: true }).check();
-  await dialog.getByRole('button', { name: r.reject.submit, exact: true }).click();
+  await expect(dialog.getByText(r.dispute.pauses, { exact: true })).toBeVisible();
+  await dialog.getByRole('radio', { name: reason, exact: true }).click();
+  await dialog.getByRole('button', { name: r.dispute.send, exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('heading', { level: 1, name: r.dispute.sentHeading, exact: true })
+  ).toBeFocused();
 }
 
 async function makeAdmin(fixtures: Fixtures, actor: Actor) {
@@ -156,17 +155,20 @@ test('opposing team approval confirms submitted group', async ({ browserName }) 
   const { page, card } = await reviewFromMatch(f, eventId, reviewer, 'approve');
 
   await expect(card).toHaveAttribute('data-result-status', 'confirmed');
-  await expect(card.getByText(r.confirmation.manual, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: r.approved.confirmedHeading, exact: true })
+  ).toBeFocused();
+  await expect(card.getByText(r.approved.youApproved, { exact: true })).toBeVisible();
   const proposals = await proposalFor(f, eventId);
   expect(proposals.status).toBe('confirmed');
+  // Done leaves for the normal confirmed page.
+  await page.getByRole('button', { name: r.approved.done, exact: true }).click();
+  await expect(card.getByText(r.pill.confirmed, { exact: true })).toBeVisible();
   expect(proposals.received_team_coverage_count).toBe(1);
   expect(
     await sql(`select source from public.match_event_result_confirmations
       where proposal_id='${proposal.proposal_id}'`)
   ).toEqual([{ source: 'MANUAL' }]);
-  await expect(page.getByRole('region', { name: r.resolution.title })).toContainText(
-    fill(r.resolution.progress, { confirmed: 1, expected: 1 })
-  );
 });
 
 test('result alerts lead through review, correction, fresh deadline and scheduled confirmation', async () => {
@@ -212,12 +214,12 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(reviewerPage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(reviewerPage);
   const firstCard = reviewerPage.locator('article[data-result-status="pending"]');
-  await expect(reviewAction(firstCard, pt.matches.results.review.approve)).toBeVisible();
-  await reviewAction(firstCard, pt.matches.results.review.approve).click();
+  await expect(reviewerPage.getByText(pt.matches.results.answer.eachPair)).toBeVisible();
+  await reviewAction(firstCard, pt.matches.results.check.approve).click();
+  await expect(
+    reviewerPage.getByRole('heading', { name: pt.matches.results.approved.pendingHeading })
+  ).toBeVisible();
   await expect(firstCard).toHaveAttribute('data-result-status', 'pending');
-  await expect(firstCard).toContainText(
-    fill(pt.matches.results.approvalProgress, { received: 1, required: 2 })
-  );
   await reviewerPage.context().close();
   expect((await proposalFor(f, eventId)).received_team_coverage_count).toBe(1);
 
@@ -234,7 +236,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(rejectionPage).toHaveURL(/result_version=1#result-group-1$/);
   await waitForHydratedPage(rejectionPage);
   const rejectionCard = rejectionPage.locator('article[data-result-status="pending"]');
-  await reviewAction(rejectionCard, r.review.reject).click();
+  await reviewAction(rejectionCard, r.check.wrong).click();
   await rejectWithReason(rejectionPage);
   await expect(rejectionPage.locator('article[data-result-status="disputed"]')).toBeVisible();
   await rejectionPage.context().close();
@@ -248,7 +250,8 @@ test('result alerts lead through review, correction, fresh deadline and schedule
     ...new Set([
       ...versionOne.teams.team_a.map((player) => player.user_id),
       ...versionOne.teams.team_b.map((player) => player.user_id),
-      f.creator.id
+      f.creator.id,
+      nonplayingAdmin.id
     ])
   ].sort();
   expect(disputedAlerts).toHaveLength(expectedDisputeRecipients.length);
@@ -257,23 +260,32 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   );
   expect(disputedAlerts.every((row) => row['kind'] === 'result_disputed')).toBe(true);
 
+  // The admin's notice opens the decision page; a player's opens the match.
   const correctionPage = await f.page(nonplayingAdmin);
-  await f.open(correctionPage, eventId);
-  const disputedCard = correctionPage.locator('article[data-result-status="disputed"]');
-  await disputedCard.getByRole('link', { name: r.correctResult, exact: true }).click();
+  await correctionPage.goto('/notifications');
   await waitForHydratedPage(correctionPage);
-  await correctionPage.getByRole('button', { name: r.confirmTeams, exact: true }).click();
-  for (const [index, [teamA, teamB]] of [
-    [6, 4],
-    [4, 6],
-    [3, 2]
-  ].entries()) {
-    await correctionPage.locator(`#score-${index}-team_a`).fill(String(teamA));
-    await correctionPage.locator(`#score-${index}-team_b`).fill(String(teamB));
-    await correctionPage.locator(`#score-${index}-team_b`).blur();
-  }
-  await correctionPage.getByRole('button', { name: r.record.reviewAction, exact: true }).click();
-  await correctionPage.getByRole('button', { name: r.correctSubmit, exact: true }).click();
+  await correctionPage
+    .locator(`main a[href="/matches/${eventId}/results/${versionOne.proposal_id}/dispute"]`)
+    .first()
+    .click();
+  await expect(
+    correctionPage.getByRole('heading', { level: 1, name: r.settle.heading, exact: true })
+  ).toBeVisible();
+  await waitForHydratedPage(correctionPage);
+  await correctionPage.getByRole('link', { name: r.settle.continue, exact: true }).click();
+  await waitForHydratedPage(correctionPage);
+  // The disputed result opens prefilled with 6–4, 4–6 and a stopped 2–1.
+  await correctionPage.getByRole('button', { name: r.entry.continue, exact: true }).click();
+  const thirdSet = correctionPage.getByRole('group', {
+    name: fill(r.setNumber, { number: 3 }),
+    exact: true
+  });
+  await thirdSet.getByRole('textbox').nth(0).fill('3');
+  await thirdSet.getByRole('textbox').nth(1).fill('2');
+  await thirdSet.getByRole('textbox').nth(1).blur();
+  await thirdSet.getByRole('button', { name: r.entry.weStopped, exact: true }).click();
+  await correctionPage.getByRole('button', { name: r.entry.reviewResult, exact: true }).click();
+  await correctionPage.getByRole('button', { name: r.entry.sendCorrection, exact: true }).click();
   await expect(correctionPage.locator('article[data-result-status="pending"]')).toBeVisible();
   await correctionPage.context().close();
 
@@ -399,7 +411,7 @@ test('result alerts lead through review, correction, fresh deadline and schedule
   await expect(confirmedNotice).toHaveCount(1);
   await confirmedNotice.getByRole('link').click();
   const confirmedCard = confirmedPage.locator('article[data-result-status="confirmed"]');
-  await expect(confirmedCard).toContainText(pt.matches.results.confirmation.auto);
+  await expect(confirmedCard).toContainText(pt.matches.results.pill.confirmed);
   await expect(confirmedPage).toHaveURL(/result_version=2#result-group-1$/);
   await confirmedPage.context().close();
 });

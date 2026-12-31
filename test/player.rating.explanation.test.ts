@@ -88,7 +88,7 @@ describe('rating formatting', () => {
     expect(formatLevel(4.12, 'pt-BR')).toBe('4,12');
     expect(formatLevel(7, 'es')).toBe('7,00');
     expect(formatSignedDelta(0.12, 'en')).toBe('+0.12');
-    expect(formatSignedDelta(-0.11, 'es')).toBe('-0,11');
+    expect(formatSignedDelta(-0.11, 'es')).toBe('−0,11');
     expect(formatSignedDelta(0, 'en')).toBe('0.00');
     expect(formatAbsoluteDelta(-0.03, 'pt-BR')).toBe('0,03');
   });

@@ -7,6 +7,7 @@ import {
   isUnauthenticatedError,
   REFRESH_INTERVAL_MS,
   REFRESH_MAX_INTERVAL_MS,
+  REFRESH_MIN_PAUSE_MS,
   type RefreshContext,
   type RefreshStatus
 } from '../src/lib/authoritative-refresh';
@@ -81,6 +82,24 @@ describe('refresh loop scheduling', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [2_000, 1_000],
+    [5_000, REFRESH_MIN_PAUSE_MS]
+  ])('after a read of %i ms reads again %i ms later', async (took, wait) => {
+    const refresh = vi.fn<() => Promise<void>>(
+      () => new Promise<void>((resolve) => setTimeout(resolve, took))
+    );
+    const loop = createRefreshLoop({ refresh });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + took);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(wait - 1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    loop.stop();
+  });
+
   it('keeps one read in flight and coalesces a burst into a single trailing read', async () => {
     const gates = [deferred(), deferred(), deferred()];
     const refresh = vi.fn<() => Promise<void>>();
@@ -98,7 +117,9 @@ describe('refresh loop scheduling', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
 
     gates[0]!.resolve();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS - 1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(refresh).toHaveBeenCalledTimes(2);
     gates[1]!.resolve();
     await vi.advanceTimersByTimeAsync(0);

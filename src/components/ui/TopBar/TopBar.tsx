@@ -93,7 +93,9 @@ export function TopBar({
           {title}
         </h1>
       )}
-      <div {...stylex.props(styles.endSlot)}>{trailing}</div>
+      <div {...stylex.props(styles.endSlot, trailing != null && styles.endSlotFilled)}>
+        {trailing}
+      </div>
     </header>
   );
 }

@@ -130,6 +130,34 @@ describe('notification display model', () => {
     expect(context.loser_sets).toBe(0);
   });
 
+  it('reads whether an admin can settle a dispute, as false when an older database omits it', () => {
+    const disputed = { ...validResultContext, notification_kind: 'result_disputed' };
+    expect(decodeResultNotificationContext(disputed).caller_can_settle).toBe(false);
+    expect(
+      decodeResultNotificationContext({ ...disputed, caller_can_settle: true }).caller_can_settle
+    ).toBe(true);
+    for (const context of [
+      { ...disputed, caller_can_settle: 'yes' },
+      { ...validResultContext, caller_can_settle: true }
+    ])
+      expect(() => decodeResultNotificationContext(context)).toThrow(
+        'INVALID_NOTIFICATION_RESULT_CONTEXT'
+      );
+  });
+
+  it('takes an admin who can settle to the decision, everybody else to the match', () => {
+    const disputed = { ...validResultContext, notification_kind: 'result_disputed' };
+    const settle = decodeResultNotificationContext({ ...disputed, caller_can_settle: true });
+    expect(notificationResultHref(settle)).toBe(
+      `/matches/${eventId}/results/${proposalId}/dispute`
+    );
+    const read = new URL(
+      notificationResultHref(decodeResultNotificationContext(disputed)),
+      'https://example.test'
+    );
+    expect(read.pathname).toBe(`/matches/${eventId}`);
+  });
+
   it('keeps superseded notifications historical and points only to the selected group', () => {
     const context = decodeResultNotificationContext({
       notification_id: notificationId,

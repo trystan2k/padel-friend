@@ -13,8 +13,10 @@ Folders are in `src/components/ui/` unless a path is given.
 | Tab bar | `hLFcm` | `TabBar` |
 | Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
 | Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
-| Text link | `QFH5u` | `TextLink` |
+| Text link | `QFH5u` | `TextLink` (`TextButton` for an action with the same look) |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
+| Text area (frame only, field in `H6VcqC`, `CWJkF`) | none | `TextAreaField` (`TextField` over a textarea; `tall`, `counter`) |
+| Native select (no frame) | none | `SelectField` |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
 | Chip | `wtM71` | `Chip`, `CheckboxChip`, `RadioChip` |
 | Option card | `EEFcX` | `OptionCard` |
@@ -22,6 +24,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Sticky actions | `tsb3z` | `StickyActions` |
 | Notice | `pScvz` | `Notice` |
 | Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
+| Disclosure | `Tt4U5` | `Disclosure` (closed block with a turning chevron; use it instead of a bare `details`) |
 | Section header | `J0aEXm` | `SectionHeader` |
 | Avatar | `h5f0ON` | `Avatar` (`md`, `lg`; `claim` is the place the player would take; `xl` not built) |
 | Progress meter | `DsnQe` | `ProgressMeter` |
@@ -50,6 +53,9 @@ Folders are in `src/components/ui/` unless a path is given.
 | Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
 | List row | `r31op3` | `ListRow` |
 | Glyph tile | `F2EBnx` | `GlyphTile` |
+| Set score | `u0j1tz` | `SetScore` |
+| Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
+| Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
 | Community card | `Ryxgx` | `CommunityCard` |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |

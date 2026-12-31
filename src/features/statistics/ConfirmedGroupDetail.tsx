@@ -1,16 +1,31 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { courtName } from './court-name';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
+import { FactList, type Fact } from '../../components/ui/FactList/FactList';
+import { FactRows, type FactRow } from '../../components/ui/FactRows/FactRows';
+import { LevelChange } from '../../components/ui/LevelChange/LevelChange';
+import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { ProvisionalBadge } from '../../components/ui/ProvisionalBadge/ProvisionalBadge';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { Card } from '../../components/ui/Card/Card';
-import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { ReportScreen, useConfirmationFact, type SharePlatform } from '../matches/ReportScreen';
+import { resultScreenStyles as screen } from '../matches/match-result-screen.styles';
+import { MatchResultScoreboard } from '../matches/MatchResultScoreboard';
+import type { ResultAmendment } from '../matches/result-amendment-model';
+import { canRequestResultCorrection } from '../matches/result-correction-entitlements';
 import {
-  formatFraction,
-  formatLevel,
-  formatPercentPoints,
-  formatSignedDelta
-} from '../player/rating-format';
+  formatResultMoment,
+  resultMeaning,
+  shortName,
+  viewerSide,
+  type ResultSide
+} from '../matches/result-rules';
+import { resultLeagueFact } from '../matches/ResultMeaning';
+import { levelSummary } from '../notifications/notification-level';
+import { formatLevel, formatLevelDelta, formatPercentPoints } from '../player/rating-format';
 import type {
   DetailPlayer,
   DetailTimelineEntry,
@@ -18,317 +33,378 @@ import type {
 } from './statistics-history-contracts';
 import { historyStyles as s } from './statistics-history.styles';
 
+/** What the match page knows and the report's own read does not. */
+export type ReportMatch = {
+  callerId?: string | null;
+  creatorId: string | null;
+  isAdmin: boolean;
+  amendments: ResultAmendment[];
+  amendmentsError: boolean;
+};
+
+const LIVE = new Set(['requested', 'proposal_pending', 'disputed', 'approved_pending_repair']);
+
 /**
- * One confirmed Game Group with every PRD §37 fact: when and where it was played, the actual
- * teams, the result, all four rating effects (or an explicit reason there are none), who
- * submitted and approved it, an audit-correction badge only with correction evidence, and a safe
- * timeline that never carries dispute notes or contact data.
+ * Frame BcpYH, the match report: who won, what it did to the viewer's level, how it was confirmed,
+ * and everything else about the result under "More details". Without `match` the viewer is unknown
+ * and it reads the same for everybody.
  */
-export function ConfirmedGroupDetail({ detail }: { detail: GroupDetail }) {
+export function ConfirmedGroupDetail({
+  detail,
+  match,
+  sharePlatform
+}: {
+  detail: GroupDetail;
+  match?: ReportMatch;
+  sharePlatform?: SharePlatform;
+}) {
   const { t, i18n } = useTranslation();
+  const aboutId = useId();
+  const confirmationFact = useConfirmationFact();
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
-  const stamp = (instant: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: detail.timezone
-    }).format(new Date(instant));
-  const playedDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeZone: detail.timezone
-  }).format(new Date(detail.played_at));
-  const playedTime = new Intl.DateTimeFormat(locale, {
-    timeStyle: 'short',
-    timeZone: detail.timezone
-  }).format(new Date(detail.played_at));
-  const { result, confirmation } = detail;
-  const incomplete = result.classification === 'incomplete';
+  const moment = (instant: string, dateOnly = false) =>
+    formatResultMoment(instant, i18n.language, detail.timezone, { dateOnly });
+  const { confirmation, league, teams } = detail;
+  const { classification, sets_a, sets_b, games_a, games_b, sets } = detail.result;
+  const callerId = match?.callerId ?? null;
+  const side = viewerSide(teams, callerId);
   const name = (player: { display_name: string | null }) =>
     player.display_name ?? t('matches.results.unknownPlayer');
-  const teamNames = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
+  const first = (player: { display_name: string | null }) =>
+    shortName(player.display_name) ?? t('matches.results.unknownPlayer');
+  const incomplete = classification === 'incomplete';
+  const competitive = detail.match_type === 'competitive';
+  const amendments = (match?.amendments ?? []).filter(
+    (item) => item.proposal_id === detail.game_group_id
+  );
+  const open = amendments.find((item) => LIVE.has(item.lifecycle));
+
+  const [winner, loser]: ResultSide[] =
+    classification === 'team_b' ? ['team_b', 'team_a'] : ['team_a', 'team_b'];
+  const winnerSets = winner === 'team_a' ? sets_a : sets_b;
+  const loserSets = loser === 'team_a' ? sets_a : sets_b;
+  // The viewer reads their own games first; anybody else reads the winners' first.
+  const lead: ResultSide = side ?? winner!;
+  const games = lead === 'team_a' ? [games_a, games_b] : [games_b, games_a];
+  const heading = (() => {
+    if (incomplete) return t('statistics.detail.report.incomplete');
+    if (classification === 'draw')
+      return t('statistics.detail.report.draw', { score: `${sets_a}–${sets_b}` });
+    if (side === null)
+      return t('statistics.detail.report.pairWon', {
+        first: first(teams[winner!][0]!),
+        second: first(teams[winner!][1]!),
+        score: `${winnerSets}–${loserSets}`
+      });
+    const won = side === classification;
+    return t(`statistics.detail.report.${won ? 'youWon' : 'youLost'}`, {
+      score: won ? `${winnerSets}–${loserSets}` : `${loserSets}–${winnerSets}`
+    });
+  })();
+  const partner = side ? teams[side].find((player) => player.user_id !== callerId) : undefined;
+  const body = t(`statistics.detail.report.${partner ? 'gamesWithPartner' : 'games'}`, {
+    won: games[0],
+    lost: games[1],
+    ...(partner && { partner: first(partner) })
+  });
+
+  const own = side ? teams[side].find((player) => player.user_id === callerId)?.rating : undefined;
+  const rated = own !== undefined && competitive && !incomplete;
+
+  const facts: Fact[] = [];
+  const meaning = resultMeaning({
+    match: {
+      event_type: detail.match_type,
+      competition_status: league ? 'ranked' : 'unranked',
+      league_name: league?.name ?? null
+    },
+    teams,
+    sets,
+    callerId
+  });
+  const leagueRow = resultLeagueFact(t, meaning);
+  if (leagueRow) {
+    const twoUp =
+      partner && side === classification && winnerSets === 2 && loserSets === 0 && !leagueRow.meta;
+    facts.push({
+      ...leagueRow,
+      ...(twoUp && { meta: t('statistics.detail.report.setsUp', { partner: first(partner) }) }),
+      ...(league &&
+        !league.eligible && {
+          title: league.name,
+          meta: t('statistics.detail.summary.leagueNotCounted')
+        }),
+      ...(league && {
+        render: (
+          <Link
+            to="/community/$communityId/leagues/$leagueId"
+            params={{ communityId: detail.community.id, leagueId: league.id }}
+          />
+        )
+      })
+    });
+  }
+  facts.push(
+    confirmationFact({
+      source: confirmation.source,
+      approver: confirmation.approver,
+      callerId,
+      moment: moment(confirmation.confirmed_at)
+    })
+  );
+  if (detail.correction.corrected)
+    facts.push({
+      key: 'corrected',
+      icon: 'pencil',
+      title: t('statistics.detail.correction.badge'),
+      meta: t('statistics.detail.correction.help', { version: detail.correction.version })
+    });
+  const askable =
+    match &&
+    !match.amendmentsError &&
+    match.creatorId !== null &&
+    canRequestResultCorrection({ teams }, match.creatorId, callerId, match.isAdmin);
+  if (open || askable)
+    facts.push({
+      key: 'correction',
+      icon: 'pencil',
+      title: open
+        ? t('statistics.detail.report.correctionOpen')
+        : t('statistics.detail.report.requestCorrection'),
+      meta: t('statistics.detail.report.staysValid'),
+      render: (
+        <Link
+          to="/matches/$eventId/results/$proposalId/correction"
+          params={{ eventId: detail.event_id, proposalId: detail.game_group_id }}
+        />
+      )
+    });
 
   return (
-    <main data-route-chrome="navigation" {...stylex.props(s.page)}>
-      <TopBar
-        xstyle={s.barFrame}
-        title={t('statistics.detail.title')}
-        back={{
-          to: '/matches/$eventId',
-          params: { eventId: detail.event_id },
-          label: t('statistics.detail.back')
-        }}
+    <ReportScreen
+      eventId={detail.event_id}
+      groupId={detail.game_group_id}
+      sharePlatform={sharePlatform}
+    >
+      <PageHeading title={heading} body={body} />
+      <MatchResultScoreboard
+        proposal={{ teams, sets }}
+        callerId={callerId}
+        title={detail.venue_name}
+        place={[
+          moment(detail.played_at, true),
+          t('matches.results.group', { number: detail.group_number }),
+          !competitive && t('matches.results.entry.friendly'),
+          league && t('matches.competition.ranked')
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        phase="confirmed"
       />
-      <header {...stylex.props(s.pageHeader)}>
-        <div {...stylex.props(s.badges)}>
-          <StatusBadge tone={incomplete ? 'neutral' : 'positive'}>
-            {t(`statistics.history.status.${incomplete ? 'incomplete' : 'played'}`)}
-          </StatusBadge>
-          <StatusBadge tone="neutral">{t(`matches.type.${detail.match_type}`)}</StatusBadge>
-          <StatusBadge tone="muted">
-            {t('statistics.history.group', { number: detail.group_number })}
-          </StatusBadge>
-          {detail.correction.corrected && (
-            <StatusBadge tone="provisional">{t('statistics.detail.correction.badge')}</StatusBadge>
-          )}
-        </div>
-        {detail.correction.corrected && (
-          <p {...stylex.props(s.copy)}>
-            {t('statistics.detail.correction.help', { version: detail.correction.version })}
-          </p>
-        )}
-      </header>
-
-      <section aria-labelledby="statistics-detail-result" {...stylex.props(s.section)}>
-        <Card xstyle={s.hero}>
-          <h2 id="statistics-detail-result" {...stylex.props(s.heroLabel)}>
-            {t('statistics.detail.sections.result')}
-          </h2>
-          <table aria-labelledby="statistics-detail-result" {...stylex.props(s.scoreTable)}>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span {...stylex.props(s.hidden)}>{t('statistics.detail.sections.teams')}</span>
-                </th>
-                {result.sets.map(({ position }) => (
-                  <th key={position} scope="col">
-                    <span {...stylex.props(s.hidden)}>
-                      {t('matches.results.setNumber', { number: position })}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(['team_a', 'team_b'] as const).map((side) => (
-                <tr key={side}>
-                  <th scope="row" {...stylex.props(s.heroNames)}>
-                    {teamNames.format(detail.teams[side].map((player) => name(player)))}
-                  </th>
-                  {result.sets.map((set) => (
-                    <td key={set.position} {...stylex.props(s.heroScore)}>
-                      {side === 'team_a' ? set.team_a_games : set.team_b_games}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-        <div {...stylex.props(s.heroLine)}>
-          <span>{t(`statistics.detail.winner.${result.winner ?? 'incomplete'}`)}</span>
-          <span>
-            {t('statistics.detail.setsTotal', { a: result.sets_a, b: result.sets_b })} ·{' '}
-            {t('statistics.detail.gamesTotal', { a: result.games_a, b: result.games_b })}
-          </span>
-        </div>
+      {rated &&
+        (own.state === 'applied' && own.before_level !== null && own.after_level !== null ? (
+          <LevelChange
+            label={t('statistics.detail.report.yourLevel')}
+            before={own.before_level}
+            after={own.after_level}
+            locale={i18n.language}
+            noChangeLabel={t('notifications.level.noChange')}
+            summary={levelSummary(t, i18n.language, own.before_level, own.after_level)}
+          />
+        ) : (
+          own.reason !== 'not_rated' && (
+            <FactList
+              facts={[
+                {
+                  key: 'level',
+                  icon: 'trending-up',
+                  title: t('matches.results.approved.levelSoon')
+                }
+              ]}
+            />
+          )
+        ))}
+      <section aria-labelledby={aboutId} {...stylex.props(screen.section)}>
+        <SectionHeader title={t('statistics.detail.report.about')} level={2} id={aboutId} />
+        <FactList aria-labelledby={aboutId} facts={facts} />
       </section>
+      <MoreDetails detail={detail} locale={locale} name={name} callerId={callerId} />
+    </ReportScreen>
+  );
+}
 
-      <section aria-labelledby="statistics-detail-players">
-        <Card>
-          <h2 id="statistics-detail-players" {...stylex.props(s.subheading)}>
-            {t('statistics.detail.sections.teams')}
-          </h2>
+/** Closed by default: the levels of all players, the match strength, the facts and the history. */
+function MoreDetails({
+  detail,
+  locale,
+  name,
+  callerId
+}: {
+  detail: GroupDetail;
+  locale: string;
+  name: (player: { display_name: string | null }) => string;
+  callerId: string | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const stamp = (instant: string) =>
+    formatResultMoment(instant, i18n.language, detail.timezone, {});
+  const at = (instant: string) => <time dateTime={instant}>{stamp(instant)}</time>;
+  const { matchup, confirmation, league, teams } = detail;
+  const upset = matchup.reason === null && matchup.upset;
+  const outlook =
+    matchup.reason === null &&
+    matchup.team_a_strength !== null &&
+    matchup.team_b_strength !== null &&
+    matchup.team_a_expected !== null &&
+    matchup.team_b_expected !== null
+      ? (['team_a', 'team_b'] as const).flatMap((side) => {
+          const team = t(`matches.results.teams.${side}`);
+          const a = side === 'team_a';
+          return [
+            {
+              key: `${side}-strength`,
+              label: t('statistics.detail.matchup.strength', { team }),
+              value: formatLevel(a ? matchup.team_a_strength! : matchup.team_b_strength!, locale)
+            },
+            {
+              key: `${side}-expected`,
+              label: t('statistics.detail.matchup.expected', { team }),
+              value: formatPercentPoints(
+                (a ? matchup.team_a_expected! : matchup.team_b_expected!) * 100,
+                locale
+              )
+            }
+          ];
+        })
+      : null;
+  const summary: FactRow[] = [
+    {
+      key: 'community',
+      label: t('statistics.detail.summary.community'),
+      value: detail.community.name
+    },
+    {
+      key: 'venue',
+      label: t('statistics.detail.summary.venue'),
+      value: [detail.venue_name, detail.court_label && courtName(detail.court_label, t)]
+        .filter(Boolean)
+        .join(' · ')
+    },
+    { key: 'played', label: t('statistics.detail.summary.played'), value: at(detail.played_at) },
+    {
+      key: 'type',
+      label: t('statistics.detail.summary.type'),
+      value: t(`matches.type.${detail.match_type}`)
+    }
+  ];
+  if (league)
+    summary.push({
+      key: 'league',
+      label: t('statistics.detail.summary.league'),
+      value: `${league.name} · ${t(
+        league.eligible
+          ? 'statistics.detail.summary.leagueCounts'
+          : 'statistics.detail.summary.leagueNotCounted'
+      )}`
+    });
+  return (
+    <Disclosure title={t('statistics.detail.report.more')}>
+      <div {...stylex.props(s.details)}>
+        <Block title={t('statistics.detail.sections.teams')}>
           <p {...stylex.props(s.copy)}>
             {t(`statistics.detail.rating.state.${detail.rating_state}`)}
           </p>
           {(['team_a', 'team_b'] as const).map((side) => (
-            <section key={side} {...stylex.props(s.team)}>
-              <h3 {...stylex.props(s.teamLabel)}>
-                {t(`matches.results.teams.${side}`)}{' '}
-                <span {...stylex.props(s.teamScore)}>
-                  {side === 'team_a' ? result.sets_a : result.sets_b}
-                </span>
-              </h3>
-              {detail.teams[side].map((player) => (
+            <div key={side} {...stylex.props(screen.section)}>
+              <h3 {...stylex.props(s.teamLabel)}>{t(`matches.results.teams.${side}`)}</h3>
+              {teams[side].map((player) => (
                 <PlayerRatingCard
                   key={player.user_id}
                   player={player}
                   locale={locale}
-                  name={name(player)}
+                  name={player.user_id === callerId ? t('matches.results.you') : name(player)}
                 />
               ))}
-            </section>
+            </div>
           ))}
-        </Card>
-      </section>
+        </Block>
 
-      <section aria-labelledby="statistics-detail-sets">
-        <Card>
-          <h2 id="statistics-detail-sets" {...stylex.props(s.subheading)}>
-            {t('statistics.detail.sections.sets')}
-          </h2>
-          <ol {...stylex.props(s.list)}>
-            {result.sets.map((set) => (
-              <li key={set.position} {...stylex.props(s.setRow)}>
-                <span {...stylex.props(s.copy)}>
-                  {t('matches.results.setNumber', { number: set.position })}
-                </span>
-                <span {...stylex.props(s.setScore)}>
-                  {set.team_a_games}–{set.team_b_games}
-                </span>
-                <StatusBadge tone={set.completed ? 'positive' : 'muted'}>
-                  {t(
-                    set.completed
-                      ? 'matches.results.setState.complete'
-                      : 'matches.results.setState.inProgress'
-                  )}
-                </StatusBadge>
-              </li>
-            ))}
-          </ol>
-          {incomplete && <p {...stylex.props(s.copy)}>{t('statistics.detail.incompleteNote')}</p>}
-        </Card>
-      </section>
-
-      <section aria-labelledby="statistics-detail-matchup">
-        <Card>
-          <h2 id="statistics-detail-matchup" {...stylex.props(s.subheading)}>
-            {t('statistics.detail.matchup.title')}
-          </h2>
-          {detail.matchup.reason === null &&
-          detail.matchup.team_a_strength !== null &&
-          detail.matchup.team_b_strength !== null &&
-          detail.matchup.team_a_expected !== null &&
-          detail.matchup.team_b_expected !== null ? (
+        <Block title={t('statistics.detail.matchup.title')}>
+          {outlook ? (
             <>
-              {(['team_a', 'team_b'] as const).map((side) => (
-                <div key={side}>
-                  <p>
-                    {t('statistics.detail.matchup.strength', {
-                      team: t(`matches.results.teams.${side}`),
-                      value: formatLevel(
-                        side === 'team_a'
-                          ? detail.matchup.team_a_strength!
-                          : detail.matchup.team_b_strength!,
-                        locale
-                      )
-                    })}
-                  </p>
-                  <p>
-                    {t('statistics.detail.matchup.expected', {
-                      team: t(`matches.results.teams.${side}`),
-                      value: formatPercentPoints(
-                        (side === 'team_a'
-                          ? detail.matchup.team_a_expected!
-                          : detail.matchup.team_b_expected!) * 100,
-                        locale
-                      )
-                    })}
-                  </p>
-                </div>
-              ))}
-              {detail.matchup.upset && (
+              <FactRows rows={outlook} />
+              {upset && (
                 <output aria-label={t('statistics.detail.matchup.upsetAria')}>
                   <StatusBadge tone="positive">{t('statistics.detail.matchup.upset')}</StatusBadge>
                 </output>
               )}
             </>
           ) : (
-            <p>
-              {t(`statistics.detail.rating.absent.${detail.matchup.reason ?? 'missing_evidence'}`)}
+            <p {...stylex.props(s.copy)}>
+              {t(`statistics.detail.rating.absent.${matchup.reason ?? 'missing_evidence'}`)}
             </p>
           )}
-        </Card>
-      </section>
+        </Block>
 
-      <Card>
-        <dl {...stylex.props(s.facts)}>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.community')}</dt>
-          <dd {...stylex.props(s.factValue)}>{detail.community.name}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.venue')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {detail.venue_name}
-            {detail.court_label && (
-              <> · {t('statistics.detail.summary.court', { label: detail.court_label })}</>
-            )}
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.history.title')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            <time dateTime={detail.played_at}>
-              {t('statistics.detail.summary.played', { date: playedDate, time: playedTime })}
-            </time>
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.type')}</dt>
-          <dd {...stylex.props(s.factValue)}>{t(`matches.type.${detail.match_type}`)}</dd>
-          {detail.league && (
-            <>
-              <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.league')}</dt>
-              <dd {...stylex.props(s.factValue)}>
-                <Link
-                  to="/community/$communityId/leagues/$leagueId"
-                  params={{ communityId: detail.community.id, leagueId: detail.league.id }}
-                  aria-label={t('statistics.history.leagueLink', { name: detail.league.name })}
-                  {...stylex.props(s.inlineLink)}
-                >
-                  {detail.league.name}
-                </Link>{' '}
-                ·{' '}
-                {t(
-                  detail.league.eligible
-                    ? 'statistics.detail.summary.leagueCounts'
-                    : 'statistics.detail.summary.leagueNotCounted'
-                )}
-              </dd>
-            </>
+        <div {...stylex.props(screen.section)}>
+          <FactRows rows={summary} />
+          {detail.result.classification === 'incomplete' && (
+            <p {...stylex.props(s.copy)}>{t('statistics.detail.incompleteNote')}</p>
           )}
-        </dl>
-      </Card>
+        </div>
 
-      <section aria-labelledby="statistics-detail-confirmation">
-        <Card>
-          <h2 id="statistics-detail-confirmation" {...stylex.props(s.subheading)}>
-            {t('statistics.detail.sections.confirmation')}
-          </h2>
-          <p {...stylex.props(s.strong)}>
-            {confirmation.automatic || !confirmation.approver
-              ? t('statistics.detail.confirmation.automatic')
-              : t('statistics.detail.confirmation.manual', { name: name(confirmation.approver) })}
-          </p>
-          <p {...stylex.props(s.copy)}>
-            {t('statistics.detail.confirmation.confirmedAt', {
-              date: stamp(confirmation.confirmed_at)
-            })}
-          </p>
-          <p {...stylex.props(s.copy)}>
-            {t('statistics.detail.confirmation.effectiveAt', {
-              date: stamp(confirmation.effective_at)
-            })}
-          </p>
-          <p {...stylex.props(s.copy)}>
-            {t('statistics.detail.confirmation.submittedBy', {
-              name: name(detail.submitter),
-              date: stamp(detail.submitter.submitted_at)
-            })}
-          </p>
-        </Card>
-      </section>
+        <Block title={t('statistics.detail.sections.confirmation')}>
+          <FactRows
+            rows={[
+              {
+                key: 'confirmed',
+                label: t('statistics.detail.confirmation.confirmedAt'),
+                value: at(confirmation.confirmed_at)
+              },
+              {
+                key: 'effective',
+                label: t('statistics.detail.confirmation.effectiveAt'),
+                value: at(confirmation.effective_at)
+              },
+              {
+                key: 'submitted',
+                label: t('statistics.detail.confirmation.submittedBy', {
+                  name: name(detail.submitter)
+                }),
+                value: at(detail.submitter.submitted_at)
+              }
+            ]}
+          />
+        </Block>
 
-      <section aria-labelledby="statistics-detail-timeline">
-        <Card>
-          <h2 id="statistics-detail-timeline" {...stylex.props(s.subheading)}>
-            {t('statistics.detail.sections.timeline')}
-          </h2>
-          <ol {...stylex.props(s.timeline)}>
-            {detail.timeline.map((entry) => (
-              <li key={`${entry.kind}-${entry.occurred_at}`}>
-                <TimelineText entry={entry} stamp={stamp} />
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </section>
-    </main>
+        <Block title={t('statistics.detail.sections.timeline')}>
+          <FactRows
+            rows={detail.timeline.map((entry) => ({
+              key: `${entry.kind}-${entry.occurred_at}`,
+              label: <TimelineText entry={entry} />,
+              value: at(entry.occurred_at)
+            }))}
+          />
+        </Block>
+      </div>
+    </Disclosure>
   );
 }
 
-function TimelineText({
-  entry,
-  stamp: format
-}: {
-  entry: DetailTimelineEntry;
-  stamp: (instant: string) => string;
-}) {
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} {...stylex.props(screen.section)}>
+      <SectionHeader title={title} level={2} id={id} />
+      {children}
+    </section>
+  );
+}
+
+/** What happened and who did it, such as "Approved by Ana". */
+function TimelineText({ entry }: { entry: DetailTimelineEntry }) {
   const { t } = useTranslation();
+  const admin = entry.kind === 'confirmed' && entry.source === 'ADMIN_OVERRIDE';
   const key =
     entry.kind === 'confirmed'
       ? entry.source === 'AUTO_48H'
@@ -337,23 +413,15 @@ function TimelineText({
       : entry.kind;
   return (
     <>
-      <strong>
-        {entry.kind === 'confirmed' && entry.source === 'ADMIN_OVERRIDE'
-          ? t('matches.corrections.adminOverride')
-          : t(`statistics.detail.timeline.${key}`, { version: entry.version })}
-      </strong>
+      {t(`statistics.detail.timeline.${key}`, { version: entry.version })}
       {entry.actor && (
         <>
           {' '}
-          {t('statistics.detail.timeline.by', {
+          {t(`statistics.detail.timeline.${admin ? 'byAdmin' : 'by'}`, {
             name: entry.actor.display_name ?? t('matches.results.unknownPlayer')
           })}
         </>
       )}
-      <br />
-      <time dateTime={entry.occurred_at} {...stylex.props(s.copy)}>
-        {format(entry.occurred_at)}
-      </time>
     </>
   );
 }
@@ -370,7 +438,7 @@ function PlayerRatingCard({
   const { t } = useTranslation();
   const { rating } = player;
   return (
-    <div {...stylex.props(s.player)}>
+    <>
       <h4 {...stylex.props(s.playerName)}>
         {name}
         {player.is_provisional && <ProvisionalBadge />}
@@ -382,36 +450,45 @@ function PlayerRatingCard({
       rating.before_reliability !== null &&
       rating.after_reliability !== null &&
       rating.expected_score !== null ? (
-        <dl {...stylex.props(s.facts)}>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.before')}</dt>
-          <dd {...stylex.props(s.factValue)}>{formatLevel(rating.before_level, locale)}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.after')}</dt>
-          <dd {...stylex.props(s.factValue)}>{formatLevel(rating.after_level, locale)}</dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.rating.change')}</dt>
-          <dd {...stylex.props(s.factValue)}>{formatSignedDelta(rating.delta, locale)}</dd>
-          <dt {...stylex.props(s.factLabel)}>
-            {t('statistics.history.ratingChange', { delta: '' }).trim()}
-          </dt>
-          <dd {...stylex.props(s.factValue)}>
-            {t('statistics.detail.rating.reliability', {
-              before: formatPercentPoints(rating.before_reliability, locale)
-                .replace('%', '')
-                .trim(),
-              after: formatPercentPoints(rating.after_reliability, locale).replace('%', '').trim()
-            })}
-          </dd>
-          <dt {...stylex.props(s.factLabel)}>{t('statistics.detail.summary.ratingKind')}</dt>
-          <dd {...stylex.props(s.factValue)}>
-            {t('statistics.detail.rating.expected', {
-              value: formatFraction(rating.expected_score, locale)
-            })}
-          </dd>
-        </dl>
+        <FactRows
+          rows={[
+            {
+              key: 'before',
+              label: t('statistics.detail.rating.before'),
+              value: formatLevel(rating.before_level, locale)
+            },
+            {
+              key: 'after',
+              label: t('statistics.detail.rating.after'),
+              value: formatLevel(rating.after_level, locale)
+            },
+            {
+              key: 'change',
+              label: t('statistics.detail.rating.change'),
+              value: formatLevelDelta(rating.delta, locale, t('notifications.level.noChange'))
+            },
+            {
+              key: 'reliability',
+              label: t('statistics.detail.rating.reliabilityLabel'),
+              value: t('statistics.detail.rating.reliability', {
+                before: formatPercentPoints(rating.before_reliability, locale)
+                  .replace('%', '')
+                  .trim(),
+                after: formatPercentPoints(rating.after_reliability, locale).replace('%', '').trim()
+              })
+            },
+            {
+              key: 'chance',
+              label: t('statistics.detail.rating.winChance'),
+              value: formatPercentPoints(rating.expected_score * 100, locale)
+            }
+          ]}
+        />
       ) : (
         <p {...stylex.props(s.copy)}>
           {t(`statistics.detail.rating.absent.${rating.reason ?? 'missing_evidence'}`)}
         </p>
       )}
-    </div>
+    </>
   );
 }

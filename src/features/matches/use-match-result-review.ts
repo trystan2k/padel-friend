@@ -9,6 +9,7 @@ import type {
 } from './match-result-model';
 import { MATCH_RESULT_CONFLICT_COPY, MATCH_RESULT_ERROR_COPY } from './match-result-error-copy';
 import { reviewMatchEventResult } from './match-result.functions';
+import { awaitNewerRead } from './awaiting-result-read';
 
 type ReviewCommand = {
   decision: ResultDecision;
@@ -47,9 +48,12 @@ function isOnline() {
 
 export function useMatchResultReview({
   proposal,
+  asOf,
   onRefresh
 }: {
   proposal: ResultProposal;
+  /** Server time of the data on screen. */
+  asOf: string;
   onRefresh: () => void | Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
@@ -61,10 +65,14 @@ export function useMatchResultReview({
     null
   );
   const refreshRef = useRef(onRefresh);
+  const asOfRef = useRef(asOf);
 
   useEffect(() => {
     refreshRef.current = onRefresh;
   }, [onRefresh]);
+  useEffect(() => {
+    asOfRef.current = asOf;
+  }, [asOf]);
 
   useEffect(() => {
     const update = () => setOnline(isOnline());
@@ -80,8 +88,10 @@ export function useMatchResultReview({
   const refresh = useCallback(async () => {
     try {
       await refreshRef.current();
+      return true;
     } catch {
       // A later focus, visibility, online, or polling refresh retries the read.
+      return false;
     }
   }, []);
 
@@ -137,7 +147,10 @@ export function useMatchResultReview({
             version: response.value.version,
             status: response.value.status
           });
-          await refresh();
+          // Taken at the answer, not at the click: a read may have landed in between with old facts.
+          const answeredOn = asOfRef.current;
+          if (!(await refresh()))
+            awaitNewerRead({ event_id: proposal.event_id, as_of: answeredOn });
           return true;
         }
         if (response.status === 'conflict' && response.code === 'stale_version') {

@@ -79,6 +79,7 @@ export const requestResultAmendment = createServerFn({ method: 'POST' })
       p_proposal_id: data.proposal_id,
       p_expected_confirmation_id: data.expected_confirmation_id,
       p_reason: data.reason,
+      p_category: data.category ?? undefined,
       p_command_id: data.command_id
     });
     if (error) return resultAmendmentError(error);

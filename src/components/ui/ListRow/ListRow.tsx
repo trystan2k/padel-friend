@@ -2,7 +2,7 @@ import { useRender } from '@base-ui/react/use-render';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, type ReactElement, type ReactNode } from 'react';
-import { GlyphTile } from '../GlyphTile/GlyphTile';
+import { GlyphTile, type GlyphTileTone } from '../GlyphTile/GlyphTile';
 import { Icon, type IconName } from '../Icon/Icon';
 import { styles } from './list-row.styles';
 
@@ -13,7 +13,7 @@ type ListRowProps = {
   glyph?: ReactNode;
   /** A named icon in the tile, in the tone's colour; replaces `glyph`. */
   icon?: IconName;
-  tone?: 'green' | 'amber' | 'neutral';
+  tone?: GlyphTileTone;
   chevron?: boolean;
   /** The router `Link` or `button`, without children or styles. Defaults to a `button`. */
   render?: ReactElement<Record<string, unknown>>;

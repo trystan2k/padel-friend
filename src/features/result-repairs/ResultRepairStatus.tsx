@@ -105,7 +105,11 @@ export function ResultRepairStatus({
         </output>
       </div>
       <p {...stylex.props(rd.muted)}>
-        {t(`matches.corrections.repair.publication.${job.publication}`)}
+        {t(
+          `matches.corrections.repair.publication.${
+            job.publication === 'published' && job.kind === 'void' ? 'voided' : job.publication
+          }`
+        )}
       </p>
       <dl {...stylex.props(rd.facts)}>
         <dt {...stylex.props(rd.detailLabel)}>{t('matches.corrections.repair.attempts')}</dt>

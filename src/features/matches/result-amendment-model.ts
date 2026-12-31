@@ -29,6 +29,8 @@ export const RESULT_AMENDMENT_LIFECYCLES = [
   'canceled'
 ] as const;
 export type ResultAmendmentLifecycle = (typeof RESULT_AMENDMENT_LIFECYCLES)[number];
+export const RESULT_AMENDMENT_CATEGORIES = ['SCORE', 'TEAMS', 'PLAYERS', 'OTHER'] as const;
+export type ResultAmendmentCategory = (typeof RESULT_AMENDMENT_CATEGORIES)[number];
 export type ResultAmendmentDecisionSource = 'MANUAL' | 'AUTO_48H' | 'ADMIN_OVERRIDE';
 
 export const RESULT_AMENDMENT_ERROR_CODES = [
@@ -121,6 +123,8 @@ export type ResultAmendment = {
   official_confirmation_id: string | null;
   requester_id: string;
   reason: string;
+  /** Null for requests made before categories existed. */
+  category: ResultAmendmentCategory | null;
   requested_at: string;
   candidate: ResultAmendmentCandidate | null;
   decision: {
@@ -321,6 +325,11 @@ export function parseResultAmendments(value: unknown, eventId: string): ResultAm
       item.resolution === undefined || item.resolution === null
         ? null
         : parseResultDisputeResolution(item.resolution);
+    // Absent on older payloads.
+    const category =
+      item.category === undefined || item.category === null
+        ? null
+        : RESULT_AMENDMENT_CATEGORIES.find((known) => known === item.category);
     let decision: ResultAmendment['decision'] = null;
     if (item.decision !== null) {
       const raw = item.decision;
@@ -344,6 +353,7 @@ export function parseResultAmendments(value: unknown, eventId: string): ResultAm
     }
     if (
       !lifecycle ||
+      category === undefined ||
       candidate === undefined ||
       official === undefined ||
       repair === undefined ||
@@ -377,6 +387,7 @@ export function parseResultAmendments(value: unknown, eventId: string): ResultAm
         official_confirmation_id: official,
         requester_id: validateMatchParticipantRef(item.requester_id),
         reason: item.reason,
+        category,
         requested_at: item.requested_at,
         candidate,
         decision,

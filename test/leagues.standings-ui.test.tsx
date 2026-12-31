@@ -247,6 +247,7 @@ describe('live standings', () => {
     expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
   });
 
@@ -284,6 +285,7 @@ describe('live standings', () => {
     visible();
     visible();
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     release();
     await waitFor(() => {
       visible();
@@ -311,6 +313,15 @@ describe('league page refresh scheduling', () => {
     expect(mocks.invalidate).toHaveBeenCalledTimes(2);
     // A reload only revalidates the loader: the `version` search param is never rewritten.
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it('reads again after a reload that never settles', async () => {
+    mocks.invalidate.mockReset().mockImplementation(() => new Promise<void>(() => undefined));
+    render(wrap(<Detail data={active()} standings={makeLiveStandings([ana])} />));
+    await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS + 15_000);
+    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 2);
+    expect(mocks.invalidate).toHaveBeenCalledTimes(2);
   });
 
   it('never polls a closed League', async () => {
@@ -490,7 +501,7 @@ describe('closing and final standings', () => {
     expect(screen.getByText('Updating standings…')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText('Final')).toBeNull();
-    expect(mocks.invalidate).toHaveBeenCalled();
+    expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
   });
 
   it('offers a retry when the post-close reload settles without final standings, then recovers', async () => {

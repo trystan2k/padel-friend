@@ -68,6 +68,11 @@ export const matchDetailShellStyles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)'
   },
   copy: { margin: 0, color: 'var(--color-muted)' },
+  summary: { display: 'grid', gap: 'var(--space-8)', minWidth: 0 },
+  summaryTitle: {
+    fontSize: 'var(--font-size-18)',
+    fontWeight: 'var(--font-weight-extrabold)'
+  },
   // The result page's header and venue row.
   hero: { display: 'grid', gap: 'var(--space-14)', minWidth: 0 },
   image: {

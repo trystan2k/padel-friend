@@ -18,6 +18,39 @@ Analysis artifact only. No product code, tokens or styles changed. Decisions D1�
 > - Wording: "Autumn League", "Canceled", "Log in" / "Log out", "Activity log", "You moved up to playing". The English locale still has "Cancelled" and "Sign in" in places.
 > - Sample data: one 2024 calendar with Home on Fri 27 Sep, one level per player, and Tomás Roca as the player in the Level Review Section and its notifications.
 
+> **Match result frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in the Review Result Section (`XdzP1`).
+>
+> - New, score step: `bBkPc` two sets to none · `fYzda` unfinished third set.
+> - New, review step: `sutFE` time and court sheet · `AqK5W` time that occurs twice.
+> - New, after approving and several groups: `pSEXy` other pair still to answer · `u6KFJb` all groups confirmed · `ehU5p` viewer did not play.
+> - New, dispute: `s4xrbl` keep as sent · `UIcZb` void · `kLPas` result voided.
+> - New, correction: `N6dNk` request by a player · `U9710` request sent.
+> - Changed: `DsXAh` (level row shows the number only) · `CWJkF` (first option says "Players get 48 hours to check it") · `adujr` ("Something else" chip) · `GMcbD` (score and "Disputed" now visible on group 3).
+> - Also approved: `Y0p4Wr` dispute sent (unchanged).
+
+> **Built extras accepted by the owner (2026-12-30, PAF-300).** "Cancel correction" on `TSj3J` and `CBxOY` · "Match details" on `GMcbD` and `u6KFJb` · "What this means" on `GMcbD`.
+
+> **Match report unavailable (2026-12-30, PAF-300): approved by the owner (2026-12-30).** `brGQc` in `XdzP1`: the viewer can see the match but not its results.
+
+> **Built additions approved by the owner (2026-12-30, PAF-300).** `GMcbD` shows the "It confirms itself …" helper above the sticky buttons · `u6KFJb` shows the "Match report" link under the score (`creKZ` places it the same way) · `oovY8` keeps the `Sticky actions` button sizes (`lg`, then `md`), so the build follows the frame.
+
+> **Correction, groups and report state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built. New component `Disclosure` (`Tt4U5`, collapsed/expanded).
+>
+> - Correction, later visits: `oovY8` open request · `E2ZXi` you said yes · `zLhL4` being applied · `w0xOLB` applied.
+> - Correction disputed and failures: `TSj3J` disputed, community admin · `CBxOY` card on the match page · `aOYVT` decision sheet · `flqWB` could not load.
+> - Groups page: `vdSg7` waiting for you · `lUTwf` picked group waiting · `TRc3h` picked group disputed · `u0AZIu` picked group without result, "Match details" open · `mKDWO` viewer did not play, row states · `creKZ` report link and correction card.
+> - Match report: `lsvda` link copied, correction open · `GFvjR` did not play, deleted player · `ZW4NG` voided · `Dqhpx` "More details" open.
+> - No new frame: the screen after answering one group of several is `DsXAh` / `pSEXy` / `Y0p4Wr`; "Done" and back return to the groups.
+> - Ahead of the build on 2026-12-30: `TSj3J` has "Resolve result" in the sticky bar. `TSj3J` and `CBxOY` keep the proposed score outside the card, so names fit.
+> - Owner decision, 2026-12-30: `CBxOY` covers the correction card only; the match page keeps its photo header.
+
+> **Dispute state frames (2026-12-30, PAF-300): approved by the owner (2026-12-30).** Drawn in `XdzP1` for states already built.
+>
+> - Disputed and voided, later visits: `VH7by` another player · `xoPOj` community admin · `lxZZe` organizer · `mzwW5` voided, organizer or admin.
+> - Decided elsewhere: `lHqej` decided by someone else · `gk9oP` decision sent too late · `g0sY9` result kept message · `v3nSP` result voided message.
+> - Ranked blocked and friendly: `o6Tg2` disputed, blocked · `w5Fki` decision page, blocked · `W98Ao5` voided, friendly or unranked.
+> - These frames differ from the build where the build left the design system: `xoPOj` sticky buttons use the `Sticky actions` sizes; `o6Tg2` and `w5Fki` use `Notice` warning for "Can't count as Ranked yet", with one "Correct result" button.
+
 ## 1. Methodology
 
 1. Route census: every file under `src/routes` (49 at base `f78d006`) opened for `createFileRoute` target, guards (`beforeLoad`), `component`, and rendered feature component. Route roots are NOT treated as pages: layouts, outlets, redirects and endpoints are classified separately; hybrids (page + outlet) are noted.
@@ -90,11 +123,27 @@ Columns: route file stem (under `src/routes`, `.tsx` unless noted) · URL · ren
 | `_protected.matches.my` | `/matches/my` | MatchesPage (my) | page | `uePpj` list · `ylbEe` empty · card examples `Q0rIeZ` confirm again, `NjTnA` cancelled | Order: needs your reply, next match, then days; each match once. Invitations are answered in place; answer messages have no frame and use `Notice` | mapped | U11 |
 | `_protected.matches.past` | `/matches/past` | MatchesPage (past) + PastMatches + MatchHistory | page | `w25dY` list, section `u0L1Bf` "Organized by you" · `iMrfM` empty | Results to review, one history by month, then events organized without playing. `BcpYH` is "Match history detail" (group detail), not the list | mapped | U11 |
 | `_protected.matches.create` | `/matches/create` | CreateMatchPage (4 steps, state not URL) | page | `wHaAb` when and where · `vAxZh` kind of match · `ekbYa` level range excludes the organizer · `YpGDu` kind of match, unranked · `b5RR4` fill the court · `RDV2r` review · `U6o4D` published. Sheets: `SZU5Q` choose a venue · `B90DTR` another venue · `HLVvJ` optional details · `HxfZI` choose a league. Problems: `ZbhXu` details to fix · `ZHLbY` couldn't confirm · `rR2kM` no community | Redrawn in the Create Match Section (`Pm4XR`). Step is component state. Match type moved from step 1 to step 2 (leagues depend on the date); invitations moved from step 2 to step 3. Each step is checked on Continue. No source yet (D6): pair places in `b5RR4`, the approval option in `vAxZh`, the suggested player list with levels in `b5RR4` | mapped* | U13 |
-| `_protected.matches.$eventId` | `/matches/$eventId` | MatchDetailPage, MatchOverview (MatchHero, StatStrip, VenueCard, MatchDetailsCard), MatchPlaceStatus, MatchRegistrationPanel, InvitationPanel, RequestQueue, StatusBanner, organizer/result panels; Outlet when child route active | page + outlet (hybrid) | `eYIgj` friendly · `nNzWb` competitive unranked · `fo8Zn` direct join and the "Details" block · `SYMLa` only reserve open · `tYXlh` closed · `vZO5e` limit reached · `iXRPp` started · `t1ywa` place statuses (both reasons for moving up) · `PNmYG` joined, group filling · `W24p2` one group · `L54S5` removed · `rnFT7` removed, can rejoin · `NWqBP` request declined · `Lo5ki` left, can rejoin · `qdCyr` left · `JLqMT` ranked, not a member. Place requests (`t3B9J7`), requester: `dq6Hz` request sent · `Za6r4` states; invited: `Fyhbv` invitation · `c27ucrt` accepted · `c37x0cg` declined · `c4aviyi` expired | `JLqMT` contradicts protected access (D3). Management and add-player frames are redrawn in the Create Match Section (`Pm4XR`); the `OkNwP` board is gone and its frames kept their IDs. Change: `c5xzgnc` menu · `lJHUZ` small edit · `c9n78kb` changed by someone else · `t0SZec` big change. Confirm again: `cb5peff` waiting for answers · `oVtuS` confirm your place · `uiRqp` group set at the deadline. People: `q2TCnQ` remove · `m7hh3` leave or hand over · `GfYxR` pick a new organizer · `c7o7c5e` organizing, not playing. End and locks: `Ht2Oq` cancel · `c8dcjv8` canceled · `dmvWu` registration closed (also covers adding a player after the cutoff) · `ccicygl` started · `cdqb0a4` result sent. Add a player: `co8jidd` entry · `cf0upja` empty · `cfwdgnk` filled · `cguq9eu` errors · `chqpyh1` sending · `cpyqqne` playing · `cr29n0n` in reserve · `ckj6w7i` not sent · `cjkbpht` too many invitations · `cli9h0q` offline. Planned pairs (PAF-276, only the pairs parts built; the rest of these frames waits for PAF-291): `ZCoJN` player view · `iMmhW` organizer, pairs not set · `w0NGot` organizer, pairs set · `kLaMz` pairs outdated · `aK81P` set pairs sheet · `xz4Pe` sheet error. Result states on this page: `sLXK7` approve · `alZmm` pending · `iXRPp` started, no result yet (bar with "Record result" only for who may record) · `JXjNs` pending/auto-confirm board · `CWJkF` dispute · `H6VcqC` reject dialog · `GMcbD` partial resolution · `adujr` amendment request · `s5TRC` corrected review | mapped* (D3: `JLqMT` visuals for authorized states only) | U12/U14/U16 |
+| `_protected.matches.$eventId` | `/matches/$eventId` | MatchDetailPage, MatchOverview (MatchHero, StatStrip, VenueCard, MatchDetailsCard), MatchPlaceStatus, MatchRegistrationPanel, InvitationPanel, RequestQueue, StatusBanner, organizer/result panels; Outlet when child route active | page + outlet (hybrid) | `eYIgj` friendly · `nNzWb` competitive unranked · `fo8Zn` direct join and the "Details" block · `SYMLa` only reserve open · `tYXlh` closed · `vZO5e` limit reached · `iXRPp` started · `t1ywa` place statuses (both reasons for moving up) · `PNmYG` joined, group filling · `W24p2` one group · `L54S5` removed · `rnFT7` removed, can rejoin · `NWqBP` request declined · `Lo5ki` left, can rejoin · `qdCyr` left · `JLqMT` ranked, not a member. Place requests (`t3B9J7`), requester: `dq6Hz` request sent · `Za6r4` states; invited: `Fyhbv` invitation · `c27ucrt` accepted · `c37x0cg` declined · `c4aviyi` expired | `JLqMT` contradicts protected access (D3). Management and add-player frames are redrawn in the Create Match Section (`Pm4XR`); the `OkNwP` board is gone and its frames kept their IDs. Change: `c5xzgnc` menu · `lJHUZ` small edit · `c9n78kb` changed by someone else · `t0SZec` big change. Confirm again: `cb5peff` waiting for answers · `oVtuS` confirm your place · `uiRqp` group set at the deadline. People: `q2TCnQ` remove · `m7hh3` leave or hand over · `GfYxR` pick a new organizer · `c7o7c5e` organizing, not playing. End and locks: `Ht2Oq` cancel · `c8dcjv8` canceled · `dmvWu` registration closed (also covers adding a player after the cutoff) · `ccicygl` started · `cdqb0a4` result sent. Add a player: `co8jidd` entry · `cf0upja` empty · `cfwdgnk` filled · `cguq9eu` errors · `chqpyh1` sending · `cpyqqne` playing · `cr29n0n` in reserve · `ckj6w7i` not sent · `cjkbpht` too many invitations · `cli9h0q` offline. Planned pairs (PAF-276, only the pairs parts built; the rest of these frames waits for PAF-291): `ZCoJN` player view · `iMmhW` organizer, pairs not set · `w0NGot` organizer, pairs set · `kLaMz` pairs outdated · `aK81P` set pairs sheet · `xz4Pe` sheet error. Result states on this page: see "Match results journey" below; `iXRPp` started, no result yet (bar with "Record result" only for who may record) | mapped* (D3: `JLqMT` visuals for authorized states only) | U12/U14/U16 |
 | `_protected.matches.$eventId.players` | `/matches/$eventId/players` | MatchPlayersPage (GroupCard, PlayerRow; data from the parent loader) | page | `xC04T` groups, reserve queue, not playing, awaiting reconfirmation | Same access as match detail. The organizer removes players here. Group 3 of `xC04T` follows `GroupCard` with free places (P6) | mapped | PAF-297 |
 | `_protected.matches.$eventId.requests` (new) | `/matches/$eventId/requests` | MatchRequestQueue, today a panel in MatchDetailPage | page | `CLn9x` queue · `e5UXQ` one approved · `wB4gm` decline sheet · `qbPkf` full, reserve next · `Z6Kzho` all answered · `lscRN` request changed · `bpomw` registration closed · `L7OZtx` load failed | Organizer only. Entry points: request notification, `c5xzgnc` "Join requests" row | mapped, route to be built | U14 |
-| `_protected.matches.$eventId.record` | `/matches/$eventId/record` | RecordMatchResultPage | page | Score step: `lKv9B` win · `XySt5` draw, third set off · `wsXWA` invalid set. Players step with planned pairs: `mychJ` (PAF-276, today's controls kept). Review step: `GPo9z` win · `c0wbmu` incomplete · `NZk5H` friendly | All six are full screens since 2026-12-25; the former previews `Hzcid`, `BnwEB`, `u78yF`, `LD9Jv` were merged into them and removed | mapped | U15 |
-| `_protected.matches.$eventId.groups.$groupId` | `/matches/$eventId/groups/$groupId` | ConfirmedGroupDetail | page | `BcpYH` (D7: confirmed group detail) | Name match only ("Match history detail"); confirm | mapped* | U20 |
+| `_protected.matches.$eventId.record` | `/matches/$eventId/record` | RecordMatchResultPage | page | Score step: `lKv9B` win · `bBkPc` two sets to none · `XySt5` draw, third set off · `fYzda` unfinished third set · `wsXWA` invalid set. Players step with planned pairs: `mychJ` (PAF-276, today's controls kept). Review step: `GPo9z` win · `c0wbmu` incomplete · `NZk5H` friendly · `sutFE` time and court sheet · `AqK5W` time that occurs twice | All six are full screens since 2026-12-25; the former previews `Hzcid`, `BnwEB`, `u78yF`, `LD9Jv` were merged into them and removed | mapped | U15 |
+| `_protected.matches.$eventId.groups.$groupId` | `/matches/$eventId/groups/$groupId` | ConfirmedGroupDetail (match report) | page | `BcpYH` | Confirmed result of one group. Cancelled matches have no heading of their own (owner decision, PAF-300) | mapped | PAF-308 |
+| `_protected.matches.$eventId.results.$proposalId.dispute` | `/matches/$eventId/results/$proposalId/dispute` | DisputeDecisionPage | page | `CWJkF` decide · `s4xrbl` keep as sent · `UIcZb` void · `w5Fki` Ranked blocked · `lHqej` decided by someone else · `gk9oP` decision sent too late | Community admin only; data from the match loader | mapped | PAF-306 |
+| `_protected.matches.$eventId.results.$proposalId.correction` | `/matches/$eventId/results/$proposalId/correction` | ResultCorrectionPage | page | `adujr` request · `N6dNk` request by a player · `U9710` request sent · `s5TRC` what changes | One address from request to decision; data from the match loader | mapped | PAF-307 |
+
+#### Match results journey (PAF-300)
+
+States of `/matches/$eventId` once a result exists, and where each screen reads its data. Frames are in the Review Result Section (`XdzP1`).
+
+| State | Frames | Data source |
+| --- | --- | --- |
+| Waiting: approve, reject, sent | `sLXK7` approve · `H6VcqC` reject sheet · `alZmm`, `JXjNs` waiting | `get_match_event_result_proposals` (actions and deadline), `review_match_event_result` |
+| After the viewer's yes | `DsXAh` confirmed · `pSEXy` other pair still to answer | proposal; level change from the match rating changes read; league row from the proposal's competition status |
+| Disputed and voided | `Y0p4Wr` dispute sent · `VH7by` another player · `xoPOj` admin · `lxZZe` organizer · `o6Tg2` Ranked blocked · `kLPas`, `mzwW5`, `W98Ao5` voided | proposal dispute evidence, `get_result_dispute_resolutions`, `is_community_admin` |
+| After an admin decision | `g0sY9` result kept · `v3nSP` result voided | `get_result_dispute_resolutions` |
+| Several groups | `GMcbD` own group first · `u6KFJb` all confirmed · `ehU5p` viewer did not play | proposals of every group, `result_summary` of the match; no new route or read |
+
+The match report (`BcpYH`) reads `get_statistics_group_detail`; who may correct, open corrections and the organizer come from the parent match loader. The level estimate on the review step is `preview_match_result_level`.
 
 ### Community (U8 · U9 · U10 · U17 · U20 · U22)
 
@@ -246,9 +295,9 @@ See section 6 for source evidence per promise. **Question.** For each design pro
 
 ### D7 — Contradictory or partial candidates
 
-**OWNER DECISION (2026-11-19):** Confirmed. Route-specific frames always take precedence over generic ones, and the candidate mappings are adopted: `Qstxv` = community onboarding, `dSEX3` = discovery; `FZlHy` = forgot-password sent state; `CWJkF` = record-only (no route); `gGNxk` serves both platform queue and detail; route-specific result fragments beat generic `lKv9B` where they exist; `BcpYH` = group detail; diagnostics frames serve both community and platform families; top-level management frames beat `OkNwP` composite children where both match.
+**OWNER DECISION (2026-11-19):** Confirmed. Route-specific frames always take precedence over generic ones, and the candidate mappings are adopted: `Qstxv` = community onboarding, `dSEX3` = discovery; `FZlHy` = forgot-password sent state; `CWJkF` = record-only (no route; superseded 2026-12-25, route built in PAF-306); `gGNxk` serves both platform queue and detail; route-specific result fragments beat generic `lKv9B` where they exist; `BcpYH` = group detail; diagnostics frames serve both community and platform families; top-level management frames beat `OkNwP` composite children where both match.
 
-**OWNER DECISION (2026-12-25):** `CWJkF` is kept as a real screen, replacing its record-only status; a route still has to be defined for it. The record-result fragments are now full screens, so the fragment precedence rule no longer applies to them.
+**OWNER DECISION (2026-12-25):** `CWJkF` is kept as a real screen, replacing its record-only status; its route is `/matches/$eventId/results/$proposalId/dispute` (PAF-306). The record-result fragments are now full screens, so the fragment precedence rule no longer applies to them.
 
 **OWNER DECISION (2026-12-25):** Place requests is its own organizer screen with its own route, as drawn in `t3B9J7`, instead of a panel inside match detail.
 
@@ -294,7 +343,6 @@ Top-level nodes not assigned to a unit/state:
 Design-only or no-route state frames (implementation blocked or record-only until a decision):
 - `Ex7RD`, `y4Zeg` — no Community overview/ranking route (D4).
 - `vARtQ` composition — no Me route (D5).
-- `CWJkF` — kept as a real screen (D7, 2026-12-25); its route is still to be defined.
 - `Qstxv` — second discovery destination beyond onboarding (D7).
 - `JLqMT` — public access not available (D3).
 - `FZlHy` — ambiguous destination (D7).
@@ -319,7 +367,10 @@ Design-only or no-route state frames (implementation blocked or record-only unti
 | Available matches filters (`ENn8Q`) | `list_match_events` args `p_my_level`, `p_today`, `p_event_type` (Available only) | sourced |
 | Statistics filters (`m8Loju`, `RN0yw`) | URL filters via `parseFilterSearch` / `statistics-search` | available; period options to verify in U20 |
 | Predefined teams (`b5RR4`) | `team_assignment_mode` PREDEFINED_TEAMS / POST_MATCH_TEAMS radios | mode available; pair pickers no source |
-| Auto-confirm deadline (`JXjNs`, `alZmm`) | match result model deadline fields | relative label derivable |
+| Auto-confirm deadline (`JXjNs`, `alZmm`) | match result model deadline fields | shown as a date and time |
+| Level change after a result (`DsXAh`, `BcpYH`) | match rating changes; `get_statistics_group_detail` | available once the result is rated |
+| "Dispute sent" facts (`Y0p4Wr`) | proposal dispute evidence (reason, note), result deadline fields | available |
+| Results of several groups (`GMcbD`, `u6KFJb`, `ehU5p`) | `get_match_event_result_proposals`, `result_summary` | available |
 | Level review request fields (`qWosG`) | evidence optional (`p_evidence`), min/max level, cancel RPC | range and exact level both drawn since 2026-12-26; id/ETA removed from the frames |
 | Community stats "Average level", "Most active venue" (`o9iaC1`) | not in `CommunityStatistics` contract (months/weeks buckets and competitive/played exist) | no source yet; planned, implement later |
 | "Tiebreaks" won and lost (`z6vIR`) | not in `PlayerAdvancedStatistics` contract | no source yet; planned, implement later |

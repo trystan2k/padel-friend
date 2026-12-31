@@ -252,17 +252,18 @@ export function validateResultPlayedLocal(value: unknown) {
   return { local: value.local, offset_seconds: value.offset_seconds };
 }
 
-export function validateSubmitMatchEventResult(value: unknown) {
+const RESULT_FACT_KEYS = [
+  'event_id',
+  'group_number',
+  'teams',
+  'sets',
+  'played_local',
+  'court_label'
+] as const;
+
+/** One group's result, in the shape shared by sending it and estimating its effect. */
+function resultFacts(value: Record<string, unknown>) {
   if (
-    !exact(value, [
-      'event_id',
-      'group_number',
-      'teams',
-      'sets',
-      'played_local',
-      'court_label',
-      'request_id'
-    ]) ||
     typeof value.group_number !== 'number' ||
     !Number.isSafeInteger(value.group_number) ||
     value.group_number < 1
@@ -282,7 +283,17 @@ export function validateSubmitMatchEventResult(value: unknown) {
     teams: validateMatchResultTeams(value.teams),
     sets: validateMatchResultSets(value.sets),
     played_local: validateResultPlayedLocal(value.played_local),
-    court_label: typeof value.court_label === 'string' ? value.court_label.trim() : null,
-    request_id: validateMatchUuid(value.request_id)
+    court_label: typeof value.court_label === 'string' ? value.court_label.trim() : null
   };
+}
+
+export function validateSubmitMatchEventResult(value: unknown) {
+  if (!exact(value, [...RESULT_FACT_KEYS, 'request_id']))
+    throw new MatchResultValidationError('INVALID_REQUEST');
+  return { ...resultFacts(value), request_id: validateMatchUuid(value.request_id) };
+}
+
+export function validatePreviewMatchResultLevel(value: unknown) {
+  if (!exact(value, RESULT_FACT_KEYS)) throw new MatchResultValidationError('INVALID_REQUEST');
+  return resultFacts(value);
 }

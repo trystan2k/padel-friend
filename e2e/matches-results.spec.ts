@@ -9,6 +9,7 @@ import {
   openRecord,
   resultFixtures,
   review,
+  send,
   sql
 } from './matches-results-fixtures';
 
@@ -43,14 +44,14 @@ test('assign two groups and submit only one pending result', async ({ browserNam
   await waitForHydratedPage(page);
   await page.getByRole('combobox', { name: r.groupLabel, exact: true }).selectOption('2');
   const groupTwo = await correctTeams(page);
-  await expect(page.getByRole('button', { name: r.confirmTeams, exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: r.entry.continue, exact: true })).toBeEnabled();
   await page.getByRole('combobox', { name: r.groupLabel, exact: true }).selectOption('1');
   const teams = await correctTeams(page);
   expect(
     new Set([...teams.team_a, ...teams.team_b, ...groupTwo.team_a, ...groupTwo.team_b]).size
   ).toBe(8);
   await enterScore(page);
-  await expect(page.getByText(r.record.outcome.draw, { exact: true })).toBeVisible();
+  await expect(page.getByText(r.verdict.draw, { exact: true })).toBeVisible();
   await review(page);
   await info.attach('manual-draw-review', {
     body: await page.screenshot({
@@ -63,17 +64,13 @@ test('assign two groups and submit only one pending result', async ({ browserNam
   await openRecord(stale, id);
   await enterScore(stale);
   await review(stale);
-  await page.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(page.getByText(r.pending, { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: r.pending })).toContainText(
-    fill(r.versionLabel, { version: 1 })
-  );
-  await expect(page.getByText(fill(r.autoConfirmIn, { hours: 48 }), { exact: true })).toBeVisible();
-  await stale.getByRole('button', { name: r.submit, exact: true }).click();
+  await send(page);
+  await expect(page).toHaveURL(new RegExp(`/matches/${id}$`));
+  await stale.getByRole('button', { name: r.entry.send, exact: true }).click();
   await expect(stale.getByText(r.errors.activeProposal, { exact: true })).toBeVisible();
   await expect(stale.getByRole('button', { name: r.reload, exact: true })).toBeVisible();
   await expect(stale.locator('form')).toContainText(fill(r.versionLabel, { version: 1 }));
-  await expect(stale.getByRole('button', { name: r.submit, exact: true })).toHaveCount(0);
+  await expect(stale.getByRole('button', { name: r.entry.send, exact: true })).toHaveCount(0);
   const proposals = await f.rpc(f.creator, 'get_match_event_result_proposals', {
     p_match_event_id: id
   });
@@ -109,15 +106,6 @@ test('assign two groups and submit only one pending result', async ({ browserNam
     Date.parse(String(facts.review_deadline_at)) - Date.parse(String(facts.submitted_at))
   ).toBe(48 * 3_600_000);
   expect(Date.parse(String(facts.played_at_utc))).toBe(Date.parse('2026-10-23T18:30:00Z'));
-  await expect(page.getByRole('region', { name: r.pending })).toContainText(
-    fill(r.autoConfirmDeadline, {
-      deadline: new Intl.DateTimeFormat('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'UTC'
-      }).format(new Date(String(facts.review_deadline_at)))
-    })
-  );
   expect(await officialSnapshot(f.community)).toEqual(before);
   expect(await sql(rosterQuery)).toEqual(rosterBefore);
   const notificationsAfter = await sql(`select id,kind,category,event_key,
@@ -164,7 +152,12 @@ test('assign two groups and submit only one pending result', async ({ browserNam
     }))
   );
   await f.open(page, id);
-  await expect(page.getByText(r.pendingDescription, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: fill(r.groups.progress, { confirmed: 0, total: 2 })
+    })
+  ).toBeVisible();
   await info.attach('manual-pending-match-detail', {
     body: await page.screenshot({
       path: info.outputPath('manual-pending-match-detail.png'),

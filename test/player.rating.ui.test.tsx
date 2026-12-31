@@ -304,7 +304,7 @@ describe('RatingHistory', () => {
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
     expect(mocks.history).toHaveBeenCalledWith({ data: { limit: 10, cursor: 'cursor' } });
     expect(screen.getByText('Loss')).toBeTruthy();
-    expect(screen.getByText('-0.05')).toBeTruthy();
+    expect(screen.getByText('−0.05')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more games' })).toBeNull();
   });
 
@@ -790,25 +790,26 @@ describe('MatchResultRatingChanges', () => {
     mocks.changes.mockResolvedValue({ status: 'ok', value: { ...changesPayload, revision: 1 } });
     render(wrap(<MatchResultRatingChanges eventId="e" revision={2} />));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Explain rating change/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Explain level change/ })).toBeNull();
   });
 
   it('lists each played participant with change, reliability and an explain action', async () => {
     mocks.changes.mockResolvedValue({ status: 'ok', value: changesPayload });
     mocks.explanation.mockResolvedValue({ status: 'ok', value: explanationPayload });
     render(wrap(<MatchResultRatingChanges eventId="22222222-2222-4222-8222-222222222222" />));
-    expect(screen.getByRole('heading', { name: 'Rating changes' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Level changes' })).toBeTruthy();
     const group = await screen.findByRole('heading', { name: 'Group 1' });
     const list = within(group.closest('section')!).getByRole('list');
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(4);
     expect(rows[1]!.textContent).toContain('Player 2Provisional');
     expect(rows[0]!.textContent).toContain('+0.12');
-    expect(rows[0]!.textContent).toContain('Reliability 10% to 16%');
+    expect(rows[0]!.textContent).toContain('Level reliability from 10% to 16%');
     expect(screen.queryByText(/invit|adder|added by/i)).toBeNull();
+    expect(screen.getByText(/^Played /)).toBeTruthy();
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Explain rating change for Player 3, group 1' })
+      screen.getByRole('button', { name: 'Explain level change for Player 3, group 1' })
     );
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findAllByRole('listitem')).toHaveLength(4);

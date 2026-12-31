@@ -191,7 +191,7 @@ test('dashboard to player, partner pair, opponent head-to-head and group detail 
     .click();
   await expect(page).toHaveURL(/\/matches\/[0-9a-f-]+\/groups\/[0-9a-f-]+$/);
   await waitForHydratedPage(page);
-  await expect(page.getByRole('heading', { name: t.detail.title })).toBeVisible();
+  await expect(page.getByText(t.detail.report.title, { exact: true })).toBeVisible();
   expectNoBrowserErrors(page);
 });
 

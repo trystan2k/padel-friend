@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationBadge } from '../src/features/notifications/NotificationBadge';
+import { REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 
 type GetCount = () => Promise<number>;
 
@@ -142,7 +143,10 @@ describe('notification badge', () => {
     expect(mocks.count).toHaveBeenCalledTimes(1);
 
     await act(async () => first.resolve(2));
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(2));
+    // The queued read starts after the loop's pause.
+    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(2), {
+      timeout: REFRESH_MIN_PAUSE_MS * 2
+    });
     await act(async () => trailing.resolve(3));
     await waitFor(() =>
       expect(

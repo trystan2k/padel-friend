@@ -82,7 +82,7 @@ export const styles = stylex.create({
   content: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-12)',
+    gap: 'var(--space-20)',
     minWidth: 0,
     minHeight: 'var(--space-40)',
     flexShrink: 1,

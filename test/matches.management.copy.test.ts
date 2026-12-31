@@ -109,7 +109,6 @@ describe('match management copy contract', () => {
         'resultProtected',
         'title',
         'correctionExplanation',
-        'correctionUnavailable',
         'backToMatch'
       ].map((key) => `matches.management.unavailable.${key}`),
       ...[

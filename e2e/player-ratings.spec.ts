@@ -6,6 +6,7 @@ import { eventCount, ledger, removeProvisionalEvidence, states } from './player-
 import {
   copies,
   enterScore,
+  send,
   fill,
   openRecord,
   resultFixtures,
@@ -216,8 +217,7 @@ test('manual confirmation changes the level; Me, history and explanation show th
     [6, 3, true]
   ]);
   await review(submitter);
-  await submitter.getByRole('button', { name: r.submit, exact: true }).click();
-  await expect(submitter.getByText(r.pending, { exact: true })).toBeVisible();
+  await send(submitter);
 
   const teams = await teamsOf(eventId);
   const mine = teams.team_a.includes(f.creator.id) ? 'team_a' : 'team_b';
@@ -228,8 +228,10 @@ test('manual confirmation changes the level; Me, history and explanation show th
   const privacy = watchRatingResponses(reviewer);
   await f.open(reviewer, eventId);
   const card = reviewer.getByRole('article', { name: fill(r.group, { number: 1 }), exact: true });
-  await reviewAction(card, r.review.approve).click();
+  await reviewAction(card, r.check.approve).click();
   await expect(card).toHaveAttribute('data-result-status', 'confirmed');
+  await expect(reviewer.getByText(r.approved.youApproved, { exact: true })).toBeVisible();
+  await reviewer.getByRole('button', { name: r.approved.done, exact: true }).click();
 
   // Result-detail entry point: per-player changes for the four who played.
   const changes = reviewer.getByRole('heading', { name: rating.changes.title });

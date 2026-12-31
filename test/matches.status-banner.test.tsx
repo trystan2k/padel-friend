@@ -24,7 +24,7 @@ describe('match status banners', () => {
         closed: i18n.t('matches.management.unavailable.cutoff'),
         started: i18n.t('matches.management.unavailable.started'),
         cancelled: i18n.t('matches.management.unavailable.cancelled'),
-        result_protected: ['resultProtected', 'correctionExplanation', 'correctionUnavailable']
+        result_protected: ['resultProtected', 'correctionExplanation']
           .map((key) => i18n.t(`matches.management.unavailable.${key}`))
           .join(' ')
       };

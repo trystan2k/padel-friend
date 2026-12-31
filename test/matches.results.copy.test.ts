@@ -52,6 +52,19 @@ describe('result copy', () => {
         .sort()
     ).toEqual(Object.keys(catalog.matches.results.conflicts).sort());
   });
+  it.each([
+    ['pt-BR', pt],
+    ['es', es]
+  ] as const)('has every report key and placeholder in %s', (_locale, catalog) => {
+    const shape = (value: unknown) =>
+      leaves(value)
+        .map(([key, text]) => {
+          const names = [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]!);
+          return `${key}:${names.sort().join()}`;
+        })
+        .sort();
+    expect(shape(catalog.statistics.detail)).toEqual(shape(en.statistics.detail));
+  });
   it.each([en, pt, es])('includes every result state and mapped error', (catalog) => {
     for (const key of [
       'record',
@@ -59,20 +72,12 @@ describe('result copy', () => {
       'teams',
       'suggested',
       'changeTeams',
-      'sets',
       'setState',
-      'outcome',
-      'outcomeHelper',
-      'ratingEffect',
-      'ratingEffectNone',
       'playedAt',
       'playedAtOffset',
-      'courtLabel',
-      'submit',
+      'entry',
       'submitting',
-      'pending',
       'pendingDescription',
-      'autoConfirmIn',
       'reviewDeadline',
       'versionLabel'
     ]) {

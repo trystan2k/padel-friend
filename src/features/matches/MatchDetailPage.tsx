@@ -26,6 +26,8 @@ import {
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchInvitation } from './match-invitation-model';
 import { MatchRequestQueue } from './MatchRequestQueue';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import type { MatchEventDetail } from './match-contracts';
 import type {
   MatchRegistrationQueue,
@@ -47,27 +49,10 @@ import { MatchRegistrationLoadError, MatchUnavailable } from './MatchReadFailure
 import { MatchChangeOfPlans, MatchOrganizerRole, MatchPlaceStatus } from './MatchPlaceStatus';
 import { MatchStatusBanner } from './MatchStatusBanner';
 import { MatchResultDetail } from './MatchResultDetail';
+import type { SettledDecision } from './DisputeDecisionPage';
 import type { ResultProposal } from './match-result-model';
+import { shareLink } from '../../lib/share-link';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
-
-/** The share sheet, else the clipboard. Closing the sheet is a choice, not a failure. */
-export async function shareMatchLink(
-  url: string,
-  platform: { share?: Navigator['share']; clipboard?: Pick<Clipboard, 'writeText'> }
-) {
-  if (platform.share) {
-    try {
-      await platform.share({ url });
-      return 'shared' as const;
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return 'dismissed' as const;
-      if (!platform.clipboard) throw error;
-    }
-  }
-  if (!platform.clipboard) throw new Error('SHARE_UNAVAILABLE');
-  await platform.clipboard.writeText(url);
-  return 'copied' as const;
-}
 
 /** A result recorded elsewhere replaces the started page without a reload. */
 function StartedRefresh({ eventId }: { eventId: string }) {
@@ -95,7 +80,9 @@ export function MatchDetailPage({
   proposals = [],
   proposalsError = false,
   proposalsForbidden = false,
-  corrections
+  corrections,
+  disputeSettled,
+  selectedResultGroup
 }: {
   event: MatchEventDetail | null;
   loadError?: boolean;
@@ -119,10 +106,14 @@ export function MatchDetailPage({
   proposalsError?: boolean;
   proposalsForbidden?: boolean;
   corrections?: ResultCorrectionsData;
+  disputeSettled?: SettledDecision;
+  selectedResultGroup?: number;
 }) {
   const { t } = useTranslation();
   const editTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
+  // A result just sent from here is not on screen yet.
+  const awaiting = useAwaitingRead(event?.event_id ?? '', event?.as_of ?? '');
   const wasEditing = useRef(false);
   // Leaving the edit page returns focus to its trigger (or the page heading when it is gone).
   useEffect(() => {
@@ -152,7 +143,7 @@ export function MatchDetailPage({
     try {
       const platform = sharePlatform ?? (typeof window === 'undefined' ? null : window.navigator);
       if (!platform) throw new Error('SHARE_UNAVAILABLE');
-      const result = await shareMatchLink(canonical, platform);
+      const result = await shareLink(canonical, platform);
       setFeedback({ id: eventId, copied: result === 'copied', failed: false });
     } catch {
       setFeedback({ id: eventId, copied: false, failed: true });
@@ -175,6 +166,8 @@ export function MatchDetailPage({
         onRefresh={onRetry}
         proposalsError={proposalsError}
         corrections={corrections}
+        settled={disputeSettled}
+        selectedGroup={selectedResultGroup}
       />
     );
   const cancelled = event.status === 'cancelled';
@@ -469,10 +462,11 @@ export function MatchDetailPage({
         {started && management?.correction.available && (
           <StickyActions
             data-match-action-bar=""
-            helper={t('matches.detail.action.started')}
+            helper={awaiting ? <AwaitingReadNote /> : t('matches.detail.action.started')}
             xstyle={shell.actionBar}
           >
             <ButtonLink
+              disabled={awaiting}
               to="/matches/$eventId/record"
               params={{ eventId: management.correction.event_id }}
               search={{ correctionProposalId: undefined, groupNumber: undefined }}

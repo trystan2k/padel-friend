@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ResultPlayer, ResultProposal } from './match-result-model';
 import { matchResultReviewStyles as s } from './match-result.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
-import { recordResultStyles as r } from './record-match-result.styles';
+import { Notice } from '../../components/ui/Notice/Notice';
 
 /**
  * Visible blocked state for a Ranked group that cannot become official. The only resolution is the
@@ -13,11 +13,14 @@ import { recordResultStyles as r } from './record-match-result.styles';
 export function MatchResultRankedBlocked({
   eventId,
   proposal,
-  recording = false
+  withoutCorrection = false,
+  disabled = false
 }: {
   eventId: string;
   proposal: ResultProposal;
-  recording?: boolean;
+  /** The page already offers the correction. */
+  withoutCorrection?: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const blocked = proposal.ranked_blocked;
@@ -31,11 +34,11 @@ export function MatchResultRankedBlocked({
     )
     .join(', ');
   const headingId = `ranked-blocked-${proposal.proposal_id}`;
-  const Heading = recording ? 'h2' : 'h4';
   const correctionLink = (
     <ButtonLink
       variant="secondary"
       size="md"
+      disabled={disabled}
       to="/matches/$eventId/record"
       params={{ eventId }}
       search={{
@@ -46,39 +49,25 @@ export function MatchResultRankedBlocked({
       {t('matches.results.correctResult')}
     </ButtonLink>
   );
-  const copy = (
-    <>
-      <Heading id={headingId} {...stylex.props(s.rankedBlockedTitle)}>
-        {t('matches.results.rankedBlocked.title')}
-      </Heading>
-      <p {...stylex.props(s.impactCopy)}>
-        {t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}
-      </p>
-      <p {...stylex.props(s.impactCopy)}>
-        {proposal.can_correct
-          ? t('matches.results.rankedBlocked.resolution')
-          : t('matches.results.rankedBlocked.organizerOnly')}
-      </p>
-      {proposal.can_correct && correctionLink}
-    </>
-  );
+  const resolution = proposal.can_correct
+    ? t('matches.results.rankedBlocked.resolution')
+    : t('matches.results.rankedBlocked.organizerOnly');
+  const action = proposal.can_correct && !withoutCorrection && correctionLink;
 
+  // Frames o6Tg2 and w5Fki.
   return (
-    <section
-      data-result-section={recording ? 'ranked-blocked' : undefined}
+    <Notice
+      tone="warning"
+      render={<section />}
       aria-labelledby={headingId}
-      {...stylex.props(recording ? r.blocked : s.rankedBlocked)}
+      action={action}
+      xstyle={s.rankedBlockedNotice}
     >
-      {recording ? (
-        <>
-          <span aria-hidden="true" {...stylex.props(r.outcomeIcon)}>
-            !
-          </span>
-          <div {...stylex.props(r.blockedCopy)}>{copy}</div>
-        </>
-      ) : (
-        copy
-      )}
-    </section>
+      <h2 id={headingId} {...stylex.props(s.rankedBlockedNoticeTitle)}>
+        {t('matches.results.rankedBlocked.title')}
+      </h2>
+      <span>{t(`matches.results.rankedBlocked.reason.${blocked.reason}`, { names })}</span>
+      <span>{resolution}</span>
+    </Notice>
   );
 }

@@ -7,6 +7,7 @@ import type {
   NotificationPage
 } from '../src/features/notifications/notification-model';
 import { useNotifications } from '../src/features/notifications/use-notifications';
+import { REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 
 type ListNotifications = (options: {
   data: {
@@ -122,7 +123,10 @@ describe('notification freshness', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     first.resolve(page([]));
 
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    // The queued read starts after the loop's pause.
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2), {
+      timeout: REFRESH_MIN_PAUSE_MS * 2
+    });
     expect(result.current.loading).toBe(false);
   });
 

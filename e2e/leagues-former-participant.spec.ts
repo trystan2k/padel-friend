@@ -113,8 +113,7 @@ async function visit(page: Page, path: string) {
   await page.goto(path);
   await waitForHydratedPage(page);
 }
-const leagueLink = (page: Page) =>
-  page.getByRole('link', { name: fill(history.leagueLink, { name: LEAGUE_NAME }) });
+const leagueLink = (page: Page) => page.getByRole('link', { name: new RegExp(`^${LEAGUE_NAME}`) });
 /** A history row names its League to assistive technology only. */
 const leagueRow = (page: Page) =>
   page.getByRole('link').filter({ hasText: fill(history.league, { name: LEAGUE_NAME }) });

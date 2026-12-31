@@ -1,147 +1,116 @@
 import * as stylex from '@stylexjs/stylex';
 
+const text = {
+  margin: 0,
+  fontFamily: 'var(--font-family-body)',
+  lineHeight: 'var(--font-line-height-comfortable)',
+  overflowWrap: 'anywhere'
+} as const;
+
+// SetScore's own breakpoint: under it the set label takes its own line.
+const NARROW = '@container (max-width: 20.2em)';
+
+// Frames mychJ, lKv9B and GPo9z.
 export const recordResultStyles = stylex.create({
   page: {
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
     maxWidth: 'calc(var(--space-40) * 16)',
-    paddingInline: 'var(--space-20)',
-    gap: 'var(--space-12)',
-    fontSize: 'var(--font-size-14)'
-  },
-  // The shared top bar spans the page gutters and sits at the top of the page.
-  bar: {
-    marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockStart: 'calc(-1 * var(--space-18))'
-  },
-  sectionTitle: {
-    margin: 0,
+    minHeight: '100dvh',
+    marginInline: 'auto',
     fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-bold)',
-    overflowWrap: 'anywhere'
+    color: 'var(--color-text)'
   },
-  selection: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    gap: 'var(--space-12)'
+  form: { display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 },
+  content: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    gap: 'var(--space-20)',
+    minWidth: 0,
+    paddingBlockStart: 'var(--space-8)',
+    paddingBlockEnd: 'var(--space-24)',
+    paddingInline: 'var(--space-20)'
   },
-  selectionWide: { gridColumn: '1 / -1' },
-  selectionNames: { display: 'grid', gap: 'var(--space-6)' },
-  plainLabel: { textTransform: 'none', fontSize: 'var(--font-size-14)' },
-  matchups: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    gap: 'var(--space-8)',
-    textAlign: 'center'
+  contentWide: { gap: 'var(--space-24)' },
+  fields: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 'inherit',
+    minWidth: 0,
+    margin: 0,
+    padding: 0,
+    borderWidth: 0
   },
-  sets: { display: 'grid', gap: 'var(--space-12)', minWidth: 0 },
-  scorePair: {
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      '@media (max-width: 359px)': 'minmax(0, 1fr)'
-    }
+  teamsCard: { gap: 'var(--space-16)' },
+  note: { ...text, fontSize: 'var(--font-size-14)', color: 'var(--color-muted)' },
+  team: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
+  teamLabel: { ...text, fontSize: 'var(--font-size-14)', fontWeight: 'var(--font-weight-bold)' },
+  player: { display: 'flex', alignItems: 'center', gap: 'var(--space-12)', minWidth: 0 },
+  playerName: {
+    ...text,
+    fontSize: 'var(--font-size-16)',
+    fontWeight: 'var(--font-weight-semibold)'
   },
-  mobileScoreLabel: {
-    paddingBlock: {
-      default: 0,
-      '@media (max-width: 359px)': 'var(--space-4)'
-    },
-    display: {
-      default: 'none',
-      '@media (max-width: 359px)': 'block'
-    }
+  error: {
+    ...text,
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)',
+    color: 'var(--color-red)'
   },
-  setCard: {
-    display: 'grid',
-    gap: 'var(--space-4)',
-    backgroundColor: 'var(--color-surface)',
-    borderRadius: 'var(--radius-16)',
-    paddingBlock: 'var(--space-6)',
-    paddingInline: 'var(--space-6)',
+  sets: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
+  // Lines the pair names up with the steppers of `SetScore`: same inset, label width and gap.
+  headings: {
+    containerType: 'inline-size',
+    fontSize: 'var(--font-size-16)',
+    paddingInline: 'calc(var(--space-12) + var(--border-width-sm))'
+  },
+  headingRow: { display: 'flex', alignItems: 'flex-start', gap: 'var(--space-10)' },
+  headingSpace: {
+    flexShrink: 0,
+    width: 'var(--space-40)',
+    display: { default: 'block', [NARROW]: 'none' }
+  },
+  pairHeading: {
+    display: 'flex',
+    flex: '1 1 0',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 'var(--space-6)',
     minWidth: 0
   },
-  setHeading: {
+  avatars: { display: 'flex', gap: 'var(--space-4)' },
+  pairName: {
+    ...text,
+    maxWidth: '100%',
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-bold)',
+    textAlign: 'center'
+  },
+  stopped: {
     display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-4)',
-    paddingInline: 'var(--space-6)'
-  },
-  field: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-    alignItems: 'center',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  stepButton: {
-    padding: 0,
-    width: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-12)',
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    font: 'inherit',
-    fontSize: 'var(--font-size-18)',
-    cursor: 'pointer',
-    ':is([data-disabled], :disabled)': { color: 'var(--color-muted)', cursor: 'default' }
-  },
-  number: {
-    minHeight: 'calc(var(--space-40) + var(--space-12))',
-    borderRadius: 'var(--radius-12)',
-    padding: 0,
-    fontVariantNumeric: 'tabular-nums'
-  },
-  setError: { paddingBlockStart: 'var(--space-6)', paddingInline: 'var(--space-6)' },
-  outcome: {
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    alignItems: 'start',
-    backgroundColor: 'var(--color-surface-2)'
-  },
-  outcomeCopy: { display: 'grid', gap: 'var(--space-4)', minWidth: 0 },
-  outcomeWin: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
-  outcomeIncomplete: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
-  outcomeIcon: {
-    display: 'grid',
-    placeItems: 'center',
-    width: 'calc(var(--space-16) * 2)',
-    aspectRatio: '1',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)'
-  },
-  recapCard: { padding: 0, gap: 0 },
-  recap: { gap: 0 },
-  fact: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 'var(--space-6)',
-    minHeight: 'calc(var(--space-40) + var(--space-8))',
-    paddingBlock: 'var(--space-10)',
-    paddingInline: 'var(--space-16)',
-    borderBlockEnd: 'var(--border-width-sm) solid var(--color-line)',
-    ':last-child': { borderBlockEndWidth: 0 }
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 'var(--space-12)',
+    paddingInline: 'var(--space-12)'
   },
-  summaryScore: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-bold)'
+  stoppedLabel: {
+    ...text,
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)',
+    color: 'var(--color-muted)'
   },
-  // The bar spans the page gutters.
-  footer: { marginInline: 'calc(-1 * var(--space-20))' },
-  footerBack: { width: 'auto', flex: '0 1 calc(var(--space-40) * 2 + var(--space-16) * 2)' },
-  footerNext: { flex: '1 1 0', minWidth: 0 },
-  blocked: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    alignItems: 'start',
-    gap: 'var(--space-12)',
-    color: 'var(--color-amber)',
-    backgroundColor: 'var(--color-amber-soft)',
-    borderRadius: 'var(--radius-18)',
-    padding: 'var(--space-16)'
+  addThird: { alignSelf: 'flex-start' },
+  meaning: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
+  offsets: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
+  offsetLabel: {
+    ...text,
+    fontSize: 'var(--font-size-15)',
+    fontWeight: 'var(--font-weight-semibold)'
   },
-  blockedCopy: { display: 'grid', gap: 'var(--space-8)' }
+  offsetChips: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
+  status: { ...text, fontSize: 'var(--font-size-14)', textAlign: 'center' },
+  statusError: { fontWeight: 'var(--font-weight-semibold)', color: 'var(--color-red)' }
 });

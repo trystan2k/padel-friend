@@ -55,7 +55,7 @@ export const styles = stylex.create({
     borderColor: 'var(--color-red)',
     color: 'var(--color-red)'
   },
-  // The confirming action of a destructive dialog (frames H6VcqC, d6ANDN, Ht2Oq).
+  // The confirming action of a destructive dialog (frames UIcZb, d6ANDN, Ht2Oq).
   destructiveSolid: {
     backgroundColor: 'var(--color-red)',
     color: 'var(--color-surface)'

@@ -9,7 +9,7 @@ import type {
   ResultRejectionReason
 } from '../src/features/matches/match-result-model';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
-import { REFRESH_INTERVAL_MS } from '../src/lib/authoritative-refresh';
+import { REFRESH_INTERVAL_MS, REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 import { useMatchResultFreshness } from '../src/features/matches/use-match-result-freshness';
 import { useMatchResultReview } from '../src/features/matches/use-match-result-review';
 import { isUpdateBlocked } from '../src/features/pwa/update-guard';
@@ -73,6 +73,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );
@@ -106,6 +107,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );
@@ -128,7 +130,11 @@ describe('result review mutation controller', () => {
       current_status: 'pending'
     });
     const { result } = renderHook(() =>
-      useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+      useMatchResultReview({
+        proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
+        onRefresh
+      })
     );
 
     await act(async () => {
@@ -149,7 +155,11 @@ describe('result review mutation controller', () => {
       const onRefresh = vi.fn<() => void>();
       mocks.review.mockResolvedValue({ status: 'error', code });
       const { result } = renderHook(() =>
-        useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+        useMatchResultReview({
+          proposal: proposal({ can_approve: true }),
+          asOf: '2026-10-01T00:00:00Z',
+          onRefresh
+        })
       );
 
       await act(async () => {
@@ -166,7 +176,11 @@ describe('result review mutation controller', () => {
     const onRefresh = vi.fn<() => void>();
     mocks.review.mockResolvedValue({ status: 'error', code: 'unavailable' });
     const { result } = renderHook(() =>
-      useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+      useMatchResultReview({
+        proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
+        onRefresh
+      })
     );
 
     await act(async () => {
@@ -187,6 +201,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );
@@ -248,7 +263,7 @@ describe('result freshness controller', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(30);
+      await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS);
     });
     expect(onRefresh).toHaveBeenCalledTimes(2);
 
@@ -347,7 +362,7 @@ describe('result freshness controller', () => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('online'));
     });
-    await act(async () => await vi.advanceTimersByTimeAsync(30));
+    await act(async () => await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS));
     expect(onRefresh).toHaveBeenCalledTimes(2);
 
     await act(async () => vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS));

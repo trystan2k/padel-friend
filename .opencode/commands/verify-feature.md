@@ -75,6 +75,10 @@ Fixture:
 Rules:
 
 - Every expected result has an `expect`.
+- Anything not found within 60 s fails: the config sets `actionTimeout` and `navigationTimeout` to
+  60 s. Give no click, lookup, navigation or assertion a longer timeout, and keep a scenario's test
+  timeout close to its normal duration. The one exception is waiting for a background job to apply a
+  change (`preview-only/`): name the job in a comment next to that timeout.
 - Specs never branch on the target: relative URLs, data found by the names your seed wrote.
 - Accounts: `preview.player1@example.com` … `player4` are onboarded on both targets with the data of
   `supabase/preview-seed.sql` (read it; player1 administers its community). Extra accounts must be

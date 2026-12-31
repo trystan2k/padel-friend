@@ -344,8 +344,7 @@
   "player": {
     "formerPlayer": "Former player",
     "provisional": {
-      "badge": "Provisional",
-      "reviewNote": "Not registered yet — can't review results"
+      "badge": "Provisional"
     }
   },
   "profile": {
@@ -1382,11 +1381,12 @@
       "proposed": "Proposed correction",
       "proposedVersion": "Proposed result · version {{version}}",
       "proposedBy": "Proposed by {{name}} · {{date}}",
-      "autoConfirm": "Auto-confirms {{deadline}} if nobody rejects",
+      "proposedByAdmin": "Proposed by an admin · {{date}}",
+      "autoConfirm": "It confirms itself {{deadline}} if nobody rejects it.",
       "rejectBlocks": "A rejection stops the automatic confirmation; a Community Admin then decides.",
       "pendingApplication": "Approved, not applied yet. The confirmed result stays official until the update is applied.",
-      "resolvedBy": "Community Admin decision: {{decision}}. {{justification}}",
-      "adminOverride": "Confirmed by an audited Community Admin override.",
+      "resolvedBy": "A community admin decided: {{decision}}. {{justification}}",
+      "adminOverride": "A community admin confirmed it.",
       "submitCandidate": "Enter corrected result",
       "resubmit": "Replace proposed result",
       "cancel": "Cancel correction",
@@ -1400,17 +1400,11 @@
       "historyReviews": "Team approvals received: Team A {{teamA}} · Team B {{teamB}} (covering {{received}} of {{required}} needed)",
       "historyRevisionPending": "Official result {{base}} (version {{version}}) stays current until the update publishes",
       "historyRevisionApplied": "Official result {{base}} (version {{version}}) replaced by {{current}}; the previous result stays inspectable",
-      "requestCardLabel": "Confirmed result for group {{number}}",
-      "officialLabel": "Authoritative result",
-      "requestNote": "The confirmed result stays official until a corrected result is approved or a Community Admin resolves it with an audited decision.",
-      "disputeCardLabel": "Disputed result for group {{number}}",
-      "disputed": "Disputed",
-      "disputeImpact": "No rating applied yet. Ratings and League standings stay unchanged until a result is confirmed.",
       "lifecycle": {
         "requested": "Correction requested",
         "proposal_pending": "Corrected result in review",
         "disputed": "Corrected result disputed",
-        "approved_pending_repair": "Approved · confirmed result still authoritative",
+        "approved_pending_repair": "Approved · the current result still counts",
         "applied": "Correction applied",
         "rejected": "Correction rejected",
         "canceled": "Correction cancelled"
@@ -1450,22 +1444,112 @@
       "dialog": {
         "cancel": "Cancel",
         "submitting": "Saving…",
-        "required": "(required)",
-        "hint": "Up to 500 characters. This is stored in the audit trail.",
+        "hint": "Up to 500 characters. Admins can read it later.",
         "decisionRequired": "Choose a decision.",
         "text": {
           "required": "Enter a reason.",
-          "tooLong": "Use at most 500 characters.",
-          "invalid": "Remove control characters from the text."
+          "tooLong": "Use at most 500 characters."
         }
       },
       "request": {
-        "open": "Request correction",
-        "title": "Request result correction",
-        "description": "Explain what is wrong with the confirmed result of group {{group}}.",
-        "reason": "What needs correcting?",
-        "submit": "Request correction",
-        "notice": "The confirmed result stays official until a corrected result is approved."
+        "submit": "Request correction"
+      },
+      "page": {
+        "title": "Correction",
+        "heading": "What should change?",
+        "staysValid": "This result stays valid until a correction is approved.",
+        "question": "What's wrong?",
+        "categories": {
+          "SCORE": "Score",
+          "TEAMS": "Teams",
+          "PLAYERS": "Players",
+          "OTHER": "Something else"
+        },
+        "scoreQuestion": "What should the score say?",
+        "textHint": "Required · up to 500 characters",
+        "nextYou": "Next, you enter the right score.",
+        "nextOther": "The organizer or an admin enters the right score.",
+        "sentHeading": "Request sent",
+        "next": "What happens next",
+        "youSaid": {
+          "SCORE": "You said the score is wrong",
+          "TEAMS": "You said the teams are wrong",
+          "PLAYERS": "You said the players are wrong",
+          "OTHER": "You said something else is wrong"
+        },
+        "resultStays": "This result stays valid",
+        "resultStaysHint": "Until a correction is approved",
+        "playersCheck": "Then the players check it",
+        "playersCheckHint": "Nothing changes before that",
+        "done": "Done",
+        "checkHeading": "Is this correction right?",
+        "sentBy": "{{name}} sent it on {{moment}}.",
+        "changes": "What changes",
+        "setAdded": "Set {{number}} is added: {{score}}",
+        "setRemoved": "Set {{number}} is removed",
+        "setChanged": "Set {{number}} becomes {{score}}",
+        "beforeWin": "Before: {{score}}, your win",
+        "beforeLoss": "Before: {{score}}, your loss",
+        "beforeDraw": "Before: {{score}}, a draw",
+        "beforeOther": "Before: {{score}}",
+        "outcome": {
+          "drawToWin": "The draw becomes your win",
+          "drawToLoss": "The draw becomes your loss",
+          "winToLoss": "Your win becomes a loss",
+          "lossToWin": "Your loss becomes a win",
+          "winToDraw": "Your win becomes a draw",
+          "lossToDraw": "Your loss becomes a draw",
+          "winToIncomplete": "Your win becomes incomplete",
+          "lossToIncomplete": "Your loss becomes incomplete",
+          "drawToIncomplete": "The draw becomes incomplete",
+          "incompleteToWin": "It becomes your win",
+          "incompleteToLoss": "It becomes your loss",
+          "incompleteToDraw": "It becomes a draw",
+          "stillWin": "You still win",
+          "stillLoss": "You still lose",
+          "stillDraw": "It stays a draw",
+          "stillIncomplete": "It stays incomplete",
+          "pairWins": "{{first}} and {{second}} win",
+          "pairStillWins": "{{first}} and {{second}} still win"
+        },
+        "levelAndLeague": "Your level and the league update",
+        "currentStays": "The current result stays valid until then.",
+        "approve": "Approve correction",
+        "categoryRequired": "Choose what is wrong.",
+        "requestedHeading": "Correction requested",
+        "youAsked": "You asked for a correction",
+        "asked": "{{name}} asked for a correction",
+        "says": {
+          "SCORE": "{{name}} says the score is wrong",
+          "TEAMS": "{{name}} says the teams are wrong",
+          "PLAYERS": "{{name}} says the players are wrong",
+          "OTHER": "{{name}} says something else is wrong"
+        },
+        "requested": "Asked for: “{{reason}}”",
+        "notFinished": "{{score}}, not finished",
+        "beforeIncomplete": "Before: {{score}}, incomplete",
+        "levelOnly": "Your level updates",
+        "levelsAndLeague": "Levels and the league update",
+        "levelsOnly": "Levels update",
+        "youInstead": "You play instead of {{before}}",
+        "insteadOfYou": "{{name}} plays instead of you",
+        "instead": "{{name}} plays instead of {{before}}",
+        "youPlayWith": "You play with {{partner}}",
+        "playsWith": "{{name}} plays with {{partner}}",
+        "beforeWith": "Before: with {{partner}}",
+        "playedAt": "Played at {{time}}",
+        "playedOn": "Played {{time}}",
+        "timeBefore": "Before: {{time}}",
+        "court": "Played on {{court}}",
+        "courtRemoved": "No court noted",
+        "courtBefore": "Before: {{court}}",
+        "courtBeforeNone": "Before: no court",
+        "disputedBody": "A community admin decides. The current result stays valid until then.",
+        "disputePauses": "This stops the correction. A community admin decides, and the current result stays valid until then.",
+        "applying": "The new result is being applied",
+        "currentStaysApplying": "The current result stays valid until it is applied.",
+        "open": "Open correction",
+        "checkLink": "Check correction"
       },
       "resolve": {
         "open": "Resolve result",
@@ -1478,21 +1562,13 @@
           "void": "Void result"
         },
         "hints": {
-          "uphold": "no rating change",
-          "replace": "ratings and standings are recalculated",
-          "void": "the result no longer counts"
-        },
-        "firstOptions": {
-          "uphold": "Confirm the submitted result",
-          "void": "Void result"
-        },
-        "firstHints": {
-          "uphold": "audited Admin override",
-          "void": "the result never counts"
+          "uphold": "Levels stay as they are",
+          "replace": "Levels and the league table are worked out again",
+          "void": "The match no longer counts"
         },
         "justification": "Justification",
         "submit": "Record decision",
-        "notice": "Your decision is audited and cannot be edited. Replacing or voiding a confirmed result queues an update that recalculates ratings, statistics and League standings."
+        "notice": "You can't change this decision later. If you replace or void a confirmed result, levels, statistics and the league table are worked out again."
       },
       "repair": {
         "title": "Update status",
@@ -1505,7 +1581,8 @@
         "publication": {
           "pending": "Not applied yet. The previous official result stays active.",
           "failed": "The update failed. The previous official result stays active.",
-          "published": "Applied. The corrected result is official."
+          "published": "Applied. The corrected result is official.",
+          "voided": "Applied. The result is voided."
         },
         "attempts": "Attempts",
         "requestedAt": "Queued",
@@ -1605,45 +1682,239 @@
     },
     "results": {
       "record": {
-        "scoreTitle": "Enter the score",
-        "reviewTitle": "Check and submit",
-        "reviewAction": "Review",
-        "matchup": "{{first}} vs {{second}}",
-        "setSummary": "{{set}}: {{first}} to {{second}} · {{status}}",
-        "ratingUnavailable": "Estimated rating change unavailable before confirmation.",
-        "competitiveUnranked": "Competitive · Unranked",
-        "competitive": "Competitive",
-        "confirmationNote": "Eligible players have 48 hours to approve or report a problem. If nobody rejects the result, it confirms automatically.",
-        "outcome": {
-          "team_a": "Team A wins · {{winnerSets}}–{{loserSets}}",
-          "team_b": "Team B wins · {{winnerSets}}–{{loserSets}}",
-          "draw": "Draw · third set unfinished",
-          "incomplete": "Incomplete"
-        }
+        "scoreTitle": "Enter the score"
+      },
+      "you": "You",
+      "verdict": {
+        "win": "{{first}} and {{second}} win {{winnerSets}}–{{loserSets}}.",
+        "winOwn": "You and {{partner}} win {{winnerSets}}–{{loserSets}}.",
+        "draw": "It's a draw, one set each.",
+        "incomplete": "It counts as incomplete"
+      },
+      "meaning": {
+        "title": "What this means",
+        "win": "{{first}} and {{second}} win {{winnerSets}}–{{loserSets}}",
+        "winOwn": "You and {{partner}} win {{winnerSets}}–{{loserSets}}",
+        "draw": "It counts as a draw",
+        "incomplete": "It counts as incomplete",
+        "drawTwoSets": "One set each, no third set",
+        "drawThirdSet": "One set each, third set unfinished",
+        "noSet": "No set was finished",
+        "oneSet": "Only one set was finished",
+        "leagueWin": "{{league}} adds a win",
+        "leagueLoss": "{{league}} adds a loss",
+        "leagueDraw": "{{league}} adds a draw",
+        "leagueWinPair": "{{league}} adds a win for {{first}} and {{second}}",
+        "leagueDrawPairs": "{{league}} adds a draw for both pairs",
+        "leagueUnchanged": "The league table stays the same",
+        "history": "It goes in your match history",
+        "historyPlayers": "It goes in the players' match history",
+        "levelUp": "Your level goes up",
+        "levelDown": "Your level goes down",
+        "levelSame": "Your level stays about the same",
+        "levelAbout": "About {{delta}}",
+        "levelUpdates": "Your level updates",
+        "levelDraw": "Your level updates too",
+        "levelDrawHint": "A draw moves it only a little",
+        "levelPlayers": "The players' levels update",
+        "levelNone": "No level changes",
+        "friendlyLeague": "Friendlies don't count for the league"
+      },
+      "pill": {
+        "notSent": "Not sent",
+        "pending": "Pending",
+        "confirming": "Confirming",
+        "disputed": "Disputed",
+        "voided": "Voided",
+        "confirmed": "Confirmed"
+      },
+      "answer": {
+        "youOrPartner": "One yes from you or {{partner}} confirms it.",
+        "eachPair": "One yes from each pair confirms it.",
+        "yours": "Your yes confirms it."
+      },
+      "clock": {
+        "hoursLeft_one": "{{count}} hour left",
+        "hoursLeft_other": "{{count}} hours left",
+        "confirmsItself": "It confirms itself {{moment}}",
+        "confirmsItselfSentence": "It confirms itself {{moment}}.",
+        "unlessDisputed": "Unless someone disputes it first",
+        "meterLabel": "Time to check",
+        "meter": "{{passed}} of {{total}} hours",
+        "confirming": "It is being confirmed",
+        "confirmingSentence": "It is being confirmed."
+      },
+      "entry": {
+        "plannedPairs": "These are the planned pairs. Confirm or change who played together.",
+        "continue": "Continue",
+        "nothingSent": "Nothing is sent yet.",
+        "thirdSetQuestion": "You finished a third set",
+        "thirdSetOff": "Off means a draw, one set each",
+        "addThirdSet": "Add an unfinished third set",
+        "removeThirdSet": "Remove third set",
+        "scoreRange": "Use 6–0 to 6–4, 7–5 or 7–6.",
+        "weStopped": "We stopped here",
+        "fixSet": "Fix set {{number}} first. {{score}} isn't finished.",
+        "reviewResult": "Review result",
+        "reviewHeading": "Check and send",
+        "reviewWindow": "They get 48 hours to check it",
+        "noAnswer": "No answer counts as a yes",
+        "playedOnCourt": "Played {{time}} on {{court}}",
+        "playedNoCourt": "Played at {{time}}",
+        "playedMissing": "Add the time you played",
+        "changeTimeCourt": "Change the time or the court",
+        "send": "Send result",
+        "timeCourtTitle": "Time and court",
+        "timeCourtDescription": "Change when or where you played.",
+        "courtHint": "Optional · up to 100 characters",
+        "save": "Save",
+        "games": "Set {{number}}, {{team}}",
+        "fixSetShort": "Fix set {{number}} first.",
+        "friendly": "Friendly",
+        "sendCorrection": "Send corrected score"
+      },
+      "sent": {
+        "title": "Result sent",
+        "untilThen": "Until then",
+        "nothingCounts": "Nothing counts yet",
+        "noChanges": "No level or league changes",
+        "canDispute": "They can still dispute it",
+        "adminDecides": "Then a community admin decides",
+        "by": "{{name}} sent the result.",
+        "byUnknown": "A player sent the result.",
+        "noLevelChanges": "No level changes"
+      },
+      "check": {
+        "title": "Check result",
+        "heading": "Is this score right?",
+        "sentBy": "{{name}} sent it on {{moment}}.",
+        "approve": "Approve result",
+        "wrong": "Something's wrong",
+        "sentByUnknown": "A player sent it on {{moment}}.",
+        "scoreChanged": "The score changed"
+      },
+      "approved": {
+        "confirmedHeading": "Result confirmed",
+        "confirmedIntro": "Your yes closed it. It's in everyone's history now.",
+        "whatChanged": "What changed",
+        "youApproved": "You approved it",
+        "drawEach": "One set each for both pairs",
+        "levelNow": "Your level is now {{level}}",
+        "levelSoon": "Your level updates soon",
+        "pendingHeading": "You said yes",
+        "pendingIntro": "The other pair still has to answer.",
+        "done": "Done",
+        "requestCorrection": "Request a correction"
+      },
+      "dispute": {
+        "title": "What's wrong?",
+        "description": "Pick the main problem with {{score}} from {{name}}.",
+        "options": {
+          "scoreIncorrect": "Score",
+          "teamsIncorrect": "Teams",
+          "playersIncorrect": "Players",
+          "groupAssignmentIncorrect": "Group",
+          "matchTypeIncorrect": "Match type",
+          "matchDidNotHappen": "It wasn't played",
+          "other": "Other"
+        },
+        "scoreQuestion": "What should the score say?",
+        "noteQuestion": "What happened?",
+        "noteOptional": "Optional · up to 500 characters",
+        "noteRequired": "Required · up to 500 characters",
+        "pauses": "This pauses the result. A community admin decides, and no level changes until then.",
+        "send": "Send dispute",
+        "sentHeading": "Dispute sent",
+        "sentIntro": "Nothing counts until a community admin decides.",
+        "next": "What happens next",
+        "youSaid": {
+          "scoreIncorrect": "You said the score is wrong",
+          "teamsIncorrect": "You said the teams are wrong",
+          "playersIncorrect": "You said the players are wrong",
+          "groupAssignmentIncorrect": "You said the group is wrong",
+          "matchTypeIncorrect": "You said the match type is wrong",
+          "matchDidNotHappen": "You said it wasn't played",
+          "classificationIncorrect": "You said the outcome is wrong",
+          "other": "You said something else is wrong"
+        },
+        "deadlineOff": "{{weekday}}'s deadline is off",
+        "cannotConfirm": "It can't confirm itself any more",
+        "adminDecides": "An admin decides",
+        "adminOptions": "They keep, correct or void the result",
+        "stateHeading": "Result disputed",
+        "pausesFriendly": "This pauses the result. A community admin decides.",
+        "kept": "Result kept. It is confirmed now.",
+        "wasVoided": "Result voided. It counts for nobody."
+      },
+      "settle": {
+        "link": "Settle dispute",
+        "title": "Dispute",
+        "heading": "Settle this result",
+        "intro": "Levels and the league table wait for you.",
+        "bothSides": "Both sides",
+        "sent": "{{name}} sent {{score}}",
+        "says": {
+          "scoreIncorrect": "{{name}} says the score is wrong",
+          "teamsIncorrect": "{{name}} says the teams are wrong",
+          "playersIncorrect": "{{name}} says the players are wrong",
+          "groupAssignmentIncorrect": "{{name}} says the group is wrong",
+          "matchTypeIncorrect": "{{name}} says the match type is wrong",
+          "matchDidNotHappen": "{{name}} says it wasn't played",
+          "classificationIncorrect": "{{name}} says the outcome is wrong",
+          "other": "{{name}} says something else is wrong"
+        },
+        "decision": "Your decision",
+        "correct": "Enter the right score",
+        "correctHint": "Players get 48 hours to check it",
+        "keep": "Keep it as sent",
+        "keepWin": "{{first}} and {{second}} keep the win",
+        "keepDraw": "It stays a draw, one set each",
+        "keepIncomplete": "It stays incomplete",
+        "void": "Void it",
+        "voidHint": "The match counts for nobody",
+        "keepReason": "Why keep it as sent?",
+        "voidReason": "Why void it?",
+        "logged": "Your decision goes in the activity log.",
+        "continue": "Continue to score",
+        "keepAction": "Keep result",
+        "voidAction": "Void result",
+        "introLevels": "Levels wait for you.",
+        "introNone": "Nothing counts until you decide.",
+        "notDisputed": "This result is no longer disputed."
+      },
+      "voided": {
+        "heading": "Result voided",
+        "intro": "A community admin voided it. The match counts for nobody.",
+        "countsForNobody": "It counts for nobody",
+        "noWinner": "No winner and no level change",
+        "leagueIgnores": "{{league}} ignores it",
+        "noLeagueResult": "No win, loss or draw",
+        "adminDecided": "An admin decided"
+      },
+      "groups": {
+        "title": "Results",
+        "progress": "{{confirmed}} of {{total}} confirmed",
+        "allConfirmed": "All {{total}} confirmed",
+        "allConfirmedIntro": "Every group has a confirmed result.",
+        "waitingYou": "Group {{number}} is waiting for you.",
+        "waitingYouOrPartner": "Group {{number}} is waiting for you or {{partner}}.",
+        "waiting": "Group {{number}} is waiting for an answer.",
+        "list": "Groups",
+        "others": "Other groups",
+        "pair": "{{first}} & {{second}}",
+        "beat": "beat {{pair}}",
+        "versus": "vs {{pair}}",
+        "noResult": "No result yet",
+        "waitingAdmin": "Group {{number}} is waiting for an admin.",
+        "waitingResult": "Group {{number}} has no result yet.",
+        "voided_one": "Group {{numbers}} was voided.",
+        "voided_other": "Groups {{numbers}} were voided."
       },
       "globalRating": "Global rating only",
       "overviewDate": "{{weekday}}, {{date}}",
       "openMap": "Open map ↗",
       "matchDetails": "Match details",
-      "playedAtLabel": "Played at",
-      "choosePlayedAt": "Choose date and time played",
-      "matchRecap": "Match recap",
       "setScores": "Set scores",
-      "community": "Community",
-      "venueGroup": "Venue · Group",
-      "eventType": "Event type",
-      "competitiveType": "Competitive · Ranked",
-      "friendlyType": "Friendly · Unranked",
-      "correctSet": "Correct Set {{number}} before reviewing the result.",
-      "invalidCompletedSet": "Set {{number}} · {{team}}: {{score}} is not a completed set. Check {{team}}’s score or mark this set unfinished.",
-      "friendlyHelper": "This friendly result counts in match history and friendly stats after confirmation. Rating and League standings stay unchanged.",
-      "autoConfirmDescription": "If nobody rejects by deadline, proposal confirms automatically.",
-      "proposalTitle": "Result proposal",
-      "submittedBy": "Submitted by {{name}}, {{date}} at {{time}}.",
-      "autoConfirmDeadline": "Auto-confirm deadline: {{deadline}}.",
-      "proposedWin": "Proposed score · {{winnerSets}}–{{loserSets}} sets to {{team}}",
-      "proposedOther": "Proposed score · {{outcome}}",
-      "reviewUnavailable": "Proposal review is not available yet.",
       "matrixTeams": "Teams",
       "title": "Record result",
       "steps": {
@@ -1658,62 +1929,32 @@
       "confirmPlayers": "Confirm who played",
       "suggested": "Suggested teams follow the accepted order. Confirm or change who played together.",
       "changeTeams": "Change teams",
-      "confirmTeams": "Confirm teams",
       "playerSlot": "{{team}} · player {{number}}",
       "unknownPlayer": "Player",
+      "anAdmin": "An admin",
       "groupLabel": "Game group",
       "group": "Group {{number}}",
-      "sets": "Enter each set",
       "setNumber": "Set {{number}}",
       "setState": {
-        "complete": "Complete",
-        "inProgress": "In progress",
-        "notPlayed": "Not played",
-        "invalid": "Invalid"
+        "notFinished": "Not finished",
+        "notPlayed": "Not played"
       },
-      "setStateLabel": "Set {{number}} completion",
-      "addSet": "Add set",
-      "removeSet": "Remove last set",
       "decrease": "Decrease set {{number}}, {{team}}",
       "increase": "Increase set {{number}}, {{team}}",
-      "scoreHelp": "Complete sets: 6–0 to 6–4, 7–5 or 7–6. Add the next set only after completing the previous one.",
-      "outcomeLabel": "MATCH OUTCOME",
-      "outcome": {
-        "team_a": "TEAM A WINS · {{winnerSets}}–{{loserSets}}",
-        "team_b": "TEAM B WINS · {{winnerSets}}–{{loserSets}}",
-        "draw": "DRAW · third set unfinished",
-        "incomplete": "INCOMPLETE",
-        "invalid": "Finish checking the set scores"
-      },
-      "outcomeHelper": {
-        "team_a": "Team A won two completed sets. Submit for review before rating changes apply.",
-        "team_b": "Team B won two completed sets. Submit for review before rating changes apply.",
-        "draw": "One completed set each. The unfinished third set won’t decide the result.",
-        "incomplete": "Result records as incomplete. No rating, reliability or League effect applies."
-      },
-      "ratingEffect": "Competitive · rating will update",
-      "ratingEffectNone": "Friendly · no rating effect",
-      "ratingEffectIncomplete": "Incomplete · no rating effect",
       "playedAt": "Played on ({{timezone}})",
-      "playedTime": "Local time played",
       "playedAtOffset": "This time occurs twice. Choose its UTC offset.",
-      "chooseOffset": "Choose offset",
-      "courtLabel": "Court label",
       "court": "Court",
-      "notProvided": "Not provided",
       "review": {
-        "approve": "Approve",
         "approving": "Recording approval…",
-        "reject": "Reject",
         "retry": "Retry review",
         "reviewCurrent": "Review current proposal",
         "offline": "You’re offline. Reconnect to review. No approval or rejection was sent.",
         "offlineDraft": "Result not sent. Reconnect to submit; your draft stays here.",
         "decisionRecorded": "{{decision}} recorded by {{name}}.",
         "recorded": {
-          "approve": "Approval recorded for this version. Result remains pending until server confirmation.",
-          "approveConfirmed": "Approval recorded. The server confirmed this result; refreshing its official details.",
-          "reject": "Result disputed. No rating or League stats applied."
+          "approve": "Your yes is saved. The result still waits for an answer.",
+          "approveConfirmed": "Your yes is saved and the result is confirmed.",
+          "reject": "Result disputed. No level or league changes."
         },
         "decisions": {
           "approve": "Approval",
@@ -1722,10 +1963,7 @@
       },
       "back": "Back",
       "reload": "Reload latest result and roster",
-      "submit": "Submit result",
       "submitting": "Submitting result…",
-      "pending": "Pending · not confirmed",
-      "pendingDescription": "No rating or League stats apply yet. Eligible players may approve or reject.",
       "lifecycleStatus": {
         "pending": "Pending review",
         "disputed": "Disputed",
@@ -1733,33 +1971,13 @@
         "superseded": "Superseded",
         "correctionPending": "Correction pending review"
       },
-      "resolution": {
-        "awaitingResults": "Awaiting results",
-        "partiallyResolved": "Partially resolved",
-        "completed": "Results complete",
-        "title": "Event result resolution",
-        "progress": "{{confirmed}} of {{expected}} groups confirmed"
-      },
-      "autoConfirmIn": "Auto-confirms in {{hours}}h",
-      "autoConfirmCountdown": "Auto-confirms in {{time}}",
-      "deadlineReached": "Deadline reached · checking current result",
       "awaitingResult": "Awaiting result",
-      "reviewDeadline": "Review deadline: {{deadline}}",
       "versionLabel": "Version {{version}}",
       "submittedByAt": "Submitted by {{name}} · {{submittedAt}}",
       "approvalProgress": "{{received}} of {{required}} team approvals received",
       "disputedBy": "Disputed by {{name}} · {{reason}}",
-      "disputedImpact": "No rating or League stats apply while this result is disputed.",
-      "confirmedAt": "Confirmed {{confirmedAt}}.",
       "timelineTitle": "Proposal timeline",
-      "confirmation": {
-        "manual": "Confirmed · manual",
-        "auto": "Confirmed · auto 48h"
-      },
       "reject": {
-        "title": "Dispute result",
-        "context": "Group {{group}} · proposed by {{name}}",
-        "reasonLabel": "Why are you disputing this result?",
         "reasonRequired": "Choose a reason.",
         "reasons": {
           "scoreIncorrect": "Score incorrect",
@@ -1771,15 +1989,9 @@
           "classificationIncorrect": "Classification incorrect",
           "other": "Other"
         },
-        "noteLabel": "Add a note (optional)",
-        "required": "Required",
-        "noteHint": "Required when selecting Other · max 500 characters.",
         "noteRequired": "Add a note when selecting Other.",
         "noteTooLong": "Use 500 characters or fewer.",
-        "noteInvalid": "Remove line breaks and control characters from the note.",
-        "autoConfirmNotice": "Disputing immediately stops auto-confirmation.",
         "cancel": "Cancel",
-        "submit": "Submit dispute",
         "submitting": "Submitting dispute…"
       },
       "rankedBlocked": {
@@ -1794,11 +2006,9 @@
       },
       "correctResult": "Correct result",
       "correctTitle": "Correct result",
-      "correctSubmit": "Submit correction",
       "correcting": "Submitting correction…",
-      "correctionSubmitted": "Correction v{{version}} submitted for review.",
+      "correctionSubmitted": "Your corrected score is sent.",
       "reviewUpdatedResult": "Review updated result",
-      "setError": "Set {{number}} · {{team}}: {{message}}",
       "teamError": "{{team}}: {{message}}",
       "errors": {
         "invalidRequest": "Check the result details.",
@@ -1835,7 +2045,10 @@
         "staleVersion": "This result changed. Reload the latest version before reviewing or correcting it.",
         "deadlineElapsed": "The review deadline passed and this result was confirmed. Reload to see the official result.",
         "currentProposal": "Current result is version {{version}} ({{status}}). Review it before taking another action."
-      }
+      },
+      "friendlyType": "Friendly · Unranked",
+      "pendingDescription": "No rating or League stats apply yet. Eligible players may approve or reject.",
+      "reviewDeadline": "Review deadline: {{deadline}}"
     },
     "leagueImpact": {
       "title": "Ranking impact",
@@ -1896,7 +2109,6 @@
         "resultProtected": "Existing results protect this match from management changes.",
         "correctionExplanation": "Changes involving existing results require the correction or dispute process.",
         "title": "Match changes locked",
-        "correctionUnavailable": "Result correction and disputes are not available yet.",
         "backToMatch": "Back to match"
       },
       "edit": {
@@ -2692,11 +2904,13 @@
       }
     },
     "changes": {
-      "title": "Rating changes",
+      "title": "Level changes",
       "groupTitle": "Group {{number}}",
-      "description": "Each player who played receives one rating change per group. Reserves who did not play are not rated.",
-      "loading": "Loading rating changes…",
-      "explainLabel": "Explain rating change for {{name}}, group {{number}}"
+      "description": "How each player’s level moved in each group. Reserves who didn’t play aren’t listed.",
+      "loading": "Loading level changes…",
+      "explainLabel": "Explain level change for {{name}}, group {{number}}",
+      "reliability": "Level reliability from {{before}} to {{after}}",
+      "played": "Played {{date}}"
     },
     "errors": {
       "unauthenticated": "Your session expired. Sign in again.",
@@ -3201,17 +3415,13 @@
         "noResult": "no result",
         "neverFilled": "group never filled"
       },
-      "group": "Group {{number}}",
       "ratingChange": "Rating {{delta}}",
       "league": "League: {{name}}",
-      "leagueLink": "Open league {{name}}",
       "viewDetails": "Result details"
     },
     "detail": {
-      "title": "Result details",
       "back": "Back to match",
       "summary": {
-        "played": "Played {{date}} at {{time}}",
         "court": "Court {{label}}",
         "leagueCounts": "Counts for the league standings",
         "leagueNotCounted": "Does not count for the league standings",
@@ -3219,61 +3429,74 @@
         "venue": "Venue",
         "type": "Match type",
         "league": "League",
-        "ratingKind": "Rating"
+        "played": "Played"
       },
       "sections": {
-        "result": "Result",
-        "sets": "Set scores",
         "teams": "Players",
-        "rating": "Rating effects",
         "confirmation": "Confirmation",
-        "timeline": "Audit timeline"
+        "timeline": "What happened"
       },
-      "winner": {
-        "team_a": "Team A won",
-        "team_b": "Team B won",
-        "draw": "Draw",
-        "incomplete": "Incomplete: no winner"
+      "report": {
+        "title": "Match report",
+        "share": "Share",
+        "youWon": "You won {{score}}",
+        "youLost": "You lost {{score}}",
+        "pairWon": "{{first}} and {{second}} won {{score}}",
+        "draw": "Draw, {{score}}",
+        "incomplete": "Incomplete match",
+        "gamesWithPartner": "{{won}} games to {{lost}}, with {{partner}}.",
+        "games": "{{won}} games to {{lost}}.",
+        "yourLevel": "Your level",
+        "about": "About this result",
+        "setsUp": "Two sets up for you and {{partner}}",
+        "approvedBy": "{{name}} approved it",
+        "requestCorrection": "Request a correction",
+        "staysValid": "This result stays valid meanwhile",
+        "more": "More details",
+        "confirmedItself": "It confirmed itself",
+        "adminConfirmed": "An admin confirmed it",
+        "correctionOpen": "A correction is open",
+        "linkCopied": "Link copied",
+        "shareFailed": "Couldn’t share the link",
+        "unavailable": "This report isn’t available",
+        "unavailableBody": "You can still see the match."
       },
-      "setsTotal": "Sets {{a}}–{{b}}",
-      "gamesTotal": "Games {{a}}–{{b}}",
       "incompleteNote": "Incomplete results keep their recorded games but have no win, loss or draw and no rating effect.",
       "matchup": {
-        "title": "Pre-match outlook",
-        "strength": "{{team}} strength: {{value}}",
-        "expected": "{{team}} expected win chance: {{value}}",
+        "title": "Before the match",
+        "strength": "{{team}} level",
+        "expected": "{{team}} chance to win",
         "upset": "Upset",
-        "upsetAria": "Upset: winning team had a low expected win chance"
+        "upsetAria": "Upset: the winning team was less likely to win"
       },
       "rating": {
         "state": {
-          "applied": "Rating changes were applied for all four players.",
-          "friendly": "Friendly matches do not change ratings.",
-          "incomplete": "Incomplete results do not change ratings.",
-          "unavailable": "Rating evidence is not available yet."
+          "applied": "All four levels were updated.",
+          "friendly": "Friendly matches don’t change levels.",
+          "incomplete": "Incomplete results don’t change levels.",
+          "unavailable": "Level changes aren’t available yet."
         },
         "before": "Before",
         "after": "After",
         "change": "Change",
-        "reliability": "Reliability {{before}}% to {{after}}%",
-        "expected": "Expected score {{value}}",
+        "reliabilityLabel": "Level reliability",
+        "reliability": "From {{before}}% to {{after}}%",
+        "winChance": "Chance to win before the match",
         "absent": {
-          "friendly": "No rating change: friendly match",
-          "incomplete": "No rating change: incomplete result",
-          "not_rated": "No rating change: not rated",
-          "missing_evidence": "Rating evidence missing"
+          "friendly": "No level change: friendly match",
+          "incomplete": "No level change: incomplete result",
+          "not_rated": "No level change: this match didn’t count",
+          "missing_evidence": "Level change not available"
         }
       },
       "confirmation": {
-        "manual": "Approved by {{name}}",
-        "automatic": "Confirmed automatically after the 48-hour review window",
-        "confirmedAt": "Confirmed {{date}}",
-        "effectiveAt": "Effective {{date}}",
-        "submittedBy": "Submitted by {{name}} on {{date}}"
+        "confirmedAt": "Confirmed",
+        "effectiveAt": "Counts from",
+        "submittedBy": "Submitted by {{name}}"
       },
       "correction": {
         "badge": "Corrected result",
-        "help": "This result was corrected before it was confirmed (version {{version}})."
+        "help": "The score was corrected. This is version {{version}}."
       },
       "timeline": {
         "submitted": "Result submitted",
@@ -3281,11 +3504,8 @@
         "approved": "Approved",
         "confirmedManual": "Confirmed",
         "confirmedAuto": "Confirmed automatically",
-        "by": "by {{name}}"
-      },
-      "notFound": {
-        "title": "Result not available",
-        "body": "This result does not exist or you cannot see it."
+        "by": "by {{name}}",
+        "byAdmin": "by {{name}}, community admin"
       }
     },
     "player": {

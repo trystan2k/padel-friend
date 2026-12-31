@@ -58,6 +58,8 @@ export type ResultNotificationContext = {
   rating_pending?: boolean;
   /** The official result was confirmed because the review window passed. */
   auto_confirmed?: boolean;
+  /** A disputed first result that the caller can decide as community admin. */
+  caller_can_settle?: boolean;
 };
 
 export type LevelReviewNotificationContext = {
@@ -189,12 +191,15 @@ function decodeResultDetails(row: Record<string, unknown>) {
   const levelAfter = row.level_after ?? null;
   const ratingPending = row.rating_pending ?? false;
   const autoConfirmed = row.auto_confirmed ?? false;
+  const canSettle = row.caller_can_settle ?? false;
   const teamA = decodeTeam(row.team_a);
   const teamB = decodeTeam(row.team_b);
   if (
     (callerSide !== null && !isTeamSide(callerSide)) ||
     typeof ratingPending !== 'boolean' ||
     typeof autoConfirmed !== 'boolean' ||
+    typeof canSettle !== 'boolean' ||
+    (canSettle && row.notification_kind !== 'result_disputed') ||
     (levelBefore !== null && !isLevel(levelBefore)) ||
     (levelAfter !== null && !isLevel(levelAfter)) ||
     (levelBefore === null) !== (levelAfter === null) ||
@@ -210,7 +215,8 @@ function decodeResultDetails(row: Record<string, unknown>) {
     level_before: levelBefore,
     level_after: levelAfter,
     rating_pending: ratingPending,
-    auto_confirmed: autoConfirmed
+    auto_confirmed: autoConfirmed,
+    caller_can_settle: canSettle
   };
 }
 
@@ -373,6 +379,8 @@ export function notificationResultHref(context: ResultNotificationContext): stri
   )
     throw new Error('INVALID_NOTIFICATION_RESULT_LOCATOR');
   const proposalId = validateMatchUuid(context.proposal_id);
+  if (context.caller_can_settle)
+    return `/matches/${encodeURIComponent(eventId)}/results/${encodeURIComponent(proposalId)}/dispute`;
   const query = new URLSearchParams({
     result_group: String(context.group_number),
     result_proposal: proposalId,

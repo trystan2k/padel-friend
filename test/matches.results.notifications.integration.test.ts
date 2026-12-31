@@ -1654,9 +1654,10 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     const disputeSet = (await resultAlerts(eventId)).filter(
       (row) => row['event_key'] === disputeKey
     );
-    expect(disputeSet).toHaveLength(5);
+    // The non-playing community admin decides a disputed first result, so hears about it too.
+    expect(disputeSet).toHaveLength(6);
     expect(sortIds(disputeSet.map((row) => String(row['recipient_user_id'])))).toEqual(
-      sortIds([...quartet.map((player) => player.id), creator.id])
+      sortIds([...quartet.map((player) => player.id), creator.id, f.admin.id])
     );
     expect(disputeSet.every((row) => row['kind'] === 'result_disputed')).toBe(true);
 
@@ -1704,7 +1705,7 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     );
     expect(
       (await resultAlerts(eventId)).filter((row) => row['event_key'] === disputeKey)
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     expect(
       await sqlRows(`select count(*)::int as count from public.match_event_audit_log
         where match_event_id = '${eventId}' and action = 'result_confirmed'`)
@@ -1730,7 +1731,7 @@ describe.skipIf(!environment.env)('transactional result notifications', { timeou
     await expectNotificationOutcome({
       targetId: eventId,
       kind: 'result_disputed',
-      recipients: [...quartetIds, creator.id]
+      recipients: [...quartetIds, creator.id, f.admin.id]
     });
     await expectNotificationOutcome({
       targetId: eventId,

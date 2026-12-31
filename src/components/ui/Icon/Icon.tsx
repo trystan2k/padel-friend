@@ -380,6 +380,37 @@ const paths = {
       <path d="m17 8 5 5M22 8l-5 5" />
     </>
   ),
+  pause: (
+    <>
+      <rect x="14" y="3" width="5" height="18" rx="1" />
+      <rect x="5" y="3" width="5" height="18" rx="1" />
+    </>
+  ),
+  equal: <path d="M5 9h14M5 15h14" />,
+  'circle-slash': (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 15 6-6" />
+    </>
+  ),
+  'circle-alert': (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4M12 16h.01" />
+    </>
+  ),
+  gavel: (
+    <>
+      <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999" />
+      <path d="m16 16 6-6M21.5 10.5l-8-8M8 8l6-6M8.5 7.5l8 8" />
+    </>
+  ),
+  'map-pin': (
+    <>
+      <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+      <circle cx="12" cy="10" r="3" />
+    </>
+  ),
   'git-compare-arrows': (
     <>
       <circle cx="5" cy="6" r="3" />

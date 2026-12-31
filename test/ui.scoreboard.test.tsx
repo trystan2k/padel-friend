@@ -51,22 +51,44 @@ const cells = (row: HTMLElement) =>
     .map((cell) => cell.textContent);
 
 describe('Scoreboard', () => {
-  it('reads as a table of pairs by three sets, with the viewer pair first', () => {
+  it('reads as a table of pairs by sets, with the viewer pair first', () => {
     render(board());
     const [head, first, second] = rows();
     expect(
       within(head!)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Pair', '1Set 1', '2Set 2', '3Set 3']);
+    ).toEqual(['Pair', '1Set 1', '2Set 2']);
     expect(within(first!).getByRole('rowheader').textContent).toContain('You🎾 Leo');
-    expect(cells(first!)).toEqual(['6', '7', '–Not played']);
+    expect(cells(first!)).toEqual(['6', '7']);
     expect(within(second!).getByRole('rowheader').textContent).toContain(
       'Mariana CostaFormer player'
     );
-    expect(cells(second!)).toEqual(['4', '5', '–Not played']);
+    expect(cells(second!)).toEqual(['4', '5']);
     expect(screen.getByText('Northside Padel')).toBeTruthy();
     expect(screen.getByText('?')).toBeTruthy();
+  });
+
+  it.each<[string, Props['sets'], string[]]>([
+    [
+      'one set each',
+      [
+        { a: 6, b: 4 },
+        { a: 4, b: 6 }
+      ],
+      ['4', '6', '–Not played']
+    ],
+    [
+      'an unfinished second set',
+      [
+        { a: 6, b: 4 },
+        { a: 5, b: 2, unfinished: true }
+      ],
+      ['4', '2 Not finished', '–Not played']
+    ]
+  ])('keeps the third set column after %s', (_case, sets, expected) => {
+    render(board({ sets, viewerSide: null }));
+    expect(cells(rows()[2]!)).toEqual(expected);
   });
 
   it('keeps the order of the result when the viewer did not play', () => {
@@ -116,6 +138,14 @@ describe('Scoreboard', () => {
     expect(names().map((node) => node.className)).toEqual([losers, losers]);
     rerender(board({ winner: null }));
     expect(names().map((node) => node.className)).toEqual([losers, losers]);
+    // With equal pairs nobody is dimmed, and the viewer's pair (drawn first) is bold.
+    rerender(board({ confirmed: false, equalPairs: true }));
+    const [viewer, other] = names().map((node) => node.className);
+    expect(viewer).toBe(winners);
+    expect(other).not.toBe(losers);
+    // A confirmed winner changes nothing for the other pair then: still not dimmed.
+    rerender(board({ equalPairs: true }));
+    expect(names().map((node) => node.className)).toEqual([winners, other]);
   });
 
   it.each([
@@ -128,5 +158,14 @@ describe('Scoreboard', () => {
     render(board({ pill: { label, tone, ...(icon && { icon }) } }));
     const pill = screen.getByText(label);
     expect(pill.querySelector('svg') !== null).toBe(icon !== undefined);
+  });
+});
+
+describe('Scoreboard draft', () => {
+  it('has a column only for each played set and bolds no winner', () => {
+    render(board({ draft: true, sets: [{ a: 6, b: 4 }, { a: 2, b: 3, unfinished: true }, null] }));
+    const [head, first] = rows();
+    expect(within(head!).getAllByRole('columnheader')).toHaveLength(3);
+    expect(cells(first!)).toHaveLength(2);
   });
 });

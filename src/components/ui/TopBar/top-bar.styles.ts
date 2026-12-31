@@ -45,6 +45,9 @@ export const topBarStyles = stylex.create({
     gridColumn: { default: null, [LARGE_TEXT]: '1 / -1' },
     minWidth: { default: actionSlot, [NARROW]: 0 }
   },
+  // A filled end slot is never narrower than its action, so a long translated action wraps the
+  // title instead of covering it. An empty one keeps the mirrored minimum.
+  endSlotFilled: { minWidth: { default: 'min-content', [NARROW]: 0 } },
   back: {
     boxSizing: 'border-box',
     display: 'inline-flex',

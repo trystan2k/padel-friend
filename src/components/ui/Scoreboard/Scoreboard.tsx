@@ -34,6 +34,12 @@ type ScoreboardProps = {
   winner?: ScoreboardSide | null;
   /** The winning pair is lit only once the result is confirmed. */
   confirmed?: boolean;
+  /** Not sent yet: nobody is dimmed, the viewer's pair is bold and only played sets have a column. */
+  draft?: boolean;
+  /** Neither pair is dimmed; the viewer's pair and a confirmed winner are bold (frames DsXAh, BcpYH). */
+  equalPairs?: boolean;
+  /** The result counts for nobody: no pair and no set is lit or dimmed (frame kLPas). */
+  voided?: boolean;
   labels: {
     /** Names the table. */
     table: string;
@@ -58,10 +64,24 @@ export function Scoreboard({
   sets,
   winner = null,
   confirmed = false,
+  draft = false,
+  equalPairs = false,
+  voided = false,
   labels,
   xstyle
 }: ScoreboardProps) {
   const order: ScoreboardSide[] = viewerSide === 'b' ? ['b', 'a'] : ['a', 'b'];
+  // A match won in two sets has no third one to draw; at one set each the gap is worth showing.
+  const straight =
+    !sets[2] &&
+    (['a', 'b'] as const).some((side) =>
+      [sets[0], sets[1]].every(
+        (set) => set && !set.unfinished && set[side] > set[side === 'a' ? 'b' : 'a']
+      )
+    );
+  const columns = SET_NUMBERS.filter((number) =>
+    draft ? sets[number - 1] : number < 3 || !straight
+  );
   return (
     <div {...stylex.props(styles.card, xstyle)}>
       {title && pill && (
@@ -82,7 +102,7 @@ export function Scoreboard({
             <th scope="col" {...stylex.props(styles.pairColumn)}>
               <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{labels.pairs}</span>
             </th>
-            {SET_NUMBERS.map((number) => (
+            {columns.map((number) => (
               <th key={number} scope="col" {...stylex.props(styles.setColumn, styles.setHeading)}>
                 <span aria-hidden="true">{number}</span>
                 <span {...stylex.props(accessibilityStyles.visuallyHidden)}>
@@ -96,6 +116,7 @@ export function Scoreboard({
           {order.map((side, row) => {
             const rowStyle = row === 0 ? styles.firstRow : styles.secondRow;
             const lit = confirmed && winner === side;
+            const even = draft || voided || equalPairs;
             return (
               <tr key={side} {...stylex.props(styles.tableRow)}>
                 <th scope="row" {...stylex.props(styles.pairColumn, rowStyle)}>
@@ -109,14 +130,21 @@ export function Scoreboard({
                         />
                       ))}
                     </span>
-                    <span {...stylex.props(styles.names, lit && styles.lit)}>
+                    <span
+                      {...stylex.props(
+                        styles.names,
+                        lit && styles.lit,
+                        even && styles.draft,
+                        even && side === viewerSide && styles.lit
+                      )}
+                    >
                       {teams[side].map((player, index) => (
                         <span key={index}>{player.label}</span>
                       ))}
                     </span>
                   </div>
                 </th>
-                {SET_NUMBERS.map((number) => {
+                {columns.map((number) => {
                   const set = sets[number - 1];
                   const other = side === 'a' ? 'b' : 'a';
                   const won = !!set && !set.unfinished && set[side] > set[other];
@@ -128,7 +156,8 @@ export function Scoreboard({
                         rowStyle,
                         row === 1 && styles.secondRowSet,
                         styles.games,
-                        won && styles.won
+                        won && styles.won,
+                        voided && styles.draft
                       )}
                     >
                       {set ? (

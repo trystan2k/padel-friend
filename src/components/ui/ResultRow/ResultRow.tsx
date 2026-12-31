@@ -10,10 +10,18 @@ type LetterOutcome = 'won' | 'lost' | 'draw';
 type IconOutcome = 'incomplete' | 'disputed' | 'pending' | 'awaiting' | 'cancelled' | 'reserve';
 export type ResultOutcome = LetterOutcome | IconOutcome;
 
-type ResultRowProps = (
-  | { outcome: LetterOutcome; /** Translated, such as "W". */ letter: string }
-  | { outcome: IconOutcome; letter?: never }
-) & {
+type Tile =
+  | {
+      outcome: LetterOutcome;
+      /** Translated, such as "W". */
+      letter: string;
+      number?: never;
+    }
+  | { outcome: IconOutcome; letter?: never; number?: never }
+  /** A group the viewer did not play in: the tile shows its number. */
+  | { number: number; numberTone?: 'neutral' | 'amber' | 'green'; outcome?: never; letter?: never };
+
+type ResultRowProps = Tile & {
   /** Says the outcome in words: letter and colour are never the only sign. */
   title: string;
   meta: ReactNode;
@@ -21,6 +29,8 @@ type ResultRowProps = (
   sets?: readonly string[];
   /** Omit when unknown. `text` carries the sign; `spoken` replaces it for assistive technology. */
   change?: { text: string; spoken?: string; gain: boolean };
+  /** The state of the result in words, under the sets. */
+  status?: { label: string; tone: 'positive' | 'warning' | 'neutral' };
   /** The router `Link` or an anchor, without children or styles. */
   render: ReactElement<Record<string, unknown>>;
 };
@@ -48,10 +58,12 @@ const icons: Record<IconOutcome, IconName> = {
 
 /** One past match, one link (frame NFoIh). The list around it belongs to the caller. */
 export function ResultRow(props: ResultRowProps) {
-  const { title, meta, sets, change, render } = props;
+  const { title, meta, sets, change, status, render } = props;
   const id = useId();
-  const tone = tones[props.outcome];
-  const hasScore = Boolean(sets?.length) || change !== undefined;
+  const tone = props.outcome === undefined ? (props.numberTone ?? 'neutral') : tones[props.outcome];
+  const icon =
+    props.outcome === undefined || props.letter !== undefined ? undefined : icons[props.outcome];
+  const hasScore = Boolean(sets?.length) || change !== undefined || status !== undefined;
   return useRender({
     defaultTagName: 'a',
     render,
@@ -63,10 +75,11 @@ export function ResultRow(props: ResultRowProps) {
         <>
           <GlyphTile
             tone={tone}
-            icon={props.letter === undefined ? icons[props.outcome] : undefined}
-            xstyle={tone === 'neutral' && styles.mutedGlyph}
+            icon={icon}
+            // A number is information, so it keeps the text colour.
+            xstyle={tone === 'neutral' && props.outcome !== undefined && styles.mutedGlyph}
           >
-            {props.letter}
+            {props.outcome === undefined ? props.number : props.letter}
           </GlyphTile>
           <span {...stylex.props(styles.body)}>
             <span {...stylex.props(styles.content)}>
@@ -101,6 +114,11 @@ export function ResultRow(props: ResultRowProps) {
                       ) : (
                         change.text
                       )}
+                    </span>
+                  )}
+                  {status && (
+                    <span {...stylex.props(styles.change, styles[status.tone])}>
+                      {status.label}
                     </span>
                   )}
                 </span>

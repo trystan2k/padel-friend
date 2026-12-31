@@ -3,6 +3,7 @@ import { ResultRepairDiagnostics } from '../features/result-repairs/ResultRepair
 import { ResultRepairLoadError } from '../features/result-repairs/ResultRepairLoadError';
 import { getResultRepairDiagnostics } from '../features/result-repairs/repair.functions';
 import { createI18n, resolveLocale } from '../i18n/config';
+import { refreshRoute } from '../lib/refresh-route';
 
 export const Route = createFileRoute('/_protected/community/$communityId/repairs')({
   loader: async ({ params, context }) => ({
@@ -27,7 +28,7 @@ function CommunityRepairsPage() {
   const { result } = Route.useLoaderData();
   const { communityId } = Route.useParams();
   const router = useRouter();
-  const refresh = () => router.invalidate();
+  const refresh = () => refreshRoute(router);
   return result.status === 'ok' ? (
     <ResultRepairDiagnostics
       diagnostics={result.value}

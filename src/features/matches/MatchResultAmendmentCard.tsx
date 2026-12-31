@@ -1,27 +1,24 @@
 import * as stylex from '@stylexjs/stylex';
+import { Card } from '../../components/ui/Card/Card';
+import { Disclosure } from '../../components/ui/Disclosure/Disclosure';
 import { Notice } from '../../components/ui/Notice/Notice';
-import { useRef, useState } from 'react';
+import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
 import { ResultRepairStatus } from '../result-repairs/ResultRepairStatus';
 import type { MatchEventDetail } from './match-contracts';
-import { matchResultReviewStyles as reviewStyles } from './match-result.styles';
-import type { ResultPlayer, ResultRejectionReason, ResultSetRow } from './match-result-model';
+import type { ResultPlayer } from './match-result-model';
+import { MatchResultScoreboard } from './MatchResultScoreboard';
 import type { ResultAmendment } from './result-amendment-model';
-import {
-  cancelResultAmendment,
-  resolveResultDispute,
-  reviewResultAmendment
-} from './result-amendment.functions';
-import { MatchResultRejectDialog } from './MatchResultRejectDialog';
+import { correctionActorName } from './result-rules';
+import { cancelResultAmendment, resolveResultDispute } from './result-amendment.functions';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import { ResultCorrectionDialog } from './ResultCorrectionDialog';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 import { useCorrectionCommand } from './use-result-correction-command';
-
-export function scoreLine(sets: ResultSetRow[]) {
-  return sets.map((set) => `${set.team_a_games}–${set.team_b_games}`).join(', ');
-}
 
 const shortId = (id: string) => id.slice(0, 8);
 
@@ -34,20 +31,37 @@ export function MatchResultAmendmentCard({
   event,
   names,
   isAdmin,
-  onRefresh
+  onRefresh,
+  onCorrectionPage = false,
+  resolveControl
 }: {
   amendment: ResultAmendment;
   event: MatchEventDetail;
   names: Map<string, ResultPlayer>;
   isAdmin: boolean;
   onRefresh: () => void | Promise<void>;
+  /** The card sits on the correction page itself, so it does not link there. */
+  onCorrectionPage?: boolean;
+  /** The page draws "Resolve result" itself, as its main action, and opens the dialog here. */
+  resolveControl?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    triggerRef: RefObject<HTMLButtonElement | null>;
+  };
 }) {
   const { t, i18n } = useTranslation();
-  const command = useCorrectionCommand(onRefresh);
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [resolveOpen, setResolveOpen] = useState(false);
-  const rejectTrigger = useRef<HTMLButtonElement>(null);
-  const resolveTrigger = useRef<HTMLButtonElement>(null);
+  const command = useCorrectionCommand(onRefresh, event);
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
+  const [ownResolveOpen, setOwnResolveOpen] = useState(false);
+  const ownTrigger = useRef<HTMLButtonElement>(null);
+  const resolveOpen = resolveControl?.open ?? ownResolveOpen;
+  const setResolveOpen = resolveControl?.onOpenChange ?? setOwnResolveOpen;
+  const resolveTrigger = resolveControl?.triggerRef ?? ownTrigger;
+  // A voided result is not a correction that took effect with a new score.
+  const voided = amendment.lifecycle === 'applied' && amendment.resolution?.decision === 'void';
+  // The page under the card has the h1, the match page an h2 of its own above the cards.
+  const Heading = onCorrectionPage ? 'h2' : 'h3';
+  const Subheading = onCorrectionPage ? 'h3' : 'h4';
   const card = useRef<HTMLElement>(null);
   const locale = i18n.language === 'en' ? 'en-GB' : i18n.language;
   const when = (iso: string) =>
@@ -57,46 +71,55 @@ export function MatchResultAmendmentCard({
       timeZone: event.timezone
     }).format(new Date(iso));
   const candidate = amendment.candidate;
-  const playerName = (id: string) =>
-    names.get(id)?.display_name ?? t('matches.results.unknownPlayer');
-  const teamLine = (ids: readonly string[]) => ids.map(playerName).join(' + ');
+  const proposer = (id: string, at: string) => {
+    const anAdmin = t('matches.results.anAdmin');
+    const name = correctionActorName(id, names, event, anAdmin);
+    return name === anAdmin
+      ? t('matches.corrections.proposedByAdmin', { date: when(at) })
+      : t('matches.corrections.proposedBy', {
+          name: name ?? t('matches.results.unknownPlayer'),
+          date: when(at)
+        });
+  };
+  const player = (id: string): ResultPlayer =>
+    names.get(id) ?? { user_id: id, display_name: null, is_provisional: false };
+  const pair = ([first, second]: [string, string]): [ResultPlayer, ResultPlayer] => [
+    player(first),
+    player(second)
+  ];
   const tone =
     amendment.lifecycle === 'disputed' || amendment.lifecycle === 'rejected'
-      ? c.bannerDisputed
-      : amendment.lifecycle === 'applied' || amendment.lifecycle === 'canceled'
-        ? null
-        : c.bannerPending;
+      ? 'danger'
+      : amendment.lifecycle === 'applied' && !voided
+        ? 'positive'
+        : amendment.lifecycle === 'canceled' || voided
+          ? 'neutral'
+          : 'warning';
+  const icon =
+    tone === 'danger'
+      ? 'flag'
+      : tone === 'warning'
+        ? 'hourglass'
+        : tone === 'positive'
+          ? 'circle-check'
+          : voided
+            ? 'circle-slash'
+            : null;
+  const openOnPage =
+    !onCorrectionPage &&
+    (amendment.lifecycle === 'requested' ||
+      amendment.lifecycle === 'proposal_pending' ||
+      amendment.lifecycle === 'disputed' ||
+      amendment.lifecycle === 'approved_pending_repair');
+  // Frame CBxOY: a disputed card leads to the correction page, which holds the replacement.
+  const submitShown =
+    amendment.can_submit_candidate && (onCorrectionPage || amendment.lifecycle !== 'disputed');
   const reviewing = amendment.lifecycle === 'proposal_pending' && candidate !== null;
   const feedback = command.feedback;
   const failureCopy = feedback && feedback.kind !== 'done' ? t(feedback.copy) : null;
 
-  async function review(
-    decision: 'approve' | 'reject',
-    reasonCode: ResultRejectionReason | null,
-    reasonNote: string | null
-  ) {
-    if (!candidate) return false;
-    return command.run(
-      { amendment: amendment.amendment_id, version: candidate.version, decision, reasonCode },
-      (commandId) =>
-        reviewResultAmendment({
-          data: {
-            amendment_id: amendment.amendment_id,
-            expected_base_confirmation_id: amendment.base_confirmation_id,
-            expected_candidate_version: candidate.version,
-            decision,
-            reason_code: reasonCode,
-            reason_note: reasonNote,
-            command_id: commandId
-          }
-        }),
-      decision === 'approve'
-        ? 'matches.corrections.feedback.approved'
-        : 'matches.corrections.feedback.rejected'
-    );
-  }
-
   return (
+    // Frames TSj3J, CBxOY and creKZ: the card holds the request; what follows from it sits below.
     <article
       ref={card}
       tabIndex={-1}
@@ -104,42 +127,46 @@ export function MatchResultAmendmentCard({
       aria-label={t('matches.corrections.cardLabel', { number: amendment.group_number })}
       data-amendment-lifecycle={amendment.lifecycle}
       data-pending-application={amendment.pending_application}
-      {...stylex.props(c.card)}
+      {...stylex.props(c.correction)}
     >
-      <p {...stylex.props(c.banner, tone)}>
-        {t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
-      </p>
-      <h3 {...stylex.props(c.sectionTitle)}>
-        {t('matches.corrections.cardTitle', { number: amendment.group_number })}
-      </h3>
-      <p {...stylex.props(c.muted)}>
-        {t('matches.corrections.requestedAt', { date: when(amendment.requested_at) })}
-      </p>
-      <dl {...stylex.props(c.facts)}>
-        <dt {...stylex.props(c.factLabel)}>{t('matches.corrections.reason')}</dt>
-        <dd {...stylex.props(c.factValue)}>{amendment.reason}</dd>
-      </dl>
+      <Card xstyle={c.card}>
+        <div {...stylex.props(c.badges)}>
+          <StatusBadge tone={tone} {...(icon && { icon })}>
+            {voided
+              ? t('matches.results.voided.heading')
+              : t(`matches.corrections.lifecycle.${amendment.lifecycle}`)}
+          </StatusBadge>
+          {amendment.category && (
+            <StatusBadge>
+              {t(`matches.corrections.page.categories.${amendment.category}`)}
+            </StatusBadge>
+          )}
+        </div>
+        <Heading {...stylex.props(c.sectionTitle)}>
+          {t('matches.corrections.cardTitle', { number: amendment.group_number })}
+        </Heading>
+        <p {...stylex.props(c.muted)}>
+          {t('matches.corrections.requestedAt', { date: when(amendment.requested_at) })}
+        </p>
+        <dl {...stylex.props(c.facts)}>
+          <dt {...stylex.props(c.factLabel)}>{t('matches.corrections.reason')}</dt>
+          <dd {...stylex.props(c.factValue)}>{amendment.reason}</dd>
+        </dl>
+      </Card>
 
       {candidate && (
-        <section
-          aria-label={t('matches.corrections.proposed')}
-          {...stylex.props(c.card, c.proposed)}
-        >
-          <h4 {...stylex.props(c.factLabel, c.proposedLabel)}>
+        <section aria-label={t('matches.corrections.proposed')} {...stylex.props(c.proposed)}>
+          <Subheading {...stylex.props(c.proposedLabel)}>
             {t('matches.corrections.proposedVersion', { version: candidate.version })}
-          </h4>
-          <p {...stylex.props(c.newScore)}>{scoreLine(candidate.sets)}</p>
+          </Subheading>
+          <MatchResultScoreboard
+            proposal={{
+              teams: { team_a: pair(candidate.teams.team_a), team_b: pair(candidate.teams.team_b) },
+              sets: candidate.sets
+            }}
+          />
           <p {...stylex.props(c.muted)}>
-            {t('matches.results.teams.team_a')}: {teamLine(candidate.teams.team_a)}
-          </p>
-          <p {...stylex.props(c.muted)}>
-            {t('matches.results.teams.team_b')}: {teamLine(candidate.teams.team_b)}
-          </p>
-          <p {...stylex.props(c.muted)}>
-            {t('matches.corrections.proposedBy', {
-              name: playerName(candidate.submitted_by),
-              date: when(candidate.submitted_at)
-            })}
+            {proposer(candidate.submitted_by, candidate.submitted_at)}
           </p>
           {reviewing && (
             <>
@@ -182,9 +209,10 @@ export function MatchResultAmendmentCard({
           })}
         </p>
       )}
-      {amendment.decision?.source === 'ADMIN_OVERRIDE' && (
-        <p {...stylex.props(c.muted)}>{t('matches.corrections.adminOverride')}</p>
-      )}
+      {amendment.decision?.source === 'ADMIN_OVERRIDE' &&
+        amendment.resolution?.decision !== 'void' && (
+          <p {...stylex.props(c.muted)}>{t('matches.corrections.adminOverride')}</p>
+        )}
 
       {feedback && (
         <output
@@ -196,11 +224,29 @@ export function MatchResultAmendmentCard({
         </output>
       )}
 
-      <div {...stylex.props(reviewing ? reviewStyles.sheetActions : c.actions)}>
-        {amendment.can_submit_candidate && (
+      {awaiting && !onCorrectionPage && <AwaitingReadNote />}
+
+      <div {...stylex.props(c.actions)}>
+        {openOnPage && (
           <ButtonLink
             size="md"
-            xstyle={c.action}
+            variant={amendment.can_approve || amendment.can_reject ? 'primary' : 'secondary'}
+            to="/matches/$eventId/results/$proposalId/correction"
+            params={{ eventId: event.event_id, proposalId: amendment.proposal_id }}
+          >
+            {t(
+              amendment.can_approve || amendment.can_reject
+                ? 'matches.corrections.page.checkLink'
+                : 'matches.corrections.page.open'
+            )}
+          </ButtonLink>
+        )}
+        {submitShown && (
+          <ButtonLink
+            // Frame TSj3J: replacing a score is the secondary action; the first one leads.
+            variant={candidate ? 'secondary' : 'primary'}
+            size="md"
+            disabled={awaiting}
             to="/matches/$eventId/record"
             params={{ eventId: event.event_id }}
             search={{
@@ -212,35 +258,13 @@ export function MatchResultAmendmentCard({
             {t(candidate ? 'matches.corrections.resubmit' : 'matches.corrections.submitCandidate')}
           </ButtonLink>
         )}
-        {reviewing && amendment.can_approve && (
-          <Button
-            size="md"
-            xstyle={c.action}
-            disabled={command.pending}
-            onClick={() => void review('approve', null, null)}
-          >
-            {t('matches.results.review.approve')}
-          </Button>
-        )}
-        {reviewing && amendment.can_reject && (
-          <Button
-            variant="destructive"
-            size="md"
-            xstyle={c.action}
-            ref={rejectTrigger}
-            disabled={command.pending}
-            onClick={() => setRejectOpen(true)}
-          >
-            {t('matches.results.review.reject')}
-          </Button>
-        )}
-        {amendment.can_resolve && candidate && (
+        {amendment.can_resolve && candidate && !resolveControl && (
           <Button
             variant="secondary"
             size="md"
-            xstyle={c.action}
             ref={resolveTrigger}
-            disabled={command.pending}
+            busy={command.pending || awaiting}
+            focusableWhenDisabled
             onClick={() => setResolveOpen(true)}
           >
             {t('matches.corrections.resolve.open')}
@@ -250,8 +274,8 @@ export function MatchResultAmendmentCard({
           <Button
             variant="secondary"
             size="md"
-            xstyle={c.action}
-            disabled={command.pending}
+            busy={command.pending || awaiting}
+            focusableWhenDisabled
             onClick={() =>
               void command.run(
                 { cancel: amendment.amendment_id },
@@ -268,8 +292,7 @@ export function MatchResultAmendmentCard({
         )}
       </div>
 
-      <details>
-        <summary {...stylex.props(c.summary)}>{t('matches.corrections.history')}</summary>
+      <Disclosure title={t('matches.corrections.history')}>
         <ol {...stylex.props(c.list)}>
           <li>
             {t('matches.corrections.historyRequested', { date: when(amendment.requested_at) })}
@@ -338,20 +361,8 @@ export function MatchResultAmendmentCard({
             })}
           </li>
         </ol>
-      </details>
+      </Disclosure>
 
-      {rejectOpen && candidate && (
-        <MatchResultRejectDialog
-          groupNumber={amendment.group_number}
-          submitterName={playerName(candidate.submitted_by)}
-          triggerRef={rejectTrigger}
-          fallbackFocusRef={card}
-          pending={command.pending}
-          feedbackMessage={failureCopy}
-          onClose={() => setRejectOpen(false)}
-          onSubmit={(reasonCode, note) => review('reject', reasonCode, note)}
-        />
-      )}
       {resolveOpen && candidate && (
         <ResultCorrectionDialog
           title={t('matches.corrections.resolve.title')}
@@ -373,28 +384,26 @@ export function MatchResultAmendmentCard({
           fallbackFocusRef={card}
           onClose={() => setResolveOpen(false)}
           onSubmit={(justification, decision) =>
-            decision === null
-              ? Promise.resolve(false)
-              : command.run(
-                  {
-                    resolve: amendment.proposal_id,
-                    version: candidate.version,
+            command.run(
+              {
+                resolve: amendment.proposal_id,
+                version: candidate.version,
+                decision,
+                justification
+              },
+              (commandId) =>
+                resolveResultDispute({
+                  data: {
+                    proposal_id: amendment.proposal_id,
+                    expected_base_confirmation_id: amendment.base_confirmation_id,
+                    expected_candidate_version: candidate.version,
                     decision,
-                    justification
-                  },
-                  (commandId) =>
-                    resolveResultDispute({
-                      data: {
-                        proposal_id: amendment.proposal_id,
-                        expected_base_confirmation_id: amendment.base_confirmation_id,
-                        expected_candidate_version: candidate.version,
-                        decision,
-                        justification,
-                        command_id: commandId
-                      }
-                    }),
-                  'matches.corrections.feedback.resolved'
-                )
+                    justification,
+                    command_id: commandId
+                  }
+                }),
+              'matches.corrections.feedback.resolved'
+            )
           }
         />
       )}

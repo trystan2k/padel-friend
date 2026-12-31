@@ -71,7 +71,9 @@ export function resultPlayedOffsets(date: string, time: string, timezone: string
   }
 }
 
+/** "UTC+2", "UTC−4" or "UTC+5:30". */
 export function resultOffsetLabel(seconds: number) {
   const minutes = Math.abs(seconds / 60);
-  return `${seconds < 0 ? '-' : '+'}${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const rest = minutes % 60;
+  return `UTC${seconds < 0 ? '−' : '+'}${Math.floor(minutes / 60)}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
 }
