@@ -15,5 +15,5 @@
 | U3 | major | required | src/features/notifications/NotificationsPage.tsx:250 | Two warnings with two retries | fixed |
 | U4 | minor | required | src/locales/{es,pt-BR} | Stale wording | fixed |
 | U5 | minor | required | src/components/ui/AppHeader/AppHeader.tsx | Notice gutter differs from the header on Home/Matches | fixed |
-| U6 | - | required | docs/design/padel-friend-clubhouse.pen | Design file update | open (caller) |
+| U6 | - | required | docs/design/padel-friend-clubhouse.pen | Design file update | fixed |
 | U7 | minor | required | src/features/app-shell/pull-gesture.ts:59 | iOS bounce on the first downward move | fixed |
