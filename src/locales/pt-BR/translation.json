@@ -1,7 +1,7 @@
 {
   "accessibility": {
     "skipToContent": "Pular para o conteúdo principal",
-    "stale": "As atualizações estão atrasadas. As informações exibidas podem estar desatualizadas. As atualizações serão retomadas automaticamente."
+    "stale": "Não foi possível atualizar esta página e ela pode estar desatualizada. Recarregue para tentar novamente."
   },
   "communitySurface": {
     "navigation": "Seções da comunidade",

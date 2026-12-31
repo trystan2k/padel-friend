@@ -18,6 +18,7 @@ import { matchManagementStyles as s } from './match-management.styles';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import type { ManagementErrorCode } from './match-management-model';
 import { matchRegistrationStyles as card } from './match-registration.styles';
+import { refreshRoute } from '../../lib/refresh-route';
 
 /** Parent keys this panel by generation: never silently consent to newer terms. */
 export function MatchReconfirmationPanel({
@@ -148,7 +149,7 @@ export function MatchReconfirmationPanel({
                   <Button
                     variant="secondary"
                     onClick={async () => {
-                      await router.invalidate().catch(() => undefined);
+                      await refreshRoute(router).catch(() => undefined);
                       setOpen(false);
                     }}
                   >
@@ -178,7 +179,7 @@ export function MatchReconfirmationPanel({
                         });
                         if (result.status === 'ok') {
                           setFeedback('matches.reconfirmation.confirmed');
-                          await router.invalidate().catch(() => undefined);
+                          await refreshRoute(router).catch(() => undefined);
                           setOpen(false);
                         } else if (result.status === 'error') {
                           if (
@@ -202,7 +203,7 @@ export function MatchReconfirmationPanel({
                                 ? 'pwa.offline.unconfirmed'
                                 : MANAGEMENT_ERROR_COPY[result.code]
                           );
-                          await router.invalidate().catch(() => undefined);
+                          await refreshRoute(router).catch(() => undefined);
                         }
                       } catch {
                         setFeedback('pwa.offline.unconfirmed');

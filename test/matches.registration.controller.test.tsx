@@ -195,8 +195,6 @@ describe('useMatchRegistration controller', () => {
       }
     );
 
-    // Hidden page: the shared cadence pauses, so only the cutoff deadline can invalidate here.
-    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const cutoffAt = '2026-11-20T10:00:00.000Z'; // ~33 days out, beyond the timer range
     const { result } = renderHook(() =>
       useMatchRegistration({ eventId: EVENT_ID, initialRegistration: none, cutoffAt })
@@ -221,7 +219,28 @@ describe('useMatchRegistration controller', () => {
       await vi.advanceTimersByTimeAsync(Date.parse(cutoffAt) - Date.now());
     });
     expect(result.current.cutoffReached).toBe(true);
-    expect(mocks.invalidate).toHaveBeenCalled();
+    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing at a cutoff passing while hidden, and once on return', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-18T10:00:00.000Z'));
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    renderHook(() =>
+      useMatchRegistration({
+        eventId: EVENT_ID,
+        initialRegistration: none,
+        cutoffAt: '2026-10-18T10:00:30.000Z'
+      })
+    );
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    expect(mocks.invalidate).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     visibility.mockRestore();
   });
 

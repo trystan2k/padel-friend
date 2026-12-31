@@ -9,7 +9,6 @@ import type {
   ResultRejectionReason
 } from '../src/features/matches/match-result-model';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
-import { REFRESH_INTERVAL_MS, REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 import { useMatchResultFreshness } from '../src/features/matches/use-match-result-freshness';
 import { useMatchResultReview } from '../src/features/matches/use-match-result-review';
 import { isUpdateBlocked } from '../src/features/pwa/update-guard';
@@ -243,7 +242,7 @@ describe('result freshness controller', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('coalesces a focus, visibility, and online burst into one read plus one trailing read, then polls', async () => {
+  it('reads once for a focus, visibility, and online burst, and never on a timer', async () => {
     vi.useFakeTimers();
     visible();
     const onRefresh = vi.fn<() => void>();
@@ -257,23 +256,16 @@ describe('result freshness controller', () => {
       })
     );
 
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('online'));
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS);
-    });
-    expect(onRefresh).toHaveBeenCalledTimes(2);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(RESULT_POLL_INTERVAL);
-    });
-    expect(onRefresh).toHaveBeenCalledTimes(3);
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps reading terminal proposals on the shared cadence so other clients stay converged', async () => {
+  it('reads terminal proposals on return, so a later correction shows', async () => {
     vi.useFakeTimers();
     const onRefresh = vi.fn<() => void>();
     const currentProposal = proposal({
@@ -308,14 +300,14 @@ describe('result freshness controller', () => {
     );
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2);
+      window.dispatchEvent(new Event('focus'));
     });
-    expect(onRefresh).toHaveBeenCalledTimes(2);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('refreshes disputed proposals on a focus and reconnect burst, then on the cadence', async () => {
+  it('reads disputed proposals once on a focus and reconnect burst', async () => {
     vi.useFakeTimers();
     const onRefresh = vi.fn<() => void>();
     const disputed = proposal({
@@ -362,11 +354,8 @@ describe('result freshness controller', () => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('online'));
     });
-    await act(async () => await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS));
-    expect(onRefresh).toHaveBeenCalledTimes(2);
-
-    await act(async () => vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS));
-    expect(onRefresh).toHaveBeenCalledTimes(3);
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('rebinds lifecycle refreshes when asOf changes and cleans up on unmount', async () => {
@@ -428,5 +417,3 @@ describe('result freshness controller', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });
-
-const RESULT_POLL_INTERVAL = REFRESH_INTERVAL_MS;

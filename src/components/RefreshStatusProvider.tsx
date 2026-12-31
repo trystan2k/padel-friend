@@ -14,7 +14,7 @@ import { accessibilityStyles as s } from './accessibility.styles';
 
 const RefreshFailures = createContext<((id: string, failed: boolean) => void) | null>(null);
 
-/** One persistent live region for all mounted readers, not an announcement per poll. */
+/** One persistent live region for all mounted readers, not an announcement per read. */
 export function RefreshStatusProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [failures, setFailures] = useState<ReadonlySet<string>>(() => new Set());

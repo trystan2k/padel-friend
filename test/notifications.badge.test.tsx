@@ -2,7 +2,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationBadge } from '../src/features/notifications/NotificationBadge';
-import { REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 
 type GetCount = () => Promise<number>;
 
@@ -123,31 +122,28 @@ describe('notification badge', () => {
     expect(mocks.count).not.toHaveBeenCalled();
   });
 
-  it('coalesces event bursts to one in-flight refresh plus one trailing refresh', async () => {
+  it('reads once for a return that raises several events, and once for the next', async () => {
     makeVisible();
     const first = deferred<number>();
-    const trailing = deferred<number>();
-    mocks.count
-      .mockImplementationOnce(() => first.promise)
-      .mockImplementationOnce(() => trailing.promise);
+    mocks.count.mockImplementationOnce(() => first.promise).mockResolvedValue(3);
     render(<NotificationBadge count={1} />);
 
-    await act(async () => window.dispatchEvent(new Event('focus')));
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(1));
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
       document.dispatchEvent(new Event('visibilitychange'));
       window.dispatchEvent(new Event('online'));
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(mocks.count).toHaveBeenCalledTimes(1);
 
-    await act(async () => first.resolve(2));
-    // The queued read starts after the loop's pause.
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(2), {
-      timeout: REFRESH_MIN_PAUSE_MS * 2
+    // A second return during the slow read queues one trailing read.
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
     });
-    await act(async () => trailing.resolve(3));
+    expect(mocks.count).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve(2));
+    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(2));
     await waitFor(() =>
       expect(
         screen.getByRole('link', { name: 'Notifications · 3 unread notifications' })
@@ -171,44 +167,41 @@ describe('notification badge', () => {
 });
 
 describe('notification badge convergence', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  const comeBack = () =>
+    act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    });
+  const linkNamed = (count: number) =>
+    screen.getByRole('link', { name: `Notifications · ${count} unread notifications` });
 
-  it('follows the account-wide unread count on the shared cadence without a reload', async () => {
+  it('follows the account-wide unread count on each return without a reload', async () => {
     mocks.count.mockResolvedValueOnce(2).mockResolvedValueOnce(5);
     render(<NotificationBadge count={1} />);
 
-    await act(async () => vi.advanceTimersByTimeAsync(3_000));
-    expect(
-      screen.getByRole('link', { name: 'Notifications · 2 unread notifications' })
-    ).toBeTruthy();
-    await act(async () => vi.advanceTimersByTimeAsync(3_000));
-    expect(
-      screen.getByRole('link', { name: 'Notifications · 5 unread notifications' })
-    ).toBeTruthy();
+    await comeBack();
+    expect(linkNamed(2)).toBeTruthy();
+    await comeBack();
+    expect(linkNamed(5)).toBeTruthy();
   });
 
-  it('keeps the last known count while reads fail and recovers afterwards', async () => {
+  it('keeps the last known count when a read fails and recovers on the next return', async () => {
     mocks.count.mockRejectedValueOnce(new Error('network')).mockResolvedValue(4);
     render(<NotificationBadge count={3} />);
 
-    await act(async () => vi.advanceTimersByTimeAsync(3_000));
-    expect(
-      screen.getByRole('link', { name: 'Notifications · 3 unread notifications' })
-    ).toBeTruthy();
-    await act(async () => vi.advanceTimersByTimeAsync(6_000));
-    expect(
-      screen.getByRole('link', { name: 'Notifications · 4 unread notifications' })
-    ).toBeTruthy();
+    await comeBack();
+    expect(linkNamed(3)).toBeTruthy();
+    await comeBack();
+    expect(linkNamed(4)).toBeTruthy();
   });
 
-  it('clears the private count and stops polling once the session expired', async () => {
+  it('clears the private count and stops reading once the session expired', async () => {
     mocks.count.mockRejectedValue(new Error('UNAUTHENTICATED'));
     render(<NotificationBadge count={3} />);
 
-    await act(async () => vi.advanceTimersByTimeAsync(3_000));
+    await comeBack();
     expect(screen.getByRole('link', { name: 'Notifications' })).toBeTruthy();
-    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    await comeBack();
     expect(mocks.count).toHaveBeenCalledTimes(1);
   });
 });

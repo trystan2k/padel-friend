@@ -4,6 +4,7 @@ import { decideMatchRegistration, submitMatchRegistration } from './match-regist
 import type { MatchRegistrationErrorCode, MyMatchRegistration } from './match-registration-model';
 import type { MatchRegistrationDecision } from './match-registration.validators';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
+import { refreshRoute } from '../../lib/refresh-route';
 import { useUpdateGuard } from '../pwa/update-guard';
 
 // PAF-5.5 mutation controller for the registration surface.
@@ -11,7 +12,7 @@ import { useUpdateGuard } from '../pwa/update-guard';
 // It owns pending/error/offline/retry state, local double-submit protection
 // (which still trusts the DB constraints: every conflict re-reads authoritative
 // state), router invalidation after success or conflict, stale-feedback clearing
-// when the event changes, the shared authoritative refresh and the cutoff-boundary refresh.
+// when the event changes, the shared authoritative refresh and the cutoff-boundary read.
 // It deliberately does not do optimistic Playing assignment, WebSocket subscriptions or
 // global caching: convergence is the authorized re-read in use-authoritative-refresh.
 
@@ -85,9 +86,9 @@ function useInvalidate() {
   }, [router]);
   return useCallback(async () => {
     try {
-      await routerRef.current.invalidate();
+      await refreshRoute(routerRef.current);
     } catch {
-      // Refresh is best effort; the next focus/cutoff tick retries it.
+      // The failed read flags the page stale.
     }
   }, []);
 }
@@ -141,9 +142,9 @@ export function useMatchRegistration({
     };
   }, []);
 
-  // Shared authoritative refresh: focus/online/visibility return plus a visible-online cadence, so
-  // roster, groups, invitations and Reserve promotion converge without a manual reload.
-  useRouteRefresh({ scope: `registration:${eventId}` });
+  // Shared authoritative refresh: on return to the page or reconnect, so roster, groups,
+  // invitations and Reserve promotion show without a manual reload.
+  const { refreshNow } = useRouteRefresh({ scope: `registration:${eventId}` });
 
   // Cutoff-boundary refresh: an open screen revalidates with the server exactly
   // at the cutoff so the closed state is never decided by a stale client clock.
@@ -167,7 +168,7 @@ export function useMatchRegistration({
         setCutoff((current) =>
           current.eventId === eventId ? { eventId, reached: true } : current
         );
-        if (initialRemaining > 0) void invalidate();
+        if (initialRemaining > 0) refreshNow();
         return;
       }
       timer = setTimeout(check, Math.min(remaining, MAX_TIMER_DELAY));
@@ -178,7 +179,7 @@ export function useMatchRegistration({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [cutoffAt, eventId, invalidate]);
+  }, [cutoffAt, eventId, refreshNow]);
 
   const submitAction = useCallback(async () => {
     if (pendingRef.current) return;

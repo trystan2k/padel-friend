@@ -15,6 +15,7 @@ import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import { matchInvitationStyles as s } from './match-invitation.styles';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import { MatchStatusBanner } from './MatchStatusBanner';
+import { refreshRoute } from '../../lib/refresh-route';
 
 export function MatchInvitationPanel({
   eventId,
@@ -72,7 +73,7 @@ export function MatchInvitationPanel({
       async (next, reached) => {
         setOffline(false);
         setResult(next);
-        if (reached) await router.invalidate().catch(() => undefined);
+        if (reached) await refreshRoute(router).catch(() => undefined);
       }
     );
     if (outcome === 'offline') setOffline(true);

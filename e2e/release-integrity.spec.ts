@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { ResultProposal } from '../src/features/matches/match-result-model';
-import { waitForHydratedPage } from './auth-helpers';
+import { returnToPage, waitForHydratedPage } from './auth-helpers';
 import {
   expectedFirstGroupRatings,
   expectedLeagueCounters,
@@ -142,7 +142,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   });
 
   // 3. Registrations: seven real joins by command, the ninth through the browser while the
-  // organizer watches a mounted roster that must converge without a reload.
+  // organizer watches a mounted roster that shows it on return, without a reload.
   await w.joinInOrder(eventId, w.players.slice(0, 7));
   const organizerPage = await w.openAs(w.organizer);
   await organizerPage.goto(`/matches/${eventId}/players`);
@@ -152,6 +152,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   await w.f.open(ninthPage, eventId);
   await ninthPage.getByRole('button', { name: en.matchRegistration.join.button }).click();
   await expect(ninthPage.getByText(en.matchRegistration.feedback.accepted)).toHaveCount(1);
+  await returnToPage(organizerPage);
   await expect(organizerPage.getByText(fill(m.detail.pill.needs_other, { count: 3 }))).toBeVisible({
     timeout: CONVERGENCE_BUDGET_MS
   });
@@ -172,7 +173,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   ]);
 
   // The selected League standings stay mounted for another active observer from here on: every
-  // later confirmation must reach it with no reload.
+  // later confirmation must reach it on return, with no reload.
   const standingsPage = await w.openAs(w.observer);
   await standingsPage.goto(`/community/${w.f.community}/leagues/${w.leagueId}`);
   await waitForHydratedPage(standingsPage);
@@ -206,7 +207,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
     ? firstTeams.team_b
     : firstTeams.team_a;
   expect(await w.ratingEventCount(eventId)).toBe(0);
-  // A winner keeps their own rating view mounted: the committed level must appear on its own.
+  // A winner keeps their own rating view mounted: the committed level appears on return.
   const expected = expectedFirstGroupRatings();
   const ratingPage = await w.openAs(byId(firstTeams.team_a[0]!));
   await expect(ratingPage.getByText(expected.winner.level.toFixed(2), { exact: true })).toHaveCount(
@@ -214,7 +215,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   );
   const reviewer1 = await w.openAs(byId(firstOpposing[0]!));
   await w.f.open(reviewer1, eventId);
-  // The reviewer's partner keeps the event mounted: it must converge with no reload.
+  // The reviewer's partner keeps the event mounted: it shows the result on return, with no reload.
   const watcher1 = await w.openAs(byId(firstOpposing[1]!));
   await w.f.open(watcher1, eventId);
   await expect(groupCard(watcher1, 1)).toHaveAttribute('data-result-status', 'pending');
@@ -222,10 +223,12 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   await expect(groupCard(reviewer1, 1)).toHaveAttribute('data-result-status', 'confirmed', {
     timeout: CONVERGENCE_BUDGET_MS
   });
+  await returnToPage(watcher1);
   await expect(groupCard(watcher1, 1)).toHaveAttribute('data-result-status', 'confirmed', {
     timeout: CONVERGENCE_BUDGET_MS
   });
   expect(await w.ratingEventCount(eventId)).toBe(4);
+  await returnToPage(ratingPage);
   await expect(
     ratingPage.getByText(expected.winner.level.toFixed(2), { exact: true }).first()
   ).toBeVisible({
@@ -234,6 +237,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const group1Winners = firstTeams.team_a.map((id) => byId(id).name);
   const standingsAfter1 = async (name: string) =>
     (await standingsCellsFor(standingsPage, name)).slice(1, 8);
+  await returnToPage(standingsPage);
   await expect
     .poll(() => standingsAfter1(group1Winners[0]!), { timeout: CONVERGENCE_BUDGET_MS })
     .toEqual(standingsCells(expectedLeagueCounters('winner')));
@@ -269,8 +273,9 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   await reviewAction(groupCard(reviewer2, 2), r.check.approve).click();
   await expect(groupCard(reviewer2, 2)).toHaveAttribute('data-result-status', 'confirmed');
 
-  // 7. Recipient notification + unread badge converge on the mounted Home, then the detail link.
+  // 7. Recipient notification + unread badge show on return to the mounted Home, then the detail link.
   const confirmation2 = await confirmationFor(eventId, 2);
+  await returnToPage(recipientPage);
   await expect(badge).toHaveAccessibleName(/Notifications · [1-9]\d* unread/, {
     timeout: CONVERGENCE_BUDGET_MS
   });
@@ -343,6 +348,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   expect(Number(reserveState?.['groups'])).toBe(0);
 
   // 10. The mounted selected-League standings reflect both groups with no reload.
+  await returnToPage(standingsPage);
   for (const [ids, side] of [
     [winners, 'winner'],
     [losers, 'loser']

@@ -9,7 +9,6 @@ import { canRequestResultCorrection } from './result-correction-entitlements';
 import type { ResultAmendment } from './result-amendment-model';
 import type { ResultDisputeResolution } from './result-dispute-model';
 import { resultCorrectionStyles as c } from './result-correction.styles';
-import { useApplyingPoll } from './use-result-correction-command';
 import { useAwaitingRead } from './awaiting-result-read';
 import { AwaitingReadNote } from './AwaitingReadNote';
 
@@ -47,10 +46,6 @@ export function MatchResultCorrections({
 }) {
   const { t } = useTranslation();
   const awaiting = useAwaitingRead(event.event_id, event.as_of);
-  useApplyingPoll(
-    amendments.some((item) => item.pending_application),
-    onRefresh
-  );
   const names = new Map<string, ResultPlayer>();
   for (const proposal of proposals)
     for (const player of [...proposal.teams.team_a, ...proposal.teams.team_b])

@@ -51,7 +51,9 @@ vi.mock('../src/features/community/community.functions', () => ({
   getPublicCommunity: async () => null,
   getMyMembershipTimeline: async () => ({ intervals: [] })
 }));
-vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => {} }));
+vi.mock('../src/lib/use-route-refresh', () => ({
+  useRouteRefresh: () => ({ refreshNow: () => {} })
+}));
 
 import { Route as DetailRoute } from '../src/routes/_protected.matches.$eventId';
 import { Route as PlayersRoute } from '../src/routes/_protected.matches.$eventId.players';

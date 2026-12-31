@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MATCH_RESULT_ERROR_COPY } from './match-result-error-copy';
 import type { ResultAmendmentResponse } from './result-amendment-model';
 import { awaitNewerRead } from './awaiting-result-read';
-import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 
 export type CorrectionFeedback =
   | { kind: 'done'; copy: string }
@@ -27,23 +26,6 @@ const ERROR_COPY: Record<string, string> = {
   invalid_decision: 'matches.corrections.errors.invalidDecision',
   ranked_ineligible: 'matches.corrections.errors.rankedIneligible'
 };
-
-const REPAIR_POLL_MS = 10_000;
-
-/**
- * An approved correction is applied by a background processor: poll while one is pending so the
- * official facts flip as soon as the repair commits.
- */
-export function useApplyingPoll(applying: boolean, onRefresh: () => void | Promise<void>) {
-  useAuthoritativeRefresh({
-    scope: 'applying-correction',
-    enabled: applying,
-    intervalMs: REPAIR_POLL_MS,
-    refresh: async () => {
-      await onRefresh();
-    }
-  });
-}
 
 export function correctionErrorCopy(code: string): string {
   return ERROR_COPY[code] ?? MATCH_RESULT_ERROR_COPY.unavailable;
@@ -94,7 +76,7 @@ export function useCorrectionCommand(
           await refreshRef.current();
           return true;
         } catch {
-          // The next focus or polling refresh retries the read.
+          // The failed read flags the page stale.
           return false;
         }
       };

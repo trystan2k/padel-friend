@@ -14,8 +14,6 @@ import { filtersOf, searchKey, searchOf, type MatchesSearch } from './matches-se
 import { useMatchListing } from './use-match-listing';
 import { useMatchesLocation } from './use-matches-location';
 
-const REFRESH_MS = 30_000;
-
 /** The Available tab (frames ENn8Q and kYI9H): filters, then matches by day. */
 export function AvailableMatches({
   data,
@@ -46,8 +44,7 @@ export function AvailableMatches({
   // Re-reading would drop the pages added with "Load more".
   useRouteRefresh({
     scope: 'matches:available',
-    enabled: listing.extraPages === 0 && !listing.loading,
-    intervalMs: REFRESH_MS
+    enabled: listing.extraPages === 0 && !listing.loading
   });
 
   const busy = location.loading && searchKey(location.search) !== searchKey(data.list.requested);

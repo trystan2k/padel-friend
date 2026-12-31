@@ -1,7 +1,7 @@
 {
   "accessibility": {
     "skipToContent": "Skip to main content",
-    "stale": "Live updates are delayed. Displayed information may be out of date. Updates will resume automatically."
+    "stale": "This page could not be updated and may be out of date. Reload to try again."
   },
   "communitySurface": {
     "navigation": "Community sections",

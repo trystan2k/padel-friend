@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { reportRouteRead } from './authoritative-refresh';
 
 /** How long one read of a route's data may take before its caller stops waiting. */
 export const ROUTE_READ_DEADLINE_MS = 15_000;
@@ -9,15 +10,20 @@ type RefreshableRouter = {
   state?: { matches: ReadonlyArray<{ status: string }> };
 };
 
+/** Reads started in this same turn: a page with several readers reads its route once. */
+const starting = new WeakMap<RefreshableRouter, Promise<void>>();
+
 /**
  * Re-reads the route's data and settles once it is on screen. `sync`: a plain invalidate resolves
  * while the loaders still run, so the next read cancels them and a slow one never lands.
  *
  * Rejects when a loader failed (the router itself resolves then) or after the deadline, so that no
- * refresh loop or command waits for ever. A read past its deadline is not aborted: it still shows
+ * reader or command waits for ever. The outcome flags the page's readers stale or fresh. A read past its deadline is not aborted: it still shows
  * if it arrives before the next one replaces it.
  */
 export function refreshRoute(router: RefreshableRouter): Promise<void> {
+  const shared = starting.get(router);
+  if (shared) return shared;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const read = Promise.race([
     Promise.resolve(router.invalidate({ sync: true })).then(() => {
@@ -28,7 +34,9 @@ export function refreshRoute(router: RefreshableRouter): Promise<void> {
       timer = setTimeout(() => reject(new Error('ROUTE_READ_TIMEOUT')), ROUTE_READ_DEADLINE_MS);
     })
   ])
+    .then(() => reportRouteRead(true))
     .catch((error: unknown) => {
+      reportRouteRead(false);
       // A preload that finished before this read may hold older facts than the screen: without the
       // read, opening its page would show them.
       router.clearCache?.({ filter: (match) => match.preload });
@@ -37,5 +45,7 @@ export function refreshRoute(router: RefreshableRouter): Promise<void> {
     .finally(() => clearTimeout(timer));
   // Buttons call this without waiting: a failed read must not surface as an unhandled rejection.
   read.catch(() => undefined);
+  starting.set(router, read);
+  queueMicrotask(() => starting.delete(router));
   return read;
 }

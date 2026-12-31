@@ -5,8 +5,8 @@ import type { ResultProposal } from './match-result-model';
 const MAX_TIMEOUT_DELAY = 2_147_000_000;
 
 /**
- * Keeps the result lifecycle converged: the shared authoritative refresh covers proposals,
- * reviews and confirmations from other clients, and a deadline timer anchored to the server's
+ * Keeps the result lifecycle current: the shared authoritative refresh covers proposals,
+ * reviews and confirmations from other clients on return to the page, and a deadline timer anchored to the server's
  * `asOf` triggers one extra read when a review deadline passes. The timer only reads; the trusted
  * server processor owns the scheduled confirmation.
  */
@@ -23,11 +23,12 @@ export function useMatchResultFreshness({
 }) {
   const { refreshNow } = useAuthoritativeRefresh({
     scope: `result:${eventId}`,
+    route: true,
     refresh: async () => {
       await onRefresh();
     }
   });
-  // A passed deadline triggers one read; the cadence keeps polling until the server settles it.
+  // A passed deadline triggers one read, with no follow-up.
   const firedDeadline = useRef<string | null>(null);
   const pendingDeadlines = proposals
     .filter((proposal) => proposal.status === 'pending')

@@ -56,7 +56,7 @@ Pencil MCP inspected `hKncV` (Home light) and `AlfRD` (dark), including resolved
 
 ## Manual walkthrough protocol — not yet executed
 
-Record operator, date, OS/browser/AT versions, locale, viewport and actual zoom for each primary-flow row. Use keyboard only: first Tab → skip → Enter → main; Tab/Shift+Tab all controls; Arrow/Home/End/typeahead select/menu; activate with Enter/Space; open dialog, cycle forward/back, Escape, verify trigger focus. Repeat through disabled/pending, conflict/refetch, community/account switch and recovery. Confirm no positive tabindex, no trap, visible focus not covered by chrome, no success or repeated-stale announcements on 3s polls, and text—not colour—conveys state.
+Record operator, date, OS/browser/AT versions, locale, viewport and actual zoom for each primary-flow row. Use keyboard only: first Tab → skip → Enter → main; Tab/Shift+Tab all controls; Arrow/Home/End/typeahead select/menu; activate with Enter/Space; open dialog, cycle forward/back, Escape, verify trigger focus. Repeat through disabled/pending, conflict/refetch, community/account switch and recovery. Confirm no positive tabindex, no trap, visible focus not covered by chrome, no success or repeated-stale announcements on repeated re-reads, and text—not colour—conveys state.
 
 With VoiceOver/Safari (macOS) or NVDA/Firefox: traverse landmarks/headings/forms/tables, hear labels/descriptions/errors, read score teams/players/outcome and unfinished/draw wording, compare chart table values, then check meaningful update announcements once. Repeat 200%/400% browser zoom, 320px layout and longer Portuguese/Spanish strings. Attach sanitized observations and issue/fix/test links; do not mark a row passed solely because its automated assertions pass.
 

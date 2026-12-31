@@ -1,6 +1,6 @@
 # PAF-423 measurements
 
-Local, test stack A, idle machine. Numbers below are the **baseline** (before U2 and U4).
+Local, test stack A, idle machine. Numbers are the **baseline** (before U2 and U4) unless a section says otherwise.
 
 ## How to repeat
 
@@ -27,6 +27,21 @@ Both are outside every gate. Sources are in `perf/`.
 * Idle = 20 re-reads per minute, on finished (confirmed) pages too.
 * One re-read was taken from the visibility event alone. A real return also raises `focus`, which queued a second read (read from the code, not observed).
 * No Auth request appears: `getClaims()` verifies locally with the local signing keys. Preview's key type is still unchecked.
+
+## Requests after U2 (no periodic re-read)
+
+Same command.
+
+| Page | Load SB | One re-read SF / SB | Idle minute SF / SB |
+| -- | -- | -- | -- |
+| Match, open result (player) | 20 | 14 / 20 | 0 / 0 |
+| Match, open result (organizer) | 23 | 16 / 23 | 0 / 0 |
+| Match, confirmed result (player) | 21 | 14 / 21 | 0 / 0 |
+| Dashboard | 21 | 9 / 22 | 0 / 0 |
+| Notifications | 19 | 2 / 7 | 0 / 0 |
+| Community | 22 | 8 / 21 | 0 / 0 |
+
+One return reads once. The cost of that one read is unchanged; reducing it is U4. The dashboard still reads the unread count twice (route loader and badge).
 
 ## Approval (baseline)
 

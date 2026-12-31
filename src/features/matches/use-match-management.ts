@@ -9,6 +9,7 @@ import {
 } from './match-management.functions';
 import { MANAGEMENT_ERROR_COPY } from './match-management-error-copy';
 import type { ManagementErrorCode } from './match-management-model';
+import { refreshRoute } from '../../lib/refresh-route';
 
 export function useMatchManagement(eventId: string) {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function useMatchManagement(eventId: string) {
         setFeedback(
           target ? 'matches.management.removedFeedback' : 'matches.management.withdrawnFeedback'
         );
-        await router.invalidate().catch(() => undefined);
+        await refreshRoute(router).catch(() => undefined);
         return true;
       }
       setFeedback(MANAGEMENT_ERROR_COPY[result.code]);
@@ -58,7 +59,7 @@ export function useMatchManagement(eventId: string) {
       // Definite domain rejection is a resolved intent; network failures retain
       // the original key so retry cannot duplicate an already committed command.
       if (result.code !== 'unavailable') retry.current = null;
-      await router.invalidate().catch(() => undefined);
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
@@ -96,14 +97,14 @@ export function useMatchManagement(eventId: string) {
             ? 'matches.management.ownershipTransferred'
             : 'matches.management.cancelled'
         );
-        await router.invalidate().catch(() => undefined);
+        await refreshRoute(router).catch(() => undefined);
         return true;
       }
       setFeedback(MANAGEMENT_ERROR_COPY[result.code]);
       reject(result.code);
       if (result.code !== 'unavailable') retry.current = null;
       // Keep version conflicts reviewable; terminal/authorization failures disable controls.
-      await router.invalidate().catch(() => undefined);
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
@@ -144,7 +145,7 @@ export function useMatchManagement(eventId: string) {
         !(result.status === 'error' && result.code === 'unavailable')
       )
         retry.current = null;
-      await router.invalidate().catch(() => undefined);
+      await refreshRoute(router).catch(() => undefined);
       if (result.status === 'ok') return 'ok';
       return result.status === 'conflict' ? 'unavailable' : result.code;
     } catch {

@@ -6,6 +6,12 @@ Supabase is the backend. `src/lib/supabase/client.ts` is browser-only; `server.t
 
 `src/i18n` creates one i18next instance per render; JSON translations live in `src/locales`. Workbox precaches static assets but does not cache authenticated documents. Vitest covers localization; Playwright verifies SSR and interactions. A `/deploy-preview` PR comment deploys a shared preview (separate Worker and Supabase project, [docs/preview-runbook.md](docs/preview-runbook.md)); Release Please gates production.
 
+## Keeping pages current
+
+A page never reads on a timer (PAF-423). It reads when it is opened, after the user's own action, on return to the foreground and on reconnect; a registration cutoff, League cutoff or review deadline passing on an open page causes one read with no follow-up. Another person's change, or a finished background job, shows on the next of those. A failed read is flagged stale and is not retried.
+
+`src/lib/authoritative-refresh.ts` owns this: mounted readers (`useAuthoritativeRefresh`, `useRouteRefresh`) register with it, one return reads each of them once, and `rereadMounted()` reads them all on demand. Route data is re-read through `refreshRoute` (`src/lib/refresh-route.ts`), after commands too, so a failed re-read flags the page. Web Push is a notification only; it does not update open pages. `pnpm measure:requests` and `pnpm measure:approval` (`perf/`, outside every gate) measure request load and approval cost.
+
 ## Ownership and route/test boundaries
 
 `src/features/<feature>/` owns feature-specific behavior; `src/components/ui/` owns reusable shared UI, and `src/lib/` owns shared infrastructure. `src/routes/` remains the thin TanStack route-entry layer. `src/routes/onboarding_.account.tsx` defines the standalone public `/onboarding/account` route. Its trailing-underscore opt-out parents it to the root instead of the guarded `/onboarding` route; that separation is deliberate. Automated tests live under `test/**` and `e2e/**`.

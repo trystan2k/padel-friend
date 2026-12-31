@@ -28,8 +28,8 @@ export function NotificationBadge({
     setRefreshResult({ initialCount: count, count: next });
   });
 
-  // Account-wide unread count: re-read on the shared authoritative cadence. A failed read keeps
-  // the last known count (unknown stays unknown); an expired session clears it instead of retrying.
+  // Account-wide unread count: re-read on return to the page. A failed read keeps the last known
+  // count (unknown stays unknown); an expired session clears it.
   useAuthoritativeRefresh({
     scope: 'notification-badge',
     refresh: async ({ isCurrent }) => {

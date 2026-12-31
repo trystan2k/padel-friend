@@ -296,6 +296,7 @@ export function NotificationDetailPage({
   // The chip reflects what the server confirmed: unread until the mark-read call succeeds.
   const [read, setRead] = useState(false);
   const previousOnline = useRef<boolean | null>(null);
+  const ratingPending = target.result_context?.rating_pending === true;
 
   useEffect(() => {
     const updateConnectivity = () => setIsOnline(window.navigator.onLine);
@@ -329,7 +330,8 @@ export function NotificationDetailPage({
     if (isOnline === null) return undefined;
     const wasOffline = previousOnline.current === false;
     previousOnline.current = isOnline;
-    if (!wasOffline || !isOnline) return undefined;
+    // A pending level has its own reader, which reads on reconnect.
+    if (!wasOffline || !isOnline || ratingPending) return undefined;
 
     let active = true;
     setTargetError(false);
@@ -349,12 +351,12 @@ export function NotificationDetailPage({
     return () => {
       active = false;
     };
-  }, [accepted, isOnline, notificationId]);
+  }, [accepted, isOnline, notificationId, ratingPending]);
 
-  // The level of a confirmed competitive result arrives later; re-read until it does.
+  // The level of a confirmed competitive result arrives later: read again on return until it does.
   useAuthoritativeRefresh({
     scope: `notification-detail:${notificationId}`,
-    enabled: target.result_context?.rating_pending === true,
+    enabled: ratingPending,
     refresh: async () => {
       const next = await resolveNotificationTarget(notificationId);
       setTarget(next.target);

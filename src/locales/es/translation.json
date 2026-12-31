@@ -1,7 +1,7 @@
 {
   "accessibility": {
     "skipToContent": "Saltar al contenido principal",
-    "stale": "Las actualizaciones están demoradas. La información mostrada puede estar desactualizada. Las actualizaciones se reanudarán automáticamente."
+    "stale": "No se pudo actualizar esta página y puede estar desactualizada. Recárgala para volver a intentarlo."
   },
   "communitySurface": {
     "navigation": "Secciones de la comunidad",

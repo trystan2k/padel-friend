@@ -54,8 +54,8 @@ import type { ResultProposal } from './match-result-model';
 import { shareLink } from '../../lib/share-link';
 import type { ResultCorrectionsData } from './MatchResultCorrections';
 
-/** A result recorded elsewhere replaces the started page without a reload. */
-function StartedRefresh({ eventId }: { eventId: string }) {
+/** What others did shows on return to the page, whatever state the match is in. */
+function MatchRefresh({ eventId }: { eventId: string }) {
   useRouteRefresh({ scope: `match:${eventId}` });
   return null;
 }
@@ -320,7 +320,7 @@ export function MatchDetailPage({
         }
       />
       {!inBar && shareFeedback}
-      {started && <StartedRefresh eventId={eventId} />}
+      {event && <MatchRefresh eventId={eventId} />}
       <div {...stylex.props(shell.groups)}>
         {proposalsError && (
           <section role="alert">

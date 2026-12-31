@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { waitForHydratedPage } from './auth-helpers';
+import { returnToPage, waitForHydratedPage } from './auth-helpers';
 import { copies, fill, resultFixtures } from './matches-results-fixtures';
 
-// PAF-167: two separately authenticated BrowserContexts stay mounted and visible; one acts, the
-// other must converge through the shared authoritative refresh with no manual reload. Every wait
-// is a UI condition bounded by the engineering convergence budget (3 s cadence + read latency).
+// PAF-167: two separately authenticated BrowserContexts stay mounted; one acts, the other shows it
+// on return to the page, with no manual reload (PAF-423: a mounted page never reads on a timer).
 
 type Fixtures = Awaited<ReturnType<typeof resultFixtures>>;
-// CI stability: global expect budget (15s) governs; the <=5s engineering convergence
-// target remains validated by the release performance measurement (max 3.78s under load).
-const CONVERGENCE_BUDGET_MS = 15_000;
+// One read after the return, on a loaded stack.
+const READ_BUDGET_MS = 15_000;
 const m = copies.en.matches;
 // The Players page's summary line is where a mounted client sees the counts.
 const playing = (count: number) => new RegExp(`· ${fill(m.players.playing_other, { count })}$`);
@@ -47,9 +45,8 @@ test('a join in one client reaches the organizer view without a reload', async (
   await joiner.getByRole('button', { name: copies.en.matchRegistration.join.button }).click();
   await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toHaveCount(1);
 
-  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({
-    timeout: CONVERGENCE_BUDGET_MS
-  });
+  await returnToPage(organizer);
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({ timeout: READ_BUDGET_MS });
 });
 
 test('a withdrawal promotes the Reserve into the second quartet and the cutoff forms the groups in every mounted client', async ({
@@ -80,12 +77,14 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
     .click();
   await expect(leaverPage.getByRole('dialog')).toHaveCount(0);
 
+  await returnToPage(organizer);
+  await returnToPage(reservePage);
   // FIFO: the Reserve moves into the second quartet, in the organizer's and the Reserve's view alike.
   await expect(organizer.getByText(oneInFillingGroup)).toHaveCount(0, {
-    timeout: CONVERGENCE_BUDGET_MS
+    timeout: READ_BUDGET_MS
   });
   await expect(reservePage.getByRole('heading', { name: reg.place.movedUpTitle })).toBeVisible({
-    timeout: CONVERGENCE_BUDGET_MS
+    timeout: READ_BUDGET_MS
   });
   await expect(group(reservePage, 3)).toHaveCount(0);
   await expect(group(reservePage, 2)).toBeVisible();
@@ -102,8 +101,9 @@ test('a withdrawal promotes the Reserve into the second quartet and the cutoff f
 
   // Group formation: the production cutoff processor finalizes both quartets for mounted clients.
   await f.cutoff(eventId);
+  await returnToPage(reservePage);
   await expect(reservePage.getByText(reg.place.plansClosed)).toBeVisible({
-    timeout: CONVERGENCE_BUDGET_MS * 2
+    timeout: READ_BUDGET_MS * 2
   });
   await expect(group(reservePage, 2)).toBeVisible();
   expect(await f.notifications(reserve, 'match_registration_promoted', eventId)).toHaveLength(1);

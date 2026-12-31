@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { useRefreshFailure } from '../../components/RefreshStatusProvider';
 
 /**
  * A stored command whose re-read failed or timed out leaves the old actions on screen. Per match,
  * this keeps the `as_of` on screen when the command was answered: data read no later than that may
- * still be the old one, on any route. The next successful read is newer and releases the actions by
- * itself. Nothing older can land after it: the router drops loads in flight when a re-read starts.
+ * still be the old one, on any route. Held actions flag the page stale; the next successful read is
+ * newer and releases them by itself. Nothing older can land after it: the router drops loads in flight when a re-read starts.
  */
 const heldAt = new Map<string, string>();
 const listeners = new Set<() => void>();
@@ -25,7 +26,7 @@ export function forgetAwaitedReads() {
 }
 
 export function useAwaitingRead(eventId: string, asOf: string): boolean {
-  return useSyncExternalStore(
+  const awaiting = useSyncExternalStore(
     subscribe,
     () => {
       const held = heldAt.get(eventId);
@@ -33,4 +34,6 @@ export function useAwaitingRead(eventId: string, asOf: string): boolean {
     },
     () => false
   );
+  useRefreshFailure(awaiting ? 'stale' : 'fresh');
+  return awaiting;
 }

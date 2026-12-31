@@ -4,23 +4,20 @@ import {
   createRootRoute,
   createRoute,
   Outlet,
-  RouterProvider,
-  useRouter
+  RouterProvider
 } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useApplyingPoll } from '../src/features/matches/use-result-correction-command';
 import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
-import { REFRESH_INTERVAL_MS } from '../src/lib/authoritative-refresh';
+import { rereadMounted } from '../src/lib/authoritative-refresh';
 import { refreshRoute, ROUTE_READ_DEADLINE_MS } from '../src/lib/refresh-route';
 import { useRouteRefresh } from '../src/lib/use-route-refresh';
 import { createI18n } from '../src/i18n/config';
 import { getRouter } from '../src/router';
 
-// The app's own router and refresh loops, with reads slower than their cadence (a slow database).
-const LOOP_READ_MS = REFRESH_INTERVAL_MS * 3;
-const APPLYING_POLL_MS = 10_000;
+// The app's own router and refresh readers, with slow reads (a slow database).
+const SLOW_READ_MS = 9_000;
 let stored = 'pending';
 
 beforeEach(() => {
@@ -37,13 +34,14 @@ afterEach(() => {
 
 const elapse = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-async function mountRouter(readMs: number, useRefresh: () => void) {
+async function mountRouter(readMs: number, useRefresh: () => void, onRead: () => void) {
   const root = createRootRoute();
   const match = createRoute({
     getParentRoute: () => root,
     path: '/',
     loader: () =>
       new Promise<string>((resolve) => {
+        onRead();
         const read = stored;
         setTimeout(() => resolve(read), readMs);
       }),
@@ -66,30 +64,26 @@ async function mountRouter(readMs: number, useRefresh: () => void) {
   await elapse(readMs);
 }
 
-describe('a re-read slower than its cadence', () => {
-  async function changesOnServer(readMs: number, cadenceMs: number, useRefresh: () => void) {
-    await mountRouter(readMs, useRefresh);
+describe('a slow re-read', () => {
+  // The match page runs two readers: its own and the results' one.
+  it('reaches the screen with one route read for both readers', async () => {
+    let reads = 0;
+    await mountRouter(
+      SLOW_READ_MS,
+      () => {
+        useRouteRefresh({ scope: 'match' });
+        useRouteRefresh({ scope: 'result' });
+      },
+      () => (reads += 1)
+    );
     expect(screen.getByText('result pending')).toBeTruthy();
     stored = 'disputed';
-    // The cadence, then the read that started before the change and the one after it.
-    await elapse((cadenceMs + readMs) * 2);
-  }
-
-  // The match page runs two loops: its own and the results' one.
-  it('still reaches the screen from the refresh loops', async () => {
-    await changesOnServer(LOOP_READ_MS, REFRESH_INTERVAL_MS, () => {
-      useRouteRefresh({ scope: 'match' });
-      useRouteRefresh({ scope: 'result' });
-    });
+    reads = 0;
+    act(() => rereadMounted());
+    await elapse(SLOW_READ_MS);
     expect(screen.getByText('result disputed')).toBeTruthy();
-  });
-
-  it('still reaches the screen from the poll for an applying correction', async () => {
-    await changesOnServer(APPLYING_POLL_MS + 2_000, APPLYING_POLL_MS, () => {
-      const router = useRouter();
-      useApplyingPoll(true, () => router.invalidate({ sync: true }));
-    });
-    expect(screen.getByText('result disputed')).toBeTruthy();
+    await elapse(SLOW_READ_MS * 3);
+    expect(reads).toBe(1);
   });
 });
 
@@ -175,12 +169,12 @@ describe('a read started before a command', () => {
 });
 
 describe('a re-read that does not end well', () => {
-  // The loop's deadline on one read, as a reader would wait for it.
+  // The deadline on one read, as a reader would wait for it.
   const DEADLINE_MS = 15_000;
-  const stale = () => screen.queryByText(/Live updates are delayed/);
+  const stale = () => screen.queryByText(/could not be updated/);
   let childRead: () => Promise<string> | string;
 
-  /** A match page that stays mounted over a child page, with one refresh loop. */
+  /** A match page that stays mounted over a child page, with one reader. */
   async function mountMatch(read: () => Promise<string> | string) {
     childRead = () => 'open';
     const root = createRootRoute();
@@ -224,7 +218,7 @@ describe('a re-read that does not end well', () => {
     await elapse(10);
   }
 
-  it('replaces a read that never settles, and says so meanwhile', async () => {
+  it('gives up on a read that never settles, says so, and replaces it when asked', async () => {
     let hang = false;
     await mountMatch(() => {
       if (!hang) return stored;
@@ -234,11 +228,16 @@ describe('a re-read that does not end well', () => {
     hang = true;
     stored = 'disputed';
 
-    await elapse(REFRESH_INTERVAL_MS + DEADLINE_MS);
+    act(() => rereadMounted());
+    await elapse(DEADLINE_MS);
     expect(stale()).toBeTruthy();
     expect(screen.getByText('result pending')).toBeTruthy();
 
-    await elapse(REFRESH_INTERVAL_MS * 2);
+    // No retry of its own: the next read is asked for.
+    await elapse(DEADLINE_MS * 2);
+    expect(screen.getByText('result pending')).toBeTruthy();
+    act(() => rereadMounted());
+    await elapse(10);
     expect(screen.getByText('result disputed')).toBeTruthy();
     expect(stale()).toBeNull();
   });
@@ -251,12 +250,14 @@ describe('a re-read that does not end well', () => {
       throw new Error('read failed');
     };
 
-    await elapse(REFRESH_INTERVAL_MS + 100);
+    act(() => rereadMounted());
+    await elapse(100);
     expect(screen.getByText('child broken')).toBeTruthy();
     expect(stale()).toBeTruthy();
 
     childRead = () => 'open';
-    await elapse(REFRESH_INTERVAL_MS * 2 + 100);
+    act(() => rereadMounted());
+    await elapse(100);
     expect(screen.getByText('child open')).toBeTruthy();
     expect(stale()).toBeNull();
     vi.restoreAllMocks();

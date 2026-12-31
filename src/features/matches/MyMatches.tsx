@@ -24,7 +24,6 @@ import { mySections } from './my-matches-model';
 import { isSettledError, useInvitationResponse } from './use-invitation-response';
 import { useMatchListing } from './use-match-listing';
 
-const REFRESH_MS = 30_000;
 const HEADING = 'matches-reply';
 
 /** What the server answered, said above the list. */
@@ -64,8 +63,7 @@ export function MyMatches({
   // Re-reading would drop the pages added with "Load more", or race an answer.
   useRouteRefresh({
     scope: 'matches:my',
-    enabled: listing.extraPages === 0 && !listing.loading && !busy,
-    intervalMs: REFRESH_MS
+    enabled: listing.extraPages === 0 && !listing.loading && !busy
   });
 
   const sections = mySections(listing.lead ?? { reply: [], next: null }, listing.items);

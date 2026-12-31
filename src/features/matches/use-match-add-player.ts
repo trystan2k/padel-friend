@@ -5,6 +5,7 @@ import { resolveLocale } from '../../i18n/config';
 import { ADD_PLAYER_ERROR_COPY } from './match-add-player-error-copy';
 import type { AddPlayerFields } from './match-add-player-form';
 import { addMatchPlayer } from './match-add-player.functions';
+import { refreshRoute } from '../../lib/refresh-route';
 
 export type AddPlayerFeedback =
   | { kind: 'success'; name: string }
@@ -46,7 +47,7 @@ export function useMatchAddPlayer(eventId: string) {
       if (result.status === 'ok') {
         retry.current = null;
         setFeedback({ kind: 'success', name: fields.display_name });
-        await router.invalidate().catch(() => undefined);
+        await refreshRoute(router).catch(() => undefined);
         return true;
       }
       setFeedback({ kind: 'error', key: ADD_PLAYER_ERROR_COPY[result.code] });

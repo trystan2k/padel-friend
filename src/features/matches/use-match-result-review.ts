@@ -90,7 +90,7 @@ export function useMatchResultReview({
       await refreshRef.current();
       return true;
     } catch {
-      // A later focus, visibility, online, or polling refresh retries the read.
+      // The failed read flags the page stale.
       return false;
     }
   }, []);

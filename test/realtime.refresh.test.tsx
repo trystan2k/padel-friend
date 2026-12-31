@@ -2,16 +2,18 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  backoffDelay,
   createRefreshLoop,
   isUnauthenticatedError,
-  REFRESH_INTERVAL_MS,
-  REFRESH_MAX_INTERVAL_MS,
-  REFRESH_MIN_PAUSE_MS,
+  reportRouteRead,
+  rereadMounted,
   type RefreshContext,
+  type RefreshLoop,
+  type RefreshLoopOptions,
   type RefreshStatus
 } from '../src/lib/authoritative-refresh';
 import { useAuthoritativeRefresh } from '../src/lib/use-authoritative-refresh';
+
+const AN_HOUR = 3_600_000;
 
 function deferred() {
   let resolve!: () => void;
@@ -33,6 +35,24 @@ function setOnline(value: boolean) {
   window.dispatchEvent(new Event(value ? 'online' : 'offline'));
 }
 
+/** Leaves the page and comes back, as a browser reports it: several events each way. */
+async function leaveAndReturn() {
+  window.dispatchEvent(new Event('blur'));
+  setVisibility('hidden');
+  setVisibility('visible');
+  window.dispatchEvent(new Event('focus'));
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+const loops: RefreshLoop[] = [];
+function started(options: RefreshLoopOptions) {
+  const loop = createRefreshLoop(options);
+  loops.push(loop);
+  loop.start();
+  return loop;
+}
+const reading = () => vi.fn<() => Promise<void>>().mockResolvedValue();
+
 beforeEach(() => {
   vi.useFakeTimers();
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
@@ -40,17 +60,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  for (const loop of loops.splice(0)) loop.stop();
   vi.useRealTimers();
-});
-
-describe('backoffDelay', () => {
-  it('doubles per failure and never exceeds the ceiling', () => {
-    expect(backoffDelay(3_000, 30_000, 0)).toBe(3_000);
-    expect(backoffDelay(3_000, 30_000, 1)).toBe(6_000);
-    expect(backoffDelay(3_000, 30_000, 3)).toBe(24_000);
-    expect(backoffDelay(3_000, 30_000, 4)).toBe(30_000);
-    expect(backoffDelay(3_000, 30_000, 99)).toBe(30_000);
-  });
 });
 
 describe('isUnauthenticatedError', () => {
@@ -61,164 +72,103 @@ describe('isUnauthenticatedError', () => {
   });
 });
 
-describe('refresh loop scheduling', () => {
-  it('reads on the cadence only after start and stops cleanly', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const loop = createRefreshLoop({ refresh });
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2);
+describe('refresh readers', () => {
+  it('reads nothing while the page is idle and sets no timer', async () => {
+    const refresh = reading();
+    started({ refresh });
+    await vi.advanceTimersByTimeAsync(AN_HOUR);
     expect(refresh).not.toHaveBeenCalled();
-
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS - 1);
-    expect(refresh).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    expect(refresh).toHaveBeenCalledTimes(2);
-
-    loop.stop();
     expect(vi.getTimerCount()).toBe(0);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 5);
-    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    [2_000, 1_000],
-    [5_000, REFRESH_MIN_PAUSE_MS]
-  ])('after a read of %i ms reads again %i ms later', async (took, wait) => {
-    const refresh = vi.fn<() => Promise<void>>(
-      () => new Promise<void>((resolve) => setTimeout(resolve, took))
-    );
-    const loop = createRefreshLoop({ refresh });
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS + took);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(wait - 1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(2);
-    loop.stop();
-  });
+  it('reads once per return to the foreground, however many events it raises', async () => {
+    const first = reading();
+    const second = reading();
+    started({ refresh: first });
+    started({ refresh: second });
 
-  it('keeps one read in flight and coalesces a burst into a single trailing read', async () => {
-    const gates = [deferred(), deferred(), deferred()];
-    const refresh = vi.fn<() => Promise<void>>();
-    for (const gate of gates) refresh.mockReturnValueOnce(gate.promise);
-    const loop = createRefreshLoop({ refresh });
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    expect(refresh).toHaveBeenCalledTimes(1);
-
-    // A slow read: ticks and a burst of wake events add no concurrent read.
+    await leaveAndReturn();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event('focus'));
-    window.dispatchEvent(new Event('online'));
-    loop.refreshNow();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 3);
-    expect(refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(AN_HOUR);
+    expect(first).toHaveBeenCalledTimes(1);
 
-    gates[0]!.resolve();
-    await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS - 1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(2);
-    gates[1]!.resolve();
-    await vi.advanceTimersByTimeAsync(0);
-    // The burst produced exactly one trailing read, not one per event.
-    expect(refresh).toHaveBeenCalledTimes(2);
-    loop.stop();
+    await leaveAndReturn();
+    expect(first).toHaveBeenCalledTimes(2);
   });
 
-  it('pauses while hidden or offline and reads immediately on return', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const statuses: RefreshStatus[] = [];
-    const loop = createRefreshLoop({ refresh, onStatus: (status) => statuses.push(status) });
-    loop.start();
+  it('reads once on reconnect and nothing while hidden or offline', async () => {
+    const refresh = reading();
+    const loop = started({ refresh });
 
     setVisibility('hidden');
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 4);
+    window.dispatchEvent(new Event('focus'));
+    loop.refreshNow();
     expect(refresh).not.toHaveBeenCalled();
     setVisibility('visible');
     await vi.advanceTimersByTimeAsync(0);
     expect(refresh).toHaveBeenCalledTimes(1);
 
     setOnline(false);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 4);
+    loop.refreshNow();
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(statuses.at(-1)).toBe('paused');
     setOnline(true);
     await vi.advanceTimersByTimeAsync(0);
     expect(refresh).toHaveBeenCalledTimes(2);
-    expect(statuses.at(-1)).toBe('fresh');
-
-    window.dispatchEvent(new Event('focus'));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(refresh).toHaveBeenCalledTimes(3);
-    loop.stop();
   });
 
-  it('does not read on a focus event while the page is hidden', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const loop = createRefreshLoop({ refresh });
-    loop.start();
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-    window.dispatchEvent(new Event('focus'));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(refresh).not.toHaveBeenCalled();
-    loop.stop();
-  });
+  it('keeps one read in flight and queues a single trailing read', async () => {
+    const gate = deferred();
+    const refresh = reading().mockReturnValueOnce(gate.promise);
+    const loop = started({ refresh });
 
-  it('backs off while reads fail, flags stale, and restores the cadence after success', async () => {
-    const statuses: RefreshStatus[] = [];
-    const refresh = vi
-      .fn<() => Promise<void>>()
-      .mockRejectedValueOnce(new Error('network'))
-      .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValue();
-    const loop = createRefreshLoop({ refresh, onStatus: (status) => statuses.push(status) });
-    loop.start();
-
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+    loop.refreshNow();
+    loop.refreshNow();
+    rereadMounted();
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(statuses.at(-1)).toBe('stale');
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2 - 1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
+    gate.resolve();
+    await vi.advanceTimersByTimeAsync(AN_HOUR);
     expect(refresh).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 4);
-    expect(refresh).toHaveBeenCalledTimes(3);
-    expect(statuses.at(-1)).toBe('fresh');
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    expect(refresh).toHaveBeenCalledTimes(4);
-    loop.stop();
   });
 
-  it('never backs off beyond the ceiling', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('network'));
-    const loop = createRefreshLoop({ refresh });
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_MAX_INTERVAL_MS * 10);
-    const calls = refresh.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(REFRESH_MAX_INTERVAL_MS);
-    expect(refresh.mock.calls.length).toBe(calls + 1);
-    loop.stop();
+  it('flags a failed read stale, does not retry, and reads again only when asked', async () => {
+    const statuses: RefreshStatus[] = [];
+    const refresh = reading().mockRejectedValueOnce(new Error('network'));
+    started({ refresh, onStatus: (status) => statuses.push(status) });
+
+    rereadMounted();
+    await vi.advanceTimersByTimeAsync(AN_HOUR);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(statuses).toEqual(['stale']);
+
+    rereadMounted();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(statuses).toEqual(['stale', 'fresh']);
   });
 
-  it('stops for good on an authentication failure instead of retrying', async () => {
+  it('settles route readers, and only them, with the outcome of a route read', () => {
+    const route: RefreshStatus[] = [];
+    const other: RefreshStatus[] = [];
+    started({ refresh: reading(), route: true, onStatus: (status) => route.push(status) });
+    started({ refresh: reading(), onStatus: (status) => other.push(status) });
+
+    reportRouteRead(false);
+    reportRouteRead(true);
+    expect(route).toEqual(['stale', 'fresh']);
+    expect(other).toEqual([]);
+  });
+
+  it('stops for good on an authentication failure', async () => {
     const onFatal = vi.fn<(error: unknown) => void>();
     const statuses: RefreshStatus[] = [];
-    const refresh = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('UNAUTHENTICATED'));
-    const loop = createRefreshLoop({
-      refresh,
-      onFatal,
-      onStatus: (status) => statuses.push(status)
-    });
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+    const refresh = reading().mockRejectedValue(new Error('UNAUTHENTICATED'));
+    started({ refresh, onFatal, onStatus: (status) => statuses.push(status) });
+
+    await leaveAndReturn();
     expect(onFatal).toHaveBeenCalledTimes(1);
-    expect(statuses.at(-1)).toBe('stopped');
-    expect(vi.getTimerCount()).toBe(0);
-    window.dispatchEvent(new Event('focus'));
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 10);
+    expect(statuses).toEqual(['stopped']);
+    await leaveAndReturn();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -233,9 +183,8 @@ describe('refresh loop scheduling', () => {
         return gate.promise;
       })
       .mockResolvedValue();
-    const loop = createRefreshLoop({ refresh, onStatus: (status) => statuses.push(status) });
-    loop.start();
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+    const loop = started({ refresh, onStatus: (status) => statuses.push(status) });
+    loop.refreshNow();
     expect(contexts[0]!.isCurrent()).toBe(true);
 
     loop.stop();
@@ -245,30 +194,26 @@ describe('refresh loop scheduling', () => {
     await vi.advanceTimersByTimeAsync(0);
     // The old read neither marks the new scope fresh nor blocks its next read.
     expect(statuses).toEqual([]);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
+    loop.refreshNow();
     expect(refresh).toHaveBeenCalledTimes(2);
-    loop.stop();
   });
 });
 
 describe('useAuthoritativeRefresh', () => {
   it('starts after mount, uses the latest callback and cleans up on unmount', async () => {
-    const first = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const second = vi.fn<() => Promise<void>>().mockResolvedValue();
+    const first = reading();
+    const second = reading();
     const { rerender, unmount } = renderHook(
       ({ refresh }) => useAuthoritativeRefresh({ scope: 'a', refresh }),
       { initialProps: { refresh: first } }
     );
     rerender({ refresh: second });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    });
+    await act(leaveAndReturn);
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
 
     unmount();
-    expect(vi.getTimerCount()).toBe(0);
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 3);
+    await leaveAndReturn();
     expect(second).toHaveBeenCalledTimes(1);
   });
 
@@ -288,9 +233,7 @@ describe('useAuthoritativeRefresh', () => {
         }),
       { initialProps: { scope: 'user-a' } }
     );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    });
+    await act(leaveAndReturn);
 
     rerender({ scope: 'user-b' });
     expect(result.current.status).toBe('idle');
@@ -301,33 +244,27 @@ describe('useAuthoritativeRefresh', () => {
     expect(seen).toEqual([{ scope: 'user-a', current: false }]);
     expect(results).toEqual([]);
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    });
+    await act(leaveAndReturn);
     expect(results).toEqual(['user-b']);
     expect(result.current.status).toBe('fresh');
   });
 
   it('does nothing while disabled and reports stale then fatal states', async () => {
-    const refresh = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new Error('network'));
+    const refresh = reading().mockRejectedValueOnce(new Error('network'));
     const onFatal = vi.fn<(error: unknown) => void>();
     const { rerender, result } = renderHook(
       ({ enabled }) => useAuthoritativeRefresh({ scope: 'x', refresh, enabled, onFatal }),
       { initialProps: { enabled: false } }
     );
-    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2);
+    await act(leaveAndReturn);
     expect(refresh).not.toHaveBeenCalled();
 
     rerender({ enabled: true });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS);
-    });
+    await act(leaveAndReturn);
     expect(result.current.status).toBe('stale');
 
     refresh.mockRejectedValue(new Error('UNAUTHENTICATED'));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS * 2);
-    });
+    await act(leaveAndReturn);
     expect(result.current.status).toBe('stopped');
     expect(onFatal).toHaveBeenCalledTimes(1);
   });

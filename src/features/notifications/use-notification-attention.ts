@@ -21,7 +21,7 @@ function isAttention(value: unknown): value is NotificationAttention {
 }
 
 /**
- * The notices that still need an answer, per category, on the shared refresh cadence. `initial` is
+ * The notices that still need an answer, per category, re-read on return to the page. `initial` is
  * the All category from the route loader; null when that read failed.
  */
 export function useNotificationAttention(
