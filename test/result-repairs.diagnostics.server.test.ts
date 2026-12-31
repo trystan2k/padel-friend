@@ -27,6 +27,7 @@ vi.mock('../src/features/auth/auth.server', () => ({
   })
 }));
 import { retryResultRepair } from '../src/features/result-repairs/repair.functions';
+import { observed } from './helpers/observed';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const job = {
@@ -74,6 +75,21 @@ describe('repair server diagnostic outcomes', () => {
       code
     });
     expect(JSON.stringify(error.mock.calls)).not.toContain('private SQL');
+  });
+
+  it.each([
+    ['an unreadable', { malformed: true }],
+    [
+      'a mismatched',
+      { outcome: 'succeeded', job: { ...job, job_id: '00000000-0000-4000-8000-000000000002' } }
+    ]
+  ])('calls %s replay receipt unreadable', async (_name, data) => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    mocks.rpc.mockResolvedValueOnce({ data, error: null });
+    const { lines } = await observed(async () => retryResultRepair({ data: { job_id: id } }));
+    expect(lines).toMatchObject([
+      { event: 'replay.fail', code: 'REPLAY_RECEIPT_INVALID', failure: 'UNREADABLE_RESPONSE' }
+    ]);
   });
 
   it('does not call a stale execution a failure or completion', async () => {

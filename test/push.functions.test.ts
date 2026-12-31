@@ -3,7 +3,8 @@ import { acceptedPushEndpoints, rejectedPushEndpoints } from './helpers/push-end
 import { validatePushEndpoint } from '../src/features/notifications/push-endpoint';
 
 const mocks = vi.hoisted(() => ({
-  rpc: vi.fn<(...args: unknown[]) => Promise<{ error: null }>>()
+  rpc: vi.fn<(...args: unknown[]) => Promise<{ error: null }>>(),
+  pushEnabled: true
 }));
 vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => {
@@ -24,11 +25,18 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('../src/features/auth/auth.server', () => ({
   requireAuthenticatedClient: async () => ({ client: { rpc: mocks.rpc } })
 }));
+vi.mock('../src/features/notifications/push-keyring.server', () => ({
+  readPushKeyring: () => null
+}));
 vi.mock('../src/features/notifications/push-config.server', () => ({
-  readPushConfig: () => ({ enabled: true, keyId: 'key-1' }),
+  readPushConfig: () => ({ enabled: mocks.pushEnabled, keyId: 'key-1' }),
   toPublicPushConfig: vi.fn<() => unknown>()
 }));
-import { registerMyPushSubscription } from '../src/features/notifications/push.functions';
+import {
+  registerMyPushSubscription,
+  sendMyTestPush
+} from '../src/features/notifications/push.functions';
+import { observed } from './helpers/observed';
 
 const input = (endpoint: string) => ({
   subscription: {
@@ -37,6 +45,26 @@ const input = (endpoint: string) => ({
     expirationTime: null
   },
   locale: 'en' as const
+});
+
+describe('push that is not configured', () => {
+  const endpoint = acceptedPushEndpoints[0]!;
+
+  it.each([
+    [
+      'registration',
+      () => registerMyPushSubscription({ data: input(endpoint) }),
+      { ok: false, code: 'unavailable' }
+    ],
+    ['a test push', () => sendMyTestPush({ data: { endpoint } }), { result: 'unavailable' }]
+  ])('answers %s as before and logs the reason', async (_name, call, answer) => {
+    mocks.pushEnabled = false;
+    const { value, lines } = await observed<unknown>(call);
+    mocks.pushEnabled = true;
+    expect(value).toEqual(answer);
+    expect(lines).toMatchObject([{ code: 'UNAVAILABLE', failure: 'PUSH_CONFIG_UNAVAILABLE' }]);
+    expect(JSON.stringify(lines)).not.toContain(endpoint);
+  });
 });
 
 describe('push endpoint registration boundary', () => {

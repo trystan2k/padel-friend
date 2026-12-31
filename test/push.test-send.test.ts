@@ -37,6 +37,7 @@ vi.mock('../src/features/notifications/push-transport.server', () => ({
   createPushTransport: () => mocks.transport
 }));
 import { sendMyTestPush } from '../src/features/notifications/push.functions';
+import { observed } from './helpers/observed';
 
 const endpoint = 'https://fcm.googleapis.com/fcm/send/private-device';
 const key = { publicKey: 'public', privateKey: 'private', subject: 'mailto:test@example.test' };
@@ -122,6 +123,15 @@ describe('test push', () => {
     await expect(send()).resolves.toEqual({ result });
     expect(mocks.client).not.toHaveBeenCalled();
     expect(logs.join()).toContain('push.failure');
+  });
+
+  it.each([401, 403])('logs a push service %i as a configuration problem', async (status) => {
+    mocks.transport.mockResolvedValue({ status, retryAfter: null });
+    const { value, lines } = await observed(send);
+    expect(value).toEqual({ result: 'unavailable' });
+    expect(lines).toMatchObject([
+      { event: 'push.failure', failure: 'PUSH_CONFIG_UNAVAILABLE', status }
+    ]);
   });
 
   it('reports a thrown send or database failure', async () => {

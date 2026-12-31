@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resultCommand, resultProposal, resultSuccess } from './helpers/match-result-fixtures';
+import { observed } from './helpers/observed';
+import { recordFailure } from '../src/lib/diagnostics.server';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn<() => Promise<unknown>>(),
@@ -392,6 +394,29 @@ describe('result server boundary', () => {
       replayed: true
     });
   });
+  it.each([
+    ['a statement timeout', '57014'],
+    ['a lock timeout', '55P03'],
+    ['a malformed receipt', 'UNREADABLE_RESPONSE']
+  ])('logs %s apart, with the same answer', async (_name, failure) => {
+    mocks.rpc.mockImplementation(async () => {
+      if (failure === 'UNREADABLE_RESPONSE') return { data: { nope: true }, error: null };
+      // What the client's fetch wrapper records for a failed call.
+      recordFailure('review', { failure, severe: true });
+      return { data: null, error: { code: failure, message: 'private database text' } };
+    });
+    const plain = await reviewMatchEventResult({ data: reviewCommand });
+    const { value, lines } = await observed(async () =>
+      reviewMatchEventResult({ data: reviewCommand })
+    );
+    expect(value).toEqual(plain);
+    expect(value).toEqual({ status: 'error', code: 'unavailable' });
+    expect(lines).toMatchObject([
+      { event: 'result.review', operation: 'testOperation', code: 'UNAVAILABLE', failure }
+    ]);
+    expect(JSON.stringify(lines)).not.toContain('private');
+  });
+
   it('maps read and submission errors without leaking DB copy', async () => {
     mocks.rpc.mockResolvedValue({
       data: null,

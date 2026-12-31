@@ -66,6 +66,59 @@ Private `operational_job_events` is an operational evidence outbox, **not** anot
 
 Local integration proved failed auto-confirm has **no success event**, retry produces committed success, failed DB-only replay produces start/fail plus rating-stage failure, retry produces completion, collector acknowledges committed records, and ordinary authenticated role cannot read evidence RPC.
 
+### Fallback lines: why an action answered unavailable
+
+Every server function that answers with a fallback, such as `unavailable`, writes one line with the real cause. The browser receives nothing extra.
+
+```json
+{
+  "event": "function.fallback",
+  "outcome": "failure",
+  "at": "…",
+  "requestId": "…",
+  "operation": "reviewMatchEventResult",
+  "code": "UNAVAILABLE",
+  "failure": "57014",
+  "source": "review_match_event_result",
+  "attempt": 1,
+  "durationMs": 8012
+}
+```
+
+| Field       | Meaning                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `operation` | Server function name                                                                                           |
+| `code`      | What the caller received, in upper case. `PARTIAL`: the answer was not a fallback, but a read behind it failed |
+| `failure`   | The real cause, see below                                                                                      |
+| `source`    | RPC or table of the failed call; absent for Auth and Storage                                                   |
+| `attempt`   | How many times that same call failed inside this request                                                       |
+
+| `failure`                       | Cause                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `57014`                         | Statement timeout                                                                                   |
+| `55P03`                         | Lock timeout                                                                                        |
+| `PGRST003`                      | PostgREST could not get a pool connection                                                           |
+| Other five characters, `PGRST…` | SQLSTATE or PostgREST code                                                                          |
+| `HTTP_<status>`                 | A failed call without a usable code, for example a gateway page                                     |
+| `NETWORK_ERROR`                 | No response                                                                                         |
+| `UNREADABLE_RESPONSE`           | An answer that cannot be read, or a receipt for another command                                     |
+| `PUSH_CONFIG_UNAVAILABLE`       | Push is off, misconfigured or cannot sign for the device                                            |
+| `PUSH_RESERVATION_UNAVAILABLE`  | A test push is off or paused for the account, or cannot be signed                                   |
+| `…_UNAVAILABLE`, `…_FAILED`     | An error the server swallowed with no failed call behind it, for example `HOME_MATCHES_UNAVAILABLE` |
+| `UNKNOWN`                       | None of these                                                                                       |
+
+Some operations keep their own event name (`result.review`, `match.join`, `request.failure`, …) and carry the same fields instead of a second `function.fallback` line. Only a line that reports a fallback or a severe failure gets them: a domain rejection, such as a `request.failure` line with `FORBIDDEN` or `REQUEST_INVALID`, stays without unless a severe failure happened before it.
+
+Where to look:
+
+|             | Preview                                                         | Production                                              |
+| ----------- | --------------------------------------------------------------- | ------------------------------------------------------- |
+| Worker      | `padel-friend-preview`                                          | `padel-friend`                                          |
+| Stored logs | Cloudflare dashboard → the Worker → **Observability**           | Same                                                    |
+| Live        | `pnpm exec cf observability tail --worker padel-friend-preview` | `pnpm exec cf observability tail --worker padel-friend` |
+
+Search by `requestId`: it equals the `X-Request-Id` response header in the browser network panel. To list the fallbacks, search for the `failure` field, not for the event name. Cloudflare keeps Workers logs for [seven days](https://developers.cloudflare.com/observability/pricing/).
+
 ## Operational alerts and controlled-fault receipt
 
 Configure only an operator-approved **HTTPS** receiver as server secret `OPS_ALERT_WEBHOOK_URL`; plain HTTP permitted only for loopback rehearsal. URL/credentials never in repository. Redirects rejected. Payload contains opaque source/reference/state only, plus stable delivery identity; no sporting/private payload.

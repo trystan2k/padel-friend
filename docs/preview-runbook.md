@@ -125,6 +125,8 @@ To view a run, `/verify-report <ID>` (or `pnpm verify:feature report <ID>`) serv
 
 ## Troubleshooting
 
+An action on the preview answers "unavailable": find the cause in the Worker logs, see [Fallback lines](security/release-integrity.md#fallback-lines-why-an-action-answered-unavailable). The rest of this section is about failed deploys.
+
 The failure comment carries the reason and links the run. The run log shows only that line, never the CLI or SQL output (it could hold private values). For a migration or seed failure, reproduce it locally: `pnpm db:reset` on the PR branch, and `pnpm test:integration test/preview-seed.integration.test.ts` for the seed. If the comment says the database was already reset, the live preview may be broken: fix the cause and deploy again.
 
 | Reason                                                                               | Fix                                                                             |

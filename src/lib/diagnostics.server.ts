@@ -22,14 +22,24 @@ export type DiagnosticEvent =
   | 'push.failure'
   | 'scheduled.sweep'
   | 'privacy.case'
-  | 'alert.send';
+  | 'alert.send'
+  | 'function.fallback';
 
 export type DiagnosticOutcome = 'success' | 'failure' | 'rejected' | 'race';
 
 type DiagnosticContext = { kind: 'request' | 'job'; id: string };
 type FieldValue = string | number | boolean | null;
 
-const storage = new AsyncLocalStorage<DiagnosticContext>();
+type Failure = { failure: string; source?: string; severe: boolean; attempt: number };
+type Operation = {
+  name: string;
+  started: number;
+  /** Failed calls that have not recovered, oldest first. Keys stay in memory, never logged. */
+  failures: Map<string, Failure>;
+  reported: boolean;
+};
+
+const storage = new AsyncLocalStorage<DiagnosticContext & { operation?: Operation }>();
 const SAFE_FIELD_KEYS = new Set([
   'code',
   'stage',
@@ -41,7 +51,9 @@ const SAFE_FIELD_KEYS = new Set([
   'reference',
   'job',
   'decision',
-  'retryable'
+  'retryable',
+  'operation',
+  'failure'
 ]);
 const SAFE_CODE = /^[A-Z][A-Z0-9_]{2,63}$/;
 const SAFE_TOKEN = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -57,7 +69,8 @@ export function runWithDiagnostics<T>(context: DiagnosticContext, task: () => T)
 }
 
 export function currentCorrelation(): DiagnosticContext | undefined {
-  return storage.getStore();
+  const store = storage.getStore();
+  return store && { kind: store.kind, id: store.id };
 }
 
 /** Opaque reference an operator can match against logs; safe to show a user. */
@@ -69,6 +82,74 @@ export function requestReference(): string | null {
 export function safeErrorCode(error: unknown): string {
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
   return SAFE_CODE.test(message) ? message : 'INTERNAL';
+}
+
+// Answers that tell the caller "this could not be done right now", as opposed to a domain rejection.
+const RETURNED_FALLBACKS = new Set([
+  'unavailable',
+  'UNAVAILABLE',
+  'STATISTICS_UNAVAILABLE',
+  'INVALID_STATISTICS_RESPONSE'
+]);
+// A database rule with an unfortunate name, not a failure.
+const NOT_A_FALLBACK = 'LEVEL_REVIEW_RATING_UNAVAILABLE';
+// Thrown codes that do not mean "the answer could not be read" when no call was seen to fail.
+const UNEXPLAINED = new Set(['SERVICE_ROLE_UNAVAILABLE', 'MATCH_PHOTO_UNAVAILABLE']);
+
+function isFallbackCode(code: unknown): code is string {
+  return typeof code === 'string' && RETURNED_FALLBACKS.has(code);
+}
+
+function isThrownFallback(code: string) {
+  if (code === NOT_A_FALLBACK) return false;
+  return code === 'INTERNAL' || /(_UNAVAILABLE|_FAILED)$|^INVALID_\w+_RESPONSE$/.test(code);
+}
+
+// Codes that are causes themselves, although they are named like a wrapper around one.
+const NOTED_CAUSES = new Set([
+  'PUSH_CONFIG_UNAVAILABLE',
+  'PUSH_RESERVATION_UNAVAILABLE',
+  'SERVICE_ROLE_UNAVAILABLE'
+]);
+
+/** An application code such as MATCH_LIST_UNAVAILABLE: it says what failed, not why. */
+function isWrapper(code: string) {
+  return /_(UNAVAILABLE|FAILED)$/.test(code) && !NOTED_CAUSES.has(code);
+}
+
+/** Whether a line written by the handler is the one line of its operation. */
+function claimsOperation(operation: Operation, outcome: DiagnosticOutcome, code: unknown) {
+  if (isFallbackCode(code)) return true;
+  if (outcome !== 'failure') return false;
+  return (
+    mainFailure(operation)?.severe === true || (typeof code === 'string' && isThrownFallback(code))
+  );
+}
+
+/** The latest severe failure, otherwise the latest one. */
+function mainFailure({ failures }: Operation) {
+  const all = [...failures.values()];
+  return all.findLast((failure) => failure.severe) ?? all.at(-1);
+}
+
+/** The cause to report when no call was seen to fail. */
+function unrecordedFailure(code: string) {
+  if (UNEXPLAINED.has(code)) return 'UNKNOWN';
+  // 'ERROR' is a returned `{ status: 'error' }` with no code of its own.
+  const unreadable =
+    code === 'ERROR' || isFallbackCode(code) || /_UNAVAILABLE$|^INVALID_\w+_RESPONSE$/.test(code);
+  return unreadable ? 'UNREADABLE_RESPONSE' : 'UNKNOWN';
+}
+
+function operationFields(operation: Operation, code: string) {
+  const failure = mainFailure(operation);
+  return {
+    operation: operation.name,
+    failure: failure?.failure ?? unrecordedFailure(code),
+    source: failure?.source,
+    attempt: failure?.attempt,
+    durationMs: Date.now() - operation.started
+  };
 }
 
 function safeValue(value: unknown): FieldValue | undefined {
@@ -90,8 +171,20 @@ export function emitDiagnostic(
   fields: Record<string, unknown> = {}
 ) {
   const context = storage.getStore();
+  const operation = context?.operation;
+  const code = fields.code;
+  // The first line written inside an operation that reports a fallback or a severe failure is
+  // that operation's one line: it gains the real cause here, and the fallback middleware stays
+  // silent. A domain rejection the caller may swallow must not take that place.
+  let merged = fields;
+  if (operation && !operation.reported && claimsOperation(operation, outcome, code)) {
+    operation.reported = true;
+    const added = operationFields(operation, typeof code === 'string' ? code : 'INTERNAL');
+    // The failed RPC or table says more than a caller's generic source such as 'server-function'.
+    merged = { ...added, ...fields, ...(added.source ? { source: added.source } : {}) };
+  }
   const safe: Record<string, FieldValue> = {};
-  for (const [key, value] of Object.entries(fields)) {
+  for (const [key, value] of Object.entries(merged)) {
     if (!SAFE_FIELD_KEYS.has(key)) continue;
     const accepted = safeValue(value);
     if (accepted !== undefined) safe[key] = accepted;
@@ -130,6 +223,124 @@ export async function traceOperation<T>(
     // The diagnostic above already holds the safe server-side code; the caller only ever sees the mapped error.
     throw toClientError(error);
   }
+}
+
+/** Called for a failed remote call; outside an operation it does nothing. */
+export function isObservingOperation() {
+  return storage.getStore()?.operation !== undefined;
+}
+
+export function recordFailure(
+  key: string,
+  failure: { failure: string; source?: string; severe: boolean }
+) {
+  const failures = storage.getStore()?.operation?.failures;
+  if (!failures) return;
+  const attempt = (failures.get(key)?.attempt ?? 0) + 1;
+  // Re-inserted so that the map stays ordered by the latest failure.
+  failures.delete(key);
+  failures.set(key, { ...failure, attempt });
+}
+
+/** The same call succeeded after all: it is not to blame for anything. */
+export function clearFailure(key: string) {
+  storage.getStore()?.operation?.failures.delete(key);
+}
+
+/**
+ * Keeps a swallowed error visible. A severe failure already recorded is closer to the cause, and
+ * so is any recorded failure when the swallowed error only wraps it.
+ */
+export function noteFailure(error: unknown) {
+  const operation = storage.getStore()?.operation;
+  if (!operation) return;
+  const recorded = mainFailure(operation);
+  if (recorded?.severe) return;
+  const code = safeErrorCode(error);
+  if (recorded && isWrapper(code)) {
+    // Swallowed after all, so a refused call is now what the answer is missing.
+    recorded.severe = true;
+    return;
+  }
+  recordFailure(`noted:${code}`, {
+    failure: code === 'INTERNAL' ? 'UNKNOWN' : code,
+    severe: true
+  });
+}
+
+/** Runs work whose failures say nothing about the current answer: same request ID, no operation. */
+export function outsideOperation<T>(task: () => T): T {
+  const context = currentCorrelation();
+  return context ? storage.run(context, task) : task();
+}
+
+/** The fallback the caller is receiving, or undefined for any other answer. */
+function returnedFallback(name: string, result: unknown, failed: boolean) {
+  if (!result || typeof result !== 'object' || result instanceof Response) return undefined;
+  const code: unknown = Reflect.get(result, 'code');
+  if (isFallbackCode(code)) return code.toUpperCase();
+  const status: unknown = Reflect.get(result, 'status');
+  if (status === 'unavailable' || Reflect.get(result, 'result') === 'unavailable') {
+    // A match that does not exist, or is hidden from this player, is not a failure.
+    return name === 'getMatchEvent' && !failed ? undefined : 'UNAVAILABLE';
+  }
+  return status === 'error' && code === undefined ? 'ERROR' : undefined;
+}
+
+function reportFallback(operation: Operation, answer: { result: unknown } | { error: unknown }) {
+  // Logging must never change the answer.
+  try {
+    if (operation.reported) return;
+    const failed = mainFailure(operation)?.severe === true;
+    let code: string | undefined;
+    if ('error' in answer) {
+      // Redirects, notFound() and Response objects are routing, not failures.
+      if (!(answer.error instanceof Error)) return;
+      const thrown = safeErrorCode(answer.error);
+      if (thrown === NOT_A_FALLBACK) return;
+      code = isThrownFallback(thrown) ? thrown : undefined;
+    } else {
+      code = returnedFallback(operation.name, answer.result, mainFailure(operation) !== undefined);
+    }
+    code ??= failed ? 'PARTIAL' : undefined;
+    if (code === undefined) return;
+    emitDiagnostic('function.fallback', 'failure', {
+      code,
+      ...operationFields(operation, code)
+    });
+  } catch {
+    // Nothing safe to do: the line is lost, the answer is not.
+  }
+}
+
+/**
+ * Runs one server function and writes one log line when it answers with a fallback, or when a
+ * failure was swallowed on the way. The result or error reaches the caller unchanged.
+ */
+export async function observeOperation<T>(
+  name: string,
+  task: () => Promise<T>,
+  answerOf: (value: T) => unknown = (value) => value
+): Promise<T> {
+  const context = currentCorrelation();
+  if (!context) return task();
+  const operation: Operation = {
+    name,
+    started: Date.now(),
+    failures: new Map(),
+    reported: false
+  };
+  return storage.run({ ...context, operation }, async () => {
+    try {
+      const value = await task();
+      reportFallback(operation, { result: answerOf(value) });
+      return value;
+    } catch (error) {
+      reportFallback(operation, { error });
+      // guard-allow: raw-throw rethrows the handler's own error so the response does not change
+      throw error;
+    }
+  });
 }
 
 /**

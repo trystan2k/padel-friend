@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-start/server';
 import { authCookieOptions } from './cookie-options';
 import type { Database } from './database.types';
+import { observedFetch } from './observed-fetch.server';
 
 export function getServerClient() {
   return createServerClient<Database>(
@@ -14,6 +15,7 @@ export function getServerClient() {
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     {
       cookieOptions: authCookieOptions(getRequestUrl().protocol),
+      global: { fetch: observedFetch },
       cookies: {
         getAll() {
           return parseCookieHeader(getRequestHeader('cookie') ?? '').filter(

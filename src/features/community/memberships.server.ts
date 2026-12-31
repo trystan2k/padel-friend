@@ -1,3 +1,4 @@
+import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession } from '../../lib/session-loss.server';
 import type { HomeCommunity } from '../home/home-contracts';
 import { sortCommunities } from '../home/home-model';
@@ -54,5 +55,6 @@ export async function readMemberships(
 export async function readUnread(client: PlayerClient): Promise<number | null> {
   const { data, error } = await client.rpc('count_my_unread_notifications');
   assertSession(error);
+  if (!error && typeof data !== 'number') noteFailure(new Error('UNREADABLE_RESPONSE'));
   return error || typeof data !== 'number' ? null : data;
 }

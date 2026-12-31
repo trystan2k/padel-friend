@@ -1,4 +1,5 @@
 import { toClientError } from '../../lib/client-error.server';
+import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
 import { readMemberships, readUnread } from '../community/memberships.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
@@ -56,6 +57,7 @@ async function guard<T>(read: () => Promise<HomeSection<T>>): Promise<HomeSectio
     return await read();
   } catch (error) {
     if (isSessionLoss(error)) throw toClientError(error);
+    noteFailure(error);
     return { status: 'error' };
   }
 }
@@ -113,10 +115,17 @@ async function readLineUp(client: PlayerClient, eventId: string): Promise<HomeLi
   ]);
   assertSession(roster.error);
   assertSession(own.error);
-  return lineUpOf(
-    roster.error ? null : parseMatchRoster(roster.data),
-    own.error ? null : parseMyMatchRegistration(own.data)
-  );
+  const entries = roster.error ? null : parseMatchRoster(roster.data);
+  const registration = own.error ? null : parseMyMatchRegistration(own.data);
+  const lineUp = lineUpOf(entries, registration);
+  if (lineUp.status === 'unavailable')
+    // A failed read already recorded its code; otherwise the payloads are bad or disagree.
+    noteFailure(
+      roster.error || own.error
+        ? new Error('HOME_LINE_UP_UNAVAILABLE')
+        : new Error('UNREADABLE_RESPONSE')
+    );
+  return lineUp;
 }
 
 /**
@@ -141,6 +150,7 @@ async function readPlaces(
       // A full list survives a failed later page; only the count loses its precision.
       // guard-allow: raw-throw the section guard maps it with toClientError
       if (found.filter(hasPlace).length < HOME_PLACES_LIMIT || isSessionLoss(error)) throw error;
+      noteFailure(error);
       break;
     }
     found.push(...openPlacesOf(batch));
@@ -165,7 +175,8 @@ async function readTimezone(client: PlayerClient, communityId: string): Promise<
   try {
     const { communities } = decodeMatchCreationOptions(data);
     return communities.find(({ id }) => id === communityId)?.timezone ?? null;
-  } catch {
+  } catch (failure) {
+    noteFailure(failure);
     return null;
   }
 }
@@ -181,6 +192,7 @@ export async function readSelectedTimezone(
     return selectedId === null ? null : await readTimezone(client, selectedId);
   } catch (error) {
     if (isSessionLoss(error)) throw toClientError(error);
+    noteFailure(error);
     return null;
   }
 }
@@ -336,6 +348,7 @@ export async function readHome(
     const openList = available.catch((error: unknown) => {
       // guard-allow: raw-throw the section guard maps it with toClientError
       if (isSessionLoss(error)) throw error;
+      noteFailure(error);
       return null;
     });
     const [mine, open] = await Promise.all([upcoming, openList]);

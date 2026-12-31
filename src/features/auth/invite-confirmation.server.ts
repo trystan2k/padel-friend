@@ -1,6 +1,7 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { authCookieOptions } from '../../lib/supabase/cookie-options';
 import type { Database } from '../../lib/supabase/database.types';
+import { observedFetch } from '../../lib/supabase/observed-fetch.server';
 import { isRetryableFailure } from './auth-errors';
 import { normalizeReturnPath, optionalReturnPath } from './return-path';
 import { EMAIL_LINK_LIFETIME_HOURS } from './signup-email';
@@ -225,6 +226,7 @@ function inviteSession(request: Request) {
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     {
       cookieOptions: authCookieOptions(new URL(request.url).protocol),
+      global: { fetch: observedFetch },
       cookies: {
         getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
         setAll(cookies) {

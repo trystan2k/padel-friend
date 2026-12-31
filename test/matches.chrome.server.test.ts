@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerClient } from '../src/features/player/player.server';
+import { observed } from './helpers/observed';
 
 const mocks = vi.hoisted(() => ({
   memberships: vi.fn<() => Promise<{ id: string; name: string }[]>>(),
@@ -46,6 +47,14 @@ describe('matches chrome', () => {
     mocks.memberships.mockRejectedValue(new Error('down'));
     const result = await readMatchesChrome(rated, 'user', { community_id: 'other' });
     expect(result).toMatchObject({ communities: null, community_id: 'other', unavailable: false });
+  });
+  it('notes a swallowed read failure and answers as before', async () => {
+    mocks.unread.mockRejectedValue(new Error('down'));
+    const { value, lines } = await observed(() =>
+      readMatchesChrome(rated, 'user', { community_id: id })
+    );
+    expect(value).toMatchObject({ unread: null, level: 3.82 });
+    expect(lines).toMatchObject([{ code: 'PARTIAL', failure: 'UNKNOWN' }]);
   });
   it('tells a missing level from an unread one', async () => {
     const without = client({ data: null, error: null });

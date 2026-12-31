@@ -1,4 +1,4 @@
-import { emitDiagnostic } from '../../lib/diagnostics.server';
+import { emitDiagnostic, noteFailure } from '../../lib/diagnostics.server';
 import type { AdminClient } from '../../lib/supabase/admin.server';
 import { classifyPushResponse, pushPayload } from './push-delivery';
 import type { readPushKeyring } from './push-keyring.server';
@@ -47,12 +47,19 @@ export async function deliverTestPush({
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const reservation = reserved.data as unknown as Reservation;
   if (reservation.status === 'too_many') return 'tooMany';
-  if (reservation.status === 'expired' || reservation.status === 'unavailable')
-    return reservation.status;
+  if (reservation.status === 'expired') return 'expired';
+  if (reservation.status === 'unavailable') {
+    // Push turned off or paused for this account, or a device this server cannot sign for.
+    noteFailure(new Error('PUSH_RESERVATION_UNAVAILABLE'));
+    return 'unavailable';
+  }
   if (reservation.status !== 'ready') return 'failed';
   const { subscription } = reservation;
   const key = keyring.keys.get(subscription.vapid_key_id);
-  if (!key) return 'unavailable';
+  if (!key) {
+    noteFailure(new Error('PUSH_CONFIG_UNAVAILABLE'));
+    return 'unavailable';
+  }
   let httpStatus: number | undefined;
   try {
     // A random id: installed workers drop a payload without one.
@@ -71,6 +78,8 @@ export async function deliverTestPush({
     await retire();
     return 'expired';
   }
+  // The push service refused our keys: without this the line would read as unreadable.
+  if (outcome === 'unavailable') noteFailure(new Error('PUSH_CONFIG_UNAVAILABLE'));
   emitDiagnostic('push.failure', 'failure', {
     code: outcome === 'unavailable' ? 'PUSH_CONFIG_UNAVAILABLE' : 'PUSH_FAILED',
     status: httpStatus

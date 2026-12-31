@@ -1,6 +1,7 @@
 import { getAdminClient, type AdminClient } from '../../lib/supabase/admin.server';
 import {
   emitDiagnostic,
+  outsideOperation,
   runWithDiagnostics,
   safeErrorCode,
   type DiagnosticEvent
@@ -34,19 +35,22 @@ export async function recordManualRatingFailure(
   client?: AdminClient
 ) {
   if (error.details !== RATING_STAGE_MARKER) return;
-  try {
-    const recorded = await (client ?? getAdminClient()).rpc('record_manual_rating_failure', {
-      p_proposal_id: proposalId,
-      p_request_id: requestId
-    });
-    if (recorded.error) throw new Error('RATING_EVIDENCE_UNAVAILABLE');
-  } catch (failure) {
-    emitDiagnostic('rating.failure', 'failure', {
-      code: safeErrorCode(failure),
-      stage: RATING_STAGE_MARKER,
-      reference: proposalId
-    });
-  }
+  // Recording the evidence must neither replace the command's real cause nor take its log line.
+  await outsideOperation(async () => {
+    try {
+      const recorded = await (client ?? getAdminClient()).rpc('record_manual_rating_failure', {
+        p_proposal_id: proposalId,
+        p_request_id: requestId
+      });
+      if (recorded.error) throw new Error('RATING_EVIDENCE_UNAVAILABLE');
+    } catch (failure) {
+      emitDiagnostic('rating.failure', 'failure', {
+        code: safeErrorCode(failure),
+        stage: RATING_STAGE_MARKER,
+        reference: proposalId
+      });
+    }
+  });
 }
 
 /** Bounded committed evidence outbox. Original repair/processing ledgers remain authority.
