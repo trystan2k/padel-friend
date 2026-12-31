@@ -1,3 +1,5 @@
+import { rootStyles } from '../root.styles';
+import { trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,17 +44,17 @@ export const Route = createFileRoute('/_protected/players/$playerId/partners/$pa
         locale: context.locale
       };
     }
+    const reads = trackReads();
     const [result, options] = await Promise.all([
-      getPairStatistics({
-        data: { playerId: input.playerId, otherId: input.otherId, ...deps }
-      }).catch(() => ({
-        status: 'error' as const,
-        code: 'STATISTICS_UNAVAILABLE' as const
-      })),
-      readFilterOptions(input.filters)
+      reads.read(
+        getPairStatistics({ data: { playerId: input.playerId, otherId: input.otherId, ...deps } }),
+        { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },
+        'result'
+      ),
+      readFilterOptions(input.filters, reads)
     ]);
     if (result.status === 'error' && result.code === 'STATISTICS_NOT_FOUND') throw notFound();
-    return { result, options, locale: context.locale };
+    return reads.done({ result, options, locale: context.locale });
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -98,9 +100,9 @@ function PairStatisticsPage() {
     );
   }
   return (
-    <main>
-      <h1>{t('statistics.navigation.pair')}</h1>
+    <main {...stylex.props(rootStyles.belowChips)}>
       <div {...stylex.props(statisticsStyles.pageError)}>
+        <h1>{t('statistics.navigation.pair')}</h1>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
       </div>
     </main>

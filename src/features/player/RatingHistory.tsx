@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
@@ -44,6 +45,12 @@ export function RatingHistory({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<RatingErrorCode | null>(null);
   const locale = i18n.language;
+  useHoldPageReread(items.length > initial.items.length);
+  useNewSeed(initial, (next) => {
+    setItems(next.items);
+    setCursor(next.next_cursor);
+    setError(null);
+  });
 
   async function loadMore() {
     if (!cursor || loading) return;

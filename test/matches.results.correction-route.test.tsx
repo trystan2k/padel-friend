@@ -460,11 +460,14 @@ describe('correction route', () => {
       expect(answers()).toEqual(['true', 'true']);
       expect(screen.getByText('Loading…')).toBeTruthy();
 
-      // The refresh loop goes on reading: its next read arrives.
+      // The next read, on return to the page, arrives.
       mocks.invalidate.mockImplementation(async () => {
         view.rerender(page(data, 'en', '2026-10-04T20:01:00Z'));
       });
-      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      await act(async () => {
+        window.dispatchEvent(new Event('blur'));
+        window.dispatchEvent(new Event('focus'));
+      });
       expect(answers()).not.toContain('true');
       expect(screen.queryByText('Loading…')).toBeNull();
     } finally {

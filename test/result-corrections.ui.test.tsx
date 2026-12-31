@@ -212,32 +212,14 @@ describe('correction surfaces', () => {
     expect(card.textContent).toContain('Admin override');
   });
 
-  it('polls while an approved correction is waiting to be applied, then stops', async () => {
+  it('sends nothing while an approved correction is waiting to be applied', async () => {
     vi.useFakeTimers();
     const pending = amendment({ lifecycle: 'approved_pending_repair', pending_application: true });
     const view = mount({ amendments: [pending] });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(60_000);
     });
-    expect(view.onRefresh).toHaveBeenCalledTimes(1);
-    view.rerender(
-      <I18nextProvider i18n={createI18n('en')}>
-        <MatchResultCorrections
-          event={event}
-          proposals={[confirmed()]}
-          corrections={{
-            amendments: [amendment({ lifecycle: 'applied' })],
-            amendmentsError: false,
-            isAdmin: false
-          }}
-          onRefresh={view.onRefresh}
-        />
-      </I18nextProvider>
-    );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000);
-    });
-    expect(view.onRefresh).toHaveBeenCalledTimes(1);
+    expect(view.onRefresh).not.toHaveBeenCalled();
   });
 
   it('shows a visible unavailable note when corrections cannot be read', () => {

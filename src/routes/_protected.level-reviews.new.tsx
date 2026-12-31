@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LevelReviewLoading } from '../features/level-reviews/LevelReviewStates';
@@ -6,7 +7,11 @@ import { loadCurrentLevel } from '../features/level-reviews/level-review-view';
 import { createI18n, resolveLocale } from '../i18n/config';
 
 export const Route = createFileRoute('/_protected/level-reviews/new')({
-  loader: async ({ context }) => ({ current: await loadCurrentLevel(), locale: context.locale }),
+  loader: async ({ context }) => {
+    const reads = trackReads();
+    const current = reads.answered(await loadCurrentLevel(), 'current');
+    return reads.done({ current, locale: context.locale });
+  },
   head: ({ loaderData }) => ({
     meta: [{ title: createI18n(resolveLocale(loaderData?.locale)).t('levelReview.request.title') }]
   }),

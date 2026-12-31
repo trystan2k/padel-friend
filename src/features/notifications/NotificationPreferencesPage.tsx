@@ -10,6 +10,7 @@ import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { SwitchRow } from '../../components/ui/SwitchRow/SwitchRow';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { useInstallState } from '../pwa/install-state';
 import { PwaInstallPanel } from '../pwa/PwaInstallPanel';
@@ -67,6 +68,8 @@ export function NotificationPreferencesPage({
   const { t } = useTranslation();
   const online = useOnline();
   const saves = usePreferenceSaves(toPreferences(initial));
+  // The switches are seeded once: a new read would not show in them.
+  useHoldPageReread();
   const { values } = saves;
   const { controller, snapshot } = usePushDevice();
   const navigate = useNavigate();

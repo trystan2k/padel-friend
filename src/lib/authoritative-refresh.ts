@@ -1,15 +1,11 @@
-/** Cadence of the visible-online authoritative re-read: converges two active clients inside the 5 s budget. */
-export const REFRESH_INTERVAL_MS = 3_000;
-/** Least rest between a finished read and the next one of the loop, so a slow database gets room. */
-export const REFRESH_MIN_PAUSE_MS = 1_000;
-/** Ceiling of the error backoff: a failing reader is retried at most this far apart. */
-export const REFRESH_MAX_INTERVAL_MS = 30_000;
-
 /**
- * `idle` before the first outcome, `fresh` after a successful read, `stale` while reads fail
- * (backing off), `paused` while hidden/offline, `stopped` after an authentication failure.
+ * `idle` before the first outcome, `fresh` after a successful read, `stale` after a failed one,
+ * `stopped` after an authentication failure.
  */
-export type RefreshStatus = 'idle' | 'fresh' | 'stale' | 'paused' | 'stopped';
+export type RefreshStatus = 'idle' | 'fresh' | 'stale' | 'stopped';
+
+/** A refresh that read nothing on purpose: the reader's status stays as it was. */
+export const SKIPPED = Symbol('refresh-skipped');
 
 export type RefreshContext = {
   /** False once this read's scope was stopped or replaced: its result must be discarded. */
@@ -18,9 +14,9 @@ export type RefreshContext = {
 
 export type RefreshLoopOptions = {
   refresh: (context: RefreshContext) => Promise<unknown>;
-  intervalMs?: number;
-  maxIntervalMs?: number;
-  /** A fatal failure (expired session) stops the loop instead of retrying forever. */
+  /** Reads the route's loaders, so any route read settles this reader's freshness too. */
+  route?: boolean;
+  /** A fatal failure (expired session) stops the reader for good. */
   isFatal?: (error: unknown) => boolean;
   onStatus?: (status: RefreshStatus) => void;
   onFatal?: (error: unknown) => void;
@@ -38,26 +34,96 @@ export function isUnauthenticatedError(error: unknown) {
   return error instanceof Error && error.message === 'UNAUTHENTICATED';
 }
 
-export function backoffDelay(intervalMs: number, maxIntervalMs: number, failures: number) {
-  return Math.min(intervalMs * 2 ** Math.max(0, failures), maxIntervalMs);
-}
-
 function isActive() {
   return (
     document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine)
   );
 }
 
+/** What a read did: `skipped` read nothing, on purpose or because the page cannot read now. */
+export type RereadOutcome = 'read' | 'skipped' | 'failed';
+
+type Reader = {
+  refreshNow: () => Promise<RereadOutcome>;
+  settle: (ok: boolean) => void;
+  route: boolean;
+};
+
+/** Every started reader: what is on screen. */
+const readers = new Set<Reader>();
 /**
- * Framework-free scheduler behind `useAuthoritativeRefresh`. One loop is one scope: it never runs
- * two reads at once (a request arriving mid-flight becomes at most one trailing read), pauses while
- * hidden or offline, re-reads immediately on focus/online/visibility return, backs off while reads
- * fail, and drops the result of any read that outlived `stop()`.
+ * True once the page was left (blurred, hidden or offline). One return raises several events
+ * (visibility and focus): only the first one reads.
+ */
+let away = true;
+
+/**
+ * Reads everything mounted once: the return to the page, the pull gesture and "try again". Settles
+ * when those reads do, with `failed` when one failed and `skipped` when none read anything.
+ */
+export async function rereadMounted(): Promise<RereadOutcome> {
+  const outcomes = await Promise.all([...readers].map((reader) => reader.refreshNow()));
+  if (outcomes.includes('failed')) return 'failed';
+  return outcomes.includes('read') ? 'read' : 'skipped';
+}
+
+let holds = 0;
+
+/**
+ * Keeps the whole route from being read again while the returned release is not called: the page
+ * has typed input or extra "load more" rows that a new read would drop.
+ */
+export function holdPageReread() {
+  holds += 1;
+  return () => {
+    holds -= 1;
+  };
+}
+
+export const isPageRereadHeld = () => holds > 0;
+
+const routeReadListeners = new Set<() => void>();
+
+/** Calls `listener` after every successful read of a route; returns the removal. */
+export function onRouteRead(listener: () => void) {
+  routeReadListeners.add(listener);
+  return () => void routeReadListeners.delete(listener);
+}
+
+/** The outcome of a route read made outside the readers, such as the one after a command. */
+export function reportRouteRead(ok: boolean) {
+  if (ok) for (const listener of routeReadListeners) listener();
+  for (const reader of readers) if (reader.route) reader.settle(ok);
+}
+
+const leave = () => {
+  away = true;
+};
+const comeBack = () => {
+  if (!away || !isActive()) return;
+  away = false;
+  void rereadMounted();
+};
+const onVisibility = () => (document.visibilityState === 'visible' ? comeBack() : leave());
+
+function listen(method: 'addEventListener' | 'removeEventListener') {
+  window[method]('focus', comeBack);
+  window[method]('online', comeBack);
+  window[method]('blur', leave);
+  window[method]('offline', leave);
+  document[method]('visibilitychange', onVisibility);
+}
+
+/**
+ * Framework-free reader behind `useAuthoritativeRefresh`. It never reads on a timer: only when the
+ * page is returned to or reconnects, and on `refreshNow`. One reader is one scope: it never runs
+ * two reads at once (a request arriving mid-flight becomes at most one trailing read), reads
+ * nothing while hidden or offline, does not retry a failed read, and drops the result of any read
+ * that outlived `stop()`.
  */
 export function createRefreshLoop({
   refresh,
-  intervalMs = REFRESH_INTERVAL_MS,
-  maxIntervalMs = REFRESH_MAX_INTERVAL_MS,
+  route = false,
   isFatal = isUnauthenticatedError,
   onStatus,
   onFatal
@@ -66,89 +132,59 @@ export function createRefreshLoop({
   let started = false;
   let running = false;
   let trailing = false;
-  let failures = 0;
-  let timer: ReturnType<typeof setTimeout> | null = null;
   let status: RefreshStatus = 'idle';
+  let current = Promise.resolve<RereadOutcome>('skipped');
 
   const setStatus = (next: RefreshStatus) => {
     if (next === status) return;
     status = next;
     onStatus?.(next);
   };
-  const clearTimer = () => {
-    if (timer) clearTimeout(timer);
-    timer = null;
-  };
 
-  /** `spent`: the time the last good read took, already part of the wait for the next one. */
-  const schedule = (spent = 0, delay = backoffDelay(intervalMs, maxIntervalMs, failures)) => {
-    clearTimer();
-    if (!started) return;
-    if (!isActive()) {
-      setStatus('paused');
-      return;
-    }
-    timer = setTimeout(
-      () => {
-        timer = null;
-        void run();
-      },
-      Math.max(delay - spent, Math.min(delay, REFRESH_MIN_PAUSE_MS))
-    );
-  };
-
-  const run = async () => {
-    if (!started) return;
-    if (!isActive()) {
-      clearTimer();
-      setStatus('paused');
-      return;
-    }
+  const run = (): Promise<RereadOutcome> => {
+    if (!started || !isActive()) return Promise.resolve('skipped');
     if (running) {
       trailing = true;
-      return;
+      return current;
     }
-    clearTimer();
+    current = read();
+    return current;
+  };
+
+  const read = async (): Promise<RereadOutcome> => {
     running = true;
     trailing = false;
     const mine = generation;
-    const startedAt = Date.now();
     const isCurrent = () => started && mine === generation;
     let fatal: unknown = null;
     let failed = false;
+    let skipped = false;
     try {
-      await refresh({ isCurrent });
+      skipped = (await refresh({ isCurrent })) === SKIPPED;
     } catch (error) {
       if (isFatal(error)) fatal = error;
       failed = true;
     }
     // stop() already reset the flags: a late result of a retired scope changes nothing.
-    if (!isCurrent()) return;
+    if (!isCurrent()) return 'skipped';
     running = false;
     if (fatal !== null) {
       stop();
       setStatus('stopped');
       onFatal?.(fatal);
-      return;
+      return 'failed';
     }
-    failures = failed ? failures + 1 : 0;
-    setStatus(failed ? 'stale' : 'fresh');
-    if (trailing) {
-      trailing = false;
-      schedule(0, REFRESH_MIN_PAUSE_MS);
-      return;
-    }
-    schedule(failed ? 0 : Date.now() - startedAt);
+    if (!skipped) setStatus(failed ? 'stale' : 'fresh');
+    if (trailing) return run();
+    if (skipped) return 'skipped';
+    return failed ? 'failed' : 'read';
   };
 
-  const wake = () => {
-    if (isActive()) void run();
+  const reader: Reader = {
+    route,
+    refreshNow: run,
+    settle: (ok) => setStatus(ok ? 'fresh' : 'stale')
   };
-  const sleep = () => {
-    clearTimer();
-    setStatus('paused');
-  };
-  const onVisibility = () => (document.visibilityState === 'visible' ? wake() : sleep());
 
   function stop() {
     if (!started) return;
@@ -156,25 +192,21 @@ export function createRefreshLoop({
     generation += 1;
     running = false;
     trailing = false;
-    clearTimer();
-    window.removeEventListener('focus', wake);
-    window.removeEventListener('online', wake);
-    window.removeEventListener('offline', sleep);
-    document.removeEventListener('visibilitychange', onVisibility);
+    readers.delete(reader);
+    if (readers.size === 0) listen('removeEventListener');
   }
 
   return {
     start() {
       if (started) return;
       started = true;
-      failures = 0;
-      window.addEventListener('focus', wake);
-      window.addEventListener('online', wake);
-      window.addEventListener('offline', sleep);
-      document.addEventListener('visibilitychange', onVisibility);
-      schedule();
+      if (readers.size === 0) {
+        away = true;
+        listen('addEventListener');
+      }
+      readers.add(reader);
     },
     stop,
-    refreshNow: wake
+    refreshNow: () => void run()
   };
 }

@@ -6,6 +6,7 @@ import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { LeagueListResult } from './league-contracts';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { isOffline } from '../../lib/connectivity';
 import { leagueErrorCode } from './league-errors';
 import { defaultLeagueFormValues, type LeagueFormInput } from './league-form';
@@ -15,6 +16,7 @@ import { styles } from './league.styles';
 
 export function CreateLeaguePage({ data, today }: { data: LeagueListResult; today: string }) {
   const { t } = useTranslation();
+  useHoldPageReread();
   const navigate = useNavigate();
   const { community, leagues } = data;
   const active = leagues.find((league) => league.status === 'active');

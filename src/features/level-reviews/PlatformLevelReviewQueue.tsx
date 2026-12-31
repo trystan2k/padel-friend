@@ -12,6 +12,7 @@ import {
   type LevelReviewQueueResult,
   type LevelReviewStatus
 } from './level-review-contracts';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
 import { levelReviewClubhouse as c } from './level-review-clubhouse.styles';
 import { levelReviewErrorCode } from './level-review-errors';
 import { formatRequestedRange, formatReviewDate } from './level-review-format';
@@ -37,6 +38,12 @@ export function PlatformLevelReviewQueue({ initial }: { initial: LevelReviewQueu
   const [error, setError] = useState<LevelReviewErrorCode | null>(null);
   const [retryMore, setRetryMore] = useState(false);
   const sequence = useRef(0);
+  // The seed is the unfiltered first page: a filter or added pages keep what is on screen.
+  useHoldPageReread(filter !== 'all' || page.items.length > initial.items.length);
+  useNewSeed(initial, (next) => {
+    setPage(next);
+    setError(null);
+  });
 
   async function load(nextFilter: Filter, more: boolean) {
     const request = ++sequence.current;

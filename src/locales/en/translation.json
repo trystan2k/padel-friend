@@ -1,7 +1,15 @@
 {
   "accessibility": {
     "skipToContent": "Skip to main content",
-    "stale": "Live updates are delayed. Displayed information may be out of date. Updates will resume automatically."
+    "stale": "Updates may be out of date.",
+    "held": "To keep what’s on this page, it wasn’t refreshed.",
+    "retry": "Try again",
+    "pull": {
+      "pull": "Pull to refresh",
+      "release": "Release to refresh",
+      "refreshing": "Refreshing…",
+      "done": "Page updated."
+    }
   },
   "communitySurface": {
     "navigation": "Community sections",

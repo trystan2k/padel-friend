@@ -1,3 +1,4 @@
+import { trackReads, type ReadTracker } from '../lib/read-failures';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { PlayerProfile } from '../features/player/PlayerProfile';
 import { getLevelReviewAccess } from '../features/level-reviews/level-review.functions';
@@ -10,25 +11,29 @@ import { LoadingProfile, ProfileError } from '../features/player/ProfileStates';
  * Platform-admin visibility is the server-reported access context. An unavailable read hides the
  * entry (the guarded destination re-checks access); only a lost session propagates.
  */
-async function loadPlatformAdmin(): Promise<boolean> {
+async function loadPlatformAdmin(reads: ReadTracker): Promise<boolean> {
   try {
     return (await getLevelReviewAccess()).is_platform_admin;
   } catch (error) {
     if (error instanceof Error && error.message === 'UNAUTHENTICATED') throw error;
+    reads.caught(error, 'platformAdmin');
     return false;
   }
 }
 
 export async function loadMeData() {
+  const reads = trackReads();
   const profileRead = getMyPlayerProfile();
   // One statistics read keyed by the authenticated profile; unavailable never blocks the page.
   const [profile, rating, platformAdmin, statistics] = await Promise.all([
     profileRead,
     loadRatingView(),
-    loadPlatformAdmin(),
+    loadPlatformAdmin(reads),
     profileRead.then(({ user_id: userId }) => loadMeStatistics(userId))
   ]);
-  return { profile, rating, platformAdmin, statistics };
+  reads.answered(rating, 'rating');
+  reads.mark(statistics.status === 'unavailable', 'statistics');
+  return reads.done({ profile, rating, platformAdmin, statistics });
 }
 
 export const Route = createFileRoute('/_protected/me')({

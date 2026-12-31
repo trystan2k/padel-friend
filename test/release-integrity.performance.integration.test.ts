@@ -32,7 +32,7 @@ async function timed<T>(run: () => Promise<{ error: unknown } | T>): Promise<Sam
 /**
  * Opt-in PRD §57 measurement (RELEASE_PERF=1, driven by scripts/release-performance.mjs): 20 clients
  * read Home/unread/rating readers while result submissions and approvals run concurrently, plus a
- * 3s-polling two-client convergence probe under that load. Skipped in every normal run.
+ * two-client convergence probe (RPC level) under that load. Skipped in every normal run.
  */
 describe.skipIf(!environment.env || process.env.RELEASE_PERF !== '1')(
   'release performance (PRD §57)',

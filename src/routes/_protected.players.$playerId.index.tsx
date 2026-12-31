@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -52,30 +53,35 @@ export const Route = createFileRoute('/_protected/players/$playerId/')({
       code: 'STATISTICS_UNAVAILABLE' as const
     });
     const input = { data: { playerId: data.playerId, ...deps } };
+    const reads = trackReads();
     // Records fail on their own: a broken partner list never hides the player's statistics.
-    const viewerId = getMyPlayerProfile().then(
-      (profile) => profile.user_id,
-      () => null
+    const viewerId = reads.read(
+      getMyPlayerProfile().then((profile) => profile.user_id),
+      null,
+      'isOwn',
+      'history'
     );
     // Another player's matches are only readable inside a shared community; without one the
     // reader would deny, so the request is skipped and the card shows a neutral state.
     const readHistory = async () => {
       const isOwn = (await viewerId) === data.playerId;
       if (!isOwn && !deps.communityId) return null;
-      return getStatisticsHistory({
-        data: { ...deps, subjectPlayerId: data.playerId, limit: 3 }
-      }).catch(unavailable);
+      return reads.read(
+        getStatisticsHistory({ data: { ...deps, subjectPlayerId: data.playerId, limit: 3 } }),
+        unavailable(),
+        'history'
+      );
     };
     const [result, partners, opponents, options, history, viewer] = await Promise.all([
-      getPlayerStatistics(input).catch(unavailable),
-      getPartnerRecords(input).catch(unavailable),
-      getOpponentRecords(input).catch(unavailable),
-      readFilterOptions(data.filters),
+      reads.read(getPlayerStatistics(input), unavailable(), 'result'),
+      reads.read(getPartnerRecords(input), unavailable(), 'partners'),
+      reads.read(getOpponentRecords(input), unavailable(), 'opponents'),
+      readFilterOptions(data.filters, reads),
       readHistory(),
       viewerId
     ]);
     if (result.status === 'error' && result.code === 'STATISTICS_NOT_FOUND') throw notFound();
-    return {
+    return reads.done({
       result,
       partners,
       opponents,
@@ -83,7 +89,7 @@ export const Route = createFileRoute('/_protected/players/$playerId/')({
       history,
       isOwn: viewer === data.playerId,
       locale: context.locale
-    };
+    });
   },
   head: ({ loaderData }) => ({
     meta: [

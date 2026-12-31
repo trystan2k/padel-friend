@@ -42,10 +42,7 @@ vi.mock('../src/features/leagues/league.functions', () => ({
 
 import { LeagueDetailPage } from '../src/features/leagues/LeagueDetailPage';
 import { LeagueStandingsHistory } from '../src/features/leagues/LeagueStandingsHistory';
-import {
-  LEAGUE_STANDINGS_REFRESH_INTERVAL_MS,
-  useRefreshWhenVisible
-} from '../src/features/leagues/league-standings-refresh';
+import { useRefreshWhenVisible } from '../src/features/leagues/league-standings-refresh';
 import {
   makeFinalStandings,
   makeLeagueDetail,
@@ -272,7 +269,7 @@ describe('live standings', () => {
     }
   });
 
-  it('refreshes when the page becomes visible, without overlapping calls', async () => {
+  it('reads once when the page is returned to, without overlapping calls', async () => {
     let release: () => void = () => undefined;
     mocks.invalidate.mockReset().mockImplementation(
       () =>
@@ -281,20 +278,23 @@ describe('live standings', () => {
         })
     );
     render(wrap(<Detail data={active()} standings={makeLiveStandings([ana])} />));
-    const visible = () => document.dispatchEvent(new Event('visibilitychange'));
-    visible();
-    visible();
+    const comeBack = () => {
+      window.dispatchEvent(new Event('blur'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    };
+    comeBack();
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     release();
     await waitFor(() => {
-      visible();
+      comeBack();
       expect(mocks.invalidate.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
     cleanup();
     mocks.invalidate.mockClear();
     render(wrap(<Detail data={closed()} standings={makeFinalStandings([ana])} />));
-    visible();
+    document.dispatchEvent(new Event('visibilitychange'));
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
 });
@@ -303,30 +303,40 @@ describe('league page refresh scheduling', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'] }));
   afterEach(() => vi.useRealTimers());
 
+  const comeBack = () => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  };
+
   it('reloads an open Fixed League at its cutoff without touching the selected version', async () => {
-    // The fixture cutoff is 22:59:59.999999: 3.5 s away, between the first and second cadence tick.
+    // The fixture cutoff is 22:59:59.999999: 3.5 s away.
     vi.setSystemTime(new Date('2030-12-20T22:59:56.500Z'));
     render(wrap(<Detail data={active()} standings={makeLiveStandings([ana])} />));
     await vi.advanceTimersByTimeAsync(3_498);
-    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    expect(mocks.invalidate).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2);
-    expect(mocks.invalidate).toHaveBeenCalledTimes(2);
+    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     // A reload only revalidates the loader: the `version` search param is never rewritten.
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it('reads again after a reload that never settles', async () => {
+  it('reads again on return after a reload that never settles', async () => {
     mocks.invalidate.mockReset().mockImplementation(() => new Promise<void>(() => undefined));
     render(wrap(<Detail data={active()} standings={makeLiveStandings([ana])} />));
-    await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS + 15_000);
+    comeBack();
+    await vi.advanceTimersByTimeAsync(15_000);
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 2);
+    comeBack();
+    await vi.advanceTimersByTimeAsync(0);
     expect(mocks.invalidate).toHaveBeenCalledTimes(2);
   });
 
-  it('never polls a closed League', async () => {
+  it('never re-reads a closed League', async () => {
     render(wrap(<Detail data={closed()} standings={makeFinalStandings([ana])} />));
-    await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 3);
+    comeBack();
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
 });
@@ -381,70 +391,35 @@ describe('refresh hook', () => {
     useRefreshWhenVisible(refresh, enabled, cutoffAt);
     return null;
   }
-  describe('while the page stays visible', () => {
+  describe('timers', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it('reloads on a bounded interval without overlapping, and stops when unmounted', async () => {
-      let release: () => void = () => undefined;
-      const refresh = vi.fn<() => Promise<void>>().mockImplementation(
-        () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          })
-      );
-      const view = render(<Probe enabled refresh={refresh} />);
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS - 1);
-      expect(refresh).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      expect(refresh).toHaveBeenCalledTimes(1);
-      // Slow reload: further ticks and refocus events are dropped, not queued.
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 3);
-      document.dispatchEvent(new Event('visibilitychange'));
-      expect(refresh).toHaveBeenCalledTimes(1);
-      release();
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS);
-      expect(refresh).toHaveBeenCalledTimes(2);
-      view.unmount();
-      release();
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 5);
-      expect(refresh).toHaveBeenCalledTimes(2);
-    });
-
-    it('survives a rejected reload without an unhandled rejection and ticks again', async () => {
-      const unhandled = vi.fn<(reason: unknown) => void>();
-      process.on('unhandledRejection', unhandled);
-      const refresh = vi
-        .fn<() => Promise<void>>()
-        .mockRejectedValueOnce(new Error('offline'))
-        .mockResolvedValue();
-      render(<Probe enabled refresh={refresh} />);
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS);
-      // The failed read backs the cadence off to twice the interval before the next attempt.
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 2);
-      expect(refresh).toHaveBeenCalledTimes(2);
-      vi.useRealTimers();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      process.off('unhandledRejection', unhandled);
-      expect(unhandled).not.toHaveBeenCalled();
-    });
-
-    it('skips ticks while the page is hidden', async () => {
+    it('reads nothing while the page stays visible', async () => {
       const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
-      const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
       render(<Probe enabled refresh={refresh} />);
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 2);
+      await vi.advanceTimersByTimeAsync(3_600_000);
       expect(refresh).not.toHaveBeenCalled();
-      state.mockRestore();
     });
 
-    it('reloads once at the Fixed cutoff, ahead of the next interval tick', async () => {
+    it('reloads once at the Fixed cutoff, with no follow-up', async () => {
       vi.setSystemTime(new Date('2030-12-20T22:59:18.000Z'));
-      const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
+      const refresh = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('offline'));
       render(<Probe enabled refresh={refresh} cutoffAt="2030-12-20T22:59:20.000Z" />);
       await vi.advanceTimersByTimeAsync(1_999);
       expect(refresh).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('reaches a cutoff beyond the browser timer range', async () => {
+      vi.setSystemTime(new Date('2030-11-01T00:00:00.000Z'));
+      const refresh = vi.fn<() => Promise<void>>().mockResolvedValue();
+      const cutoffAt = '2030-12-20T00:00:00.000Z';
+      render(<Probe enabled refresh={refresh} cutoffAt={cutoffAt} />);
+      await vi.advanceTimersByTimeAsync(2_147_483_647);
+      expect(refresh).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(Date.parse(cutoffAt) - Date.now());
       expect(refresh).toHaveBeenCalledTimes(1);
     });
 
@@ -457,7 +432,7 @@ describe('refresh hook', () => {
       view.rerender(
         <Probe enabled={false} refresh={refresh} cutoffAt="2030-12-21T00:00:10.000Z" />
       );
-      await vi.advanceTimersByTimeAsync(LEAGUE_STANDINGS_REFRESH_INTERVAL_MS * 2);
+      await vi.advanceTimersByTimeAsync(60_000);
       expect(refresh).not.toHaveBeenCalled();
     });
   });

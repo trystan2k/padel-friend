@@ -1,3 +1,5 @@
+import { rootStyles } from '../../root.styles';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -26,8 +28,9 @@ export function ProfileError({ error, next }: { error: unknown; next: string }) 
   const { t } = useTranslation();
   const router = useRouter();
   const expired = error instanceof Error && error.message === 'UNAUTHENTICATED';
+  useOwnRetry(!expired);
   return (
-    <main {...stylex.props(ui.page)}>
+    <main {...stylex.props(ui.page, rootStyles.belowChips)}>
       <div role="alert" {...stylex.props(ui.stateCard)}>
         <span aria-hidden="true" {...stylex.props(ui.stateIcon, ui.stateErrorIcon)}>
           !

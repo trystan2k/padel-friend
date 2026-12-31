@@ -1,3 +1,5 @@
+import { rootStyles } from '../../root.styles';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { Link, Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -26,6 +28,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
   const [busy, setBusy] = useState(false);
   const denied = error instanceof Error && error.message === 'NOT_COMMUNITY_ADMIN';
   const missing = error instanceof Error && error.message === 'COMMUNITY_MEMBER_NOT_FOUND';
+  useOwnRetry(!denied && !missing);
   const retry = async () => {
     if (busy) return;
     setBusy(true);
@@ -39,7 +42,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
     }
   };
   return (
-    <section {...stylex.props(styles.page, styles.statePage)}>
+    <section {...stylex.props(styles.page, styles.statePage, rootStyles.belowChips)}>
       <Card role="alert">
         <h1 {...stylex.props(styles.title)}>
           {t(

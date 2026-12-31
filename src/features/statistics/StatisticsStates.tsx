@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { useTranslation } from 'react-i18next';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import { Button } from '../../components/ui/Button/Button';
 import type { MetricState } from './statistics-contracts';
 import type { StatisticsErrorCode } from './statistics-history-contracts';
@@ -68,13 +69,14 @@ export function StatisticsError({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
+  const retryable = onRetry !== undefined && RETRYABLE.includes(code);
+  useOwnRetry(retryable);
   return (
     <Notice
       tone="error"
       role="alert"
       action={
-        onRetry &&
-        RETRYABLE.includes(code) && (
+        retryable && (
           <Button variant="secondary" size="sm" onClick={onRetry}>
             {t('statistics.states.retry')}
           </Button>

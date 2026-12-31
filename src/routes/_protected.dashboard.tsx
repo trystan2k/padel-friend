@@ -1,3 +1,5 @@
+import { trackReads } from '../lib/read-failures';
+import type { HomeData } from '../features/home/home-contracts';
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router';
 import { getMyPlayerProfile } from '../features/player/player.functions';
 import { loadRatingView } from '../features/player/rating-view';
@@ -8,16 +10,33 @@ import { HomeDashboard } from '../features/home/HomeDashboard';
 import { levelTrendOf } from '../features/home/home-model';
 import { parseHomeSearch } from '../features/home/home.validators';
 
+/** A Home section whose read failed says so itself; the page then shows the error in its place. */
+function hasFailedSection(home: HomeData | null) {
+  if (!home) return false;
+  const { communities, matches, actions, ranking, places, activity } = home;
+  return (
+    [communities, matches, actions, ranking, places, activity].some(
+      (section) => section?.status === 'error'
+    ) ||
+    (matches?.status === 'ok' &&
+      (matches.value.available === null || matches.value.next?.line_up.status === 'unavailable'))
+  );
+}
+
 export async function loadDashboardData(deps: { community?: string } = {}) {
+  const reads = trackReads();
   const [profile, rating, home] = await Promise.all([
     getMyPlayerProfile(),
     loadRatingView(),
     getHome({ data: { community_id: deps.community ?? null } }).catch((error: unknown) => {
       if (error instanceof Error && error.message === 'UNAUTHENTICATED') throw error;
+      reads.caught(error, 'home', 'notificationCount');
       return null;
     })
   ]);
-  return { profile, rating, home, notificationCount: home?.unread ?? undefined };
+  reads.answered(rating, 'rating');
+  reads.mark(hasFailedSection(home), 'home', 'notificationCount');
+  return reads.done({ profile, rating, home, notificationCount: home?.unread ?? undefined });
 }
 
 export const Route = createFileRoute('/_protected/dashboard')({

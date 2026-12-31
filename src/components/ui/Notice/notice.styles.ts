@@ -32,6 +32,12 @@ export const styles = stylex.create({
     gap: 'var(--space-8)',
     minWidth: 0
   },
+  bodyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 'var(--space-10)'
+  },
   message: {
     display: 'flex',
     flexDirection: 'column',
@@ -40,5 +46,11 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
+  },
+  messageBeside: {
+    alignSelf: 'center',
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'calc(var(--space-40) * 4)'
   }
 });

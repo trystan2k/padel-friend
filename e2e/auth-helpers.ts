@@ -11,6 +11,17 @@ export async function waitForHydratedPage(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Leaves the page and returns to it, which is when a mounted page reads again. Headless pages are
+ * never really left, so the two events are raised by hand.
+ */
+export async function returnToPage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  });
+}
+
 /** Captures the full-document auth response and requires a successful destination response. */
 export async function submitAndWaitForAuthDestination(
   page: Page,

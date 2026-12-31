@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
+import { useRefreshFailure } from '../../components/RefreshStatusProvider';
 import {
   listMyNotifications,
   markAllNotificationsRead,
@@ -59,6 +60,9 @@ export function useNotifications(
   const [loading, setLoading] = useState(loadOnMount);
   const [error, setError] = useState(false);
   const [mutationError, setMutationError] = useState(false);
+  // A silent re-read after an action failed: the rows may miss that action.
+  const [behind, setBehind] = useState(false);
+  useRefreshFailure(behind ? 'stale' : 'fresh');
   const [online, setOnline] = useState(true);
   const [mutating, setMutating] = useState(false);
   const onlineRef = useRef(true);
@@ -76,12 +80,12 @@ export function useNotifications(
     (requestedCategory: NotificationCategory) => requestedCategory === category
   );
 
-  // `silent` is the background cadence read: no loading flash or error banner, and it merges into
+  // `silent` is the background read: no loading flash or error banner, and it merges into
   // the rows already shown (keeping loaded older pages) instead of resetting pagination.
   const refresh = async (append = false, silent = false) => {
     // Read liveness from the ref: the online-event handler schedules this refresh before the
     // setOnline re-render, so a captured state would still hold the stale offline value.
-    // The background cadence trusts navigator alone (its own online listener may run first).
+    // The background read trusts navigator alone (its own online listener may run first).
     if (
       (!silent && !onlineRef.current) ||
       (typeof navigator !== 'undefined' && !navigator.onLine)
@@ -169,6 +173,7 @@ export function useNotifications(
       setAsOf(page.asOf);
       setLoadedCategory(requestedCategory);
       setError(false);
+      setBehind(false);
     } catch (caught) {
       if (silent) throw caught;
       if (token === generation.current && mounted.current) setError(true);
@@ -248,7 +253,7 @@ export function useNotifications(
    */
   const refreshNow = async ({ silent = false } = {}) => {
     while (pending.current) await inflight.current;
-    await latestRefresh.current(false, silent).catch(() => undefined);
+    await latestRefresh.current(false, silent).catch(() => setBehind(true));
   };
 
   /** `known` covers a notice that is not in the loaded pages. */

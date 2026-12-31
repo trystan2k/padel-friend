@@ -429,7 +429,8 @@ describe('answering an invitation from the list', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(text);
     expect(button('accept', 1)).toBe(document.activeElement);
     expect(button('decline', 1)).toBeTruthy();
-    expect(mocks.invalidate).not.toHaveBeenCalled();
+    // Only an unknown outcome is read back: the answer may have been stored.
+    expect(mocks.invalidate).toHaveBeenCalledTimes(code === 'unavailable' ? 1 : 0);
   });
 
   it('says one thing about being offline at a time', () => {

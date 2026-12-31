@@ -1,3 +1,4 @@
+import { trackReads, type ReadTracker } from '../../lib/read-failures';
 import { listMyLeagueCommunities } from '../leagues/league.functions';
 import type { CommunityLeagueOption } from './statistics-community-contracts';
 import { getCommunityStatistics } from './statistics-community.functions';
@@ -25,11 +26,15 @@ export const NO_FILTER_OPTIONS: FilterOptions = { leagues: [], activeLeagueId: n
  * League choices for pages whose own payload carries none (player, partnership, head-to-head).
  * Only a selected community has Leagues; failed reads remain distinguishable from empty results.
  */
-export async function readFilterOptions(filters: StatisticsFilters): Promise<FilterOptions> {
-  const communities = await listMyLeagueCommunities().catch(() => []);
+export async function readFilterOptions(
+  filters: StatisticsFilters,
+  reads: ReadTracker = trackReads()
+): Promise<FilterOptions> {
+  const communities = await reads.read(listMyLeagueCommunities(), [], 'options');
   if (filters.communityId === null) return { ...NO_FILTER_OPTIONS, communities };
   try {
     const result = await getCommunityStatistics({ data: { communityId: filters.communityId } });
+    reads.answered(result, 'options');
     if (result?.status !== 'ok')
       return { ...NO_FILTER_OPTIONS, communities, leagueLoadFailed: true };
     return {
@@ -37,7 +42,8 @@ export async function readFilterOptions(filters: StatisticsFilters): Promise<Fil
       activeLeagueId: result.value.activeLeagueId,
       communities
     };
-  } catch {
+  } catch (error) {
+    reads.caught(error, 'options');
     return { ...NO_FILTER_OPTIONS, communities, leagueLoadFailed: true };
   }
 }

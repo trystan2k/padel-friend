@@ -27,7 +27,6 @@ import {
   getMyNotificationPreferences,
   getMyNotificationTarget,
   getMyNotificationTargetV3,
-  getMyUnreadNotificationCount,
   listMyNotificationAttention,
   listMyNotifications,
   markAllNotificationsRead,
@@ -293,14 +292,6 @@ describe('notification server functions', () => {
     expect(page.items.every((item) => !item.matchContext)).toBe(true);
   });
 
-  it('uses the whole-store count RPC after authenticated access', async () => {
-    const rpc = vi
-      .fn<(...args: unknown[]) => Promise<{ data: number; error: null }>>()
-      .mockResolvedValue({ data: 4, error: null });
-    mocks.client = { rpc };
-    await expect(getMyUnreadNotificationCount()).resolves.toBe(4);
-    expect(rpc).toHaveBeenCalledWith('count_my_unread_notifications');
-  });
   it('keeps mutation contracts recipient-free and validates unexpected data', async () => {
     const rpc = vi
       .fn<(...args: unknown[]) => Promise<{ data: null; error: null }>>()

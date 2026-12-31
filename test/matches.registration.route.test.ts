@@ -25,6 +25,13 @@ vi.mock('../src/features/matches/match-registration.functions', () => ({
   submitMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   decideMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>()
 }));
+vi.mock('../src/features/matches/match-result.functions', () => ({
+  getMatchEventResultProposals: async () => ({ status: 'ok', value: [] })
+}));
+vi.mock('../src/features/matches/result-amendment.functions', () => ({
+  getResultAmendments: async () => ({ status: 'ok', value: [] }),
+  getResultDisputeResolutions: async () => ({ status: 'ok', value: [] })
+}));
 vi.mock('../src/features/player/player.functions', () => ({
   getMyPlayerProfile: mocks.getMyPlayerProfile
 }));
@@ -107,6 +114,26 @@ describe('match detail registration route loaders', () => {
       managementError: false
     });
     expect(mocks.listManagementParticipants).toHaveBeenCalledWith({ data: { event_id: EVENT_ID } });
+  });
+  it('names the values a failed read stands behind, never those of a refusal', async () => {
+    const load = async (failure: unknown) => {
+      mocks.getManagement.mockResolvedValueOnce(failure);
+      mocks.getMatchEvent.mockResolvedValue({ status: 'unavailable' });
+      mocks.getMyMatchRegistration.mockResolvedValue({
+        status: 'ok',
+        registration: { state: 'none' }
+      });
+      mocks.listMatchEventRegistrations.mockResolvedValue({ status: 'empty' });
+      mocks.getMyMatchInvitation.mockResolvedValue({ status: 'empty' });
+      const data = await routeLoader()({ params: { eventId: EVENT_ID } });
+      const entries: unknown =
+        data && typeof data === 'object' ? Reflect.get(data, 'readFailures') : undefined;
+      return Array.isArray(entries) ? entries.flatMap((entry) => String(entry).split('+')) : [];
+    };
+    expect(await load({ status: 'error', code: 'unavailable' })).toEqual(
+      expect.arrayContaining(['eventManagement', 'isCreator', 'managementParticipants'])
+    );
+    expect(await load({ status: 'error', code: 'forbidden' })).not.toContain('eventManagement');
   });
   it('loads the caller registration DTO without nesting the flat event projection', async () => {
     const registration: MyMatchRegistration = {

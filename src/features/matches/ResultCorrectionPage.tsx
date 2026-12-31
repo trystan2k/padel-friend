@@ -39,7 +39,7 @@ import {
 import { ResultComparisonFacts } from './ResultComparisonFacts';
 import { ResultCorrectionForm } from './ResultCorrectionForm';
 import { useMatchResultFreshness } from './use-match-result-freshness';
-import { useApplyingPoll, useCorrectionCommand } from './use-result-correction-command';
+import { useCorrectionCommand } from './use-result-correction-command';
 import { useAwaitingRead } from './awaiting-result-read';
 import { AwaitingReadNote } from './AwaitingReadNote';
 import { useResultClock } from './use-result-clock';
@@ -153,7 +153,6 @@ function Correction({
   const callerId = corrections.callerId ?? null;
   const own = corrections.amendments.filter((item) => item.proposal_id === proposal.proposal_id);
   const amendment = own.find((item) => LIVE.has(item.lifecycle)) ?? null;
-  useApplyingPoll(amendment?.pending_application === true, onRefresh);
   // The correction of this visit, so its end is said instead of an empty form.
   const [seen, setSeen] = useState(amendment?.amendment_id ?? null);
   if (amendment && amendment.amendment_id !== seen) setSeen(amendment.amendment_id);

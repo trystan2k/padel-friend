@@ -32,13 +32,5 @@ export const accessibilityStyles = stylex.create({
     clipPath: 'inset(50%)',
     whiteSpace: 'nowrap',
     borderWidth: 0
-  },
-  notice: {
-    display: 'block',
-    margin: 0,
-    padding: 'var(--space-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)'
   }
 });

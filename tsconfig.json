@@ -24,6 +24,7 @@
     "test/**/*.ts",
     "test/**/*.tsx",
     "e2e/**/*.ts",
+    "perf/**/*.ts",
     "*.ts",
     ".cloudflare/types"
   ]

@@ -4,6 +4,7 @@ import { editMatchEvent } from './match-management.functions';
 import { MANAGEMENT_ERROR_COPY } from './match-management-error-copy';
 import type { MatchEditPatch } from './match-management-edit';
 import type { ManagementErrorCode, ManagementErrorDetail } from './match-management-model';
+import { refreshRoute } from '../../lib/refresh-route';
 
 /** Typed Ranked/League rejections the organizer repairs explicitly in the dialog. */
 const RANKED_REJECTIONS: readonly ManagementErrorCode[] = [
@@ -49,7 +50,7 @@ export function useMatchEdit(eventId: string, version: number) {
             ? 'matches.management.edit.savedCarried'
             : 'matches.management.edit.saved'
         );
-        await router.invalidate().catch(() => undefined);
+        await refreshRoute(router).catch(() => undefined);
         return true;
       }
       if (result.status === 'conflict') setConflict(true);
@@ -63,10 +64,12 @@ export function useMatchEdit(eventId: string, version: number) {
           setUnavailable(result.code);
       }
       if (result.code !== 'unavailable') retry.current = null;
-      await router.invalidate().catch(() => undefined);
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
+      // No answer: the command may have been stored.
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       busy.current = false;
@@ -78,7 +81,7 @@ export function useMatchEdit(eventId: string, version: number) {
     busy.current = true;
     setPending(true);
     try {
-      await router.invalidate();
+      await refreshRoute(router);
       return true;
     } catch {
       setFeedback('matches.management.errors.unavailable');

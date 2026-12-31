@@ -1,3 +1,5 @@
+import { rootStyles } from '../../root.styles';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { useTranslation } from 'react-i18next';
@@ -15,8 +17,12 @@ export function ResultRepairLoadError({
 }) {
   const { t } = useTranslation();
   const denied = code === 'forbidden' || code === 'unauthenticated' || code === 'not_found';
+  useOwnRetry(!denied);
   return (
-    <main data-repair-load-error={denied ? 'denied' : 'unavailable'} {...stylex.props(rd.page)}>
+    <main
+      data-repair-load-error={denied ? 'denied' : 'unavailable'}
+      {...stylex.props(rd.page, rootStyles.belowChips)}
+    >
       <h1 {...stylex.props(rd.title)}>{t('matches.corrections.diagnostics.title')}</h1>
       <Card>
         <Notice tone="error" role="alert">

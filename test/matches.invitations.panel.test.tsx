@@ -100,7 +100,8 @@ describe('invitation panel', () => {
     await screen.findByText(/Could not confirm this change/);
     window.dispatchEvent(new Event('online'));
     expect(mocks.respond).toHaveBeenCalledOnce();
-    expect(mocks.invalidate).not.toHaveBeenCalled();
+    // The outcome is unknown: the match is read once, the answer is not sent again.
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
   });
   it('announces decline and expiry with translated accessible controls', async () => {
     for (const locale of ['en', 'pt-BR', 'es'] as const) {

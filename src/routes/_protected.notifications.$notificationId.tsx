@@ -1,3 +1,6 @@
+import { rootStyles } from '../root.styles';
+import { useOwnRetry } from '../components/RefreshStatusProvider';
+import { trackReads } from '../lib/read-failures';
 import { useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
@@ -21,6 +24,7 @@ function Failed({ reset }: ErrorComponentProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  useOwnRetry();
   async function retry() {
     if (pending) return;
     setPending(true);
@@ -34,7 +38,7 @@ function Failed({ reset }: ErrorComponentProps) {
     }
   }
   return (
-    <main {...stylex.props(styles.page)}>
+    <main {...stylex.props(styles.page, rootStyles.belowChips)}>
       <section {...stylex.props(styles.panel)}>
         <p role="alert">{t('notifications.error')}</p>
         <Button variant="secondary" size="sm" disabled={pending} onClick={() => void retry()}>
@@ -48,17 +52,18 @@ function Failed({ reset }: ErrorComponentProps) {
 
 export const Route = createFileRoute('/_protected/notifications/$notificationId')({
   loader: async ({ params }) => {
+    const reads = trackReads();
     const [target, timeZone] = await Promise.all([
       getMyNotificationTargetV3({ data: { notificationId: params.notificationId } }),
       // A secondary read never fails the page; a lost session already fails the target.
-      getMyInboxTimezone().catch(() => null)
+      reads.read(getMyInboxTimezone(), null, 'timeZone')
     ]);
     if (!target.match_event_id || target.result_context)
-      return { ...target, matchContext: null, timeZone };
+      return reads.done({ ...target, matchContext: null, timeZone });
     const matchContext = await getMyMatchNotificationContext({
       data: { notificationId: params.notificationId }
     });
-    return { ...target, matchContext, timeZone };
+    return reads.done({ ...target, matchContext, timeZone });
   },
   pendingComponent: Pending,
   errorComponent: Failed,

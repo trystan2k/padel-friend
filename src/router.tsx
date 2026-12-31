@@ -1,6 +1,7 @@
 import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { routeTree } from './routeTree.gen';
+import { keepPageOnLostRead } from './lib/keep-page-on-lost-read';
 import { keepScrollOnRefresh } from './lib/keep-scroll-on-refresh';
 import { currentNonce } from './lib/security-headers.server';
 
@@ -20,6 +21,7 @@ export function getRouter() {
     ssr: { nonce: getSsrNonce() }
   });
   scroll.watch(router);
+  keepPageOnLostRead(router);
   return router;
 }
 

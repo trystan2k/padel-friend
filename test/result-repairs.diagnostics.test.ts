@@ -204,24 +204,19 @@ describe('repair diagnostics refresh and announcements', () => {
       expect(list.textContent).not.toContain('private_backend');
     }
   );
-  it.each(['queued', 'running'] as const)(
-    'refreshes %s work and clears interval on unmount',
+  it.each(['queued', 'running', 'failed', 'succeeded'] as const)(
+    'reads %s work again on return, never on a timer',
     (status) => {
       vi.useFakeTimers();
       const { refresh, unmount } = mount(status);
-      vi.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(60_000);
+      expect(refresh).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
       expect(refresh).toHaveBeenCalledTimes(1);
       unmount();
-      vi.advanceTimersByTime(20_000);
-      expect(refresh).toHaveBeenCalledTimes(1);
     }
   );
-  it.each(['failed', 'succeeded'] as const)('does not poll %s work', (status) => {
-    vi.useFakeTimers();
-    const { refresh } = mount(status);
-    vi.advanceTimersByTime(30_000);
-    expect(refresh).not.toHaveBeenCalled();
-  });
   it('pins status timestamps to UTC when no event timezone exists', () => {
     const format = vi.spyOn(Intl, 'DateTimeFormat');
     mount('running');

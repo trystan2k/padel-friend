@@ -8,6 +8,7 @@ import { Icon } from '../../components/ui/Icon/Icon';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { useHoldPageReread } from '../../lib/page-reread';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
 import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
@@ -91,6 +92,7 @@ export function LeagueListPage({ data }: { data: LeagueListResult }) {
   const statusRef = useRef<HTMLOutputElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const continued = more && more.base === data ? more : null;
+  useHoldPageReread(continued !== null);
   // One entry per League across the first page and every continuation page (a League can appear
   // on two pages when it moves between them); the latest copy of a row wins.
   const byId = new Map<string, LeagueDto>();

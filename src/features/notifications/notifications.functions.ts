@@ -125,12 +125,6 @@ export const listMyNotificationAttention = createServerFn({ method: 'GET' })
       total: attention[0]?.total_count ?? 0
     };
   });
-export const getMyUnreadNotificationCount = createServerFn({ method: 'GET' }).handler(async () => {
-  const { client } = await requireAuthenticatedClient();
-  const { data, error } = await client.rpc('count_my_unread_notifications');
-  if (error) throw toClientError(error);
-  return data ?? 0;
-});
 export const markNotificationRead = createServerFn({ method: 'POST' })
   .validator(validateNotificationId)
   .handler(async ({ data }) => {

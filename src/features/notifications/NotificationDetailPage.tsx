@@ -5,6 +5,8 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHoldPageReread } from '../../lib/page-reread';
+import { SKIPPED } from '../../lib/authoritative-refresh';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
   notificationDisplayKind,
@@ -282,6 +284,8 @@ export function NotificationDetailPage({
 }) {
   const { t, i18n } = useTranslation();
   const [target, setTarget] = useState(initialTarget);
+  // This page reads its own target again: the loader only seeded it.
+  useHoldPageReread();
   const [currentMatchContext, setCurrentMatchContext] = useState(matchContext ?? null);
   const [accepted, setAccepted] = useState(false);
   const [announcement, setAnnouncement] = useState<
@@ -295,7 +299,8 @@ export function NotificationDetailPage({
   const [readError, setReadError] = useState(false);
   // The chip reflects what the server confirmed: unread until the mark-read call succeeds.
   const [read, setRead] = useState(false);
-  const previousOnline = useRef<boolean | null>(null);
+  /** Counts the answers sent, so that a read started before one cannot undo it. */
+  const answers = useRef(0);
 
   useEffect(() => {
     const updateConnectivity = () => setIsOnline(window.navigator.onLine);
@@ -325,40 +330,24 @@ export function NotificationDetailPage({
     };
   }, [isOnline, notificationId]);
 
-  useEffect(() => {
-    if (isOnline === null) return undefined;
-    const wasOffline = previousOnline.current === false;
-    previousOnline.current = isOnline;
-    if (!wasOffline || !isOnline) return undefined;
-
-    let active = true;
-    setTargetError(false);
-    void resolveNotificationTarget(notificationId)
-      .then(({ target: nextTarget, matchContext: nextMatchContext }) => {
-        if (!active) return;
-        setTarget(nextTarget);
-        setCurrentMatchContext(nextMatchContext);
-        if (accepted && nextTarget.target_status === 'membership_available')
-          setAnnouncement(
-            nextTarget.membership_status === 'active' ? 'activeMembership' : 'pendingMembership'
-          );
-      })
-      .catch(() => {
-        if (active) setTargetError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [accepted, isOnline, notificationId]);
-
-  // The level of a confirmed competitive result arrives later; re-read until it does.
+  // This page holds the route's re-read, so it reads its own target: on return, pull and retry.
   useAuthoritativeRefresh({
     scope: `notification-detail:${notificationId}`,
-    enabled: target.result_context?.rating_pending === true,
     refresh: async () => {
+      // An answer on its way reads the target itself.
+      if (pending) return SKIPPED;
+      const generation = answers.current;
       const next = await resolveNotificationTarget(notificationId);
+      if (generation !== answers.current) return SKIPPED;
       setTarget(next.target);
       setCurrentMatchContext(next.matchContext);
+      setTargetError(false);
+      setUnconfirmed(false);
+      if (accepted && next.target.target_status === 'membership_available')
+        setAnnouncement(
+          next.target.membership_status === 'active' ? 'activeMembership' : 'pendingMembership'
+        );
+      return undefined;
     }
   });
 
@@ -370,6 +359,7 @@ export function NotificationDetailPage({
     if (pending || isOnline !== true || accepted) return;
     setPending(true);
     setTargetError(false);
+    answers.current += 1;
     try {
       await acceptMyNotificationInvitation({ data: { notificationId } });
       setAccepted(true);

@@ -10,6 +10,7 @@ import type {
   LevelReviewDto,
   LevelReviewErrorCode
 } from './level-review-contracts';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
 import { levelReviewClubhouse as c } from './level-review-clubhouse.styles';
 import { levelReviewErrorCode } from './level-review-errors';
 import { formatRequestedRange, formatReviewDate } from './level-review-format';
@@ -38,6 +39,12 @@ export function PlayerLevelReviewHistory({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<LevelReviewErrorCode | null>(null);
   const active = items.find((item) => isActiveLevelReview(item.status));
+  useHoldPageReread(items.length > initial.length);
+  useNewSeed(initial, (next) => {
+    setItems(next);
+    setCursor(nextCursor);
+    setError(null);
+  });
 
   async function loadMore() {
     if (!cursor || loading) return;

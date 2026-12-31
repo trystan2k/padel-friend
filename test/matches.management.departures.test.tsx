@@ -135,6 +135,17 @@ describe('management departure controls', () => {
     }
     expect(mocks.invalidate).toHaveBeenCalledTimes(3);
   });
+  it('reads the match once when a command gets no response', async () => {
+    panel('en');
+    mocks.invalidate.mockClear();
+    mocks.withdraw.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await userEvent.click(screen.getByRole('button', { name: 'Leave match' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: createI18n('en').t('matches.management.confirm') })
+    );
+    await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledOnce());
+    expect(mocks.withdraw).toHaveBeenCalledOnce();
+  });
   it('retains request ID on uncertain transport retry and disables submitting', async () => {
     panel('en');
     let finish: (result: unknown) => void = () => undefined;

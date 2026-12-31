@@ -11,6 +11,15 @@ export const rootStyles = stylex.create({
     },
     overflowWrap: 'anywhere'
   },
+  // An error screen without a header starts below `controls`, which would cover its first lines.
+  belowChips: {
+    paddingBlockStart: {
+      default:
+        'calc(env(safe-area-inset-top, 0px) + var(--space-18) + var(--space-8) + var(--space-40) + var(--space-4) + var(--space-8))',
+      [stylex.when.ancestor(':has([data-route-chrome="navigation"])')]:
+        'max(var(--space-20), env(safe-area-inset-top, 0px))'
+    }
+  },
   controls: {
     position: 'absolute',
     top: 'calc(var(--space-18) + var(--space-8))',

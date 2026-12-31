@@ -22,7 +22,7 @@ export const isSettledError = (code: InvitationErrorCode) => SETTLED.has(code);
 
 /**
  * One invitation answer at a time, shared by Match detail and My matches. `settle` runs while the
- * answer still counts as saving; `reached` is false when the server gave no answer.
+ * answer still counts as saving.
  */
 export function useInvitationResponse() {
   const saving = useRef(false);
@@ -32,23 +32,21 @@ export function useInvitationResponse() {
 
   async function respond(
     input: { event_id: string; invitation_id: string; response: 'accept' | 'decline' },
-    settle: (result: InvitationResult, reached: boolean) => Promise<void> | void
+    settle: (result: InvitationResult) => Promise<void> | void
   ): Promise<'offline' | 'busy' | 'done'> {
     if (saving.current) return 'busy';
     if (!navigator.onLine) return 'offline';
     saving.current = true;
     setBusy(true);
     let result: InvitationResult;
-    let reached = true;
     try {
       result = await respondMatchEventInvitation({ data: input });
     } catch {
       result = { status: 'error', code: 'unavailable' };
-      reached = false;
     }
     setUnconfirmed(result.status === 'error' && result.code === 'unavailable');
     try {
-      await settle(result, reached);
+      await settle(result);
     } finally {
       saving.current = false;
       setBusy(false);

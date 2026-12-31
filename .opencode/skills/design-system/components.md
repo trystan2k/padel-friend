@@ -22,7 +22,8 @@ Folders are in `src/components/ui/` unless a path is given.
 | Option card | `EEFcX` | `OptionCard` |
 | Stepper, Step | `dfLnF`, `FIMXX` | `Stepper` |
 | Sticky actions | `tsb3z` | `StickyActions` |
-| Notice | `pScvz` | `Notice` |
+| Notice | `pScvz` | `Notice` (`actionAtEnd` puts the action beside the message, as in `msRTg`) |
+| Pull indicator | `EgvaJ` | `PullIndicator` (`pull`, `release`, `refreshing`; `RefreshStatusSlot` places it under a header) |
 | Status pill | `a1dSRh` | `StatusBadge` (success = `positive`, error = `danger`) |
 | Disclosure | `Tt4U5` | `Disclosure` (closed block with a turning chevron; use it instead of a bare `details`) |
 | Section header | `J0aEXm` | `SectionHeader` |

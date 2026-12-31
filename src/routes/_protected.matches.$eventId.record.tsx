@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { RecordMatchResultPage } from '../features/matches/RecordMatchResultPage';
@@ -25,19 +26,34 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   },
   loader: async ({ params }) => {
     const data = { event_id: params.eventId };
-    const eventRead = getMatchEvent({ data }).catch(() => null);
+    // The wizard stands on all of these together: one failed read keeps all that was shown.
+    const reads = trackReads();
+    const eventRead = reads.read(getMatchEvent({ data }), null, '*');
     const [event, management, roster, participants, proposals, corrections] = await Promise.all([
       eventRead,
-      getMatchEventManagement({ data }).catch(() => null),
-      listMatchEventRegistrations({ data }).catch(() => null),
-      listMatchEventManagementParticipants({ data }).catch(() => null),
-      getMatchEventResultProposals({ data }).catch(() => null),
+      reads.read(getMatchEventManagement({ data }), null, '*'),
+      reads.read(listMatchEventRegistrations({ data }), null, '*'),
+      reads.read(listMatchEventManagementParticipants({ data }), null, '*'),
+      reads.read(getMatchEventResultProposals({ data }), null, '*'),
       loadResultCorrections(
         params.eventId,
-        eventRead.then((read) => (read?.status === 'ok' ? read.event.community_id : null))
+        eventRead.then((read) => (read?.status === 'ok' ? read.event.community_id : null)),
+        reads
       )
     ]);
-    return {
+    reads.mark(roster?.status === 'unavailable', '*');
+    // The corrections marked their own key, which here is part of the whole.
+    reads.mark(corrections.amendmentsError, '*');
+    // A refusal is the answer to act on, whatever else failed.
+    const refused =
+      reads.threwRefusal() ||
+      event?.status === 'unavailable' ||
+      [management, participants].some(
+        (answer) =>
+          answer?.status === 'error' &&
+          ['forbidden', 'unauthenticated', 'not_found'].includes(answer.code)
+      );
+    const loadedData = {
       event: event?.status === 'ok' ? event.event : null,
       management: management?.status === 'ok' ? management.value : null,
       roster: roster?.status === 'ok' ? roster.entries : [],
@@ -52,6 +68,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
         !proposals ||
         (proposals.status === 'error' && proposals.code !== 'forbidden')
     };
+    return reads.done(loadedData, refused);
   },
   component: () => {
     const loaded = Route.useLoaderData();

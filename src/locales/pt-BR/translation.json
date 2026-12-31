@@ -1,7 +1,15 @@
 {
   "accessibility": {
     "skipToContent": "Pular para o conteúdo principal",
-    "stale": "As atualizações estão atrasadas. As informações exibidas podem estar desatualizadas. As atualizações serão retomadas automaticamente."
+    "stale": "As informações podem estar desatualizadas.",
+    "held": "Para manter o que está nesta página, ela não foi atualizada.",
+    "retry": "Tentar novamente",
+    "pull": {
+      "pull": "Puxe para atualizar",
+      "release": "Solte para atualizar",
+      "refreshing": "Atualizando…",
+      "done": "Página atualizada."
+    }
   },
   "communitySurface": {
     "navigation": "Seções da comunidade",
@@ -1049,7 +1057,7 @@
     "retry": "Tentar novamente",
     "loadMore": "Carregar mais",
     "offline": "Você está offline. Ações indisponíveis.",
-    "stale": "As atualizações podem estar desatualizadas.",
+    "stale": "As informações podem estar desatualizadas.",
     "mutationError": "Não foi possível marcar esta notificação como lida. Tente novamente.",
     "generic": "Você tem uma nova notificação.",
     "unread_one": "{{count}} notificação não lida",

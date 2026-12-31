@@ -1,3 +1,4 @@
+import { trackReads, type ReadTracker } from '../../lib/read-failures';
 import { getHome } from '../home/home.functions';
 import { parseHomeSearch } from '../home/home.validators';
 import type { HomeData } from '../home/home-contracts';
@@ -34,9 +35,15 @@ export function parseRankingSearch(search: Record<string, unknown>): { by?: 'lea
   return search.by === 'league' ? { by: 'league' } : {};
 }
 
-function optional<T, F>(promise: Promise<T>, fallback: F): Promise<T | F> {
+function optional<T, F>(
+  reads: ReadTracker,
+  promise: Promise<T>,
+  fallback: F,
+  ...keys: string[]
+): Promise<T | F> {
   return promise.catch((error: unknown) => {
     if (error instanceof Error && error.message === 'UNAUTHENTICATED') throw error;
+    reads.caught(error, ...keys);
     return fallback;
   });
 }
@@ -55,23 +62,37 @@ export function resolveCommunitySurface(home: HomeData, requestedId: string | nu
 
 export async function loadCommunitySurface(communityId: string | null, view: CommunityView) {
   const validId = parseHomeSearch({ community: communityId }).community ?? null;
+  const reads = trackReads();
   const [home, adminCommunities] = await Promise.all([
     getHome({ data: { community_id: validId } }),
-    optional(listMyAdminCommunities(), [])
+    // Without it the admin's own reads are skipped too.
+    optional(
+      reads,
+      listMyAdminCommunities(),
+      [],
+      'adminCommunities',
+      'adminContext',
+      'joinRequests'
+    )
   ]);
   const selection = resolveCommunitySurface(home, validId ?? communityId);
-  if (selection.status === 'error' || selection.status === 'denied') return selection;
+  reads.mark(selection.status === 'error', '*');
+  if (selection.status === 'error' || selection.status === 'denied') return reads.done(selection);
+  reads.mark(home.matches.status === 'error', 'matches');
+  reads.mark(home.activity.status === 'error', 'activity');
+  reads.mark(home.ranking.status === 'error', 'ranking');
   if (view === 'ranking') {
-    if (selection.status !== 'ready') return selection;
+    if (selection.status !== 'ready') return reads.done(selection);
     const [profile, rating] = await Promise.all([getMyPlayerProfile(), loadRatingView()]);
-    return {
+    reads.answered(rating, 'level');
+    return reads.done({
       ...selection,
       view,
       adminCommunities,
       level: (rating.status === 'ok' ? rating.summary.summary : null) ?? profile,
       profile,
       ranking: home.ranking
-    } as const;
+    } as const);
   }
   const adminId =
     selection.status === 'ready' && adminCommunities.some(({ id }) => id === selection.selected.id)
@@ -80,12 +101,25 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
   const unavailable: JoinRequestCount = { status: 'unavailable' };
   const [metadata, adminContext, joinRequests, leagueCommunities, inbox] = await Promise.all([
     selection.status === 'ready'
-      ? optional(getPublicCommunity({ data: { community_id: selection.selected.id } }), undefined)
+      ? optional(
+          reads,
+          getPublicCommunity({ data: { community_id: selection.selected.id } }),
+          undefined,
+          'metadata'
+        )
       : null,
-    adminId ? optional(getCommunityAdminContext({ data: { community_id: adminId } }), null) : null,
+    adminId
+      ? optional(
+          reads,
+          getCommunityAdminContext({ data: { community_id: adminId } }),
+          null,
+          'adminContext'
+        )
+      : null,
     // Read only for the selected community's admins; everyone else never triggers the request.
     adminId
       ? optional(
+          reads,
           searchCommunityMembers({
             data: {
               community_id: adminId,
@@ -95,19 +129,22 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
               limit: JOIN_REQUEST_PAGE_SIZE
             }
           }).then(joinRequestCount),
-          unavailable
+          unavailable,
+          'joinRequests'
         )
       : unavailable,
-    optional(listMyLeagueCommunities(), []),
+    optional(reads, listMyLeagueCommunities(), [], 'leagueCommunities'),
     optional(
+      reads,
       listMyCommunityNotifications({ data: { offset: 0, limit: 20 } }).then((items) => ({
         items,
         error: false
       })),
-      { items: null, error: true }
+      { items: null, error: true },
+      'inbox'
     )
   ]);
-  return {
+  return reads.done({
     ...selection,
     view,
     adminCommunities,
@@ -118,7 +155,7 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
     inbox,
     matches: home.matches,
     activity: home.activity
-  } as const;
+  } as const);
 }
 
 export type CommunitySurfaceData = Awaited<ReturnType<typeof loadCommunitySurface>>;

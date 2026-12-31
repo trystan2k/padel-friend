@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { useHoldPageReread } from '../../lib/page-reread';
 import type { MatchEntry, MatchListData } from './load-matches';
 import { listMatchEvents } from './matches.functions';
 import { searchKey } from './matches-search';
@@ -76,6 +77,8 @@ export function useMatchListing(
   if (listing !== stored) setListing(listing);
   const { shown, loading } = listing;
   const router = useRouter();
+  // A new read keeps the loaded pages, so the list cannot be brought up to date behind them.
+  useHoldPageReread(listing.extraPages > 0);
   const [offline, setOffline] = useState(false);
   const setLoading = (next: boolean) => setListing((previous) => ({ ...previous, loading: next }));
 

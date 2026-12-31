@@ -1,13 +1,15 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   NotificationCategory,
   NotificationDto,
   NotificationPage
 } from '../src/features/notifications/notification-model';
+import { I18nextProvider } from 'react-i18next';
+import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { createI18n } from '../src/i18n/config';
 import { useNotifications } from '../src/features/notifications/use-notifications';
-import { REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 
 type ListNotifications = (options: {
   data: {
@@ -116,6 +118,7 @@ describe('notification freshness', () => {
     await act(() => window.dispatchEvent(new Event('focus')));
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(1));
     act(() => {
+      window.dispatchEvent(new Event('blur'));
       window.dispatchEvent(new Event('focus'));
       document.dispatchEvent(new Event('visibilitychange'));
       window.dispatchEvent(new Event('focus'));
@@ -123,11 +126,26 @@ describe('notification freshness', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     first.resolve(page([]));
 
-    // The queued read starts after the loop's pause.
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2), {
-      timeout: REFRESH_MIN_PAUSE_MS * 2
-    });
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
     expect(result.current.loading).toBe(false);
+  });
+
+  it('flags a silent re-read that failed after an action, without an error banner', async () => {
+    mocks.list.mockRejectedValueOnce(new Error('network'));
+    const { result } = renderHook(() => useNotifications(page([])), {
+      wrapper: ({ children }) => (
+        <I18nextProvider i18n={createI18n('en')}>
+          <RefreshStatusProvider>{children}</RefreshStatusProvider>
+        </I18nextProvider>
+      )
+    });
+    const stale = () => screen.queryByRole('button', { name: 'Try again' });
+
+    await act(() => result.current.refresh({ silent: true }));
+    expect(stale()).toBeTruthy();
+    expect(result.current.error).toBe(false);
+    await act(() => result.current.refresh({ silent: true }));
+    expect(stale()).toBeNull();
   });
 
   it('does not let an older fetch restore unread state after a read mutation', async () => {
@@ -308,13 +326,19 @@ describe('notification freshness', () => {
     });
     afterEach(() => vi.useRealTimers());
 
-    it('merges new rows and the unread count on the cadence without a loading flash', async () => {
+    const comeBack = () =>
+      act(async () => {
+        window.dispatchEvent(new Event('blur'));
+        window.dispatchEvent(new Event('focus'));
+      });
+
+    it('merges new rows and the unread count on return without a loading flash', async () => {
       const newerId = '00000000-0000-4000-8000-000000000003';
       const newer = '2026-10-15T12:00:05.000Z';
       mocks.list.mockResolvedValue(page([notification(newerId, newer), notification(unreadId)], 2));
       const { result } = renderHook(() => useNotifications(page([notification(unreadId)], 1)));
 
-      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await comeBack();
 
       expect(mocks.list).toHaveBeenCalledTimes(1);
       expect(result.current.rows.map((row) => row.id)).toEqual([newerId, unreadId]);
@@ -336,11 +360,11 @@ describe('notification freshness', () => {
       });
       const { result } = renderHook(() => useNotifications(initial));
 
-      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await comeBack();
       expect(result.current.error).toBe(false);
       expect(result.current.rows).toHaveLength(2);
 
-      await act(async () => vi.advanceTimersByTimeAsync(6_000));
+      await comeBack();
       expect(result.current.rows.map((row) => row.id)).toEqual([unreadId, olderId]);
       expect(result.current.rows[0]?.read_at).toBe(cutoff);
       expect(result.current.unreadCount).toBe(0);
@@ -358,7 +382,7 @@ describe('notification freshness', () => {
       });
       const { result } = renderHook(() => useNotifications(initial));
 
-      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await comeBack();
 
       expect(result.current.rows.map((row) => row.id)).toEqual([a, b, c]);
       expect(result.current.rows[1]?.read_at).toBe(cutoff);
@@ -391,7 +415,7 @@ describe('notification freshness', () => {
       );
       const { result } = renderHook(() => useNotifications(initial));
 
-      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await comeBack();
 
       expect(mocks.list).toHaveBeenCalledTimes(2);
       expect(mocks.list).toHaveBeenLastCalledWith({
@@ -412,7 +436,7 @@ describe('notification freshness', () => {
       };
       const { result } = renderHook(() => useNotifications(initial));
 
-      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      await comeBack();
 
       expect(result.current.rows.map((row) => row.id)).toEqual([n1]);
       expect(result.current.cursor).toEqual(newCursor);

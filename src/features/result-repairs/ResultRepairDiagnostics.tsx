@@ -43,13 +43,9 @@ export function ResultRepairDiagnostics({
 }) {
   const { t, i18n } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const processing = diagnostics.jobs.some(
-    (job) => job.status === 'queued' || job.status === 'running'
-  );
   useAuthoritativeRefresh({
     scope: 'result-repairs',
-    enabled: processing,
-    intervalMs: 10_000,
+    route: true,
     refresh: async () => {
       await onRefresh();
     }

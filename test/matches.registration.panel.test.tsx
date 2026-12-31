@@ -446,7 +446,7 @@ describe('match registration panel', () => {
     await waitFor(() =>
       expect(screen.getByText(en.matchRegistration.feedback.unavailable)).toBeTruthy()
     );
-    expect(mocks.invalidate).not.toHaveBeenCalled();
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('button', { name: en.matchRegistration.join.button }));
     await waitFor(() =>
       expect(screen.getByText(en.matchRegistration.feedback.accepted)).toBeTruthy()

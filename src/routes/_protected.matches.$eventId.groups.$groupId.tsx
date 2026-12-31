@@ -1,3 +1,5 @@
+import { rootStyles } from '../root.styles';
+import { missedRead, trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -22,26 +24,35 @@ export const Route = createFileRoute('/_protected/matches/$eventId/groups/$group
     } catch {
       throw notFound();
     }
-    const result = await getStatisticsGroupDetail({ data }).catch(() => ({
-      status: 'error' as const,
-      code: 'STATISTICS_UNAVAILABLE' as const
-    }));
+    const reads = trackReads();
+    const result = await reads.read(
+      getStatisticsGroupDetail({ data }),
+      { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },
+      '*'
+    );
     // A voided result has no report on the server, yet its address still says what happened.
     if (result.status === 'error' && result.code === 'STATISTICS_NOT_FOUND') {
       const match = (await parentMatchPromise).loaderData;
       if (match && !findVoidedResult(match, data.groupId)) {
         // Without these reads a voided result cannot be told from a missing one: offer a retry.
-        if (match.failed || match.proposalsError || match.corrections.amendmentsError)
-          return {
+        if (
+          match.failed ||
+          match.proposalsError ||
+          match.corrections.amendmentsError ||
+          missedRead(match, 'event', 'proposals', 'corrections')
+        ) {
+          reads.mark(true, '*');
+          return reads.done({
             result: { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },
             locale: context.locale
-          };
+          });
+        }
         // Who sees the match but not its results gets a page with a way back.
         if (!match.event || !match.proposalsForbidden) throw notFound();
       }
       if (!match) throw notFound();
     }
-    return { result, locale: context.locale };
+    return reads.done({ result, locale: context.locale });
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -73,9 +84,9 @@ function GroupDetailPage() {
   if (result.code === 'STATISTICS_NOT_FOUND' && event)
     return <ReportUnavailable eventId={event.event_id} />;
   return (
-    <main>
-      <h1>{t('statistics.detail.report.title')}</h1>
+    <main {...stylex.props(rootStyles.belowChips)}>
       <div {...stylex.props(statisticsStyles.pageError)}>
+        <h1>{t('statistics.detail.report.title')}</h1>
         <StatisticsError code={result.code} onRetry={() => void router.invalidate()} />
       </div>
     </main>

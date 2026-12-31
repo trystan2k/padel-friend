@@ -46,6 +46,7 @@ vi.mock('../src/features/matches/match-result.functions', () => ({
   reviewMatchEventResult: mocks.review
 }));
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => null,
   Link: ({
     children,
     className,

@@ -12,6 +12,7 @@ import type {
   NotificationPage
 } from '../src/features/notifications/notification-model';
 import type { MatchNotificationContext } from '../src/features/notifications/notification-target';
+import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
 import { NotificationsPage } from '../src/features/notifications/NotificationsPage';
 import type {
   AttentionItem,
@@ -367,6 +368,28 @@ describe('notification inbox states', () => {
     await act(async () => fireEvent.click(screen.getByRole('link', { name: /New place request/ })));
     expect(screen.getByRole('alert').textContent).toContain(en.notifications.mutationError);
     expect(screen.getByRole('link', { name: /New place request.*Unread/ })).toBeTruthy();
+  });
+
+  it('leaves a failed re-read to the shared notice, with one retry', async () => {
+    const page = feed([notice(1)]);
+    serve(page, waiting([]));
+    await act(async () => {
+      render(
+        <I18nextProvider i18n={createI18n('en')}>
+          <RefreshStatusProvider>
+            <NotificationsPage initial={page} attention={waiting([])} timezone="UTC" />
+          </RefreshStatusProvider>
+        </I18nextProvider>
+      );
+    });
+    mocks.list.mockRejectedValue(new Error('down'));
+    mocks.attention.mockRejectedValue(new Error('down'));
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    expect(screen.queryByText(en.notifications.partial)).toBeNull();
   });
 
   it('keeps the rows with a stale notice when a refresh fails, and recovers', async () => {

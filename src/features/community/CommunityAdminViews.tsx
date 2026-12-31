@@ -1,3 +1,5 @@
+import { refreshRoute } from '../../lib/refresh-route';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import * as stylex from '@stylexjs/stylex';
@@ -21,6 +23,7 @@ import {
   type FormEvent,
   type ReactNode
 } from 'react';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { useTranslation } from 'react-i18next';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
@@ -88,6 +91,7 @@ function MembersView({ community, members }: ViewProps<'members'>) {
   } | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [hasLoadedMoreMembers, setHasLoadedMoreMembers] = useState(false);
+  useHoldPageReread(hasLoadedMoreMembers);
   // Counts come only from unfiltered result sets already read (exact when the list is complete,
   // a lower bound while more pages exist); a filter that was never opened has no count.
   const [knownCounts, setKnownCounts] = useState<MemberCounts>({});
@@ -345,6 +349,7 @@ function RequestsView(props: ViewProps<'requests'>) {
   const hasLoadedMoreRequests = pageState.generation === datasetGeneration && pageState.hasLoaded;
   const hasMoreRequests =
     pageState.generation === datasetGeneration ? pageState.hasMore : members.length === 50;
+  useHoldPageReread(hasLoadedMoreRequests);
   const { busy, setBusy, message, setMessage, errorKey, setErrorKey } = useAdminMutationState();
   const locale = i18n.resolvedLanguage || i18n.language;
 
@@ -428,9 +433,11 @@ function RequestsView(props: ViewProps<'requests'>) {
         hasMore: members.length === 50
       });
       setMessage(t(`communityAdmin.result.${action}`));
-      await router.invalidate();
+      await refreshRoute(router).catch(() => undefined);
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      // An unknown outcome: the command may have been stored.
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -776,6 +783,7 @@ export function CommunityAdminMemberError({ error, reset }: ErrorComponentProps)
   const [busy, setBusy] = useState(false);
   const denied = error instanceof Error && error.message === 'NOT_COMMUNITY_ADMIN';
   const missing = error instanceof Error && error.message === 'COMMUNITY_MEMBER_NOT_FOUND';
+  useOwnRetry(!denied && !missing);
   async function retry() {
     if (busy) return;
     setBusy(true);
@@ -878,13 +886,15 @@ function MemberView(props: ViewProps<'member'>) {
       });
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      // An unknown outcome: the command may have been stored.
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
       setBusy(false);
       return false;
     }
 
     setMessage(t(`communityAdmin.result.${action}`));
     try {
-      await router.invalidate();
+      await refreshRoute(router);
       if (
         action === 'reactivate' &&
         typeof result === 'object' &&
@@ -930,7 +940,7 @@ function MemberView(props: ViewProps<'member'>) {
     if (busy) return;
     setBusy(true);
     try {
-      await router.invalidate();
+      await refreshRoute(router);
       setErrorKey('');
       setRefreshError(false);
     } catch {
@@ -1096,6 +1106,8 @@ function SettingsView(props: ViewProps<'settings'>) {
     join_policy: community.join_policy
   });
   const [adminDefaults, setAdminDefaults] = useState<CommunityAdminDefaults>(defaults);
+  // The form is seeded once: a new read would not show in it, and a failed one would drop it.
+  useHoldPageReread();
   const { busy, setBusy, message, setMessage, errorKey, setErrorKey } = useAdminMutationState();
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
@@ -1116,12 +1128,13 @@ function SettingsView(props: ViewProps<'settings'>) {
       setSettings({ ...settings });
       setMessage(t('communityAdmin.result.settings'));
       try {
-        await router.invalidate();
+        await refreshRoute(router);
       } catch {
         setErrorKey('generic');
       }
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -1358,6 +1371,9 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
   const [hasMoreVenues, setHasMoreVenues] = useState(venues.length === 50);
   const [venueDraft, setVenueDraft] = useState({ id: '', name: '', address: '', maps_url: '' });
   const [paginationPending, setPaginationPending] = useState(false);
+  useHoldPageReread(
+    hasLoadedMoreVenues || [venueDraft.name, venueDraft.address, venueDraft.maps_url].some(Boolean)
+  );
   const sourceRef = useRef(venues);
   const requestGeneration = useRef(0);
   const { busy, setBusy, message, setMessage, errorKey, setErrorKey } = useAdminMutationState();
@@ -1389,13 +1405,14 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
       setHasMoreVenues(venues.length === 50);
       setMessage(success);
       try {
-        await router.invalidate();
+        await refreshRoute(router);
       } catch {
         setErrorKey('generic');
       }
       return true;
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       setBusy(false);
@@ -1550,7 +1567,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
               photoUrl={
                 venueRows.find((venue) => venue.id === venueDraft.id)?.photo_signed_url ?? null
               }
-              onUploaded={() => void router.invalidate()}
+              onUploaded={() => void refreshRoute(router).catch(() => undefined)}
             />
           )}
           <Button type="submit" busy={busy || paginationPending}>
@@ -1606,6 +1623,8 @@ function RequestMessageComposer({
     'empty' | 'failed' | 'notPending' | 'offline' | 'rateLimited' | 'unconfirmed' | null
   >(null);
   const [sent, setSent] = useState(false);
+  // A new list could drop the card, and with it what was being written.
+  useHoldPageReread(body !== '');
   const requestId = useRef(crypto.randomUUID());
   const lastPayload = useRef('');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -1746,6 +1765,7 @@ function AuditView(props: ViewProps<'audit'>) {
   const auditGeneration = useRef(0);
   const [hasMoreAudit, setHasMoreAudit] = useState(audit.length === 3);
   const [hasLoadedMoreAudit, setHasLoadedMoreAudit] = useState(false);
+  useHoldPageReread(hasLoadedMoreAudit);
   const { message, setMessage, errorKey, setErrorKey } = useAdminMutationState();
   const [paginationPending, setPaginationPending] = useState(false);
   const locale = i18n.resolvedLanguage || i18n.language;

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
+import { RefreshStatusSlot } from '../../RefreshStatusProvider';
 import brandIcon from '../../../../docs/design/padel-friends-app-icon.png';
 import { styles } from './app-header.styles';
 import { stickyHeaderStyles as sticky } from '../StickyHeader/sticky-header.styles';
@@ -23,15 +24,18 @@ type AppHeaderProps = {
 export function AppHeader({ brand, as: Root = 'header', actions, xstyle }: AppHeaderProps) {
   const { ref, scrolled } = useStickyHeader<HTMLDivElement>();
   return (
-    <Root
-      ref={ref}
-      {...stylex.props(styles.header, sticky.header, scrolled && sticky.scrolled, xstyle)}
-    >
-      <div {...stylex.props(styles.brand, !actions && styles.beforeControls)}>
-        <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
-        <span>{brand}</span>
-      </div>
-      {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
-    </Root>
+    <>
+      <Root
+        ref={ref}
+        {...stylex.props(styles.header, sticky.header, scrolled && sticky.scrolled, xstyle)}
+      >
+        <div {...stylex.props(styles.brand, !actions && styles.beforeControls)}>
+          <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
+          <span>{brand}</span>
+        </div>
+        {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
+      </Root>
+      {actions && <RefreshStatusSlot placement="wide" />}
+    </>
   );
 }
