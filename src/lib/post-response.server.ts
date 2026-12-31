@@ -1,18 +1,5 @@
+import { waitUntil } from 'cloudflare:workers';
 import { outsideOperation } from './diagnostics.server';
-
-// `cloudflare:workers` only exists inside workerd; keeping the specifier out of the
-// static graph lets Node (unit tests, tooling) load this module and fall back.
-const WORKERS_MODULE = 'cloudflare:workers';
-
-type WorkersModule = { waitUntil: (promise: Promise<unknown>) => void };
-
-function isWorkersModule(value: unknown): value is WorkersModule {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof Reflect.get(value, 'waitUntil') === 'function'
-  );
-}
 
 /**
  * Runs `task` after the response, so its duration (and which branch it took) never
@@ -36,10 +23,8 @@ export function afterResponse(task: () => Promise<unknown>): Promise<void> {
   });
   // Work after the response says nothing about the answer the caller already has.
   const running = gate.then(() => outsideOperation(task)).catch(() => undefined);
-  const registered = import(/* @vite-ignore */ WORKERS_MODULE)
-    .then((workers: unknown) => {
-      if (isWorkersModule(workers)) workers.waitUntil(running);
-    })
+  const registered = Promise.resolve()
+    .then(() => waitUntil(running))
     .catch(() => undefined);
   void registered.then(() => setTimeout(open, 0));
   return registered;
