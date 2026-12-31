@@ -37,3 +37,4 @@ No scenario is preview only.
 - 03 fails the reads of the first tab before the sign-out, not after: the tab leaves as soon as it hears of it.
 - local-1: 01 and 03 passed; 02 failed only on the router logging "Error: OPERATION_FAILED". Owner approved allowing that console error in 02.
 - preview-1: 01 failed on a helper error ("Route is already handled": recovery removed the route under a delayed reply); 02 and 03 passed. Helper fixed, no assertion changed (scenario error, no fix round).
+- Sign-off, code `5fbc7eba`: `local-3` 5/5 on a clean tree; `preview-2` 5/5 (deployment 8994279477). 390 light and dark: `AkVpC` matches apart from the approved chips. Report: `report.html`, "OK with gaps", waiting for the owner to validate.
