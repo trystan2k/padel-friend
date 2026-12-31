@@ -47,7 +47,7 @@ type Props = RecordCommands & {
   corrections?: ResultCorrectionsData;
   initialGroup?: number;
   loadError?: boolean;
-  onReload: () => void;
+  onReload: () => void | Promise<void>;
 };
 
 const STEPS = ['players', 'score', 'review'] as const;

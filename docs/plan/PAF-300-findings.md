@@ -51,3 +51,4 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | O5 | minor | related | PR 135: PAF-420 E2E was a geometry probe in a second browser, against the E2E policy; now a style test in the SetScore unit tests | fixed |
 | O6 | nit | related | PR 135: repair-job timeout comments in verify scenario 10 did not name the result repair job | fixed |
 | O7 | nit | related | PR 135: Avatar `aspectRatio` called dead; it is not: at 200% text removing it makes ovals (md "MW" 53.8×40.6 instead of 53.8×53.8, Chromium). Kept, with a comment | rejected |
+| O8 | major | related | preview-4 scenario 09: a dispute was stored but the correction page kept both answer buttons. `router.invalidate()` resolves while loaders still run, so the next read cancelled them and reads slower than the cadence never landed. Refresh loops, applying poll and the result commands now wait (`sync`) | fixed |

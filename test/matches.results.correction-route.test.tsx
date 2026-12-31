@@ -420,6 +420,14 @@ describe('correction route', () => {
     expect(screen.getByText(/The current result stays valid until then/)).toBeTruthy();
   });
 
+  // A plain invalidate resolves before the loaders do: the answer would close on the old data.
+  it('re-reads after a command and waits for the data', async () => {
+    mocks.review.mockImplementation(receipt);
+    render(page(corrections({ amendments: [review()] })));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve correction' }));
+    await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true }));
+  });
+
   it('gives a viewer with nothing to answer no buttons', () => {
     render(page(corrections({ amendments: [review({ can_approve: false, can_reject: false })] })));
     expect(button('Approve correction')).toBeNull();

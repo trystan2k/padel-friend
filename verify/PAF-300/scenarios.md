@@ -90,3 +90,9 @@ Fix round 1 of 3, 2026-12-30.
 - local-6 (sha 1c01b1e9, clean tree): 13 of 13 passed, preview-only 10 not run.
   Design, 390 light/dark: PAF-420 (preview and local) and PAF-421 (preview) confirmed; PAF-419 seen on local only, as
   preview 01 stopped before the report. `GFvjR` and `gk9oP` are captured by no scenario.
+- local-7 (sha cc4c3ccc, clean tree): 13 of 13 passed, preview-only 10 not run.
+- preview-4 (sha cc4c3ccc, fresh deploy): 10 scenarios passed, 4 failed (exit 1). Not rerun. No scenario changed.
+  04, 05, 10: approve, send and dispute decision cancelled by the database statement timeout (environment).
+  09: the dispute was accepted and reads returned "disputed", but the page did not change before the test timeout
+  (unexplained). 10 also: a timed-out background read showed "Something went wrong!" on an open page.
+  Design, 390 light/dark: PAF-419 and PAF-420 confirmed on both targets; no new difference from the frames.

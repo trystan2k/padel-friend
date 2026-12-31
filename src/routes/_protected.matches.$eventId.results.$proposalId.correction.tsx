@@ -19,7 +19,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId/results/$prop
           proposals={data.proposals}
           proposalsError={data.proposalsError}
           corrections={data.corrections}
-          onRefresh={() => router.invalidate()}
+          // Waits for the read: a background reload answers on the old data.
+          onRefresh={() => router.invalidate({ sync: true })}
           onEnterScore={(amendmentId, groupNumber) =>
             router.navigate({
               to: '/matches/$eventId/record',

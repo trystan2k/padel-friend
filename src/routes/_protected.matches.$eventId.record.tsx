@@ -68,9 +68,10 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
         onCorrect={amendment ? amendmentCandidateSubmitter(amendment) : undefined}
         correctionProposalId={search.correctionProposalId}
         initialGroup={search.groupNumber}
-        onReload={() => void router.invalidate()}
+        // Waits for the read: a background reload answers on the old data.
+        onReload={() => router.invalidate({ sync: true })}
         onSent={async () => {
-          await router.invalidate();
+          await router.invalidate({ sync: true });
           if (data.event)
             await router.navigate({
               to: '/matches/$eventId',

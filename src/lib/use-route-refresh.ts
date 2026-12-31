@@ -20,6 +20,8 @@ export function useRouteRefresh({
     scope,
     enabled,
     intervalMs,
-    refresh: () => router.invalidate()
+    // `sync`: without it the call resolves while the loaders still run, so the next read cancels
+    // them, and a read slower than the cadence never reaches the screen.
+    refresh: () => router.invalidate({ sync: true })
   });
 }

@@ -231,8 +231,9 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       <MatchDetailPage
         event={data.event}
         loadError={data.failed}
-        // Awaitable so the result freshness loop observes slow and failed reloads.
-        onRetry={() => router.invalidate()}
+        // Awaitable so the result freshness loop observes slow and failed reloads. `sync`, or it
+        // resolves before the data is in and the next read cancels this one.
+        onRetry={() => router.invalidate({ sync: true })}
         registration={data.registration}
         registrationError={data.registrationFailed}
         callerLevel={data.callerLevel}

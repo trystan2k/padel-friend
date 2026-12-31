@@ -40,7 +40,19 @@ export function useApplyingPoll(applying: boolean, onRefresh: () => void | Promi
   }, [onRefresh]);
   useEffect(() => {
     if (!applying) return undefined;
-    const timer = setInterval(() => void refreshRef.current(), REPAIR_POLL_MS);
+    // A new read cancels the running one, so one slower than the cadence would never land.
+    let reading = false;
+    const timer = setInterval(async () => {
+      if (reading) return;
+      reading = true;
+      try {
+        await refreshRef.current();
+      } catch {
+        // The next tick retries the read.
+      } finally {
+        reading = false;
+      }
+    }, REPAIR_POLL_MS);
     return () => clearInterval(timer);
   }, [applying]);
 }
