@@ -1,7 +1,7 @@
 import { isTransportFailure } from '../../lib/connectivity';
 import type { LeagueErrorCode } from './league-contracts';
 
-const DATABASE_ERRORS: readonly LeagueErrorCode[] = [
+export const LEAGUE_DATABASE_ERRORS: readonly LeagueErrorCode[] = [
   'UNAUTHENTICATED',
   'LEAGUE_FORBIDDEN',
   'LEAGUE_CREATION_DISABLED',
@@ -34,7 +34,7 @@ const DATABASE_ERRORS: readonly LeagueErrorCode[] = [
 
 /** Server-side: maps a PostgREST error to a stable League error code (never raw database text). */
 export function leagueErrorFromDatabase(error: { message?: string }): LeagueErrorCode {
-  const matched = DATABASE_ERRORS.find((code) => code === error.message);
+  const matched = LEAGUE_DATABASE_ERRORS.find((code) => code === error.message);
   return matched ?? 'LEAGUE_UNAVAILABLE';
 }
 
@@ -42,7 +42,7 @@ export function leagueErrorFromDatabase(error: { message?: string }): LeagueErro
 export function leagueErrorCode(error: unknown): LeagueErrorCode {
   if (isTransportFailure(error)) return 'LEAGUE_UNCONFIRMED';
   if (!(error instanceof Error)) return 'LEAGUE_UNAVAILABLE';
-  const matched = [...DATABASE_ERRORS, 'INVALID_LEAGUE_INPUT' as const].find(
+  const matched = [...LEAGUE_DATABASE_ERRORS, 'INVALID_LEAGUE_INPUT' as const].find(
     (code) => code === error.message
   );
   return matched ?? 'LEAGUE_UNAVAILABLE';

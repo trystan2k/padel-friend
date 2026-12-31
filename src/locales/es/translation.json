@@ -2,7 +2,7 @@
   "accessibility": {
     "skipToContent": "Saltar al contenido principal",
     "stale": "La información puede estar desactualizada.",
-    "held": "Esta página no se actualizó para conservar lo que hay en ella.",
+    "held": "Para conservar lo que hay en esta página, no se actualizó.",
     "retry": "Reintentar",
     "pull": {
       "pull": "Desliza para actualizar",

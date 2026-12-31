@@ -9,9 +9,11 @@ import {
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { RefreshStatusProvider, usePullStatus } from '../src/components/RefreshStatusProvider';
 import { rereadMounted } from '../src/lib/authoritative-refresh';
+import { keepPageOnLostRead } from '../src/lib/keep-page-on-lost-read';
 import { refreshRoute, ROUTE_READ_DEADLINE_MS } from '../src/lib/refresh-route';
+import { usePageReread } from '../src/lib/use-page-reread';
 import { useRouteRefresh } from '../src/lib/use-route-refresh';
 import { createI18n } from '../src/i18n/config';
 import { getRouter } from '../src/router';
@@ -208,6 +210,8 @@ describe('a re-read that does not end well', () => {
         routeTree: root.addChildren([match.addChildren([child])])
       }
     ]);
+    // The app's router wraps the routes it was created with; these replaced them.
+    keepPageOnLostRead(router);
     render(
       <I18nextProvider i18n={createI18n('en')}>
         <RefreshStatusProvider>
@@ -242,7 +246,7 @@ describe('a re-read that does not end well', () => {
     expect(stale()).toBeNull();
   });
 
-  it('counts a loader that throws as a failed read, and recovers', async () => {
+  it('keeps the page when a loader throws a failure, says so, and recovers', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await mountMatch(() => stored);
@@ -252,7 +256,8 @@ describe('a re-read that does not end well', () => {
 
     act(() => void rereadMounted());
     await elapse(100);
-    expect(screen.getByText('child broken')).toBeTruthy();
+    expect(screen.getByText('child open')).toBeTruthy();
+    expect(screen.queryByText('child broken')).toBeNull();
     expect(stale()).toBeTruthy();
 
     childRead = () => 'open';
@@ -261,5 +266,116 @@ describe('a re-read that does not end well', () => {
     expect(screen.getByText('child open')).toBeTruthy();
     expect(stale()).toBeNull();
     vi.restoreAllMocks();
+  });
+});
+
+describe('the notice of a page that was left', () => {
+  const stale = () => screen.queryByRole('button', { name: 'Try again' });
+  let readOne: () => Promise<string> | string;
+
+  async function mountApp() {
+    readOne = () => 'one';
+    const root = createRootRoute({
+      component: function Layout() {
+        usePageReread();
+        return <Outlet />;
+      }
+    });
+    const one = createRoute({
+      getParentRoute: () => root,
+      path: '/',
+      loader: () => readOne(),
+      component: function One() {
+        const { setPull } = usePullStatus();
+        return (
+          <>
+            <p>page one</p>
+            <button type="button" onClick={() => setPull?.('held')}>
+              pull
+            </button>
+          </>
+        );
+      },
+      errorComponent: () => <p>page one broken</p>
+    });
+    const two = createRoute({
+      getParentRoute: () => root,
+      path: '/two',
+      loader: () => 'two',
+      component: () => <p>page two</p>
+    });
+    const router = getRouter();
+    Reflect.apply(router.update, router, [
+      { ...router.options, history: createMemoryHistory(), routeTree: root.addChildren([one, two]) }
+    ]);
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <RefreshStatusProvider>
+          <RouterProvider router={router} />
+        </RefreshStatusProvider>
+      </I18nextProvider>
+    );
+    await elapse(10);
+    return async () => {
+      act(() => void router.navigate({ href: '/two' }));
+      await elapse(2_000);
+      expect(screen.getByText('page two')).toBeTruthy();
+    };
+  }
+
+  it('does not take the held notice of a pull along', async () => {
+    const leave = await mountApp();
+    const held = 'To keep what’s on this page, it wasn’t refreshed.';
+    act(() => screen.getByRole('button', { name: 'pull' }).click());
+    expect(screen.queryAllByText(held)).toHaveLength(2);
+    await leave();
+    expect(screen.queryAllByText(held)).toHaveLength(0);
+  });
+
+  it('does not follow to the next page', async () => {
+    const leave = await mountApp();
+    readOne = () => Promise.reject(new TypeError('Failed to fetch'));
+    act(() => void rereadMounted());
+    await elapse(100);
+    expect(stale()).toBeTruthy();
+    await leave();
+    expect(stale()).toBeNull();
+  });
+
+  it('is not raised there by a read that fails late', async () => {
+    const leave = await mountApp();
+    readOne = () =>
+      new Promise<string>((_, reject) =>
+        setTimeout(() => reject(new TypeError('Failed to fetch')), 5_000)
+      );
+    act(() => void rereadMounted());
+    await elapse(100);
+    await leave();
+    await elapse(ROUTE_READ_DEADLINE_MS);
+    expect(stale()).toBeNull();
+  });
+});
+
+describe('a read that a newer one replaced', () => {
+  it('waits for the newer one past its own deadline', async () => {
+    const finish: Array<() => void> = [];
+    const router = {
+      invalidate: () => new Promise<void>((resolve) => finish.push(resolve))
+    };
+    let older = 'pending';
+    void refreshRoute(router).then(
+      () => (older = 'fresh'),
+      () => (older = 'failed')
+    );
+    await elapse(ROUTE_READ_DEADLINE_MS - 5_000);
+    const newer = refreshRoute(router);
+    // The router drops the older loads as the newer ones start.
+    finish[0]?.();
+    await elapse(10_000);
+    expect(older).toBe('pending');
+    finish[1]?.();
+    await act(() => newer);
+    await elapse(0);
+    expect(older).toBe('fresh');
   });
 });

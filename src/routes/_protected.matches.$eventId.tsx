@@ -177,6 +177,18 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       'managementParticipants',
       'managementError'
     ];
+    // Held actions are released by a newer `as_of`, and an edit is checked against the version: so
+    // the event, its results, its corrections and the organizer's values are never of two reads.
+    const facts = [
+      'event',
+      'failed',
+      'proposals',
+      'proposalsError',
+      'proposalsForbidden',
+      'corrections',
+      ...organizerKeys
+    ];
+    reads.tie(['event', 'proposals', 'corrections'], facts);
     // Read the edit version BEFORE its draft facts. A mutation between reads
     // can then only make the version stale (explicit conflict), never pair old
     // facts with a newer version and silently overwrite an intervening edit.
@@ -222,23 +234,27 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       loadMatchCommunity(detail.event, reads)
     ]);
     reads.mark(invitation.status === 'unavailable', 'invitation');
-    return reads.done({
-      ...detail,
-      ...registration,
-      isCreator,
-      eventManagement,
-      proposals: resultProposals.proposals,
-      proposalsError: resultProposals.proposalsError,
-      proposalsForbidden: resultProposals.proposalsForbidden,
-      corrections,
-      community,
-      callerLevel,
-      ...requestQueue,
-      ...roster,
-      invitation: invitation.status === 'ok' ? invitation.invitation : null,
-      managementParticipants: management?.status === 'ok' ? management.value : [],
-      managementError: management !== null && management.status !== 'ok'
-    });
+    return reads.done(
+      {
+        ...detail,
+        ...registration,
+        isCreator,
+        eventManagement,
+        proposals: resultProposals.proposals,
+        proposalsError: resultProposals.proposalsError,
+        proposalsForbidden: resultProposals.proposalsForbidden,
+        corrections,
+        community,
+        callerLevel,
+        ...requestQueue,
+        ...roster,
+        invitation: invitation.status === 'ok' ? invitation.invitation : null,
+        managementParticipants: management?.status === 'ok' ? management.value : [],
+        managementError: management !== null && management.status !== 'ok'
+      },
+      // A match the caller can no longer see is not covered with what was shown before.
+      !detail.event && !detail.failed
+    );
   },
   component: () => {
     const data = Route.useLoaderData();

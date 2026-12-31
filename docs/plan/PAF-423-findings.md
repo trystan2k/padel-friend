@@ -17,3 +17,15 @@
 | U5 | minor | required | src/components/ui/AppHeader/AppHeader.tsx | Notice gutter differs from the header on Home/Matches | fixed |
 | U6 | - | required | docs/design/padel-friend-clubhouse.pen | Design file update | fixed |
 | U7 | minor | required | src/features/app-shell/pull-gesture.ts:59 | iOS bounce on the first downward move | fixed |
+| N1 | major | required | src/lib/keep-page-on-lost-read.ts:55, awaiting-result-read | New `event.as_of` with old proposals releases held Approve/Reject | fixed (event, proposals and corrections are kept together; same change as N5, N6) |
+| N2 | major | required | src/lib/keep-page-on-lost-read.ts:93 | Thrown `OPERATION_FAILED` on re-read replaces the page and drops typed settings | fixed |
+| N3 | major | required | src/lib/use-page-reread.ts:13 | Stale notice follows to a freshly loaded page | fixed (the late-failure test also passed on the old code; kept as a guard) |
+| N4 | major | required | src/lib/refresh-route.ts:33 | A replaced re-read resolves success | fixed (also stops its own deadline) |
+| N5 | major | required | src/routes/_protected.matches.$eventId.tsx | Failed event read pairs old organizer facts with a new version | fixed |
+| N6 | major | required | matches record and group report routes | Kept values win over a refusal; report shows not-found on the parent's failed read | fixed |
+| N7 | major | required | src/lib/read-failures.ts:15 | Refusals recognised by a pattern | fixed (explicit list, tested against the features' lists) |
+| U9 | minor | required | src/components/RefreshStatusProvider.tsx | Held pull text masks later failure announcements | fixed |
+| U10 | minor | required | src/locales | Held copy | fixed |
+| U11 | minor | required | src/components/RefreshStatusProvider.tsx | Own-retry screens hide the pull indicator; headerless pill has no top offset | fixed |
+| U12 | minor | required | src/components/RefreshStatusProvider.tsx, frame `e6fnr` | No visible notice after a pull on a held page | fixed (with a stale warning already up, it keeps its retry and shows the held text) |
+| U13 | minor | required | src/root.styles.ts, headerless error screens | Language/theme chips cover error text (pre-existing) | fixed (space reserved above the content on every headerless error screen) |

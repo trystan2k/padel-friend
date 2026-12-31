@@ -1,3 +1,4 @@
+import { rootStyles } from '../root.styles';
 import { useOwnRetry } from '../components/RefreshStatusProvider';
 import { trackReads } from '../lib/read-failures';
 import { useState } from 'react';
@@ -37,7 +38,7 @@ function Failed({ reset }: ErrorComponentProps) {
     }
   }
   return (
-    <main {...stylex.props(styles.page)}>
+    <main {...stylex.props(styles.page, rootStyles.belowChips)}>
       <section {...stylex.props(styles.panel)}>
         <p role="alert">{t('notifications.error')}</p>
         <Button variant="secondary" size="sm" disabled={pending} onClick={() => void retry()}>

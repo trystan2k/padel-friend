@@ -1,3 +1,4 @@
+import { rootStyles } from '../../root.styles';
 import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
@@ -41,7 +42,7 @@ export function LevelReviewLoadError({
   const retryable = kind === 'unavailable';
   useOwnRetry(retryable);
   return (
-    <main {...stylex.props(s.page)}>
+    <main {...stylex.props(s.page, rootStyles.belowChips)}>
       <Notice
         tone="error"
         role="alert"

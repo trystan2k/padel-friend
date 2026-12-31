@@ -107639,6 +107639,460 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "mvBeo",
+              "name": "Row 10 — Refresh on a form",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "e6fnr",
+                  "name": "Create match — pulled, page kept",
+                  "context": "Day chips are the next free Fridays and weekends; Other opens the calendar. Choosing a saved venue fills its photo, address and map link. Back on step 1 asks before dropping a started draft.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "gCGGO",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Create match"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "P5dXn",
+                      "name": "Notice gutter",
+                      "width": "fill_container",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        0,
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "aolu0",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "name": "Held notice",
+                          "variant": {
+                            "tone": "neutral"
+                          },
+                          "descendants": {
+                            "vO7IY": {
+                              "content": "To keep what’s on this page, it wasn’t refreshed."
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "r8QQur",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "If15I",
+                          "type": "ref",
+                          "ref": "dfLnF",
+                          "name": "Stepper",
+                          "width": "fill_container",
+                          "descendants": {
+                            "n4XvU": {
+                              "variant": {
+                                "state": "done"
+                              }
+                            },
+                            "OSKQo": {
+                              "variant": {
+                                "state": "todo"
+                              }
+                            },
+                            "EB0XQ": {
+                              "variant": {
+                                "state": "todo"
+                              }
+                            },
+                            "c7WPko": {
+                              "enabled": true,
+                              "variant": {
+                                "state": "todo"
+                              }
+                            },
+                            "pc3MK": {
+                              "content": "Step 1 of 4 · Details"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "g36vQf",
+                          "name": "Heading",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Um5xR",
+                              "type": "ref",
+                              "ref": "kiJQa",
+                              "name": "Page intro",
+                              "width": "fill_container",
+                              "descendants": {
+                                "jOnrw": {
+                                  "content": "When and where?"
+                                },
+                                "VEu9q": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "cb7eD",
+                              "type": "ref",
+                              "ref": "Q5yEwz",
+                              "name": "Community switcher"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ihnUs",
+                          "name": "Day",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "id": "bSD7x",
+                              "type": "ref",
+                              "ref": "HbnBU",
+                              "name": "Day label",
+                              "width": "fill_container",
+                              "descendants": {
+                                "BEA00": {
+                                  "content": "Day"
+                                },
+                                "cZQ1O": {
+                                  "enabled": true,
+                                  "content": "Saturday 5 October"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "MMIiq",
+                              "name": "Day strip",
+                              "width": "fill_container",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "QeLyC",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Sat 28",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "Rr7Fp": {
+                                      "content": "Sat"
+                                    },
+                                    "JNZ5Y": {
+                                      "content": "28"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "f00rKO",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Sun 29",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "Rr7Fp": {
+                                      "content": "Sun"
+                                    },
+                                    "JNZ5Y": {
+                                      "content": "29"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "IOD0X",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Fri 4",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "Rr7Fp": {
+                                      "content": "Fri"
+                                    },
+                                    "JNZ5Y": {
+                                      "content": "4"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "pFHYZ",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Sat 5",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "on"
+                                  },
+                                  "descendants": {
+                                    "pXY4O": {
+                                      "content": "Sat"
+                                    },
+                                    "tYmcc": {
+                                      "content": "5"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "IH09q",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Sun 6",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "Rr7Fp": {
+                                      "content": "Sun"
+                                    },
+                                    "JNZ5Y": {
+                                      "content": "6"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "YzS2i",
+                                  "type": "ref",
+                                  "ref": "KaGqd",
+                                  "name": "Day · Other",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "other"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "a9JT6",
+                          "name": "Time",
+                          "width": "fill_container",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "f4AOn",
+                              "type": "ref",
+                              "ref": "fCuqO",
+                              "name": "Starts field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "content": "Starts"
+                                },
+                                "ZSAFW": {
+                                  "fill": "$text",
+                                  "content": "10:30"
+                                },
+                                "cJQ4s": {
+                                  "enabled": true
+                                },
+                                "E3MWH3": {
+                                  "icon": "clock-3"
+                                }
+                              }
+                            },
+                            {
+                              "id": "PMvuD",
+                              "type": "ref",
+                              "ref": "fCuqO",
+                              "name": "Ends field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "content": "Ends"
+                                },
+                                "ZSAFW": {
+                                  "fill": "$text",
+                                  "content": "12:00"
+                                },
+                                "cJQ4s": {
+                                  "enabled": true
+                                },
+                                "E3MWH3": {
+                                  "icon": "clock-3"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "pJry1",
+                          "name": "Venue",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-8",
+                          "children": [
+                            {
+                              "id": "QfzqX",
+                              "type": "ref",
+                              "ref": "HbnBU",
+                              "name": "Venue label",
+                              "width": "fill_container",
+                              "descendants": {
+                                "BEA00": {
+                                  "content": "Venue"
+                                }
+                              }
+                            },
+                            {
+                              "id": "VRAo7",
+                              "type": "ref",
+                              "ref": "h4lZoj",
+                              "name": "Venue card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "va893": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "UMAn7": {
+                                  "content": "Calle de Alcalá 120"
+                                },
+                                "jFdTQ/W9u0vt": {
+                                  "icon": "pencil"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "x6Ximy",
+                          "type": "ref",
+                          "ref": "fCuqO",
+                          "name": "Price per player field",
+                          "width": "fill_container",
+                          "descendants": {
+                            "oMjkx": {
+                              "content": "Price per player"
+                            },
+                            "ZSAFW": {
+                              "fill": "$text",
+                              "content": "€8.50"
+                            },
+                            "KqgG8": {
+                              "enabled": true,
+                              "width": "fill_container",
+                              "content": "Shown to players. The app takes no payment."
+                            }
+                          }
+                        },
+                        {
+                          "id": "ECCj0",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Optional details",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "fwDOn",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Optional details",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$text",
+                                      "icon": "sliders-horizontal"
+                                    },
+                                    "giG9N": {
+                                      "content": "Optional details"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Registration closes 09:30, no notes"
+                                    },
+                                    "pM0MX": {
+                                      "icon": "chevron-right"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "LOekf",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "MEgSU": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "variant": {
+                            "style": "primary",
+                            "size": "lg"
+                          }
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Continue"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },

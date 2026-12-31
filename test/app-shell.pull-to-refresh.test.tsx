@@ -186,7 +186,7 @@ describe('stale notice', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
-  const held = 'This page was not updated, to keep what is on it.';
+  const held = 'To keep what’s on this page, it wasn’t refreshed.';
 
   it('says that a held page could not be read, on retry', async () => {
     read.mockRejectedValueOnce(new Error('NETWORK')).mockResolvedValue(SKIPPED);
@@ -204,6 +204,17 @@ describe('stale notice', () => {
     renderPage();
     await drag(content(), { y: 100 });
     expect(screen.getByRole('status').textContent).toBe(held);
+    // Said once by the live region and shown once, with nothing to press.
+    expect(screen.getAllByText(held)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('lets a later failure be announced after a held pull', async () => {
+    read.mockResolvedValueOnce(SKIPPED).mockRejectedValue(new Error('NETWORK'));
+    renderPage();
+    await drag(content(), { y: 100 });
+    await comeBack();
+    expect(screen.getByRole('status').textContent).toBe('Updates may be out of date.');
   });
 
   it('claims no success for a pull whose read failed', async () => {
@@ -243,11 +254,17 @@ describe('stale notice', () => {
         <RefreshStatusProvider>
           <ErrorScreen />
           <Reader />
+          <PullToRefresh />
         </RefreshStatusProvider>
       </I18nextProvider>
     );
     await comeBack();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    // The pull still shows, below the floating controls like the notice.
+    read.mockImplementation(() => new Promise(() => undefined));
+    await drag(screen.getByText('failed screen'), { y: 100 }, false);
+    expect(indicator()?.textContent).toBe('Release to refresh');
+    expect(indicator()?.parentElement?.className).toBeTruthy();
   });
 });
 

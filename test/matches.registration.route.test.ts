@@ -25,6 +25,13 @@ vi.mock('../src/features/matches/match-registration.functions', () => ({
   submitMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   decideMatchRegistration: vi.fn<(...args: unknown[]) => Promise<unknown>>()
 }));
+vi.mock('../src/features/matches/match-result.functions', () => ({
+  getMatchEventResultProposals: async () => ({ status: 'ok', value: [] })
+}));
+vi.mock('../src/features/matches/result-amendment.functions', () => ({
+  getResultAmendments: async () => ({ status: 'ok', value: [] }),
+  getResultDisputeResolutions: async () => ({ status: 'ok', value: [] })
+}));
 vi.mock('../src/features/player/player.functions', () => ({
   getMyPlayerProfile: mocks.getMyPlayerProfile
 }));
@@ -119,7 +126,9 @@ describe('match detail registration route loaders', () => {
       mocks.listMatchEventRegistrations.mockResolvedValue({ status: 'empty' });
       mocks.getMyMatchInvitation.mockResolvedValue({ status: 'empty' });
       const data = await routeLoader()({ params: { eventId: EVENT_ID } });
-      return data && typeof data === 'object' ? Reflect.get(data, 'readFailures') : undefined;
+      const entries: unknown =
+        data && typeof data === 'object' ? Reflect.get(data, 'readFailures') : undefined;
+      return Array.isArray(entries) ? entries.flatMap((entry) => String(entry).split('+')) : [];
     };
     expect(await load({ status: 'error', code: 'unavailable' })).toEqual(
       expect.arrayContaining(['eventManagement', 'isCreator', 'managementParticipants'])

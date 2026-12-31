@@ -1,3 +1,4 @@
+import { rootStyles } from '../../root.styles';
 import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
@@ -38,7 +39,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
     }
   };
   return (
-    <main {...stylex.props(styles.page, styles.statePage)}>
+    <main {...stylex.props(styles.page, styles.statePage, rootStyles.belowChips)}>
       <Card role="alert" xstyle={styles.card}>
         <h1 {...stylex.props(styles.title)}>
           {t(denied ? 'leagues.deniedTitle' : 'leagues.errorTitle')}

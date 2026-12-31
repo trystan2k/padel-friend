@@ -13,6 +13,16 @@ export const refreshStatusStyles = stylex.create({
     paddingInlineStart: 'max(var(--space-24), env(safe-area-inset-left, 0px))',
     paddingInlineEnd: 'max(var(--space-24), env(safe-area-inset-right, 0px))'
   },
+  // The pull indicator there, which brings its own 8px above.
+  topPill: {
+    alignSelf: 'stretch',
+    paddingBlockStart: {
+      default:
+        'calc(env(safe-area-inset-top, 0px) + var(--space-18) + var(--space-8) + var(--space-40) + var(--space-4))',
+      [stylex.when.ancestor(':has([data-route-chrome="navigation"])')]:
+        'env(safe-area-inset-top, 0px)'
+    }
+  },
   // No header above: below the floating language and theme controls (root.styles `controls`),
   // which a page with its own navigation chrome hides.
   top: {

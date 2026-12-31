@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex';
+import { rootStyles } from '../root.styles';
 import { useOwnRetry } from '../components/RefreshStatusProvider';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +17,7 @@ function Failed() {
   const router = useRouter();
   useOwnRetry();
   return (
-    <main>
+    <main {...stylex.props(rootStyles.belowChips)}>
       <p role="alert">{t('notifications.error')}</p>
       <Button variant="secondary" size="sm" onClick={() => void router.invalidate()}>
         {t('notifications.retry')}

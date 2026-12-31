@@ -11,7 +11,14 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { LEAGUE_DATABASE_ERRORS } from '../src/features/leagues/league-errors';
+import { LEVEL_REVIEW_DATABASE_ERRORS } from '../src/features/level-reviews/level-review-errors';
 import { createI18n } from '../src/i18n/config';
+import {
+  COMMUNITY_RPC_ERROR_CODES,
+  GENERIC_CLIENT_ERROR_CODES,
+  MATCH_LEAGUE_ERROR_CODES
+} from '../src/lib/client-error-codes';
 import { keepPageOnLostRead } from '../src/lib/keep-page-on-lost-read';
 import { isReadFailure, trackReads } from '../src/lib/read-failures';
 import { refreshRoute, ROUTE_READ_DEADLINE_MS } from '../src/lib/refresh-route';
@@ -59,6 +66,35 @@ describe('a re-read of the page', () => {
     load.mockResolvedValueOnce('second');
     expect(await reread(router)).toBeUndefined();
     expect(screen.getByText('second')).toBeTruthy();
+  });
+
+  it('that fails on the server keeps what is shown', async () => {
+    load.mockResolvedValueOnce('first').mockRejectedValueOnce(new Error('OPERATION_FAILED'));
+    const router = await page();
+    expect(await reread(router)).toBeInstanceOf(Error);
+    expect(screen.getByText('first')).toBeTruthy();
+  });
+
+  it('that a newer one replaces ends as the newer one does', async () => {
+    load.mockResolvedValueOnce('first');
+    const router = await page();
+    let finish!: () => void;
+    load.mockImplementationOnce(
+      () => new Promise<string>((resolve) => (finish = () => resolve('older')))
+    );
+    let outcome: unknown = 'pending';
+    act(
+      () =>
+        void refreshRoute(router).then(
+          () => (outcome = 'fresh'),
+          () => (outcome = 'failed')
+        )
+    );
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    load.mockRejectedValueOnce(lost());
+    await reread(router);
+    await act(async () => finish());
+    expect(outcome).toBe('failed');
   });
 
   it('that the server refuses still replaces the page', async () => {
@@ -276,5 +312,43 @@ describe('a failed read', () => {
         new Response(null, { status: 302 })
       ].map(isReadFailure)
     ).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe('a code a server function answers with', () => {
+  // Every list a feature keeps of the codes it throws.
+  const answers = [
+    ...COMMUNITY_RPC_ERROR_CODES,
+    ...MATCH_LEAGUE_ERROR_CODES,
+    ...GENERIC_CLIENT_ERROR_CODES.filter((code) => code !== 'OPERATION_FAILED'),
+    ...LEAGUE_DATABASE_ERRORS,
+    ...LEVEL_REVIEW_DATABASE_ERRORS,
+    'INVALID_LEAGUE_INPUT',
+    'INVALID_LEVEL_REVIEW_INPUT',
+    'PROVISIONAL_PLAYER_RESTRICTED',
+    'NOT_COMMUNITY_MEMBER',
+    'PLAYER_NOT_ONBOARDED',
+    'STATISTICS_NOT_FOUND',
+    'STATISTICS_UNAUTHENTICATED',
+    'INVALID_STATISTICS_INPUT',
+    'PRIVACY_REQUESTS_DISABLED',
+    'PRIVACY_REQUEST_ACCOUNT_REQUIRED'
+  ];
+
+  it('is an answer, not a failed read', () => {
+    expect(answers.filter((code) => isReadFailure(new Error(code)))).toEqual([]);
+  });
+
+  it('is a failed read for anything else, also a response that cannot be read', () => {
+    const failures = [
+      'OPERATION_FAILED',
+      'INVALID_LEAGUE_RESPONSE',
+      'INVALID_LEVEL_REVIEW_RESPONSE',
+      'INVALID_MATCH_RESPONSE',
+      'LEAGUE_UNAVAILABLE',
+      'LEVEL_REVIEW_UNAVAILABLE',
+      'MATCH_LIST_UNAVAILABLE'
+    ];
+    expect(failures.filter((code) => !isReadFailure(new Error(code)))).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { trackReads } from '../lib/read-failures';
+import { missedRead, trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -34,7 +34,12 @@ export const Route = createFileRoute('/_protected/matches/$eventId/groups/$group
       const match = (await parentMatchPromise).loaderData;
       if (match && !findVoidedResult(match, data.groupId)) {
         // Without these reads a voided result cannot be told from a missing one: offer a retry.
-        if (match.failed || match.proposalsError || match.corrections.amendmentsError) {
+        if (
+          match.failed ||
+          match.proposalsError ||
+          match.corrections.amendmentsError ||
+          missedRead(match, 'event', 'proposals', 'corrections')
+        ) {
           reads.mark(true, '*');
           return reads.done({
             result: { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },

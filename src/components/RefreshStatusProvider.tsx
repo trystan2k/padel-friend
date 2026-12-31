@@ -29,6 +29,8 @@ type RefreshStatusApi = {
   /** A page shows its own error with a retry; returns the release. */
   ownRetry: (id: string) => () => void;
   retry: () => Promise<void>;
+  /** "Not refreshed" is about the page that was on screen. */
+  clearHeld: () => void;
 };
 
 const RefreshApi = createContext<RefreshStatusApi | null>(null);
@@ -53,24 +55,39 @@ const RefreshView = createContext<View>({
 /** Where the notice sits: under a header, or at the top of a page without one. */
 type Placement = 'header' | 'flush' | 'wide' | 'top';
 
-/** The pull indicator, or the stale notice with its retry. Drawn once, never announced. */
-function RefreshBanner({ placement = 'header' }: { placement?: Placement }) {
+/** The pull indicator, the stale notice with its retry or "not refreshed". Drawn once, never announced. */
+function RefreshBanner({
+  placement = 'header',
+  pullOnly = false
+}: {
+  placement?: Placement;
+  pullOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const { failed, pull, retrying, held } = useContext(RefreshView);
   const retry = useContext(RefreshApi)?.retry;
   if (pull !== null && pull !== 'done' && pull !== 'held') {
-    return <PullIndicator state={pull} label={t(`accessibility.pull.${pull}`)} />;
+    const indicator = <PullIndicator state={pull} label={t(`accessibility.pull.${pull}`)} />;
+    return placement === 'top' ? <div {...stylex.props(s.topPill)}>{indicator}</div> : indicator;
   }
-  if (!failed) return null;
+  // A pull that read nothing says so where it was made (frame e6fnr); there is nothing to retry.
+  const pulledHeld = pull === 'held';
+  if ((!failed && !pulledHeld) || pullOnly) return null;
+  const gutter = stylex.props(
+    s.gutter,
+    placement === 'flush' && s.flush,
+    placement === 'wide' && s.wide,
+    placement === 'top' && s.top
+  );
+  if (!failed) {
+    return (
+      <div {...gutter}>
+        <Notice tone="neutral">{t('accessibility.held')}</Notice>
+      </div>
+    );
+  }
   return (
-    <div
-      {...stylex.props(
-        s.gutter,
-        placement === 'flush' && s.flush,
-        placement === 'wide' && s.wide,
-        placement === 'top' && s.top
-      )}
-    >
+    <div {...gutter}>
       <Notice
         tone="warning"
         actionAtEnd
@@ -95,7 +112,7 @@ function RefreshBanner({ placement = 'header' }: { placement?: Placement }) {
           </Button>
         }
       >
-        {t(held ? 'accessibility.held' : 'accessibility.stale')}
+        {t(held || pulledHeld ? 'accessibility.held' : 'accessibility.stale')}
       </Notice>
     </div>
   );
@@ -122,6 +139,8 @@ export function useOwnRetry(active = true) {
   useEffect(() => (active ? ownRetry?.(id) : undefined), [ownRetry, id, active]);
 }
 
+export const useClearHeld = () => useContext(RefreshApi)?.clearHeld;
+
 /** True while the shared notice says that the page is out of date. */
 export const useStaleNotice = () => useContext(RefreshView).failed;
 
@@ -132,6 +151,8 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
   const [pull, setPull] = useState<PullPhase>(null);
   const [slots, setSlots] = useState<readonly string[]>([]);
   const report = useCallback((id: string, failed: boolean) => {
+    // What a pull said before must not cover this failure.
+    if (failed) setPull((phase) => (phase === 'held' || phase === 'done' ? null : phase));
     setFailures((previous) => {
       if (previous.has(id) === failed) return previous;
       const next = new Set(previous);
@@ -161,11 +182,15 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
     setHeld(outcome === 'skipped');
     setRetrying(false);
   }, []);
+  const clearHeld = useCallback(() => {
+    setHeld(false);
+    setPull((phase) => (phase === 'held' ? null : phase));
+  }, []);
   const failed = failures.size > 0;
   if (!failed && held) setHeld(false);
   const api = useMemo(
-    () => ({ report, setPull, claim, ownRetry, retry }),
-    [report, claim, ownRetry, retry]
+    () => ({ report, setPull, claim, ownRetry, retry, clearHeld }),
+    [report, claim, ownRetry, retry, clearHeld]
   );
   const slot = slots[0] ?? null;
   const view = useMemo(
@@ -185,7 +210,7 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
             <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{announcement}</span>
           )}
         </output>
-        {slot === null && retries.length === 0 && <RefreshBanner placement="top" />}
+        {slot === null && <RefreshBanner placement="top" pullOnly={retries.length > 0} />}
         {children}
       </RefreshView>
     </RefreshApi>

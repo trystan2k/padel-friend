@@ -1,5 +1,5 @@
 import type { AnyRoute, AnyRouter } from '@tanstack/react-router';
-import { isTransportFailure } from './connectivity';
+import { isReadFailure } from './read-failures';
 
 type Reread = {
   /** The address the re-read was asked for: a navigation's loads are not part of it. */
@@ -37,25 +37,54 @@ const isLoader = (value: unknown): value is Loader => typeof value === 'function
 
 const sameKey = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
-const failuresOf = (data: unknown): string[] => {
-  const keys: unknown =
-    data && typeof data === 'object' ? Reflect.get(data, 'readFailures') : undefined;
-  return Array.isArray(keys) ? keys.filter((key) => typeof key === 'string') : [];
+const listOf = (data: unknown, name: 'readFailures' | 'readKept'): string[] => {
+  const entries: unknown = data && typeof data === 'object' ? Reflect.get(data, name) : undefined;
+  return Array.isArray(entries) ? entries.filter((entry) => typeof entry === 'string') : [];
 };
 
-/** `data` with the values shown before under every key whose read failed now, but not then. */
+type Group = { keys: Set<string>; entries: string[] };
+
+/** Failures that share a key become one group: their values only make sense together. */
+function groupsOf(failures: string[]) {
+  let groups: Group[] = [];
+  for (const entry of failures) {
+    const keys = entry.split('+');
+    const joined = groups.filter((group) => keys.some((key) => group.keys.has(key)));
+    groups = groups.filter((group) => !joined.includes(group));
+    groups.push({
+      keys: new Set([...keys, ...joined.flatMap((group) => [...group.keys])]),
+      entries: [entry, ...joined.flatMap((group) => group.entries)]
+    });
+  }
+  return groups;
+}
+
+/**
+ * `data` with the values shown before for every group that has a new failure. A group whose reads
+ * all failed before as well takes what arrived, so that one read failing for good does not freeze
+ * the values beside it.
+ */
 function withShownValues(data: object, failures: string[], shown: unknown) {
   if (!shown || typeof shown !== 'object') return data;
-  const failedBefore = failuresOf(shown);
-  if (failures.includes('*')) return failedBefore.length > 0 ? data : shown;
+  const failedBefore = listOf(shown, 'readFailures');
+  if (failures.includes('*'))
+    return failedBefore.length > 0 ? data : { ...shown, readKept: failures };
   const merged: Record<string, unknown> = { ...data };
   const still: string[] = [];
-  for (const key of failures) {
-    if (failedBefore.includes(key) || failedBefore.includes('*')) still.push(key);
-    else merged[key] = Reflect.get(shown, key);
+  const kept: string[] = [];
+  for (const { keys, entries } of groupsOf(failures)) {
+    if (entries.every((entry) => failedBefore.includes(entry))) {
+      still.push(...entries);
+      continue;
+    }
+    for (const key of keys) merged[key] = Reflect.get(shown, key);
+    kept.push(...entries);
+    // The values come with what was already wrong in them.
+    still.push(...failedBefore.filter((entry) => entry.split('+').some((key) => keys.has(key))));
   }
   if (still.length > 0) merged.readFailures = still;
   else delete merged.readFailures;
+  if (kept.length > 0) merged.readKept = kept;
   return merged;
 }
 
@@ -80,7 +109,8 @@ export function keepPageOnLostRead(router: Pick<AnyRouter, 'routesById' | 'state
           : undefined;
       const shown = (): unknown => {
         const match = router.state.matches.find((candidate) => candidate.routeId === route.id);
-        return match &&
+        // An error screen's older data must not come back as a page.
+        return match?.status === 'success' &&
           sameKey(match.params, context.params) &&
           sameKey(match.loaderDeps, context.deps)
           ? match.loaderData
@@ -90,13 +120,15 @@ export function keepPageOnLostRead(router: Pick<AnyRouter, 'routesById' | 'state
       try {
         data = await load(context);
       } catch (error) {
-        const kept = own && isTransportFailure(error) ? shown() : undefined;
+        const kept = own && isReadFailure(error) ? shown() : undefined;
         if (!own || kept === undefined) throw error;
         own.failed = true;
         return kept;
       }
-      const failures = failuresOf(data);
+      const failures = listOf(data, 'readFailures');
       if (!own || failures.length === 0 || !data || typeof data !== 'object') return data;
+      // Flagged out of date, but shown as answered.
+      if (Reflect.get(data, 'readFinal') === true) return data;
       own.failed = true;
       return withShownValues(data, failures, shown());
     };

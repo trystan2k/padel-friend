@@ -1,6 +1,6 @@
 import type { LevelReviewErrorCode } from './level-review-contracts';
 
-const DATABASE_ERRORS: readonly LevelReviewErrorCode[] = [
+export const LEVEL_REVIEW_DATABASE_ERRORS: readonly LevelReviewErrorCode[] = [
   'PROVISIONAL_PLAYER_RESTRICTED',
   'LEVEL_REVIEW_UNAUTHENTICATED',
   'LEVEL_REVIEW_FORBIDDEN',
@@ -19,14 +19,17 @@ const DATABASE_ERRORS: readonly LevelReviewErrorCode[] = [
 
 /** Server-side: maps a PostgREST error to a stable code (never raw database text). */
 export function levelReviewErrorFromDatabase(error: { message?: string }): LevelReviewErrorCode {
-  return DATABASE_ERRORS.find((code) => code === error.message) ?? 'LEVEL_REVIEW_UNAVAILABLE';
+  return (
+    LEVEL_REVIEW_DATABASE_ERRORS.find((code) => code === error.message) ??
+    'LEVEL_REVIEW_UNAVAILABLE'
+  );
 }
 
 /** Client-side: server function failures arrive as Error(message=code). */
 export function levelReviewErrorCode(error: unknown): LevelReviewErrorCode {
   if (!(error instanceof Error)) return 'LEVEL_REVIEW_UNAVAILABLE';
   const matched = [
-    ...DATABASE_ERRORS,
+    ...LEVEL_REVIEW_DATABASE_ERRORS,
     'UNAUTHENTICATED' as const,
     'INVALID_LEVEL_REVIEW_INPUT' as const,
     'INVALID_LEVEL_REVIEW_RESPONSE' as const

@@ -44,7 +44,16 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
     reads.mark(roster?.status === 'unavailable', '*');
     // The corrections marked their own key, which here is part of the whole.
     reads.mark(corrections.amendmentsError, '*');
-    return reads.done({
+    // A refusal is the answer to act on, whatever else failed.
+    const refused =
+      reads.threwRefusal() ||
+      event?.status === 'unavailable' ||
+      [management, participants].some(
+        (answer) =>
+          answer?.status === 'error' &&
+          ['forbidden', 'unauthenticated', 'not_found'].includes(answer.code)
+      );
+    const loadedData = {
       event: event?.status === 'ok' ? event.event : null,
       management: management?.status === 'ok' ? management.value : null,
       roster: roster?.status === 'ok' ? roster.entries : [],
@@ -58,7 +67,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
         participants?.status !== 'ok' ||
         !proposals ||
         (proposals.status === 'error' && proposals.code !== 'forbidden')
-    });
+    };
+    return reads.done(loadedData, refused);
   },
   component: () => {
     const loaded = Route.useLoaderData();

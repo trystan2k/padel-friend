@@ -1,3 +1,4 @@
+import { rootStyles } from '../../root.styles';
 import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { Link, Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
@@ -41,7 +42,7 @@ export function CommunityAdminDenied({ error, reset }: ErrorComponentProps) {
     }
   };
   return (
-    <section {...stylex.props(styles.page, styles.statePage)}>
+    <section {...stylex.props(styles.page, styles.statePage, rootStyles.belowChips)}>
       <Card role="alert">
         <h1 {...stylex.props(styles.title)}>
           {t(
