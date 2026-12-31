@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
@@ -218,6 +219,8 @@ function RecordForm({
   correctionProposal?: ResultProposal;
 }) {
   const { t, i18n } = useTranslation();
+  // The page is keyed by the read's time: another read would drop the typed score.
+  useHoldPageReread();
   const record = useRecordResult({
     event,
     group,

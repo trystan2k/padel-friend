@@ -20,6 +20,8 @@ type NoticeProps = Omit<useRender.ComponentProps<'div'>, 'ref'> & {
   glyph?: ReactNode;
   /** Controls under the message, e.g. a retry button. */
   action?: ReactNode;
+  /** Puts the action beside the message (frame msRTg); it wraps under it when space is short. */
+  actionAtEnd?: boolean;
   // The rendered element is not always a div.
   ref?: Ref<HTMLElement>;
   xstyle?: StyleXStyles;
@@ -30,6 +32,7 @@ export function Notice({
   tone,
   glyph,
   action,
+  actionAtEnd = false,
   children,
   render,
   ref,
@@ -47,8 +50,10 @@ export function Notice({
           <span aria-hidden="true" {...stylex.props(styles.glyph)}>
             {glyph ?? GLYPHS[tone]}
           </span>
-          <div {...stylex.props(styles.body)}>
-            <div {...stylex.props(styles.message)}>{children}</div>
+          <div {...stylex.props(styles.body, actionAtEnd && styles.bodyRow)}>
+            <div {...stylex.props(styles.message, actionAtEnd && styles.messageBeside)}>
+              {children}
+            </div>
             {action}
           </div>
         </>

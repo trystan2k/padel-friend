@@ -31,27 +31,11 @@ vi.mock('@tanstack/react-router', async () => {
   };
 });
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
-function makeVisible() {
-  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.count.mockResolvedValue(8);
 });
 
-afterEach(() => {
-  cleanup();
-  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-});
+afterEach(cleanup);
 
 describe('notification badge', () => {
   it('caps the visible count while keeping the full count in the accessible name', async () => {
@@ -87,121 +71,18 @@ describe('notification badge', () => {
     expect(screen.queryByText('0')).toBeNull();
   });
 
-  it('keeps the count unknown when a refresh fails', async () => {
-    mocks.count.mockRejectedValueOnce(new Error('count unavailable'));
-    render(<NotificationBadge count={null} />);
-
-    await act(async () => window.dispatchEvent(new Event('focus')));
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(1));
-
-    expect(screen.getByRole('link', { name: 'Notifications' })).toBeTruthy();
-    expect(screen.queryByText('0')).toBeNull();
-  });
-
-  it('refreshes the count when the browser returns online', async () => {
-    mocks.count.mockResolvedValueOnce(9);
-    render(<NotificationBadge count={8} />);
-
-    await act(async () => window.dispatchEvent(new Event('online')));
-
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: 'Notifications · 9 unread notifications' })
-      ).toBeTruthy()
-    );
-  });
-
-  it('ignores visibility changes while the document is hidden', async () => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-    render(<NotificationBadge count={8} />);
-
-    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    expect(mocks.count).not.toHaveBeenCalled();
-  });
-
-  it('reads once for a return that raises several events, and once for the next', async () => {
-    makeVisible();
-    const first = deferred<number>();
-    mocks.count.mockImplementationOnce(() => first.promise).mockResolvedValue(3);
-    render(<NotificationBadge count={1} />);
+  it('reads nothing by itself on return: the count belongs to the page read', async () => {
+    const { rerender } = render(<NotificationBadge count={8} />);
 
     await act(async () => {
-      window.dispatchEvent(new Event('focus'));
-      document.dispatchEvent(new Event('visibilitychange'));
-      window.dispatchEvent(new Event('online'));
-    });
-    expect(mocks.count).toHaveBeenCalledTimes(1);
-
-    // A second return during the slow read queues one trailing read.
-    await act(async () => {
-      window.dispatchEvent(new Event('blur'));
-      window.dispatchEvent(new Event('focus'));
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    expect(mocks.count).toHaveBeenCalledTimes(1);
-    await act(async () => first.resolve(2));
-    await waitFor(() => expect(mocks.count).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: 'Notifications · 3 unread notifications' })
-      ).toBeTruthy()
-    );
-  });
-
-  it('cleans up event listeners and pending timers on unmount', async () => {
-    const { unmount } = render(<NotificationBadge count={1} />);
-    unmount();
-
-    act(() => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('online'));
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
     expect(mocks.count).not.toHaveBeenCalled();
-  });
-});
-
-describe('notification badge convergence', () => {
-  const comeBack = () =>
-    act(async () => {
-      window.dispatchEvent(new Event('blur'));
-      window.dispatchEvent(new Event('focus'));
-    });
-  const linkNamed = (count: number) =>
-    screen.getByRole('link', { name: `Notifications · ${count} unread notifications` });
-
-  it('follows the account-wide unread count on each return without a reload', async () => {
-    mocks.count.mockResolvedValueOnce(2).mockResolvedValueOnce(5);
-    render(<NotificationBadge count={1} />);
-
-    await comeBack();
-    expect(linkNamed(2)).toBeTruthy();
-    await comeBack();
-    expect(linkNamed(5)).toBeTruthy();
-  });
-
-  it('keeps the last known count when a read fails and recovers on the next return', async () => {
-    mocks.count.mockRejectedValueOnce(new Error('network')).mockResolvedValue(4);
-    render(<NotificationBadge count={3} />);
-
-    await comeBack();
-    expect(linkNamed(3)).toBeTruthy();
-    await comeBack();
-    expect(linkNamed(4)).toBeTruthy();
-  });
-
-  it('clears the private count and stops reading once the session expired', async () => {
-    mocks.count.mockRejectedValue(new Error('UNAUTHENTICATED'));
-    render(<NotificationBadge count={3} />);
-
-    await comeBack();
-    expect(screen.getByRole('link', { name: 'Notifications' })).toBeTruthy();
-    await comeBack();
-    expect(mocks.count).toHaveBeenCalledTimes(1);
+    rerender(<NotificationBadge count={9} />);
+    expect(
+      screen.getByRole('link', { name: 'Notifications · 9 unread notifications' })
+    ).toBeTruthy();
   });
 });

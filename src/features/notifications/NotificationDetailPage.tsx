@@ -5,6 +5,7 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
   notificationDisplayKind,
@@ -282,6 +283,8 @@ export function NotificationDetailPage({
 }) {
   const { t, i18n } = useTranslation();
   const [target, setTarget] = useState(initialTarget);
+  // This page reads its own target again: the loader only seeded it.
+  useHoldPageReread();
   const [currentMatchContext, setCurrentMatchContext] = useState(matchContext ?? null);
   const [accepted, setAccepted] = useState(false);
   const [announcement, setAnnouncement] = useState<

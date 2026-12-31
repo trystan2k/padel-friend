@@ -17,6 +17,25 @@ async function openPlayers(page: Page, eventId: string) {
   await page.goto(`/matches/${eventId}/players`);
   await waitForHydratedPage(page);
 }
+/** A finger pulling the page down from its top, far enough to read again. */
+async function pullDown(page: Page) {
+  await page.getByRole('heading', { level: 1 }).evaluate((target) => {
+    const fire = (type: string, clientY: number) => {
+      const touch = new Touch({ identifier: 1, target, clientX: 100, clientY });
+      target.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          touches: type === 'touchend' ? [] : [touch],
+          changedTouches: [touch]
+        })
+      );
+    };
+    fire('touchstart', 100);
+    fire('touchmove', 220);
+    fire('touchend', 220);
+  });
+}
 let f: Fixtures;
 
 test.beforeAll(async ({ browser }) => {
@@ -46,6 +65,25 @@ test('a join in one client reaches the organizer view without a reload', async (
   await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toHaveCount(1);
 
   await returnToPage(organizer);
+  await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({ timeout: READ_BUDGET_MS });
+});
+
+test('pulling down in the installed app shows what another client did', async ({ browserName }) => {
+  expect(browserName).toBe('chromium');
+  const eventId = await f.event(4);
+  const organizer = await f.page(f.creator);
+  await organizer.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true })
+  );
+  await openPlayers(organizer, eventId);
+  await expect(organizer.getByText(playing(4))).toBeVisible();
+
+  const joiner = await f.page(f.members[9]!);
+  await f.open(joiner, eventId);
+  await joiner.getByRole('button', { name: copies.en.matchRegistration.join.button }).click();
+  await expect(joiner.getByText(copies.en.matchRegistration.feedback.accepted)).toHaveCount(1);
+
+  await pullDown(organizer);
   await expect(organizer.getByText(oneInFillingGroup)).toBeVisible({ timeout: READ_BUDGET_MS });
 });
 

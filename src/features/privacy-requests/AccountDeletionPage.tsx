@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Notice, type NoticeTone } from '../../components/ui/Notice/Notice';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
@@ -71,6 +72,13 @@ export function AccountDeletionPage({
   // Refresh announcements are spoken only: the status card already shows the same text.
   const [quiet, setQuiet] = useState(false);
   const [existing, setExisting] = useState<string | null>(null);
+  useHoldPageReread(requestOpen || withdrawOpen || pending);
+  useNewSeed(initial, (next) => {
+    // A failed read keeps what is on screen.
+    if (next.status !== 'ok') return;
+    setCurrent(next.value);
+    setLoadFailure(null);
+  });
   const inFlight = useRef(false);
   const commandId = useRef<string>('');
   const requestTrigger = useRef<HTMLButtonElement | null>(null);

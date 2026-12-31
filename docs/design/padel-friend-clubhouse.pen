@@ -3216,6 +3216,23 @@
                                   "lineHeight": "$line-height-comfortable",
                                   "content": "Notice message",
                                   "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "LQs83",
+                                  "type": "ref",
+                                  "ref": "ideKA",
+                                  "name": "Notice action",
+                                  "enabled": false,
+                                  "variant": {
+                                    "style": "secondary",
+                                    "size": "sm",
+                                    "leading": "none"
+                                  },
+                                  "descendants": {
+                                    "gNXY4": {
+                                      "content": "Try again"
+                                    }
+                                  }
                                 }
                               ]
                             },
@@ -30110,6 +30127,337 @@
                                   "layout": "vertical",
                                   "gap": "$space-12",
                                   "slot": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "pneqf",
+              "name": "Refresh Section",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "uYrTL",
+                  "name": "Refresh Heading",
+                  "width": "fill_container",
+                  "stroke": "$hairline",
+                  "strokeWidth": {
+                    "bottom": 1
+                  },
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    0,
+                    0,
+                    12,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "xIvrH",
+                      "name": "Section Title",
+                      "fill": "$text",
+                      "fontFamily": "$font-family-body",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Refresh"
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZvNuV",
+                      "name": "Section Note",
+                      "fill": "$muted",
+                      "fontFamily": "$font-family-body",
+                      "fontSize": 14,
+                      "fontWeight": "normal",
+                      "content": "Pages never re-read on a timer. Pull down at the top of a page to refresh. The warning notice with a retry action appears after a failed read."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "l4d1et",
+                  "name": "Refresh Row",
+                  "width": "fill_container",
+                  "gap": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "e8hPZ8",
+                      "name": "Pull indicator card",
+                      "width": "fill_container",
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 14,
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": 24,
+                      "children": [
+                        {
+                          "type": "variants",
+                          "id": "EgvaJ",
+                          "name": "Pull indicator",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "reusable": {
+                            "state": [
+                              "pull",
+                              "release",
+                              "refreshing"
+                            ]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "F7wWn",
+                              "name": "Pull indicator · pull",
+                              "height": 44,
+                              "effect": {
+                                "type": "shadow",
+                                "shadowType": "outer",
+                                "color": "$shadow-popover-color",
+                                "offset": {
+                                  "x": 0,
+                                  "y": "$space-8"
+                                },
+                                "blur": "$space-24"
+                              },
+                              "stroke": "$hairline",
+                              "strokeWidth": "$border-width-md",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-full",
+                              "reusable": {
+                                "state": "pull"
+                              },
+                              "gap": "$space-8",
+                              "padding": [
+                                0,
+                                "$space-16"
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "sQx2u",
+                                  "name": "Glyph",
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "arrow-down",
+                                  "fill": "$green"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "U3ijLD",
+                                  "name": "Indicator label",
+                                  "fill": "$text",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-14",
+                                  "fontWeight": "$font-weight-bold",
+                                  "content": "Pull to refresh"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "QOknr",
+                              "name": "Pull indicator · release",
+                              "height": 44,
+                              "effect": {
+                                "type": "shadow",
+                                "shadowType": "outer",
+                                "color": "$shadow-popover-color",
+                                "offset": {
+                                  "x": 0,
+                                  "y": "$space-8"
+                                },
+                                "blur": "$space-24"
+                              },
+                              "stroke": "$hairline",
+                              "strokeWidth": "$border-width-md",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-full",
+                              "reusable": {
+                                "state": "release"
+                              },
+                              "gap": "$space-8",
+                              "padding": [
+                                0,
+                                "$space-16"
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "m4fy2",
+                                  "name": "Glyph",
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "arrow-up",
+                                  "fill": "$green"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "okbxu",
+                                  "name": "Indicator label",
+                                  "fill": "$text",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-14",
+                                  "fontWeight": "$font-weight-bold",
+                                  "content": "Release to refresh"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l5c96",
+                              "name": "Pull indicator · refreshing",
+                              "height": 44,
+                              "effect": {
+                                "type": "shadow",
+                                "shadowType": "outer",
+                                "color": "$shadow-popover-color",
+                                "offset": {
+                                  "x": 0,
+                                  "y": "$space-8"
+                                },
+                                "blur": "$space-24"
+                              },
+                              "stroke": "$hairline",
+                              "strokeWidth": "$border-width-md",
+                              "fill": "$surface",
+                              "cornerRadius": "$radius-full",
+                              "reusable": {
+                                "state": "refreshing"
+                              },
+                              "gap": "$space-8",
+                              "padding": [
+                                0,
+                                "$space-16"
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "xmJhM",
+                                  "name": "Glyph",
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "loader-circle",
+                                  "fill": "$green"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qivaC",
+                                  "name": "Indicator label",
+                                  "fill": "$text",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-14",
+                                  "fontWeight": "$font-weight-bold",
+                                  "content": "Refreshing…"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gqL26",
+                      "name": "Placement card",
+                      "width": "fill_container",
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 14,
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": 24,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Wtt7b",
+                          "name": "Refresh placement",
+                          "width": 390,
+                          "stroke": "$hairline",
+                          "strokeWidth": 1,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "padding": [
+                            0,
+                            0,
+                            "$space-16",
+                            0
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "id": "uyOCq",
+                              "type": "ref",
+                              "ref": "G7mZoE",
+                              "name": "Placement top bar",
+                              "variant": {
+                                "scroll": "top"
+                              }
+                            },
+                            {
+                              "id": "G8d252",
+                              "type": "ref",
+                              "ref": "EgvaJ",
+                              "name": "Placement indicator",
+                              "variant": {
+                                "state": "pull"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "F0rWtR",
+                              "name": "Notice gutter",
+                              "width": "fill_container",
+                              "padding": [
+                                0,
+                                "$space-20"
+                              ],
+                              "children": [
+                                {
+                                  "id": "uSZsr",
+                                  "type": "ref",
+                                  "ref": "pScvz",
+                                  "name": "Stale notice",
+                                  "variant": {
+                                    "tone": "warning"
+                                  },
+                                  "descendants": {
+                                    "h6emEZ": {
+                                      "content": "!"
+                                    },
+                                    "ZlJym": {
+                                      "content": "Updates may be out of date."
+                                    },
+                                    "LQs83": {
+                                      "enabled": true
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -57136,6 +57484,1080 @@
                         },
                         "MEgSU/xWUkK": {
                           "content": "Share match"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "uVY6I",
+              "name": "Row 5 — Refresh",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "LubIq",
+                  "name": "Match detail — pull to refresh",
+                  "context": "Not ranked and in a public community, so players outside it can ask to play; the organizer always approves them. Approval for members too depends on With your approval in Create match (planned, D6). Without it, a member inside the level range joins directly, as in fo8Zn.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "gqqME",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gn5j6",
+                      "name": "Pull space",
+                      "width": "fill_container",
+                      "padding": [
+                        "$space-8",
+                        0,
+                        0,
+                        0
+                      ],
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "id": "sccu0",
+                          "type": "ref",
+                          "ref": "EgvaJ",
+                          "name": "Refresh indicator",
+                          "layoutPosition": "auto",
+                          "variant": {
+                            "state": "pull"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IFlAL",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "Upfkw",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "smile"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Friendly"
+                            },
+                            "U9prD": {
+                              "content": "12:00"
+                            },
+                            "v0mF6": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "WtMAm": {
+                              "content": "Until 13:30 · just for fun"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "IV"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Inés · 3.56"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "HM"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Hugo · 3.54"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "users"
+                            },
+                            "rmeUR": {
+                              "content": "You and one more fill the court"
+                            }
+                          }
+                        },
+                        {
+                          "id": "GdmR8",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "Any"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€7.00"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "Sat 10:00"
+                            },
+                            "z2v2bt": {
+                              "content": "closes"
+                            }
+                          }
+                        },
+                        {
+                          "id": "KGjxO",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "jT3eP",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Inés approves each player",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "user-check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Inés approves each player"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Guests can ask to play"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "vM4be",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "i8hzWq": {
+                              "enabled": false
+                            },
+                            "va893": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "UMAn7": {
+                              "content": "Avenida de Burgos 48"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "oTeCk",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "No place is held until the organizer approves."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Request to play"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "F7Tevn",
+                  "name": "Match detail — release to refresh",
+                  "context": "Not ranked and in a public community, so players outside it can ask to play; the organizer always approves them. Approval for members too depends on With your approval in Create match (planned, D6). Without it, a member inside the level range joins directly, as in fo8Zn.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "UWYAi",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qKMsc",
+                      "name": "Pull space",
+                      "width": "fill_container",
+                      "padding": [
+                        "$space-8",
+                        0,
+                        0,
+                        0
+                      ],
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "id": "XZg7v",
+                          "type": "ref",
+                          "ref": "EgvaJ",
+                          "name": "Refresh indicator",
+                          "layoutPosition": "auto",
+                          "variant": {
+                            "state": "release"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "o3iNfM",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "kz7Ir",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "smile"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Friendly"
+                            },
+                            "U9prD": {
+                              "content": "12:00"
+                            },
+                            "v0mF6": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "WtMAm": {
+                              "content": "Until 13:30 · just for fun"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "IV"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Inés · 3.56"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "HM"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Hugo · 3.54"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "users"
+                            },
+                            "rmeUR": {
+                              "content": "You and one more fill the court"
+                            }
+                          }
+                        },
+                        {
+                          "id": "Afhk6",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "Any"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€7.00"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "Sat 10:00"
+                            },
+                            "z2v2bt": {
+                              "content": "closes"
+                            }
+                          }
+                        },
+                        {
+                          "id": "j8QGtK",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "o4xFGL",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Inés approves each player",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "user-check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Inés approves each player"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Guests can ask to play"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "K6SwKV",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "i8hzWq": {
+                              "enabled": false
+                            },
+                            "va893": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "UMAn7": {
+                              "content": "Avenida de Burgos 48"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "pzm5L",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "No place is held until the organizer approves."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Request to play"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "IrQwH",
+                  "name": "Match detail — refreshing",
+                  "context": "Not ranked and in a public community, so players outside it can ask to play; the organizer always approves them. Approval for members too depends on With your approval in Create match (planned, D6). Without it, a member inside the level range joins directly, as in fo8Zn.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Opf8V",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lH0KA",
+                      "name": "Pull space",
+                      "width": "fill_container",
+                      "padding": [
+                        "$space-8",
+                        0,
+                        0,
+                        0
+                      ],
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "id": "PEB0m",
+                          "type": "ref",
+                          "ref": "EgvaJ",
+                          "name": "Refresh indicator",
+                          "layoutPosition": "auto",
+                          "variant": {
+                            "state": "refreshing"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "I1NLg",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "LBEAP",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "smile"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Friendly"
+                            },
+                            "U9prD": {
+                              "content": "12:00"
+                            },
+                            "v0mF6": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "WtMAm": {
+                              "content": "Until 13:30 · just for fun"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "IV"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Inés · 3.56"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "HM"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Hugo · 3.54"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "users"
+                            },
+                            "rmeUR": {
+                              "content": "You and one more fill the court"
+                            }
+                          }
+                        },
+                        {
+                          "id": "Q0nwxF",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "Any"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€7.00"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "Sat 10:00"
+                            },
+                            "z2v2bt": {
+                              "content": "closes"
+                            }
+                          }
+                        },
+                        {
+                          "id": "wzw0d",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "KbHem",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Inés approves each player",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "user-check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Inés approves each player"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Guests can ask to play"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "I3PThV",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "i8hzWq": {
+                              "enabled": false
+                            },
+                            "va893": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "UMAn7": {
+                              "content": "Avenida de Burgos 48"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "scCHd",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "No place is held until the organizer approves."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Request to play"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t0OTw",
+                  "name": "Match detail — refresh failed",
+                  "context": "Not ranked and in a public community, so players outside it can ask to play; the organizer always approves them. Approval for members too depends on With your approval in Create match (planned, D6). Without it, a member inside the level range joins directly, as in fo8Zn.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "yc5Fq",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Match"
+                        },
+                        "DuH3d": {
+                          "enabled": true,
+                          "content": "Share"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "u96SF",
+                      "name": "Notice gutter",
+                      "width": "fill_container",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        0,
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "OkJ6Q",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "name": "Stale notice",
+                          "variant": {
+                            "tone": "warning"
+                          },
+                          "descendants": {
+                            "ZlJym": {
+                              "content": "Updates may be out of date."
+                            },
+                            "LQs83": {
+                              "enabled": true
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "MsSPj",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "f29jNH",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Tomorrow, Sat 28 Sep"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "smile"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Friendly"
+                            },
+                            "U9prD": {
+                              "content": "12:00"
+                            },
+                            "v0mF6": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "WtMAm": {
+                              "content": "Until 13:30 · just for fun"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/EoKgz": {
+                              "content": "IV"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$heroCopy",
+                              "content": "Inés · 3.56"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "HM"
+                            },
+                            "P08ci/OFwCd": {
+                              "content": "Hugo · 3.54"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Your place"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "content": "Free"
+                            },
+                            "u777Be": {
+                              "icon": "users"
+                            },
+                            "rmeUR": {
+                              "content": "You and one more fill the court"
+                            }
+                          }
+                        },
+                        {
+                          "id": "R3M7wF",
+                          "type": "ref",
+                          "ref": "OJlhR",
+                          "name": "Stat strip",
+                          "width": "fill_container",
+                          "descendants": {
+                            "FCGPT": {
+                              "content": "Any"
+                            },
+                            "J38WI": {
+                              "content": "level"
+                            },
+                            "ouYxo": {
+                              "content": "€7.00"
+                            },
+                            "YeVg9": {
+                              "content": "per player"
+                            },
+                            "O6smEB": {
+                              "content": "Sat 10:00"
+                            },
+                            "z2v2bt": {
+                              "content": "closes"
+                            }
+                          }
+                        },
+                        {
+                          "id": "RO1uA",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "wrCRT",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Inés approves each player",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "user-check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Inés approves each player"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Guests can ask to play"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "nnDJU",
+                          "type": "ref",
+                          "ref": "h4lZoj",
+                          "name": "Venue card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "i8hzWq": {
+                              "enabled": false
+                            },
+                            "va893": {
+                              "content": "Club de Padel Norte"
+                            },
+                            "UMAn7": {
+                              "content": "Avenida de Burgos 48"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "Vqy6O",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": true,
+                          "width": "fill_container",
+                          "content": "No place is held until the organizer approves."
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Request to play"
                         }
                       }
                     }

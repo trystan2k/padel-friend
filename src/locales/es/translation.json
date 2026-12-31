@@ -1,7 +1,14 @@
 {
   "accessibility": {
     "skipToContent": "Saltar al contenido principal",
-    "stale": "No se pudo actualizar esta página y puede estar desactualizada. Recárgala para volver a intentarlo."
+    "stale": "Las actualizaciones pueden estar desactualizadas.",
+    "retry": "Reintentar",
+    "pull": {
+      "pull": "Desliza para actualizar",
+      "release": "Suelta para actualizar",
+      "refreshing": "Actualizando…",
+      "done": "Página actualizada."
+    }
   },
   "communitySurface": {
     "navigation": "Secciones de la comunidad",

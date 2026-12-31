@@ -4,6 +4,9 @@
  */
 export type RefreshStatus = 'idle' | 'fresh' | 'stale' | 'stopped';
 
+/** A refresh that read nothing on purpose: the reader's status stays as it was. */
+export const SKIPPED = Symbol('refresh-skipped');
+
 export type RefreshContext = {
   /** False once this read's scope was stopped or replaced: its result must be discarded. */
   isCurrent: () => boolean;
@@ -37,7 +40,7 @@ function isActive() {
   );
 }
 
-type Reader = { refreshNow: () => void; settle: (ok: boolean) => void; route: boolean };
+type Reader = { refreshNow: () => Promise<void>; settle: (ok: boolean) => void; route: boolean };
 
 /** Every started reader: what is on screen. */
 const readers = new Set<Reader>();
@@ -47,10 +50,28 @@ const readers = new Set<Reader>();
  */
 let away = true;
 
-/** Reads everything mounted once: the return to the page, and any "try again" control. */
-export function rereadMounted() {
-  for (const reader of readers) reader.refreshNow();
+/**
+ * Reads everything mounted once: the return to the page, the pull gesture and "try again". Settles
+ * when those reads do; a failure shows in the readers' status, not here.
+ */
+export async function rereadMounted() {
+  await Promise.all([...readers].map((reader) => reader.refreshNow()));
 }
+
+let holds = 0;
+
+/**
+ * Keeps the whole route from being read again while the returned release is not called: the page
+ * has typed input or extra "load more" rows that a new read would drop.
+ */
+export function holdPageReread() {
+  holds += 1;
+  return () => {
+    holds -= 1;
+  };
+}
+
+export const isPageRereadHeld = () => holds > 0;
 
 /** The outcome of a route read made outside the readers, such as the one after a command. */
 export function reportRouteRead(ok: boolean) {
@@ -63,7 +84,7 @@ const leave = () => {
 const comeBack = () => {
   if (!away || !isActive()) return;
   away = false;
-  rereadMounted();
+  void rereadMounted();
 };
 const onVisibility = () => (document.visibilityState === 'visible' ? comeBack() : leave());
 
@@ -94,6 +115,7 @@ export function createRefreshLoop({
   let running = false;
   let trailing = false;
   let status: RefreshStatus = 'idle';
+  let current = Promise.resolve();
 
   const setStatus = (next: RefreshStatus) => {
     if (next === status) return;
@@ -101,20 +123,26 @@ export function createRefreshLoop({
     onStatus?.(next);
   };
 
-  const run = async () => {
-    if (!started || !isActive()) return;
+  const run = (): Promise<void> => {
+    if (!started || !isActive()) return Promise.resolve();
     if (running) {
       trailing = true;
-      return;
+      return current;
     }
+    current = read();
+    return current;
+  };
+
+  const read = async () => {
     running = true;
     trailing = false;
     const mine = generation;
     const isCurrent = () => started && mine === generation;
     let fatal: unknown = null;
     let failed = false;
+    let skipped = false;
     try {
-      await refresh({ isCurrent });
+      skipped = (await refresh({ isCurrent })) === SKIPPED;
     } catch (error) {
       if (isFatal(error)) fatal = error;
       failed = true;
@@ -128,13 +156,13 @@ export function createRefreshLoop({
       onFatal?.(fatal);
       return;
     }
-    setStatus(failed ? 'stale' : 'fresh');
-    if (trailing) void run();
+    if (!skipped) setStatus(failed ? 'stale' : 'fresh');
+    if (trailing) await run();
   };
 
   const reader: Reader = {
     route,
-    refreshNow: () => void run(),
+    refreshNow: run,
     settle: (ok) => setStatus(ok ? 'fresh' : 'stale')
   };
 
@@ -159,6 +187,6 @@ export function createRefreshLoop({
       readers.add(reader);
     },
     stop,
-    refreshNow: reader.refreshNow
+    refreshNow: () => void run()
   };
 }

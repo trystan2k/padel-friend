@@ -1,7 +1,14 @@
 {
   "accessibility": {
     "skipToContent": "Skip to main content",
-    "stale": "This page could not be updated and may be out of date. Reload to try again."
+    "stale": "Updates may be out of date.",
+    "retry": "Try again",
+    "pull": {
+      "pull": "Pull to refresh",
+      "release": "Release to refresh",
+      "refreshing": "Refreshing…",
+      "done": "Page updated."
+    }
   },
   "communitySurface": {
     "navigation": "Community sections",

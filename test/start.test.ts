@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runWithDiagnostics } from '../src/lib/diagnostics.server';
+import { noticeLostRequests } from '../src/lib/keep-page-on-lost-read';
 import { observeServerFunctions } from '../src/lib/observe-server-functions';
 import { startInstance } from '../src/start';
 
@@ -16,7 +17,7 @@ describe('start instance', () => {
   it('registers the CSRF check and the observing middleware', async () => {
     const options = await startInstance.getOptions();
     expect(options.requestMiddleware).toHaveLength(1);
-    expect(options.functionMiddleware).toEqual([observeServerFunctions]);
+    expect(options.functionMiddleware).toEqual([observeServerFunctions, noticeLostRequests]);
   });
 
   async function csrf(site: string, handlerType = 'serverFn') {

@@ -139,7 +139,7 @@ describe('notification freshness', () => {
         </I18nextProvider>
       )
     });
-    const stale = () => screen.queryByText(/could not be updated/);
+    const stale = () => screen.queryByRole('button', { name: 'Try again' });
 
     await act(() => result.current.refresh({ silent: true }));
     expect(stale()).toBeTruthy();

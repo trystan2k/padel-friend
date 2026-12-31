@@ -14,6 +14,7 @@ import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { TopBar, TopBarActionLink } from '../../components/ui/TopBar/TopBar';
 import { dateTimeLabel, startTime } from '../home/home-format';
 import { DeclineRequestSheet } from '../matches/DeclineRequestSheet';
@@ -61,6 +62,8 @@ export function NotificationsPage({
   const [category, setCategory] = useState<NotificationCategory>('all');
   const [changed, setChanged] = useState(false);
   const feed = useNotifications(initial, category, true);
+  // The feed has its own reader, pages and all: the loader only seeded it.
+  useHoldPageReread();
   const attention = useNotificationAttention(initialAttention, category);
   const previousCount = useRef(feed.unreadCount);
   const [countAnnouncement, setCountAnnouncement] = useState('');

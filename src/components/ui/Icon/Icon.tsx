@@ -230,6 +230,7 @@ const paths = {
       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </>
   ),
+  'arrow-down': <path d="M12 5v14M19 12l-7 7-7-7" />,
   'arrow-up': <path d="m5 12 7-7 7 7M12 19V5" />,
   'arrow-right': <path d="M5 12h14m-7-7 7 7-7 7" />,
   'list-ordered': (

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { RefreshStatusSlot } from '../../components/RefreshStatusProvider';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
@@ -253,6 +254,7 @@ export function CommunitySurface({
             />
           )}
       </header>
+      <RefreshStatusSlot flush />
       {params && (
         <SegmentedNav
           label={t('communitySurface.navigation')}

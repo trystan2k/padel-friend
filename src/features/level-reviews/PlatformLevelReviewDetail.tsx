@@ -30,6 +30,7 @@ import {
   previewLevelReviewApproval,
   resolveLevelReviewRequest
 } from './level-review.functions';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { levelReviewClubhouse as c } from './level-review-clubhouse.styles';
 import { LevelReviewAvatar, LevelReviewStatusChip } from './LevelReviewParts';
 
@@ -69,6 +70,7 @@ export function PlatformLevelReviewDetail({
   const [mode, setMode] = useState<LevelReviewReliabilityMode>('preserve');
   const [reduction, setReduction] = useState('');
   const [justification, setJustification] = useState('');
+  useHoldPageReread([target, note, reduction, justification].some(Boolean));
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [decision, setDecision] = useState<Decision | null>(null);
   const [pending, setPending] = useState(false);

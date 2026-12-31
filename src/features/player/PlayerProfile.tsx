@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
+import { RefreshStatusSlot } from '../../components/RefreshStatusProvider';
 import { getBrowserClient } from '../../lib/supabase/client';
 import { Card } from '../../components/ui/Card/Card';
 import { Icon } from '../../components/ui/Icon/Icon';
@@ -108,6 +110,8 @@ export function PlayerProfile({
   const { t, i18n } = useTranslation();
   const [profile, setProfile] = useState(initialProfile);
   const [editing, setEditing] = useState(false);
+  useHoldPageReread(editing);
+  useNewSeed(initialProfile, setProfile);
   const [signOutError, setSignOutError] = useState(false);
   // Level figures come from the same committed projection as the chart and history; the
   // profile row is only the fallback when that read failed.
@@ -172,6 +176,7 @@ export function PlayerProfile({
           onClick={() => setEditing(true)}
         />
       </header>
+      <RefreshStatusSlot flush />
       {statistics && <MeStatisticsTiles statistics={statistics} locale={i18n.language} />}
       <Card>
         <div {...stylex.props(s.levelTop)}>

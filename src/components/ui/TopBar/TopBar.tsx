@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { ComponentProps, ReactNode, Ref } from 'react';
+import { RefreshStatusSlot } from '../../RefreshStatusProvider';
 import { controlStyles } from '../control.styles';
 import { stickyHeaderStyles as sticky } from '../StickyHeader/sticky-header.styles';
 import { useStickyHeader } from '../StickyHeader/use-sticky-header';
@@ -49,54 +50,58 @@ export function TopBar({
   const { ref, scrolled } = useStickyHeader<HTMLElement>();
   const focusable = headingId !== undefined || headingRef !== undefined;
   return (
-    <header
-      ref={ref}
-      {...stylex.props(styles.bar, sticky.header, scrolled && sticky.scrolled, xstyle)}
-    >
-      <div {...stylex.props(styles.startSlot)}>
-        {back && (
-          <Link
-            to={back.to}
-            params={back.params}
-            search={back.search}
-            aria-label={back.label}
-            {...stylex.props(styles.back, controlStyles.focusRing)}
-          >
-            <BackChevron />
-          </Link>
-        )}
-        {backAction && (
-          <button
-            type="button"
-            aria-label={backAction.label}
-            disabled={backAction.disabled}
-            onClick={backAction.onClick}
-            {...stylex.props(styles.back, styles.backButton, controlStyles.focusRing)}
-          >
-            <BackChevron />
-          </button>
-        )}
-      </div>
-      {titleAs === 'p' ? (
-        <p {...stylex.props(styles.title, trailing != null && styles.titleStacked)}>{title}</p>
-      ) : (
-        <h1
-          id={headingId}
-          ref={headingRef}
-          tabIndex={focusable ? -1 : undefined}
-          {...stylex.props(
-            styles.title,
-            focusable && styles.headingFocus,
-            trailing != null && styles.titleStacked
+    <>
+      <header
+        ref={ref}
+        {...stylex.props(styles.bar, sticky.header, scrolled && sticky.scrolled, xstyle)}
+      >
+        <div {...stylex.props(styles.startSlot)}>
+          {back && (
+            <Link
+              to={back.to}
+              params={back.params}
+              search={back.search}
+              aria-label={back.label}
+              {...stylex.props(styles.back, controlStyles.focusRing)}
+            >
+              <BackChevron />
+            </Link>
           )}
-        >
-          {title}
-        </h1>
-      )}
-      <div {...stylex.props(styles.endSlot, trailing != null && styles.endSlotFilled)}>
-        {trailing}
-      </div>
-    </header>
+          {backAction && (
+            <button
+              type="button"
+              aria-label={backAction.label}
+              disabled={backAction.disabled}
+              onClick={backAction.onClick}
+              {...stylex.props(styles.back, styles.backButton, controlStyles.focusRing)}
+            >
+              <BackChevron />
+            </button>
+          )}
+        </div>
+        {titleAs === 'p' ? (
+          <p {...stylex.props(styles.title, trailing != null && styles.titleStacked)}>{title}</p>
+        ) : (
+          <h1
+            id={headingId}
+            ref={headingRef}
+            tabIndex={focusable ? -1 : undefined}
+            {...stylex.props(
+              styles.title,
+              focusable && styles.headingFocus,
+              trailing != null && styles.titleStacked
+            )}
+          >
+            {title}
+          </h1>
+        )}
+        <div {...stylex.props(styles.endSlot, trailing != null && styles.endSlotFilled)}>
+          {trailing}
+        </div>
+      </header>
+      {/* A page that restyles the bar pads its own column and bleeds the bar out of it. */}
+      <RefreshStatusSlot flush={xstyle !== undefined} />
+    </>
   );
 }
 

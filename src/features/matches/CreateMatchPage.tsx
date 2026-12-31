@@ -4,6 +4,7 @@ import { Stepper } from '../../components/ui/Stepper/Stepper';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { validMatchMapsUrl } from './match-management-edit';
 import { useNavigate } from '@tanstack/react-router';
@@ -87,6 +88,7 @@ const playersStepErrors = ['minLevel', 'maximumRegistrations'];
 export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: string } = {}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  useHoldPageReread();
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const optionsGeneration = useRef(0);

@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { TextField } from '../../components/ui/TextField/TextField';
+import { useHoldPageReread } from '../../lib/page-reread';
 import { MAX_LEVEL, MIN_LEVEL } from '../player/rating-config';
 import { formatLevel, formatPercentPoints } from '../player/rating-format';
 import { RatingError } from '../player/RatingError';
@@ -65,6 +66,7 @@ export function PlayerLevelReviewRequest({
   onRetryCurrent: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  useHoldPageReread();
   const locale = i18n.language;
   const id = useId();
   const [values, setValues] = useState<LevelReviewFormValues>(EMPTY);

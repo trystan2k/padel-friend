@@ -1,5 +1,6 @@
 import type { AnyRouter } from '@tanstack/react-router';
 import { reportRouteRead } from './authoritative-refresh';
+import { trackReread } from './keep-page-on-lost-read';
 
 /** How long one read of a route's data may take before its caller stops waiting. */
 export const ROUTE_READ_DEADLINE_MS = 15_000;
@@ -25,9 +26,10 @@ export function refreshRoute(router: RefreshableRouter): Promise<void> {
   const shared = starting.get(router);
   if (shared) return shared;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = trackReread(router);
   const read = Promise.race([
     Promise.resolve(router.invalidate({ sync: true })).then(() => {
-      if (router.state?.matches.some((match) => match.status === 'error'))
+      if (end() || router.state?.matches.some((match) => match.status === 'error'))
         throw new Error('ROUTE_READ_FAILED');
     }),
     new Promise<never>((_, reject) => {
@@ -42,7 +44,10 @@ export function refreshRoute(router: RefreshableRouter): Promise<void> {
       router.clearCache?.({ filter: (match) => match.preload });
       throw error;
     })
-    .finally(() => clearTimeout(timer));
+    .finally(() => {
+      clearTimeout(timer);
+      end();
+    });
   // Buttons call this without waiting: a failed read must not surface as an unhandled rejection.
   read.catch(() => undefined);
   starting.set(router, read);

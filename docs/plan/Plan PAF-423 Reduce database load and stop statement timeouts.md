@@ -12,6 +12,17 @@ One branch (`feature/PAF-423-remove-polling-and-stop-statement-timeouts`), one P
 - Moving statistics out of the approval transaction needs separate approval.
 - Error-code logging is done (PAF-422).
 
+## Design map (approved 31 Dec 2026)
+
+Pull gesture only in the installed app; browser tabs keep their native one. The retry notice shows in both. Same placement, below the header, on every page. No new tokens.
+
+| Screen / state | Frame | Components |
+| -- | -- | -- |
+| Match detail, pull | `LubIq` | `Pull indicator` `state=pull` (`F7wWn`) |
+| Match detail, release | `F7Tevn` | `Pull indicator` `state=release` (`QOknr`) |
+| Match detail, refreshing | `IrQwH` | `Pull indicator` `state=refreshing` (`l5c96`) |
+| Match detail, refresh failed | `t0OTw` | `Notice` warning (`msRTg`) with its `Notice action` button |
+
 ## Units
 
 | Unit | Work |

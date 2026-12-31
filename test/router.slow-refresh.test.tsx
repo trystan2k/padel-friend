@@ -79,7 +79,7 @@ describe('a slow re-read', () => {
     expect(screen.getByText('result pending')).toBeTruthy();
     stored = 'disputed';
     reads = 0;
-    act(() => rereadMounted());
+    act(() => void rereadMounted());
     await elapse(SLOW_READ_MS);
     expect(screen.getByText('result disputed')).toBeTruthy();
     await elapse(SLOW_READ_MS * 3);
@@ -171,7 +171,7 @@ describe('a read started before a command', () => {
 describe('a re-read that does not end well', () => {
   // The deadline on one read, as a reader would wait for it.
   const DEADLINE_MS = 15_000;
-  const stale = () => screen.queryByText(/could not be updated/);
+  const stale = () => screen.queryByRole('button', { name: 'Try again' });
   let childRead: () => Promise<string> | string;
 
   /** A match page that stays mounted over a child page, with one reader. */
@@ -228,7 +228,7 @@ describe('a re-read that does not end well', () => {
     hang = true;
     stored = 'disputed';
 
-    act(() => rereadMounted());
+    act(() => void rereadMounted());
     await elapse(DEADLINE_MS);
     expect(stale()).toBeTruthy();
     expect(screen.getByText('result pending')).toBeTruthy();
@@ -236,7 +236,7 @@ describe('a re-read that does not end well', () => {
     // No retry of its own: the next read is asked for.
     await elapse(DEADLINE_MS * 2);
     expect(screen.getByText('result pending')).toBeTruthy();
-    act(() => rereadMounted());
+    act(() => void rereadMounted());
     await elapse(10);
     expect(screen.getByText('result disputed')).toBeTruthy();
     expect(stale()).toBeNull();
@@ -250,13 +250,13 @@ describe('a re-read that does not end well', () => {
       throw new Error('read failed');
     };
 
-    act(() => rereadMounted());
+    act(() => void rereadMounted());
     await elapse(100);
     expect(screen.getByText('child broken')).toBeTruthy();
     expect(stale()).toBeTruthy();
 
     childRead = () => 'open';
-    act(() => rereadMounted());
+    act(() => void rereadMounted());
     await elapse(100);
     expect(screen.getByText('child open')).toBeTruthy();
     expect(stale()).toBeNull();

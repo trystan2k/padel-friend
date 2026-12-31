@@ -125,7 +125,7 @@ describe('refresh readers', () => {
 
     loop.refreshNow();
     loop.refreshNow();
-    rereadMounted();
+    void rereadMounted();
     expect(refresh).toHaveBeenCalledTimes(1);
     gate.resolve();
     await vi.advanceTimersByTimeAsync(AN_HOUR);
@@ -137,12 +137,12 @@ describe('refresh readers', () => {
     const refresh = reading().mockRejectedValueOnce(new Error('network'));
     started({ refresh, onStatus: (status) => statuses.push(status) });
 
-    rereadMounted();
+    void rereadMounted();
     await vi.advanceTimersByTimeAsync(AN_HOUR);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(statuses).toEqual(['stale']);
 
-    rereadMounted();
+    void rereadMounted();
     await vi.advanceTimersByTimeAsync(0);
     expect(statuses).toEqual(['stale', 'fresh']);
   });

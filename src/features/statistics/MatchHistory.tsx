@@ -8,6 +8,7 @@ import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ResultRow, type ResultOutcome } from '../../components/ui/ResultRow/ResultRow';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { useHoldPageReread, useNewSeed } from '../../lib/page-reread';
 import { capitalizeFirst } from '../../lib/capitalize-first';
 import { formatSignedDelta } from '../player/rating-format';
 import type { StatisticsFilters } from './statistics-contracts';
@@ -101,6 +102,16 @@ export function MatchHistory({
   const [read, setRead] = useState(initial !== null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<StatisticsErrorCode | null>(initialError);
+
+  useHoldPageReread(items.length > (initial?.items.length ?? 0));
+  useNewSeed(initial, (next) => {
+    // A failed read keeps the rows on screen.
+    if (!next) return;
+    setItems(next.items);
+    setCursor(next.next_cursor);
+    setRead(true);
+    setError(null);
+  });
 
   async function load(from: string | null) {
     if (loading) return;
