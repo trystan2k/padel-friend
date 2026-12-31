@@ -13,12 +13,14 @@ import { Notice } from '../../components/ui/Notice/Notice';
 export function MatchResultRankedBlocked({
   eventId,
   proposal,
-  withoutCorrection = false
+  withoutCorrection = false,
+  disabled = false
 }: {
   eventId: string;
   proposal: ResultProposal;
   /** The page already offers the correction. */
   withoutCorrection?: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const blocked = proposal.ranked_blocked;
@@ -36,6 +38,7 @@ export function MatchResultRankedBlocked({
     <ButtonLink
       variant="secondary"
       size="md"
+      disabled={disabled}
       to="/matches/$eventId/record"
       params={{ eventId }}
       search={{

@@ -6,6 +6,7 @@ import { hasStyle } from './helpers/stylex';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetAwaitedReads } from '../src/features/matches/awaiting-result-read';
 import type {
   ResultCommandReceipt,
   ResultCommandResponse,
@@ -45,8 +46,16 @@ vi.mock('../src/features/matches/match-result.functions', () => ({
   reviewMatchEventResult: mocks.review
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
-    <a href="/matches" className={className}>
+  Link: ({
+    children,
+    className,
+    disabled
+  }: {
+    children: ReactNode;
+    className?: string;
+    disabled?: boolean;
+  }) => (
+    <a href="/matches" className={className} aria-disabled={disabled || undefined}>
       {children}
     </a>
   )
@@ -139,6 +148,7 @@ function makeVersionTwoProposal(): ResultProposal {
 
 afterEach(() => {
   cleanup();
+  forgetAwaitedReads();
   vi.useRealTimers();
   vi.resetAllMocks();
 });
@@ -1474,4 +1484,32 @@ it('marks a group without a result with the shared status badge', () => {
     </I18nextProvider>
   );
   expect(screen.getByText('Awaiting result').className).toBe(badge);
+});
+
+describe('an answer whose re-read is late', () => {
+  it('keeps the actions disabled until the match is read again', async () => {
+    mocks.review.mockResolvedValue(receipt('pending'));
+    const onRefresh = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('slow'));
+    const proposal = makeProposal({ can_approve: true, can_correct: true });
+    const element = (asOf: string) => (
+      <I18nextProvider i18n={createI18n('en')}>
+        <MatchResultReview
+          eventId={proposal.event_id}
+          proposal={proposal}
+          timezone="UTC"
+          asOf={asOf}
+          onRefresh={onRefresh}
+        />
+      </I18nextProvider>
+    );
+    const view = render(element(resultProposal.submitted_at));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve result' }));
+    await waitFor(() => expect(screen.getByText('Loading…')).toBeTruthy());
+    const link = () => screen.getByText('Correct result').closest('a')!;
+    expect(link().getAttribute('aria-disabled')).toBe('true');
+
+    view.rerender(element('2026-10-05T00:00:00.000Z'));
+    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
+    expect(link().getAttribute('aria-disabled')).toBeNull();
+  });
 });

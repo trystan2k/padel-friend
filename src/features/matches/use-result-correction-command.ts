@@ -2,6 +2,7 @@ import { useUpdateGuard } from '../pwa/update-guard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MATCH_RESULT_ERROR_COPY } from './match-result-error-copy';
 import type { ResultAmendmentResponse } from './result-amendment-model';
+import { awaitNewerRead } from './awaiting-result-read';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 
 export type CorrectionFeedback =
@@ -53,7 +54,10 @@ export function correctionErrorCopy(code: string): string {
  * settles, so a lost response is retried as the same command (exactly once) and a changed payload
  * is a new command. Conflicts and stale reads refresh the page data instead of retrying blindly.
  */
-export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
+export function useCorrectionCommand(
+  onRefresh: () => void | Promise<void>,
+  match: { event_id: string; as_of: string }
+) {
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<CorrectionFeedback | null>(null);
   useUpdateGuard(pending || feedback?.kind === 'error');
@@ -63,6 +67,10 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
   useEffect(() => {
     refreshRef.current = onRefresh;
   }, [onRefresh]);
+  const matchRef = useRef(match);
+  useEffect(() => {
+    matchRef.current = match;
+  });
 
   const run = useCallback(
     async <T>(
@@ -81,11 +89,14 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
       inFlight.current = true;
       setPending(true);
       setFeedback(null);
+      const sentFrom = matchRef.current;
       const refresh = async () => {
         try {
           await refreshRef.current();
+          return true;
         } catch {
           // The next focus or polling refresh retries the read.
+          return false;
         }
       };
       try {
@@ -93,7 +104,7 @@ export function useCorrectionCommand(onRefresh: () => void | Promise<void>) {
         if (response.status === 'ok') {
           ids.current.delete(key);
           setFeedback({ kind: 'done', copy: doneCopy });
-          await refresh();
+          if (!(await refresh())) awaitNewerRead(sentFrom);
           return true;
         }
         if (response.status === 'conflict') {

@@ -96,3 +96,16 @@ Fix round 1 of 3, 2026-12-30.
   09: the dispute was accepted and reads returned "disputed", but the page did not change before the test timeout
   (unexplained). 10 also: a timed-out background read showed "Something went wrong!" on an open page.
   Design, 390 light/dark: PAF-419 and PAF-420 confirmed on both targets; no new difference from the frames.
+- local-8 (sha a5c5dc04, clean tree): 13 of 13 passed, preview-only 10 not run.
+- preview-5 (sha a5c5dc04, fresh deploy): 13 runs passed, 1 failed (exit 1). Not rerun. No scenario changed.
+  09: "Send corrected score" was cancelled by the database statement timeout (environment). The wait after it,
+  /sent|Correction/, passes before the send ends and should wait for the receipt instead.
+  10 passed; one read over 15 s left "Resolve result" offered for at least 15 s after "Decision recorded".
+  Design, 390 light/dark: no new difference from the frames.
+
+Fix after preview-5, 2026-12-31 (on a5c5dc04, uncommitted).
+
+- App: after a command whose re-read fails or passes 15 s, the old result actions stay held until newer data arrives.
+- 09: the wait after "Send corrected score" is now the match address and "Corrected result in review", not
+  /sent|Correction/. 10 had no wait there at all and got the same one. What each proves is unchanged; no timeout changed.
+- The other scenarios were checked for the same pattern: none found. No verify round run.

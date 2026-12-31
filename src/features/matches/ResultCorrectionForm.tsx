@@ -24,12 +24,15 @@ const TEXT_LIMIT = 500;
 export function ResultCorrectionForm({
   mayEnter,
   pending,
+  held = false,
   onSubmit,
   children
 }: {
   /** The organizer or a community admin, who enters the right score next. */
   mayEnter: boolean;
   pending: boolean;
+  /** A stored command is not on screen yet. */
+  held?: boolean;
   onSubmit: (category: ResultAmendmentCategory, reason: string) => void;
   /** The notices and the current result. */
   children: ReactNode;
@@ -119,7 +122,7 @@ export function ResultCorrectionForm({
         as="footer"
         helper={t(`matches.corrections.page.${mayEnter ? 'nextYou' : 'nextOther'}`)}
       >
-        <Button type="submit" busy={pending} focusableWhenDisabled>
+        <Button type="submit" busy={pending || held} focusableWhenDisabled>
           {pending
             ? t('matches.corrections.dialog.submitting')
             : t('matches.corrections.request.submit')}

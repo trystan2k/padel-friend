@@ -11,6 +11,7 @@ import { getMatchEventResultProposals } from '../features/matches/match-result.f
 import { amendmentCandidateSubmitter } from '../features/matches/result-amendment-candidate';
 import { loadResultCorrections } from '../features/matches/match-result.routes';
 import { refreshRoute } from '../lib/refresh-route';
+import { awaitNewerRead } from '../features/matches/awaiting-result-read';
 
 export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   validateSearch: (search: Record<string, unknown>) => {
@@ -79,7 +80,9 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
           setSentFrom(data);
           try {
             // The result is stored: a slow or failed read does not keep the sender here.
-            await refreshRoute(router).catch(() => undefined);
+            await refreshRoute(router).catch(() => {
+              if (data.event) awaitNewerRead(data.event);
+            });
             if (data.event)
               await router.navigate({
                 to: '/matches/$eventId',

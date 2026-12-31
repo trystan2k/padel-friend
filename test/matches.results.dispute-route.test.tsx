@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetAwaitedReads } from '../src/features/matches/awaiting-result-read';
 import type { ResultCorrectionsData } from '../src/features/matches/MatchResultCorrections';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
 import { isUpdateBlocked } from '../src/features/pwa/update-guard';
@@ -148,6 +149,7 @@ const button = (name: string) => screen.queryByRole('button', { name });
 
 afterEach(() => {
   cleanup();
+  forgetAwaitedReads();
   vi.clearAllMocks();
 });
 
@@ -245,6 +247,18 @@ describe('dispute decision route', () => {
     await userEvent.click(button('Keep result')!);
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
     expect(readWhenOpened).toBe(true);
+  });
+
+  it('keeps the decision disabled when the read after it is late', async () => {
+    mocks.resolve.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
+    mocks.invalidate.mockRejectedValue(new Error('slow'));
+    render(page());
+    await userEvent.click(radio('Keep it as sent'));
+    await userEvent.type(screen.getByRole('textbox'), 'Checked with the club.');
+    await userEvent.click(button('Keep result')!);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+    expect(button('Keep result')!.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Loading…')).toBeTruthy();
   });
 
   it('says another admin was faster and shows what was decided', async () => {

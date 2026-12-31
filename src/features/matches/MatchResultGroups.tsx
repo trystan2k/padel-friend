@@ -11,6 +11,8 @@ import { Notice } from '../../components/ui/Notice/Notice';
 import { PageHeading } from '../../components/ui/PageHeading/PageHeading';
 import { ResultRow } from '../../components/ui/ResultRow/ResultRow';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
 import type { MatchEventDetail } from './match-contracts';
 import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
@@ -68,6 +70,7 @@ export function MatchResultGroups({
 }) {
   const { t, i18n } = useTranslation();
   const listId = useId();
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
   const [actionBarSlot, setActionBarSlot] = useState<HTMLElement | null>(null);
   const callerId = corrections?.callerId ?? null;
   const total = event.result_summary.expected_group_count;
@@ -216,8 +219,10 @@ export function MatchResultGroups({
               }
             ]}
           />
+          {awaiting && canRecord && <AwaitingReadNote />}
           {canRecord && (
             <ButtonLink
+              disabled={awaiting}
               to="/matches/$eventId/record"
               params={{ eventId: event.event_id }}
               search={{ correctionProposalId: undefined, groupNumber: number }}

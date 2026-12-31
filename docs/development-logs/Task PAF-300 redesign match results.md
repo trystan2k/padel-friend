@@ -56,3 +56,61 @@ Bring the redesigned result journey to the app: enter, check, send, approve or d
 - Spanish and Portuguese copy has had no native review.
 - The estimate test for an adjusted player can skip its comparison on a used test database.
 - A correction withdrawn during score entry ends on the unavailable page after reload.
+
+## After the first log (2026-12-30 and 2026-12-31)
+
+### Review fixes
+
+- OpenCode review of PR 135: `Disclosure` on Base UI `Collapsible`, `TextButton` in `SetScore`, a faster record page read, and an applying poll that no longer restarts on every render (O1–O4).
+- Result frames updated to show the extras the owner accepted.
+- Later PR notes: the `PAF-420` layout probe became a unit style test (O5), the repair job waits in scenario 10 got their reason (O6), and removing the avatar `aspectRatio` was rejected after measuring it (O7).
+
+### Verification rounds
+
+Scenarios for the journey live in `verify/PAF-300/`; each round is logged there.
+
+| Round              | Code     | Result                                            |
+| ------------------ | -------- | ------------------------------------------------- |
+| local-1 to local-4 | c5b7bb82 | spec errors fixed; local-4 showed two app defects |
+| local-5            | 257b6461 | 13 of 13 passed                                   |
+| preview-1          | c29e47a7 | no scenario ran: a seed helper failed             |
+| preview-2          | 8762d48a | 12 passed, 2 failed                               |
+| preview-3, local-6 | 1c01b1e9 | preview 12 passed, 2 failed; local 13 of 13       |
+| preview-4, local-7 | cc4c3ccc | preview 10 passed, 4 failed; local 13 of 13       |
+| preview-5, local-8 | a5c5dc04 | preview 13 passed, 1 failed; local 13 of 13       |
+
+No round had a full preview pass. The failures of the last preview rounds were mostly database statement timeouts on the preview.
+
+### Defects found by verification (sub-issues)
+
+- `PAF-415`: voided message missing on a single-result match.
+- `PAF-416`: an unfinished set read to screen readers as "In progress".
+- `PAF-417`: avatar initials overflowing their circle at 200% text.
+- `PAF-418`: focus ring of the picked group too tight.
+- `PAF-419`: "Court Court 2" in the report details.
+- `PAF-420`: the invalid set wrapping its row at 390.
+- `PAF-421`: the old disputed card showing after "Result kept".
+
+Follow-ups left in the backlog:
+
+- `PAF-422`: log the real cause when an action answers unavailable.
+- `PAF-423`: reduce database load from live refresh and result approval to stop statement timeouts.
+
+### Page refresh
+
+- A stored dispute left both answer buttons on screen: each refresh cancelled the loaders of the one before, so slow reads never landed (O8). Refresh loops, the applying poll and the result commands now wait for the read.
+- Review of that fix (R1–R5): a 15 s deadline in `src/lib/refresh-route.ts`, the same waiting read for League and repair pages, the record page no longer remounting before the match opens, and at least 1 s between a finished read and the next.
+- preview-5 showed the deadline's cost: "Decision recorded" with the old actions still enabled. After a command whose re-read fails or times out, the result actions are now held, with "Loading…", until newer data arrives (O9, `src/features/matches/awaiting-result-read.ts`).
+- Scenarios 09 and 10 now wait for the stored correction after sending a corrected score (O10).
+
+### Other changes
+
+- `js-yaml` override for a security advisory.
+- The push preferences E2E test waits for the setup button before pressing it (it raced the page).
+
+### Validation of the last fix (on a5c5dc04, before commit)
+
+- Typecheck and lint clean; unit: 413 files, 7360 tests passing.
+- E2E: the match result, review, correction and repair specs, 5 tests passing.
+- The five new tests fail with the hold switched off.
+- `pnpm complete-check` and verification rounds: not run.

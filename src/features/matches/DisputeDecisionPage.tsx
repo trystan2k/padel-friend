@@ -35,6 +35,8 @@ import {
 } from './result-rules';
 import { useMatchResultFreshness } from './use-match-result-freshness';
 import { useCorrectionCommand } from './use-result-correction-command';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 
 const REASON_LIMIT = 500;
 
@@ -79,7 +81,8 @@ function Decide({
   const sidesId = useId();
   const decisionId = useId();
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-  const command = useCorrectionCommand(onRefresh);
+  const command = useCorrectionCommand(onRefresh, event);
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
   useMatchResultFreshness({ eventId: event.event_id, asOf: event.as_of, proposals, onRefresh });
   const [picked, setPicked] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
@@ -315,13 +318,18 @@ function Decide({
         )}
       </div>
       {!corrections.amendmentsError && (
-        <StickyActions helper={open ? t('matches.results.settle.logged') : undefined}>
+        <StickyActions
+          helper={
+            awaiting ? <AwaitingReadNote /> : open ? t('matches.results.settle.logged') : undefined
+          }
+        >
           {!open ? (
             <ButtonLink to="/matches/$eventId" params={{ eventId: event.event_id }}>
               {t('matches.results.approved.done')}
             </ButtonLink>
           ) : decision === 'correct' ? (
             <ButtonLink
+              disabled={awaiting}
               to="/matches/$eventId/record"
               params={{ eventId: event.event_id }}
               search={{
@@ -334,7 +342,7 @@ function Decide({
           ) : (
             <Button
               variant={decision === 'void' ? 'destructiveSolid' : 'primary'}
-              busy={command.pending}
+              busy={command.pending || awaiting}
               focusableWhenDisabled
               onClick={() => void send(decision)}
             >

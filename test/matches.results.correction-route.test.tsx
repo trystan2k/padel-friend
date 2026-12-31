@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetAwaitedReads } from '../src/features/matches/awaiting-result-read';
 import { styles as buttonStyles } from '../src/components/ui/Button/button.styles';
 import { styles as textAreaStyles } from '../src/components/ui/TextField/text-area-field.styles';
 import { hasStyle } from './helpers/stylex';
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn<Command>(),
   review: vi.fn<Command>(),
   cancel: vi.fn<Command>(),
+  resolve: vi.fn<Command>(),
   invalidate: vi.fn<() => Promise<void>>(),
   navigate: vi.fn<(options: unknown) => Promise<void>>(),
   data: {} as Record<string, unknown>
@@ -29,7 +31,7 @@ vi.mock('../src/features/matches/result-amendment.functions', () => ({
   requestResultAmendment: mocks.request,
   reviewResultAmendment: mocks.review,
   cancelResultAmendment: mocks.cancel,
-  resolveResultDispute: vi.fn<() => void>()
+  resolveResultDispute: mocks.resolve
 }));
 vi.mock('../src/features/result-repairs/repair.functions', () => ({
   retryResultRepair: vi.fn<() => void>()
@@ -39,14 +41,21 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     search,
-    className
+    className,
+    disabled
   }: {
+    disabled?: boolean;
     children: ReactNode;
     to: string;
     search?: object;
     className?: string;
   }) => (
-    <a href={to} data-search={JSON.stringify(search)} className={className}>
+    <a
+      href={to}
+      data-search={JSON.stringify(search)}
+      className={className}
+      aria-disabled={disabled || undefined}
+    >
       {children}
     </a>
   ),
@@ -176,7 +185,11 @@ const corrections = (overrides: Partial<ResultCorrectionsData> = {}): ResultCorr
   ...overrides
 });
 
-function page(data: ResultCorrectionsData = corrections(), language: 'en' | 'es' = 'en') {
+function page(
+  data: ResultCorrectionsData = corrections(),
+  language: 'en' | 'es' = 'en',
+  asOf = '2026-10-04T20:00:00Z'
+) {
   mocks.data = {
     event: makeMatchDetail({
       event_id: resultProposal.event_id,
@@ -185,7 +198,7 @@ function page(data: ResultCorrectionsData = corrections(), language: 'en' | 'es'
       competition_status: 'ranked',
       league_name: 'Autumn League',
       timezone: 'UTC',
-      as_of: '2026-10-04T20:00:00Z'
+      as_of: asOf
     }),
     failed: false,
     proposals: [confirmed()],
@@ -215,6 +228,7 @@ async function fill(category: string, text: string) {
 
 afterEach(() => {
   cleanup();
+  forgetAwaitedReads();
   // Reset, not clear: a test's refresh must not reach into the next one.
   vi.resetAllMocks();
 });
@@ -428,22 +442,64 @@ describe('correction route', () => {
     await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true }));
   });
 
-  it('does not stay busy behind a read that never settles', async () => {
+  it('keeps the answers disabled after a slow read, until a later one lands', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       mocks.review.mockImplementation(receipt);
       mocks.invalidate.mockImplementation(() => new Promise<void>(() => undefined));
-      render(page(corrections({ amendments: [review()] })));
-      const approve = () => screen.getByRole('button', { name: 'Approve correction' });
+      const data = corrections({ amendments: [review()] });
+      const view = render(page(data));
+      const answers = () =>
+        ['Approve correction', "Something's wrong"].map((name) =>
+          screen.getByRole('button', { name }).getAttribute('aria-disabled')
+        );
       await act(async () => {
-        fireEvent.click(approve());
+        fireEvent.click(screen.getByRole('button', { name: 'Approve correction' }));
       });
-      expect(approve().getAttribute('aria-disabled')).toBe('true');
       await act(() => vi.advanceTimersByTimeAsync(15_000));
-      expect(approve().getAttribute('aria-disabled')).not.toBe('true');
+      expect(answers()).toEqual(['true', 'true']);
+      expect(screen.getByText('Loading…')).toBeTruthy();
+
+      // The refresh loop goes on reading: its next read arrives.
+      mocks.invalidate.mockImplementation(async () => {
+        view.rerender(page(data, 'en', '2026-10-04T20:01:00Z'));
+      });
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(answers()).not.toContain('true');
+      expect(screen.queryByText('Loading…')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('holds every admin action after a recorded decision the page cannot show yet', async () => {
+    mocks.resolve.mockResolvedValue({ status: 'ok', value: {}, replayed: false });
+    mocks.invalidate.mockRejectedValue(new Error('slow'));
+    const disputed = review({
+      lifecycle: 'disputed',
+      can_approve: false,
+      can_reject: false,
+      can_resolve: true,
+      can_cancel: true,
+      can_submit_candidate: true
+    });
+    const data = corrections({ isAdmin: true, amendments: [disputed] });
+    const view = render(page(data));
+    await userEvent.click(screen.getByRole('button', { name: 'Resolve result' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('radio', { name: /Keep the confirmed result/ }));
+    await userEvent.type(sheet.getByLabelText('Justification'), 'Checked');
+    await userEvent.click(sheet.getByRole('button', { name: 'Record decision' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    const state = () => [
+      button('Resolve result')!.getAttribute('aria-disabled'),
+      button('Cancel correction')!.getAttribute('aria-disabled'),
+      screen.getByText('Replace proposed result').closest('a')!.getAttribute('aria-disabled')
+    ];
+    expect(state()).toEqual(['true', 'true', 'true']);
+    view.rerender(page(data, 'en', '2026-10-04T20:01:00Z'));
+    await waitFor(() => expect(state()).not.toContain('true'));
   });
 
   it('gives a viewer with nothing to answer no buttons', () => {

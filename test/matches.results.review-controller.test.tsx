@@ -73,6 +73,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );
@@ -106,6 +107,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );
@@ -128,7 +130,11 @@ describe('result review mutation controller', () => {
       current_status: 'pending'
     });
     const { result } = renderHook(() =>
-      useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+      useMatchResultReview({
+        proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
+        onRefresh
+      })
     );
 
     await act(async () => {
@@ -149,7 +155,11 @@ describe('result review mutation controller', () => {
       const onRefresh = vi.fn<() => void>();
       mocks.review.mockResolvedValue({ status: 'error', code });
       const { result } = renderHook(() =>
-        useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+        useMatchResultReview({
+          proposal: proposal({ can_approve: true }),
+          asOf: '2026-10-01T00:00:00Z',
+          onRefresh
+        })
       );
 
       await act(async () => {
@@ -166,7 +176,11 @@ describe('result review mutation controller', () => {
     const onRefresh = vi.fn<() => void>();
     mocks.review.mockResolvedValue({ status: 'error', code: 'unavailable' });
     const { result } = renderHook(() =>
-      useMatchResultReview({ proposal: proposal({ can_approve: true }), onRefresh })
+      useMatchResultReview({
+        proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
+        onRefresh
+      })
     );
 
     await act(async () => {
@@ -187,6 +201,7 @@ describe('result review mutation controller', () => {
     const { result } = renderHook(() =>
       useMatchResultReview({
         proposal: proposal({ can_approve: true }),
+        asOf: '2026-10-01T00:00:00Z',
         onRefresh: vi.fn<() => void>()
       })
     );

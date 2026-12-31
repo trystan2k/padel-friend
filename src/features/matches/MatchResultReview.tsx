@@ -38,6 +38,8 @@ import { ResultMeaning } from './ResultMeaning';
 import { useResultClock } from './use-result-clock';
 import { matchResultReviewStyles as s, matchResultStyles as base } from './match-result.styles';
 import { useMatchResultReview } from './use-match-result-review';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 
 /** What the single-result detail knows and the card does not: it then shows the screens. */
 export type ResultScreen = {
@@ -96,7 +98,10 @@ export function MatchResultReview({
   const rejectTrigger = useRef<HTMLButtonElement>(null);
   const resultCard = useRef<HTMLElement>(null);
   const haltedHeading = useRef<HTMLHeadingElement>(null);
-  const review = useMatchResultReview({ proposal, onRefresh });
+  const review = useMatchResultReview({ proposal, asOf, onRefresh });
+  // The actions on screen are older than a stored answer: held until the next read.
+  const awaiting = useAwaitingRead(proposal.event_id, asOf);
+  const busy = review.pending || awaiting;
   // "Done" leaves the screen for the normal match page; a later version is a new question.
   const [doneVersion, setDoneVersion] = useState<number | null>(null);
   const done = doneVersion === proposal.version;
@@ -146,6 +151,7 @@ export function MatchResultReview({
     canSettle && (
       <ButtonLink
         size={size}
+        disabled={awaiting}
         to="/matches/$eventId/results/$proposalId/dispute"
         params={{ eventId, proposalId: proposal.proposal_id }}
       >
@@ -265,6 +271,7 @@ export function MatchResultReview({
           variant="secondary"
           size="md"
           xstyle={s.correctionAction}
+          disabled={awaiting}
           to="/matches/$eventId/record"
           params={{ eventId }}
           search={{
@@ -398,6 +405,7 @@ export function MatchResultReview({
         <ButtonLink
           variant="secondary"
           size="md"
+          disabled={awaiting}
           to="/matches/$eventId/record"
           params={{ eventId }}
           search={{
@@ -409,6 +417,7 @@ export function MatchResultReview({
         </ButtonLink>
       )}
       {history}
+      {awaiting && <AwaitingReadNote />}
 
       {stale && (
         <section {...stylex.props(s.inlineFeedback)}>
@@ -430,6 +439,7 @@ export function MatchResultReview({
         <MatchResultRankedBlocked
           eventId={eventId}
           proposal={proposal}
+          disabled={awaiting}
           // A disputed card has its own correction link, or the admin's "Settle dispute".
           withoutCorrection={proposal.status === 'disputed'}
         />
@@ -450,7 +460,7 @@ export function MatchResultReview({
         <Button
           variant="secondary"
           size="sm"
-          busy={review.pending}
+          busy={busy}
           focusableWhenDisabled
           onClick={() => void review.retry()}
         >
@@ -474,7 +484,7 @@ export function MatchResultReview({
             {showApprove && (
               <Button
                 xstyle={actionStyle}
-                busy={review.pending}
+                busy={busy}
                 focusableWhenDisabled
                 onClick={() => void review.approve()}
               >
@@ -491,7 +501,7 @@ export function MatchResultReview({
                 size={actionSlot === undefined ? undefined : 'md'}
                 xstyle={actionStyle}
                 ref={rejectTrigger}
-                busy={review.pending}
+                busy={busy}
                 focusableWhenDisabled
                 onClick={() => setRejectOpen(true)}
               >
@@ -582,6 +592,7 @@ export function MatchResultReview({
           <MatchResultRankedBlocked
             eventId={eventId}
             proposal={proposal}
+            disabled={awaiting}
             withoutCorrection={halted}
           />
         )}
@@ -737,6 +748,7 @@ export function MatchResultReview({
               <ButtonLink
                 variant="secondary"
                 size="md"
+                disabled={awaiting}
                 to="/matches/$eventId/record"
                 params={{ eventId }}
                 search={{
@@ -751,7 +763,10 @@ export function MatchResultReview({
           {!justApproved && !halted && details}
         </article>
         {(approveShown || rejectShown || message || outcomeShown || halted) && (
-          <StickyActions data-match-action-bar="" helper={approveShown ? answerHelper : undefined}>
+          <StickyActions
+            data-match-action-bar=""
+            helper={awaiting ? <AwaitingReadNote /> : approveShown ? answerHelper : undefined}
+          >
             {message && (
               <output
                 aria-live="polite"
@@ -764,7 +779,7 @@ export function MatchResultReview({
               <Button
                 variant="secondary"
                 size="md"
-                busy={review.pending}
+                busy={busy}
                 focusableWhenDisabled
                 onClick={() => void review.retry()}
               >
@@ -772,11 +787,7 @@ export function MatchResultReview({
               </Button>
             )}
             {approveShown && (
-              <Button
-                busy={review.pending}
-                focusableWhenDisabled
-                onClick={() => void review.approve()}
-              >
+              <Button busy={busy} focusableWhenDisabled onClick={() => void review.approve()}>
                 {t(
                   review.pending
                     ? 'matches.results.review.approving'
@@ -789,7 +800,7 @@ export function MatchResultReview({
                 variant="secondary"
                 size="md"
                 ref={rejectTrigger}
-                busy={review.pending}
+                busy={busy}
                 focusableWhenDisabled
                 onClick={() => setRejectOpen(true)}
               >
@@ -810,6 +821,7 @@ export function MatchResultReview({
               <ButtonLink
                 variant="ghost"
                 size="md"
+                disabled={awaiting}
                 to="/matches/$eventId/results/$proposalId/correction"
                 params={{ eventId, proposalId: proposal.proposal_id }}
               >

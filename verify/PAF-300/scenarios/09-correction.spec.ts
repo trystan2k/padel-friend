@@ -80,7 +80,9 @@ test('09: correction requested, cancelled, entered, checked, disputed and kept',
   await sheet(admin).getByLabel('Court', { exact: true }).fill('Court 9');
   await sheet(admin).getByRole('button', { name: 'Save', exact: true }).click();
   await button(admin, 'Send corrected score').click();
-  await expect(main(admin)).toContainText(/sent|Correction/);
+  // The receipt gives way to the match: only a stored score puts the correction in review there.
+  await expect(admin).not.toHaveURL(/\/record/);
+  await expect(text(admin, 'Corrected result in review').first()).toBeVisible();
 
   await visit(player, address);
   await expect(h1(player)).toHaveText('Is this correction right?');

@@ -40,6 +40,8 @@ import { ResultComparisonFacts } from './ResultComparisonFacts';
 import { ResultCorrectionForm } from './ResultCorrectionForm';
 import { useMatchResultFreshness } from './use-match-result-freshness';
 import { useApplyingPoll, useCorrectionCommand } from './use-result-correction-command';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import { useResultClock } from './use-result-clock';
 
 const LIVE = new Set(['requested', 'proposal_pending', 'disputed', 'approved_pending_repair']);
@@ -144,7 +146,9 @@ function Correction({
   const { t, i18n } = useTranslation();
   const changesId = useId();
   const nextId = useId();
-  const command = useCorrectionCommand(onRefresh);
+  const command = useCorrectionCommand(onRefresh, event);
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
+  const busy = command.pending || awaiting;
   useMatchResultFreshness({ eventId: event.event_id, asOf: event.as_of, proposals, onRefresh });
   const callerId = corrections.callerId ?? null;
   const own = corrections.amendments.filter((item) => item.proposal_id === proposal.proposal_id);
@@ -256,10 +260,15 @@ function Correction({
 
   const feedback = command.feedback;
   const failure = feedback && feedback.kind !== 'done' ? t(feedback.copy) : null;
-  const notice = failure && !rejectOpen && (
-    <Notice tone="warning" role="alert">
-      {failure}
-    </Notice>
+  const notice = (
+    <>
+      {failure && !rejectOpen && (
+        <Notice tone="warning" role="alert">
+          {failure}
+        </Notice>
+      )}
+      {awaiting && <AwaitingReadNote />}
+    </>
   );
   const doneLink = (variant: 'primary' | 'secondary') => (
     <ButtonLink
@@ -353,7 +362,7 @@ function Correction({
       <Button
         variant="secondary"
         size="md"
-        busy={command.pending}
+        busy={busy}
         focusableWhenDisabled
         onClick={() =>
           void command.run(
@@ -413,6 +422,7 @@ function Correction({
         <ResultCorrectionForm
           mayEnter={corrections.isAdmin || callerId === event.creator_id}
           pending={command.pending}
+          held={awaiting}
           onSubmit={request}
         >
           {notice}
@@ -468,6 +478,7 @@ function Correction({
           <StickyActions>
             {mayEnter ? (
               <ButtonLink
+                disabled={awaiting}
                 to="/matches/$eventId/record"
                 params={{ eventId: event.event_id }}
                 search={{
@@ -531,7 +542,12 @@ function Correction({
           <StickyActions>
             {item.can_resolve && item.candidate ? (
               <>
-                <Button ref={resolveTrigger} onClick={() => setResolveOpen(true)}>
+                <Button
+                  ref={resolveTrigger}
+                  busy={awaiting}
+                  focusableWhenDisabled
+                  onClick={() => setResolveOpen(true)}
+                >
                   {t('matches.corrections.resolve.open')}
                 </Button>
                 {doneLink('secondary')}
@@ -624,7 +640,7 @@ function Correction({
         >
           {approveShown && (
             <Button
-              busy={command.pending}
+              busy={busy}
               focusableWhenDisabled
               onClick={() => void answer('approve', null, null)}
             >
@@ -636,7 +652,7 @@ function Correction({
               variant="secondary"
               size="md"
               ref={rejectTrigger}
-              busy={command.pending}
+              busy={busy}
               focusableWhenDisabled
               onClick={() => {
                 command.clearFeedback();

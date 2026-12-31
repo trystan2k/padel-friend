@@ -14,6 +14,8 @@ import { MatchResultScoreboard } from './MatchResultScoreboard';
 import type { ResultAmendment } from './result-amendment-model';
 import { correctionActorName } from './result-rules';
 import { cancelResultAmendment, resolveResultDispute } from './result-amendment.functions';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import { ResultCorrectionDialog } from './ResultCorrectionDialog';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 import { useCorrectionCommand } from './use-result-correction-command';
@@ -48,7 +50,8 @@ export function MatchResultAmendmentCard({
   };
 }) {
   const { t, i18n } = useTranslation();
-  const command = useCorrectionCommand(onRefresh);
+  const command = useCorrectionCommand(onRefresh, event);
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
   const [ownResolveOpen, setOwnResolveOpen] = useState(false);
   const ownTrigger = useRef<HTMLButtonElement>(null);
   const resolveOpen = resolveControl?.open ?? ownResolveOpen;
@@ -221,6 +224,8 @@ export function MatchResultAmendmentCard({
         </output>
       )}
 
+      {awaiting && !onCorrectionPage && <AwaitingReadNote />}
+
       <div {...stylex.props(c.actions)}>
         {openOnPage && (
           <ButtonLink
@@ -241,6 +246,7 @@ export function MatchResultAmendmentCard({
             // Frame TSj3J: replacing a score is the secondary action; the first one leads.
             variant={candidate ? 'secondary' : 'primary'}
             size="md"
+            disabled={awaiting}
             to="/matches/$eventId/record"
             params={{ eventId: event.event_id }}
             search={{
@@ -257,7 +263,7 @@ export function MatchResultAmendmentCard({
             variant="secondary"
             size="md"
             ref={resolveTrigger}
-            busy={command.pending}
+            busy={command.pending || awaiting}
             focusableWhenDisabled
             onClick={() => setResolveOpen(true)}
           >
@@ -268,7 +274,7 @@ export function MatchResultAmendmentCard({
           <Button
             variant="secondary"
             size="md"
-            busy={command.pending}
+            busy={command.pending || awaiting}
             focusableWhenDisabled
             onClick={() =>
               void command.run(

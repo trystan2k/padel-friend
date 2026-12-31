@@ -77,6 +77,9 @@ test('10: an accepted correction is applied; a disputed one replaced and voided'
   await enterSet(admin, 2, 4, 6);
   await button(admin, 'Review result').click();
   await button(admin, 'Send corrected score').click();
+  // Stored before the players are asked to check it.
+  await expect(admin).not.toHaveURL(/\/record/);
+  await expect(text(admin, 'Corrected result in review').first()).toBeVisible();
 
   const p1 = await actor(account('s10-p1'));
   await visit(p1, address);

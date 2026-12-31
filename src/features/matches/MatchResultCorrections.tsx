@@ -10,6 +10,8 @@ import type { ResultAmendment } from './result-amendment-model';
 import type { ResultDisputeResolution } from './result-dispute-model';
 import { resultCorrectionStyles as c } from './result-correction.styles';
 import { useApplyingPoll } from './use-result-correction-command';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 
 export type ResultCorrectionsData = {
   amendments: ResultAmendment[];
@@ -44,6 +46,7 @@ export function MatchResultCorrections({
   withoutRequests?: boolean;
 }) {
   const { t } = useTranslation();
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
   useApplyingPoll(
     amendments.some((item) => item.pending_application),
     onRefresh
@@ -94,11 +97,13 @@ export function MatchResultCorrections({
           onRefresh={onRefresh}
         />
       ))}
+      {awaiting && requestable.length > 0 && <AwaitingReadNote />}
       {requestable.map((proposal) => (
         <ButtonLink
           key={proposal.proposal_id}
           variant="secondary"
           size="md"
+          disabled={awaiting}
           to="/matches/$eventId/results/$proposalId/correction"
           params={{ eventId: event.event_id, proposalId: proposal.proposal_id }}
         >

@@ -23,6 +23,8 @@ import {
   matchResultStyles as s
 } from './match-result.styles';
 import { useMatchResultFreshness } from './use-match-result-freshness';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 
 export function MatchResultDetail({
   event,
@@ -46,6 +48,7 @@ export function MatchResultDetail({
   selectedGroup?: number;
 }) {
   const { t, i18n } = useTranslation();
+  const awaiting = useAwaitingRead(event.event_id, event.as_of);
   useMatchResultFreshness({
     eventId: event.event_id,
     asOf: event.as_of,
@@ -235,10 +238,12 @@ export function MatchResultDetail({
                   </h3>
                   <StatusBadge>{t('matches.results.awaitingResult')}</StatusBadge>
                 </header>
+                {awaiting && canRecord && <AwaitingReadNote />}
                 {canRecord && (
                   <ButtonLink
                     variant="secondary"
                     size="sm"
+                    disabled={awaiting}
                     to="/matches/$eventId/record"
                     params={{ eventId: event.event_id }}
                     search={{ correctionProposalId: undefined, groupNumber }}

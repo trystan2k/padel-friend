@@ -26,6 +26,8 @@ import {
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchInvitation } from './match-invitation-model';
 import { MatchRequestQueue } from './MatchRequestQueue';
+import { useAwaitingRead } from './awaiting-result-read';
+import { AwaitingReadNote } from './AwaitingReadNote';
 import type { MatchEventDetail } from './match-contracts';
 import type {
   MatchRegistrationQueue,
@@ -110,6 +112,8 @@ export function MatchDetailPage({
   const { t } = useTranslation();
   const editTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
+  // A result just sent from here is not on screen yet.
+  const awaiting = useAwaitingRead(event?.event_id ?? '', event?.as_of ?? '');
   const wasEditing = useRef(false);
   // Leaving the edit page returns focus to its trigger (or the page heading when it is gone).
   useEffect(() => {
@@ -458,10 +462,11 @@ export function MatchDetailPage({
         {started && management?.correction.available && (
           <StickyActions
             data-match-action-bar=""
-            helper={t('matches.detail.action.started')}
+            helper={awaiting ? <AwaitingReadNote /> : t('matches.detail.action.started')}
             xstyle={shell.actionBar}
           >
             <ButtonLink
+              disabled={awaiting}
               to="/matches/$eventId/record"
               params={{ eventId: management.correction.event_id }}
               search={{ correctionProposalId: undefined, groupNumber: undefined }}
