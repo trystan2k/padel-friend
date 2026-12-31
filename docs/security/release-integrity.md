@@ -93,18 +93,19 @@ Every server function that answers with a fallback, such as `unavailable`, write
 | `source`    | RPC or table of the failed call; absent for Auth and Storage                                                   |
 | `attempt`   | How many times that same call failed inside this request                                                       |
 
-| `failure`                       | Cause                                                             |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `57014`                         | Statement timeout                                                 |
-| `55P03`                         | Lock timeout                                                      |
-| `PGRST003`                      | PostgREST could not get a pool connection                         |
-| Other five characters, `PGRST…` | SQLSTATE or PostgREST code                                        |
-| `HTTP_<status>`                 | A failed call without a usable code, for example a gateway page   |
-| `NETWORK_ERROR`                 | No response                                                       |
-| `UNREADABLE_RESPONSE`           | An answer that cannot be read, or a receipt for another command   |
-| `PUSH_CONFIG_UNAVAILABLE`       | Push is off, misconfigured or cannot sign for the device          |
-| `PUSH_RESERVATION_UNAVAILABLE`  | A test push is off or paused for the account, or cannot be signed |
-| `UNKNOWN`                       | None of these                                                     |
+| `failure`                       | Cause                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `57014`                         | Statement timeout                                                                                   |
+| `55P03`                         | Lock timeout                                                                                        |
+| `PGRST003`                      | PostgREST could not get a pool connection                                                           |
+| Other five characters, `PGRST…` | SQLSTATE or PostgREST code                                                                          |
+| `HTTP_<status>`                 | A failed call without a usable code, for example a gateway page                                     |
+| `NETWORK_ERROR`                 | No response                                                                                         |
+| `UNREADABLE_RESPONSE`           | An answer that cannot be read, or a receipt for another command                                     |
+| `PUSH_CONFIG_UNAVAILABLE`       | Push is off, misconfigured or cannot sign for the device                                            |
+| `PUSH_RESERVATION_UNAVAILABLE`  | A test push is off or paused for the account, or cannot be signed                                   |
+| `…_UNAVAILABLE`, `…_FAILED`     | An error the server swallowed with no failed call behind it, for example `HOME_MATCHES_UNAVAILABLE` |
+| `UNKNOWN`                       | None of these                                                                                       |
 
 Some operations keep their own event name (`result.review`, `match.join`, `request.failure`, …) and carry the same fields instead of a second `function.fallback` line. A `request.failure` line also has these fields when the thrown code is a domain rejection.
 

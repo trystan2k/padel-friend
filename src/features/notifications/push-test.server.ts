@@ -78,6 +78,8 @@ export async function deliverTestPush({
     await retire();
     return 'expired';
   }
+  // The push service refused our keys: without this the line would read as unreadable.
+  if (outcome === 'unavailable') noteFailure(new Error('PUSH_CONFIG_UNAVAILABLE'));
   emitDiagnostic('push.failure', 'failure', {
     code: outcome === 'unavailable' ? 'PUSH_CONFIG_UNAVAILABLE' : 'PUSH_FAILED',
     status: httpStatus

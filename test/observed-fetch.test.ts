@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readResultsToReview } from '../src/features/matches/result-review-queue.server';
 import { observeOperation, runWithDiagnostics } from '../src/lib/diagnostics.server';
 import { observedFetch } from '../src/lib/supabase/observed-fetch.server';
 
@@ -69,6 +70,18 @@ describe('observed fetch', () => {
     expect(lines()).toMatchObject([
       { operation: 'getThing', failure, source: 'review_match', attempt: 1 }
     ]);
+  });
+
+  it.each([
+    ['PGRST202', 404],
+    ['42501', 403]
+  ])('keeps %s when a wrapper error is swallowed', async (code, status) => {
+    stubFetch(json({ code, message: 'refused' }, status));
+    await observe(async () => {
+      const answer = await readResultsToReview(client(observedFetch), 'user', null);
+      return { error: answer.status === 'unavailable' };
+    });
+    expect(lines()).toMatchObject([{ failure: code, source: 'list_match_events' }]);
   });
 
   it('calls an answer it cannot read unreadable', async () => {

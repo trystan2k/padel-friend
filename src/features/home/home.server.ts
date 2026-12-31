@@ -117,9 +117,15 @@ async function readLineUp(client: PlayerClient, eventId: string): Promise<HomeLi
   assertSession(own.error);
   const entries = roster.error ? null : parseMatchRoster(roster.data);
   const registration = own.error ? null : parseMyMatchRegistration(own.data);
-  if ((!roster.error && !entries) || (!own.error && !registration))
-    noteFailure(new Error('UNREADABLE_RESPONSE'));
-  return lineUpOf(entries, registration);
+  const lineUp = lineUpOf(entries, registration);
+  if (lineUp.status === 'unavailable')
+    // A failed read already recorded its code; otherwise the payloads are bad or disagree.
+    noteFailure(
+      roster.error || own.error
+        ? new Error('HOME_LINE_UP_UNAVAILABLE')
+        : new Error('UNREADABLE_RESPONSE')
+    );
+  return lineUp;
 }
 
 /**

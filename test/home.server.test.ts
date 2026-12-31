@@ -21,6 +21,7 @@ import { readHome } from '../src/features/home/home.server';
 import { makeMatchCreationOptions, makeMatchRpcListRow } from './helpers/match-fixtures';
 import { resultProposal } from './helpers/match-result-fixtures';
 import { observed } from './helpers/observed';
+import { recordFailure } from '../src/lib/diagnostics.server';
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -526,6 +527,31 @@ describe('readHome', () => {
         expect(names.filter((name) => name === once)).toHaveLength(1);
       expect(names).not.toContain('public_community_discovery');
       expect(JSON.stringify(home)).not.toContain(USER);
+    });
+
+    const observedHome = (rpc: Rpc) => observed(() => lineUpWith(rpc));
+
+    it.each(['list_match_event_registrations', 'get_my_match_registration'] as const)(
+      'logs the recorded code when %s is refused',
+      async (name) => {
+        const { value, lines } = await observedHome({
+          [name]: () => {
+            // What the client's fetch wrapper records for a refused call.
+            recordFailure(name, { failure: '42501', source: name, severe: false });
+            return { data: null, error: { code: '42501' } };
+          }
+        });
+        expect(value?.line_up).toEqual({ status: 'unavailable' });
+        expect(lines).toMatchObject([{ code: 'PARTIAL', failure: '42501', source: name }]);
+      }
+    );
+
+    it('logs two reads that disagree as unreadable', async () => {
+      const { value, lines } = await observedHome({
+        get_my_match_registration: () => ({ data: { ...mine, accepted_order: 9 }, error: null })
+      });
+      expect(value?.line_up).toEqual({ status: 'unavailable' });
+      expect(lines).toMatchObject([{ code: 'PARTIAL', failure: 'UNREADABLE_RESPONSE' }]);
     });
 
     it.each(['list_match_event_registrations', 'get_my_match_registration'] as const)(

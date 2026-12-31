@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { setResponseHeader } from '@tanstack/react-start/server';
 import { requireAuthenticatedClient } from '../auth/auth.server';
-import { emitDiagnostic, safeErrorCode } from '../../lib/diagnostics.server';
+import { emitDiagnostic, noteFailure, safeErrorCode } from '../../lib/diagnostics.server';
 import {
   parseResultRepairAttempts,
   parseResultRepairClaim,
@@ -85,6 +85,7 @@ export const retryResultRepair = createServerFn({ method: 'POST' })
     }
     const execution = parseResultRepairExecution(executed);
     if (!execution || execution.job.job_id !== data.job_id) {
+      noteFailure(new Error('UNREADABLE_RESPONSE'));
       emitDiagnostic('replay.fail', 'failure', {
         reference: data.job_id,
         attempt: claim.attempt_number,

@@ -105,6 +105,18 @@ function isThrownFallback(code: string) {
   return code === 'INTERNAL' || /(_UNAVAILABLE|_FAILED)$|^INVALID_\w+_RESPONSE$/.test(code);
 }
 
+// Codes that are causes themselves, although they are named like a wrapper around one.
+const NOTED_CAUSES = new Set([
+  'PUSH_CONFIG_UNAVAILABLE',
+  'PUSH_RESERVATION_UNAVAILABLE',
+  'SERVICE_ROLE_UNAVAILABLE'
+]);
+
+/** An application code such as MATCH_LIST_UNAVAILABLE: it says what failed, not why. */
+function isWrapper(code: string) {
+  return /_(UNAVAILABLE|FAILED)$/.test(code) && !NOTED_CAUSES.has(code);
+}
+
 /** The latest severe failure, otherwise the latest one. */
 function mainFailure({ failures }: Operation) {
   const all = [...failures.values()];
@@ -225,11 +237,21 @@ export function clearFailure(key: string) {
   storage.getStore()?.operation?.failures.delete(key);
 }
 
-/** Keeps a swallowed error visible. A severe failure already recorded is closer to the cause. */
+/**
+ * Keeps a swallowed error visible. A severe failure already recorded is closer to the cause, and
+ * so is any recorded failure when the swallowed error only wraps it.
+ */
 export function noteFailure(error: unknown) {
   const operation = storage.getStore()?.operation;
-  if (!operation || mainFailure(operation)?.severe) return;
+  if (!operation) return;
+  const recorded = mainFailure(operation);
+  if (recorded?.severe) return;
   const code = safeErrorCode(error);
+  if (recorded && isWrapper(code)) {
+    // Swallowed after all, so a refused call is now what the answer is missing.
+    recorded.severe = true;
+    return;
+  }
   recordFailure(`noted:${code}`, {
     failure: code === 'INTERNAL' ? 'UNKNOWN' : code,
     severe: true
