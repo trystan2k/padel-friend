@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -426,6 +426,24 @@ describe('correction route', () => {
     render(page(corrections({ amendments: [review()] })));
     await userEvent.click(screen.getByRole('button', { name: 'Approve correction' }));
     await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true }));
+  });
+
+  it('does not stay busy behind a read that never settles', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      mocks.review.mockImplementation(receipt);
+      mocks.invalidate.mockImplementation(() => new Promise<void>(() => undefined));
+      render(page(corrections({ amendments: [review()] })));
+      const approve = () => screen.getByRole('button', { name: 'Approve correction' });
+      await act(async () => {
+        fireEvent.click(approve());
+      });
+      expect(approve().getAttribute('aria-disabled')).toBe('true');
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(approve().getAttribute('aria-disabled')).not.toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('gives a viewer with nothing to answer no buttons', () => {

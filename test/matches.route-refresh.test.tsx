@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -9,8 +9,15 @@ const mocks = vi.hoisted(() => ({
   detailProps: undefined as { onRetry?: () => void | Promise<void> } | undefined,
   navigate: vi.fn<() => Promise<void>>(),
   recordProps: undefined as
-    | { onSent: () => Promise<void>; onReload: () => void | Promise<void> }
-    | undefined
+    | {
+        event: { event_id: string; as_of: string } | null;
+        onSent: () => Promise<void>;
+        onReload: () => void | Promise<void>;
+      }
+    | undefined,
+  recordMounts: 0,
+  event: null as { event_id: string; as_of: string } | null,
+  repairRefresh: undefined as (() => void | Promise<void>) | undefined
 }));
 vi.mock('@tanstack/react-router', async (original) => {
   const actual = await original<typeof import('@tanstack/react-router')>();
@@ -23,10 +30,12 @@ vi.mock('@tanstack/react-router', async (original) => {
     createFileRoute: () => (options: object) => ({
       options,
       useLoaderData: () => ({
-        event: null,
+        event: mocks.event,
         failed: false,
-        corrections: { amendments: [] }
+        corrections: { amendments: [] },
+        result: { status: 'ok', value: {} }
       }),
+      useParams: () => ({ communityId: 'community' }),
       useSearch: () => ({}),
       useRouteContext: () => null
     })
@@ -38,18 +47,35 @@ vi.mock('../src/features/matches/MatchDetailPage', () => ({
     return null;
   }
 }));
-vi.mock('../src/features/matches/RecordMatchResultPage', () => ({
-  RecordMatchResultPage: (props: NonNullable<typeof mocks.recordProps>) => {
-    mocks.recordProps = props;
+vi.mock('../src/features/matches/RecordMatchResultPage', async () => {
+  const { useEffect } = await import('react');
+  return {
+    RecordMatchResultPage: (props: NonNullable<typeof mocks.recordProps>) => {
+      mocks.recordProps = props;
+      useEffect(() => {
+        mocks.recordMounts += 1;
+      }, []);
+      return null;
+    }
+  };
+});
+vi.mock('../src/features/result-repairs/ResultRepairDiagnostics', () => ({
+  ResultRepairDiagnostics: (props: { onRefresh: () => void | Promise<void> }) => {
+    mocks.repairRefresh = props.onRefresh;
     return null;
   }
 }));
 import { Route } from '../src/routes/_protected.matches.$eventId';
 import { Route as RecordRoute } from '../src/routes/_protected.matches.$eventId.record';
+import { Route as CommunityRepairs } from '../src/routes/_protected.community.$communityId.repairs';
+import { Route as PlatformRepairs } from '../src/routes/_protected.platform-admin.result-repairs';
 
 afterEach(() => {
   cleanup();
   mocks.invalidate.mockReset();
+  mocks.navigate.mockReset();
+  mocks.event = null;
+  mocks.recordMounts = 0;
   mocks.hasChild = false;
   mocks.settled = undefined;
 });
@@ -71,7 +97,6 @@ describe('match detail route refresh seam', () => {
 
     const pending = mountRoute()();
 
-    expect(pending).toBe(slow);
     expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     let done = false;
     void Promise.resolve(pending).then(() => (done = true));
@@ -106,5 +131,58 @@ describe('record route refresh seam', () => {
     await mocks.recordProps!.onReload();
 
     expect(mocks.invalidate.mock.calls).toEqual([[{ sync: true }], [{ sync: true }]]);
+  });
+
+  it('keeps the page sent from as it was until the match opens', async () => {
+    mocks.event = { event_id: 'event', as_of: 'before' };
+    const Component = RecordRoute.options.component!;
+    const view = render(<Component />);
+    let open!: () => void;
+    mocks.navigate.mockReturnValue(new Promise<void>((resolve) => (open = resolve)));
+    mocks.invalidate.mockImplementation(async () => {
+      mocks.event = { event_id: 'event', as_of: 'after' };
+      view.rerender(<Component />);
+    });
+
+    let sent!: Promise<void>;
+    await act(async () => {
+      sent = mocks.recordProps!.onSent();
+    });
+    expect(mocks.navigate).toHaveBeenCalled();
+    view.rerender(<Component />);
+    expect(mocks.recordProps!.event!.as_of).toBe('before');
+    expect(mocks.recordMounts).toBe(1);
+
+    await act(async () => {
+      open();
+      await sent;
+    });
+    expect(mocks.recordProps!.event!.as_of).toBe('after');
+  });
+
+  it('opens the match although the read after sending fails', async () => {
+    mocks.event = { event_id: 'event', as_of: 'before' };
+    mocks.invalidate.mockRejectedValue(new Error('slow'));
+    const Component = RecordRoute.options.component!;
+    render(<Component />);
+
+    await act(() => mocks.recordProps!.onSent());
+
+    expect(mocks.navigate).toHaveBeenCalled();
+  });
+});
+
+describe('repair routes refresh seam', () => {
+  it.each([
+    ['community', CommunityRepairs],
+    ['platform', PlatformRepairs]
+  ])('waits for the data on the %s queue', async (_, route) => {
+    mocks.invalidate.mockResolvedValue();
+    const Component = route.options.component!;
+    render(<Component />);
+
+    await mocks.repairRefresh!();
+
+    expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
   });
 });

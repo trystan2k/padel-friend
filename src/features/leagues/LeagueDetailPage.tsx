@@ -37,6 +37,7 @@ import {
 import { LeagueStandingsHistory } from './LeagueStandingsHistory';
 import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
 import { styles } from './league.styles';
+import { refreshRoute } from '../../lib/refresh-route';
 
 type Feedback = { kind: 'success'; key: string } | { kind: 'error'; code: LeagueErrorCode } | null;
 
@@ -100,22 +101,20 @@ export function LeagueDetailPage({
   const keepOpen = useRef<HTMLButtonElement>(null);
   const period = useLeaguePeriodText(league);
   useRefreshWhenVisible(
-    () => router.invalidate(),
+    () => refreshRoute(router),
     league.status === 'active',
     league.end_mode === 'fixed_date' ? league.end_at : null,
     `league:${league.id}`
   );
   const reload = () => {
     setReloading(true);
-    void router
-      .invalidate()
+    void refreshRoute(router)
       .catch(() => undefined)
       .finally(() => setReloading(false));
   };
   const retryStandings = () => {
     setRetryingStandings(true);
-    void router
-      .invalidate()
+    void refreshRoute(router)
       .catch(() => undefined)
       .finally(() => setRetryingStandings(false));
   };

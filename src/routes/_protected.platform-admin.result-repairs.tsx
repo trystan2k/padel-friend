@@ -3,6 +3,7 @@ import { ResultRepairDiagnostics } from '../features/result-repairs/ResultRepair
 import { ResultRepairLoadError } from '../features/result-repairs/ResultRepairLoadError';
 import { getResultRepairDiagnostics } from '../features/result-repairs/repair.functions';
 import { createI18n, resolveLocale } from '../i18n/config';
+import { refreshRoute } from '../lib/refresh-route';
 
 export const Route = createFileRoute('/_protected/platform-admin/result-repairs')({
   loader: async ({ context }) => ({
@@ -27,7 +28,7 @@ export const Route = createFileRoute('/_protected/platform-admin/result-repairs'
 function PlatformRepairsPage() {
   const { result } = Route.useLoaderData();
   const router = useRouter();
-  const refresh = () => router.invalidate();
+  const refresh = () => refreshRoute(router);
   return result.status === 'ok' ? (
     <ResultRepairDiagnostics
       diagnostics={result.value}

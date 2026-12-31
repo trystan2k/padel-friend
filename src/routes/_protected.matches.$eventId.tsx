@@ -31,6 +31,7 @@ import {
   loadMatchResultProposals,
   loadResultCorrections
 } from '../features/matches/match-result.routes';
+import { refreshRoute } from '../lib/refresh-route';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -231,9 +232,8 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       <MatchDetailPage
         event={data.event}
         loadError={data.failed}
-        // Awaitable so the result freshness loop observes slow and failed reloads. `sync`, or it
-        // resolves before the data is in and the next read cancels this one.
-        onRetry={() => router.invalidate({ sync: true })}
+        // Awaitable so the result freshness loop observes slow and failed reloads.
+        onRetry={() => refreshRoute(router)}
         registration={data.registration}
         registrationError={data.registrationFailed}
         callerLevel={data.callerLevel}

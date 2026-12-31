@@ -9,7 +9,7 @@ import type {
   ResultRejectionReason
 } from '../src/features/matches/match-result-model';
 import { parseResultProposals } from '../src/features/matches/match-result-model';
-import { REFRESH_INTERVAL_MS } from '../src/lib/authoritative-refresh';
+import { REFRESH_INTERVAL_MS, REFRESH_MIN_PAUSE_MS } from '../src/lib/authoritative-refresh';
 import { useMatchResultFreshness } from '../src/features/matches/use-match-result-freshness';
 import { useMatchResultReview } from '../src/features/matches/use-match-result-review';
 import { isUpdateBlocked } from '../src/features/pwa/update-guard';
@@ -248,7 +248,7 @@ describe('result freshness controller', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(30);
+      await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS);
     });
     expect(onRefresh).toHaveBeenCalledTimes(2);
 
@@ -347,7 +347,7 @@ describe('result freshness controller', () => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('online'));
     });
-    await act(async () => await vi.advanceTimersByTimeAsync(30));
+    await act(async () => await vi.advanceTimersByTimeAsync(REFRESH_MIN_PAUSE_MS));
     expect(onRefresh).toHaveBeenCalledTimes(2);
 
     await act(async () => vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS));

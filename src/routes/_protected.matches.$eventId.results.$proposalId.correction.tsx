@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi, useRouter } from '@tanstack/react-router';
 import { ResultCorrectionPage } from '../features/matches/ResultCorrectionPage';
+import { refreshRoute } from '../lib/refresh-route';
 
 // No loader: match detail already read the match, its results and corrections, all server-side.
 const match = getRouteApi('/_protected/matches/$eventId');
@@ -19,8 +20,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId/results/$prop
           proposals={data.proposals}
           proposalsError={data.proposalsError}
           corrections={data.corrections}
-          // Waits for the read: a background reload answers on the old data.
-          onRefresh={() => router.invalidate({ sync: true })}
+          onRefresh={() => refreshRoute(router)}
           onEnterScore={(amendmentId, groupNumber) =>
             router.navigate({
               to: '/matches/$eventId/record',

@@ -20,6 +20,7 @@ import type {
   ResultRepairSchedulerHealth
 } from './repair-model';
 import { getResultRepairAttempts } from './repair.functions';
+import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 
 type Scope = { kind: 'platform' } | { kind: 'community'; communityId: string };
 type When = (iso: string | null) => string;
@@ -45,11 +46,14 @@ export function ResultRepairDiagnostics({
   const processing = diagnostics.jobs.some(
     (job) => job.status === 'queued' || job.status === 'running'
   );
-  useEffect(() => {
-    if (!processing) return undefined;
-    const timer = setInterval(() => void onRefresh(), 10_000);
-    return () => clearInterval(timer);
-  }, [processing, onRefresh]);
+  useAuthoritativeRefresh({
+    scope: 'result-repairs',
+    enabled: processing,
+    intervalMs: 10_000,
+    refresh: async () => {
+      await onRefresh();
+    }
+  });
   const counts = RESULT_REPAIR_STATUSES.map((status) => ({
     status,
     count: diagnostics.jobs.filter((job) => job.status === status).length

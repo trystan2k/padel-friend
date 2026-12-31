@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useAuthoritativeRefresh } from './use-authoritative-refresh';
+import { refreshRoute } from './refresh-route';
 
 /**
  * Authoritative refresh for loader-backed surfaces: invalidating the router re-runs the route's
@@ -20,8 +21,6 @@ export function useRouteRefresh({
     scope,
     enabled,
     intervalMs,
-    // `sync`: without it the call resolves while the loaders still run, so the next read cancels
-    // them, and a read slower than the cadence never reaches the screen.
-    refresh: () => router.invalidate({ sync: true })
+    refresh: () => refreshRoute(router)
   });
 }

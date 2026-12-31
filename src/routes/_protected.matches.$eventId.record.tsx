@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { useState } from 'react';
 import { RecordMatchResultPage } from '../features/matches/RecordMatchResultPage';
 import { getMatchEvent } from '../features/matches/matches.functions';
 import {
@@ -9,6 +10,7 @@ import { listMatchEventRegistrations } from '../features/matches/match-registrat
 import { getMatchEventResultProposals } from '../features/matches/match-result.functions';
 import { amendmentCandidateSubmitter } from '../features/matches/result-amendment-candidate';
 import { loadResultCorrections } from '../features/matches/match-result.routes';
+import { refreshRoute } from '../lib/refresh-route';
 
 export const Route = createFileRoute('/_protected/matches/$eventId/record')({
   validateSearch: (search: Record<string, unknown>) => {
@@ -51,7 +53,11 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
     };
   },
   component: () => {
-    const data = Route.useLoaderData();
+    const loaded = Route.useLoaderData();
+    // What a result was sent from stays on screen until the match opens: the read in between would
+    // remount the page and drop its receipt.
+    const [sentFrom, setSentFrom] = useState<typeof loaded | null>(null);
+    const data = sentFrom ?? loaded;
     const search = Route.useSearch();
     const router = useRouter();
     const callerId = Route.useRouteContext({ select: (context) => context.authUserId });
@@ -68,15 +74,20 @@ export const Route = createFileRoute('/_protected/matches/$eventId/record')({
         onCorrect={amendment ? amendmentCandidateSubmitter(amendment) : undefined}
         correctionProposalId={search.correctionProposalId}
         initialGroup={search.groupNumber}
-        // Waits for the read: a background reload answers on the old data.
-        onReload={() => router.invalidate({ sync: true })}
+        onReload={() => refreshRoute(router)}
         onSent={async () => {
-          await router.invalidate({ sync: true });
-          if (data.event)
-            await router.navigate({
-              to: '/matches/$eventId',
-              params: { eventId: data.event.event_id }
-            });
+          setSentFrom(data);
+          try {
+            // The result is stored: a slow or failed read does not keep the sender here.
+            await refreshRoute(router).catch(() => undefined);
+            if (data.event)
+              await router.navigate({
+                to: '/matches/$eventId',
+                params: { eventId: data.event.event_id }
+              });
+          } finally {
+            setSentFrom(null);
+          }
         }}
       />
     );

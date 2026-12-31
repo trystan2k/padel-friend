@@ -1,5 +1,7 @@
 /** Cadence of the visible-online authoritative re-read: converges two active clients inside the 5 s budget. */
 export const REFRESH_INTERVAL_MS = 3_000;
+/** Least rest between a finished read and the next one of the loop, so a slow database gets room. */
+export const REFRESH_MIN_PAUSE_MS = 1_000;
 /** Ceiling of the error backoff: a failing reader is retried at most this far apart. */
 export const REFRESH_MAX_INTERVAL_MS = 30_000;
 
@@ -78,7 +80,8 @@ export function createRefreshLoop({
     timer = null;
   };
 
-  const schedule = () => {
+  /** `spent`: the time the last good read took, already part of the wait for the next one. */
+  const schedule = (spent = 0, delay = backoffDelay(intervalMs, maxIntervalMs, failures)) => {
     clearTimer();
     if (!started) return;
     if (!isActive()) {
@@ -90,7 +93,7 @@ export function createRefreshLoop({
         timer = null;
         void run();
       },
-      backoffDelay(intervalMs, maxIntervalMs, failures)
+      Math.max(delay - spent, Math.min(delay, REFRESH_MIN_PAUSE_MS))
     );
   };
 
@@ -109,6 +112,7 @@ export function createRefreshLoop({
     running = true;
     trailing = false;
     const mine = generation;
+    const startedAt = Date.now();
     const isCurrent = () => started && mine === generation;
     let fatal: unknown = null;
     let failed = false;
@@ -131,10 +135,10 @@ export function createRefreshLoop({
     setStatus(failed ? 'stale' : 'fresh');
     if (trailing) {
       trailing = false;
-      void run();
+      schedule(0, REFRESH_MIN_PAUSE_MS);
       return;
     }
-    schedule();
+    schedule(failed ? 0 : Date.now() - startedAt);
   };
 
   const wake = () => {

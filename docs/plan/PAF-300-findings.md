@@ -52,3 +52,8 @@ Source: code review (C) and UX/UI review (U) of `origin/main...c52d7af6`.
 | O6 | nit | related | PR 135: repair-job timeout comments in verify scenario 10 did not name the result repair job | fixed |
 | O7 | nit | related | PR 135: Avatar `aspectRatio` called dead; it is not: at 200% text removing it makes ovals (md "MW" 53.8×40.6 instead of 53.8×53.8, Chromium). Kept, with a comment | rejected |
 | O8 | major | related | preview-4 scenario 09: a dispute was stored but the correction page kept both answer buttons. `router.invalidate()` resolves while loaders still run, so the next read cancelled them and reads slower than the cadence never landed. Refresh loops, applying poll and the result commands now wait (`sync`) | fixed |
+| R1 | major | related | b7a6c7ee review: a waited re-read that never settles stopped its loop and left commands busy. `refreshRoute` gives every one a 15 s deadline; a failed loader counts as failed too | fixed |
+| R2 | major | related | b7a6c7ee review: League refresh, reload and retry and the repair queue still re-read without waiting; the queue poll could overlap. They use `refreshRoute`; both polls run on the shared loop | fixed |
+| R3 | major | related | b7a6c7ee review: the waited read remounted the record page (keyed by `as_of`) before the match opened. The page keeps what it sent from until then | fixed |
+| R4 | major | related | b7a6c7ee review: the loop waited a full interval after a slow read, so two clients could take over 5 s to converge. Read time now counts towards the wait, and at least 1 s passes between a finished read and the next, a queued one too | fixed |
+| R5 | minor | related | b7a6c7ee review: no real-router test for a read that never settles or a loader that throws; both added | fixed |
