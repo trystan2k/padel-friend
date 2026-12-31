@@ -267,6 +267,20 @@ describe('ci.yml test-stack contract', () => {
     expect(job('e2e').match(/uses: \.\/\.github\/actions\/supabase-start/g)).toHaveLength(1);
   });
 
+  it('reserves the test stack ports and replaces rerun artifacts that are downloaded', () => {
+    expect(action.indexOf('ip_local_reserved_ports=55420-55429,55483')).toBeGreaterThan(-1);
+    expect(action.indexOf('ip_local_reserved_ports')).toBeLessThan(
+      action.indexOf('pnpm test:stack:up\n        printf')
+    );
+    for (const name of [
+      'integration-evidence-${{ matrix.shard }}',
+      'e2e-blob-report-${{ matrix.lane }}'
+    ])
+      expect(workflow).toMatch(
+        new RegExp(`name: ${name.replace(/[${}.]/g, '\\$&')}\\n(\\s+#.*\\n)?\\s+overwrite: true`)
+      );
+  });
+
   it('restores the populated-upgrade state on the test stack and watches the stack files', () => {
     const body = job('integration');
     expect(body).toMatch(/id: final-reset\n\s+if: always\(\) && [^\n]+\n\s+run: pnpm db:reset\n/);

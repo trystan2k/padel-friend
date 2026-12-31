@@ -27,6 +27,10 @@ runs:
         start_ms="$(date +%s%3N)"
         docker load --input "$RUNNER_TEMP/supabase-images.tar" || printf '%s\n' 'Image cache unreadable; supabase start will pull images'
         printf 'supabase image load: %sms\n' "$(( $(date +%s%3N) - start_ms ))"
+    # The stack's ports sit inside Linux's ephemeral range, so an outgoing connection can take one first.
+    - name: Reserve test stack ports
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429,55483
     - name: Start local test Supabase
       shell: bash
       env:

@@ -106,6 +106,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-build
+          # A rerun must replace the earlier attempt's artifact: downloads pick by ID, not age.
+          overwrite: true
           path: ${{ runner.temp }}/app-build/
           retention-days: 1
           if-no-files-found: error
@@ -375,6 +377,8 @@ jobs:
         if: always()
         with:
           name: integration-evidence-${{ matrix.shard }}
+          # A rerun must replace the earlier attempt's artifact: downloads pick by ID, not age.
+          overwrite: true
           path: |
             artifacts/integration-discovery.json
             artifacts/integration-report*.json
@@ -502,6 +506,8 @@ jobs:
         if: always()
         with:
           name: e2e-blob-report-${{ matrix.lane }}
+          # A rerun must replace the earlier attempt's artifact: downloads pick by ID, not age.
+          overwrite: true
           path: blob-report/
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
