@@ -173,7 +173,10 @@ test.describe('mocked browser capabilities', () => {
       await expect(page.getByRole('heading', { name: copy.setup.title })).toBeVisible();
       // Neither opening settings nor the setup screen asks for permission.
       expect(await counters(page)).toEqual({ requests: 0, subscribes: 0 });
-      await page.getByRole('button', { name: copy.setup.turnOn }).press('Enter');
+      // Busy while the device is still being read, and `press` does not wait for that to end.
+      const turnOn = page.getByRole('button', { name: copy.setup.turnOn });
+      await expect(turnOn).toBeEnabled();
+      await turnOn.press('Enter');
       await expect(page).toHaveURL(/\/notifications\/preferences$/);
       await expect(deviceSwitch(page)).toBeChecked();
       await expect(page.getByText(copy.setup.done, { exact: true })).toHaveCount(1);
