@@ -45,7 +45,9 @@
     "db:types:check": "node scripts/db-types.mjs --check",
     "release:restore": "node scripts/release-backup-restore.mjs",
     "release:migration": "node scripts/release-migration-rehearsal.mjs",
-    "release:perf": "node scripts/release-performance.mjs"
+    "release:perf": "node scripts/release-performance.mjs",
+    "measure:requests": "pnpm test:stack:reset --stack=a && node scripts/free-port.mjs 4173 && node scripts/with-test-stack.mjs pnpm exec playwright test -c perf/requests.playwright.config.ts",
+    "measure:approval": "node scripts/with-test-stack.mjs vitest run --config perf/approval.vitest.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "~1.9.0",

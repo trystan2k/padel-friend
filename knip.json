@@ -6,6 +6,7 @@
     "src/routes/**/*.tsx",
     "src/features/pwa/service-worker.ts",
     "test/**/*.test.{ts,tsx}",
+    "perf/*.ts",
     "vitest.{unit,integration}.config.ts",
     "test/helpers/result-repair-scheduler-setup.ts",
     "test/fixtures/push-worker/worker.ts"

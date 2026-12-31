@@ -1,0 +1,68 @@
+# PAF-423 measurements
+
+Local, test stack A, idle machine. Numbers below are the **baseline** (before U2 and U4).
+
+## How to repeat
+
+| Command | Measures |
+| -- | -- |
+| `pnpm measure:requests` (about 7 min, resets stack A) | Server function calls (browser) and Supabase requests (API gateway log), per page: one load, one return to foreground, one idle visible minute |
+| `pnpm measure:approval` (about 3 min) | Approval p50/p95 through the API, plus nested statement plans (`auto_explain`) and per-function time (`track_functions`) for one approval and the two match readers. `MEASURE_VOLUMES=150,1000`, `MEASURE_APPROVALS=20`. Writes `test-results/measure/summary-<volume>.json` |
+
+Both are outside every gate. Sources are in `perf/`.
+
+## Requests per page (observed, baseline)
+
+`SF` = server function HTTP calls, `SB` = Supabase requests (database, Auth and Storage). A page load is server-rendered, so its server functions do not show as HTTP calls.
+
+| Page | Load SB | One re-read SF / SB | Idle minute SF / SB |
+| -- | -- | -- | -- |
+| Match, open result (player) | 20 | 14 / 20 | 280 / 400 |
+| Match, open result (organizer) | 23 | 16 / 23 | 320 / 460 |
+| Match, confirmed result (player) | 21 | 14 / 21 | 280 / 420 |
+| Dashboard | 21 | 9 / 22 | 180 / 440 |
+| Notifications | 19 | 2 / 7 | 40 / 140 |
+| Community | 22 | 8 / 21 | 160 / 420 |
+
+* Idle = 20 re-reads per minute, on finished (confirmed) pages too.
+* One re-read was taken from the visibility event alone. A real return also raises `focus`, which queued a second read (read from the code, not observed).
+* No Auth request appears: `getClaims()` verifies locally with the local signing keys. Preview's key type is still unchecked.
+
+## Approval (baseline)
+
+History is spread over 4 communities (about a quarter each), half Competitive. 20 tail approvals (no rating replay) per volume, as the signed-in user under the 8 s limit, no failures.
+
+| Confirmed groups | p50 | p95 | max |
+| -- | -- | -- | -- |
+| 171 | 693 ms | 913 ms | 914 ms |
+| 1 042 | 3 616 ms | 3 794 ms | 4 005 ms |
+
+About 5 times slower for 6 times the history. The target (p95 at most 1 s at 1 000 groups) is not met.
+
+## Top costs, ranked
+
+One profiled approval. Profiling inflates times about 5 to 7 times (every one of about 600 000 function calls is timed), so read them as shares, not as latency.
+
+| # | Cost | 171 groups | 1 042 groups |
+| -- | -- | -- | -- |
+| 1 | `statistics_publish` → `statistics_apply_summaries`: the two inserts into `statistics_expected_summaries` and `statistics_expected_days` | 3 182 of 3 294 ms (97 %) | 25 629 of 25 942 ms (99 %) |
+| 1a | of which the `statistics_json_add` fold (own time; calls) | 2 202 ms; 64 942 | 19 371 ms; 508 606 |
+| 1b | of which `statistics_cand` with `statistics_utc_text` (own time) | 768 ms | 5 100 ms |
+| 2 | `project_confirmed_rating_group` (all of the rating work) | 43 ms | 157 ms |
+| 3 | `rating_projection_lock_covered` (part of 2) | 17 ms | 87 ms |
+| 4 | `statistics_rank_refresh` | 12 ms | 53 ms |
+
+So the cost, and its growth with history, is the JSON folding that rebuilds summaries and daily buckets from all facts, twice. Temp-table creation, locks and notifications do not appear among the costs. A late or out-of-order result adds a rating replay (about 1 s profiled for 523 groups), not part of the numbers above.
+
+## Match readers (profiled, baseline)
+
+| Function | 171 groups | 1 042 groups |
+| -- | -- | -- |
+| `get_match_event` | 14 ms | 25 ms |
+| `get_match_event_result_proposals` | 7 ms | 20 ms |
+
+Neither is expensive or grows much at this volume, and neither plan shows a full scan of official confirmations that matters. The preview read timeouts are therefore not explained by these plans; load or compute remains the candidate.
+
+## Not measured
+
+Preview compute, `pg_stat_statements`, cron history and JWT key type (need the owner). Concurrent approvals.
