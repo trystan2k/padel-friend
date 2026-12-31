@@ -109,3 +109,9 @@ Fix after preview-5, 2026-12-31 (on a5c5dc04, uncommitted).
 - 09: the wait after "Send corrected score" is now the match address and "Corrected result in review", not
   /sent|Correction/. 10 had no wait there at all and got the same one. What each proves is unchanged; no timeout changed.
 - The other scenarios were checked for the same pattern: none found. No verify round run.
+
+- local-9 (sha 21bc666b, clean tree): 13 of 13 passed, preview-only 10 not run.
+- preview-6 (sha 21bc666b, fresh deploy): 14 of 14 runs passed, 10 included. No scenario changed.
+  Longest command wait 3.9 s, so the held actions were never shown; no statement timeout in the preview database.
+  13 es: the report screenshot shows the match page, because the step waits only for the address (scenario weakness,
+  also seen in preview-3; not changed). Design, 390 light/dark: no new difference from the frames.
