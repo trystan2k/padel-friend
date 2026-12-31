@@ -22,7 +22,9 @@ const mocks = vi.hoisted(() => ({
   locale: vi.fn<() => Promise<string>>(),
   session: vi.fn<() => Promise<unknown>>(),
   data: vi.fn<() => Promise<string>>(),
-  access: vi.fn<() => Promise<{ is_platform_admin: boolean }>>()
+  access: vi.fn<() => Promise<{ is_platform_admin: boolean }>>(),
+  saveLocale: vi.fn<(input: { data: string }) => Promise<void>>(async () => undefined),
+  saveTheme: vi.fn<(input: { data: string }) => Promise<void>>(async () => undefined)
 }));
 vi.mock('../src/features/level-reviews/level-review.functions', () => ({
   getLevelReviewAccess: mocks.access
@@ -37,11 +39,11 @@ vi.mock('@tanstack/react-start', async (original) => ({
 vi.mock('../src/features/player/player.functions', () => ({ getOnboardingStatus: mocks.status }));
 vi.mock('../src/i18n/locale.functions', () => ({
   getInitialLocale: mocks.locale,
-  saveLocale: async () => undefined
+  saveLocale: mocks.saveLocale
 }));
 vi.mock('../src/features/theme/theme.functions', () => ({
   getInitialTheme: async () => 'light',
-  saveTheme: async () => undefined
+  saveTheme: mocks.saveTheme
 }));
 vi.mock('../src/lib/supabase/client', () => ({
   getBrowserClient: () => ({ auth: { getSession: mocks.session } })
@@ -524,6 +526,9 @@ describe('a first load that fails', () => {
     expect(document.documentElement.lang).toBe('pt-BR');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tema' }), 'dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
+    // Saved for the next load.
+    expect(mocks.saveLocale).toHaveBeenCalledExactlyOnceWith({ data: 'pt-BR' });
+    expect(mocks.saveTheme).toHaveBeenCalledExactlyOnceWith({ data: 'dark' });
   });
 
   it('shows its own translated document when the root fails, and retry loads the page', async () => {

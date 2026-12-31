@@ -19,3 +19,7 @@ Reviews of `bc24c901`, then of the fix round `311d9530`.
 | O2 | oc-review | nit | optional | A synchronous throw from a caller-owned retry is uncaught | dismissed: the only caller starts a tracked read |
 | O3 | oc-review | nit | optional | Raw breakpoint values in StyleX | dismissed: repo writes media queries literally, no breakpoint tokens |
 | O4 | oc-review | nit | optional | `markRereadFailed` uses a module-level latest re-read | observed: the app has one router |
+| V1 | owner (verify) | major | required | Error screen did not use the shared header component | fixed: `AppHeader`, frames `AkVpC` and `uU6ej` |
+| C7 | code | minor | required | Raw selects moved outside the `no-raw-control` lint scope | fixed: moved to `ui/`, rule extended to `src/components` |
+| C8 | code | nit | optional | Standalone controls test did not check the saved choices | fixed |
+| U5 | ux | nit | required | New shared component missing from `components.md` | fixed |

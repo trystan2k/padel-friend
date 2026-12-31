@@ -35,7 +35,8 @@
       }
     },
     {
-      "files": ["src/features/**/*.tsx", "src/routes/**/*.tsx"],
+      "files": ["src/features/**/*.tsx", "src/routes/**/*.tsx", "src/components/**/*.tsx"],
+      "excludeFiles": ["src/components/ui/**"],
       "rules": {
         "design-system/no-raw-control": [
           "error",

@@ -23,7 +23,7 @@ export const refreshStatusStyles = stylex.create({
         'env(safe-area-inset-top, 0px)'
     }
   },
-  // No header above: below the floating language and theme controls (root.styles `controls`),
+  // No header above: below the floating language and theme controls (PreferenceControls),
   // which a page with its own navigation chrome hides.
   top: {
     paddingBlockStart: {

@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
-import type { Locale } from '../i18n/config';
-import type { AppTheme } from '../features/preferences/app-preferences';
-import { rootStyles } from '../root.styles';
-import { Icon } from './ui/Icon/Icon';
+import type { AppTheme } from '../../../features/preferences/app-preferences';
+import type { Locale } from '../../../i18n/config';
+import { Icon } from '../Icon/Icon';
+import { styles } from './preference-controls.styles';
 
 type PreferenceControlsProps = {
   locale: Locale;
@@ -16,7 +16,7 @@ type PreferenceControlsProps = {
 
 function PublicControlIcon({ icon }: { icon: 'globe' | 'moon' | 'sun' }) {
   return (
-    <span {...stylex.props(rootStyles.homeIcon)}>
+    <span {...stylex.props(styles.homeIcon)}>
       <Icon name={icon} />
     </span>
   );
@@ -31,21 +31,17 @@ export function PreferenceControls({
   onThemeChange
 }: PreferenceControlsProps) {
   const { t } = useTranslation();
-  const chip = stylex.props(
-    rootStyles.chip,
-    rootStyles.focusChip,
-    publicChrome && rootStyles.homeChip
-  );
+  const chip = stylex.props(styles.chip, styles.focusChip, publicChrome && styles.homeChip);
   return (
-    <div {...stylex.props(rootStyles.controls, publicChrome && rootStyles.homeControls)}>
+    <div {...stylex.props(styles.controls, publicChrome && styles.homeControls)}>
       <label {...chip}>
-        <span aria-hidden="true" {...stylex.props(rootStyles.chipText, rootStyles.localeText)}>
+        <span aria-hidden="true" {...stylex.props(styles.chipText, styles.localeText)}>
           {publicChrome ? <PublicControlIcon icon="globe" /> : locale.slice(0, 2)}
         </span>
         <select
           id="locale"
           aria-label={t('language')}
-          {...stylex.props(rootStyles.locale)}
+          {...stylex.props(styles.locale)}
           value={locale}
           onChange={(event) => onLocaleChange(event.target.value)}
         >
@@ -55,13 +51,13 @@ export function PreferenceControls({
         </select>
       </label>
       <label {...chip}>
-        <span aria-hidden="true" {...stylex.props(rootStyles.chipText)}>
+        <span aria-hidden="true" {...stylex.props(styles.chipText)}>
           {publicChrome ? <PublicControlIcon icon={theme === 'dark' ? 'sun' : 'moon'} /> : t(theme)}
         </span>
         <select
           id="theme"
           aria-label={t('theme')}
-          {...stylex.props(rootStyles.locale)}
+          {...stylex.props(styles.locale)}
           value={theme}
           onChange={(event) => onThemeChange(event.target.value === 'dark' ? 'dark' : 'light')}
         >

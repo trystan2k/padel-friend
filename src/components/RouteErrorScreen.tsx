@@ -11,7 +11,7 @@ import { saveLocale } from '../i18n/locale.functions';
 import { tabBar } from './ui/TabBar/tab-bar.stylex';
 import '../styles.css';
 import { DevStyleXInject } from './DevStyleXInject';
-import { PreferenceControls } from './PreferenceControls';
+import { PreferenceControls } from './ui/PreferenceControls/PreferenceControls';
 import { publicPageStyles } from './public-page.styles';
 import { useRouteRetry } from './route-error-retry';
 import { AppHeader } from './ui/AppHeader/AppHeader';

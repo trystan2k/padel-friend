@@ -10,7 +10,7 @@ permalink: development-logs/task-paf-424
 - Date: 2026-12-31
 - Project: PadelFriend
 - Branch: `feature/PAF-424-keep-page-when-background-read-fails`
-- Commits: `bc24c901`, `311d9530`, `cf82552d`
+- Commits: `bc24c901`, `311d9530`, `cf82552d`, `c2024f99`, `1ae66012` and the follow-up fixes
 
 ## Objective
 
@@ -25,12 +25,18 @@ a translated screen with a retry.
 - The router has a default error screen (`LoadError`, frame `AkVpC`), also when the root route fails.
 - Its retry lives outside the router's error boundary and uses `refreshRoute`.
 
+- After the verification run the owner asked for the shared header: the screen now shows `AppHeader`
+  with the language and theme buttons (frames `AkVpC`, and `uU6ej` with the tab bar).
+- The standalone document takes its head tags from the root `head()` only.
+
 ## Files changed
 
 - Guards: `src/routes/_protected.tsx`, `__root.tsx`, `_protected.platform-admin.tsx`,
   `src/lib/offline-navigation.ts`, `src/lib/keep-page-on-lost-read.ts`
 - Screen: `src/components/RouteErrorScreen.tsx`, `route-error-retry.ts`,
   `ui/LoadError/LoadError.tsx`, `src/router.tsx`
+- Shared controls: `src/components/ui/PreferenceControls/`
+- Verification inputs: `verify/PAF-424/`
 - Tests: `test/router.failed-guard.test.tsx`, `test/offline.navigation-guards.test.tsx`
 - Design: `.pen` frame `AkVpC`, `docs/design/clubhouse-approval-matrix.md`
 
@@ -51,8 +57,10 @@ a translated screen with a retry.
 - Visual checks in light and dark, short and narrow screens included.
 - Independent code and UX reviews; findings in `docs/plan/PAF-424-findings.md`.
 
+- `/verify-feature` before the header change: local 5/5 and preview 5/5.
+
 ## Risks and follow-ups
 
 - Observed, not changed: the server preference read in `RouteErrorScreen` repeats the locale and theme
   functions; `reread_failed` is also logged for navigations and preloads.
-- The short-screen layout rules have no automated test.
+- Short screens scroll; at 568×320 with the tab bar the retry button starts below the fold.

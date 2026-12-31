@@ -21,7 +21,7 @@ import { getInitialTheme, saveTheme } from '../features/theme/theme.functions';
 import '../styles.css';
 import { RefreshStatusProvider } from '../components/RefreshStatusProvider';
 import { SkipLink } from '../components/SkipLink';
-import { PreferenceControls } from '../components/PreferenceControls';
+import { PreferenceControls } from '../components/ui/PreferenceControls/PreferenceControls';
 import { useErrorScreenShown } from '../components/route-error-retry';
 import { accessibilityStyles } from '../components/accessibility.styles';
 import { tabBarStyles } from '../components/ui/TabBar/tab-bar.styles';

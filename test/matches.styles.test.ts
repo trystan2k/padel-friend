@@ -189,7 +189,10 @@ describe('match styles', () => {
     expect(shell).toContain("padding: 'var(--space-16)'");
     expect(shell).toContain("borderRadius: 'var(--radius-18)'");
     expect(shell).not.toContain('textTransform');
-    const root = readFileSync('src/root.styles.ts', 'utf8');
+    const root = readFileSync(
+      'src/components/ui/PreferenceControls/preference-controls.styles.ts',
+      'utf8'
+    );
     expect(root).toContain("appearance: 'none'");
     expect(root).toContain("borderRadius: 'var(--radius-full)'");
     expect(root).toMatch(/chip: \{[^}]*borderWidth: 0/);
