@@ -138,6 +138,8 @@ Required review, rejection, cancellation, concurrency queueing and environment b
 
 ## 8. Failure and retry table
 
+After a release, an action that answers "unavailable" leaves its cause in the Worker logs: see [Fallback lines](security/release-integrity.md#fallback-lines-why-an-action-answered-unavailable).
+
 Always distinguish the **migration outcome** (look for `Production migrations verified` or a stage error) from the **Worker outcome** (Cloudflare deployment). The final step "Report incomplete production release" writes a fixed note to the job summary when the migration step failed, or migrations succeeded but the Worker did not. It also appears if the pre-migration guard inside the migration step failed (then no SQL ran: confirm with the stage line).
 
 | State                                                                                    | Worker deployed? | Action / safe retry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
