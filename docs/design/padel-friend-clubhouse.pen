@@ -44587,24 +44587,101 @@
                   "type": "frame",
                   "id": "AkVpC",
                   "name": "Page could not load",
-                  "context": "Default error screen of the router: a first load that failed, or any route without its own error screen. No top bar. The tab bar stays when a page inside the app fails; the floating language and theme chips show top right. May scroll slightly in short landscape.",
+                  "context": "Default error screen of the router: a first load that failed, or any route without its own error screen. App header (guest) with language and theme controls; no top bar and no tab bar. May scroll in short landscape.",
                   "width": 390,
                   "height": 844,
                   "fill": "$bg",
                   "layout": "vertical",
-                  "padding": [
-                    "$space-24",
-                    "$space-20"
-                  ],
-                  "justifyContent": "center",
                   "clip": true,
                   "children": [
                     {
-                      "id": "ufBeb",
+                      "id": "K5aiFO",
                       "type": "ref",
-                      "ref": "koEMK",
-                      "name": "Load error",
-                      "width": "fill_container"
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "guest"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "m5q10O",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "padding": [
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "id": "ufBeb",
+                          "type": "ref",
+                          "ref": "koEMK",
+                          "name": "Load error",
+                          "width": "fill_container"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "uU6ej",
+                  "name": "Page could not load — inside the app",
+                  "context": "The same screen when a page inside the app fails: the tab bar stays. May scroll in short landscape.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "QKn8C",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "guest"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LK8EP",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "padding": [
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "justifyContent": "center",
+                      "children": [
+                        {
+                          "id": "ukGRB",
+                          "type": "ref",
+                          "ref": "koEMK",
+                          "name": "Load error",
+                          "width": "fill_container"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "yxXU6",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "home"
+                      }
                     }
                   ]
                 }

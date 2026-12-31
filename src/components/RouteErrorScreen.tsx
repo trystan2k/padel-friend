@@ -3,13 +3,18 @@ import { HeadContent, Scripts } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getCookie, getRequestHeader } from '@tanstack/react-start/server';
 import { useState } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { useAppPreferences, type AppTheme } from '../features/preferences/app-preferences';
+import { saveTheme } from '../features/theme/theme.functions';
 import { createI18n, resolveLocale } from '../i18n/config';
+import { saveLocale } from '../i18n/locale.functions';
 import { tabBar } from './ui/TabBar/tab-bar.stylex';
 import '../styles.css';
 import { DevStyleXInject } from './DevStyleXInject';
+import { PreferenceControls } from './PreferenceControls';
+import { publicPageStyles } from './public-page.styles';
 import { useRouteRetry } from './route-error-retry';
+import { AppHeader } from './ui/AppHeader/AppHeader';
 import { LoadError } from './ui/LoadError/LoadError';
 
 const themeOf = (value: string | undefined): AppTheme => (value === 'dark' ? 'dark' : 'light');
@@ -28,20 +33,43 @@ const readPreferences = createIsomorphicFn()
     theme: themeOf(document.documentElement.dataset.theme)
   }));
 
-/** Frame AkVpC. */
+/**
+ * Frames AkVpC and uU6ej (inside the app, above the tab bar). The language and theme controls of the
+ * header float over its end, drawn by the root layout or by the standalone document.
+ */
 function PageNotLoaded() {
+  const { t } = useTranslation();
   const { attempt, start } = useRouteRetry();
   return (
-    <main {...stylex.props(styles.page)}>
-      <LoadError headingLevel={1} attempt={attempt} onRetry={start} />
-    </main>
+    <div {...stylex.props(styles.screen)}>
+      <AppHeader brand={t('publicHomepage.brand')} xstyle={publicPageStyles.column} />
+      <main {...stylex.props(publicPageStyles.column, styles.content)}>
+        <LoadError headingLevel={1} attempt={attempt} onRetry={start} />
+      </main>
+    </div>
   );
 }
 
 /** The root route failed, so there is no document and no translations around the screen. */
 function StandaloneScreen() {
-  const [{ locale, theme }] = useState(readPreferences);
-  const [i18n] = useState(() => createI18n(locale));
+  const [initial] = useState(readPreferences);
+  const [locale, setLocale] = useState(initial.locale);
+  const [theme, setTheme] = useState(initial.theme);
+  const [i18n] = useState(() => createI18n(initial.locale));
+  // Shown at once; the document keeps them for the screen after a retry, and the cookie for the
+  // next load. Saving may fail along with everything else here.
+  const changeLocale = (value: string) => {
+    const next = resolveLocale(value);
+    setLocale(next);
+    document.documentElement.lang = next;
+    void i18n.changeLanguage(next);
+    void saveLocale({ data: next }).catch(() => undefined);
+  };
+  const changeTheme = (next: AppTheme) => {
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    void saveTheme({ data: next }).catch(() => undefined);
+  };
   return (
     <html lang={locale} data-theme={theme}>
       <head>
@@ -51,6 +79,13 @@ function StandaloneScreen() {
       </head>
       <body>
         <I18nextProvider i18n={i18n}>
+          <PreferenceControls
+            locale={locale}
+            theme={theme}
+            publicChrome
+            onLocaleChange={changeLocale}
+            onThemeChange={changeTheme}
+          />
           <PageNotLoaded />
         </I18nextProvider>
         <Scripts />
@@ -65,30 +100,23 @@ export function RouteErrorScreen() {
 }
 
 const styles = stylex.create({
-  page: {
+  screen: {
     display: 'flex',
     flexDirection: 'column',
-    justifyContent: 'center',
     // The tab bar's clearance takes its own height after the screen.
     minHeight: {
       default: '100dvh',
       [stylex.when.ancestor(':has([data-app-nav])')]: `calc(100dvh - ${tabBar.height})`
-    },
-    paddingInline: 'var(--space-20)',
-    // Equal at both ends, so the card stays centred and never reaches under the floating chips.
-    // A short landscape screen has no room below the chips: the card narrows to pass between them.
-    // A narrow one has no room beside them either, so it keeps the padding and scrolls.
-    paddingBlock: {
-      default: 'calc(env(safe-area-inset-top, 0px) + var(--space-40) * 2)',
-      '@media (max-height: 479px) and (min-width: 560px)': 'var(--space-12)'
-    },
-    boxSizing: 'border-box',
-    width: '100%',
-    maxWidth: {
-      default: 'calc(var(--space-40) * 16)',
-      '@media (max-height: 479px) and (min-width: 560px)':
-        'min(var(--space-40) * 16, 100% - var(--space-40) * 6)'
-    },
-    marginInline: 'auto'
+    }
+  },
+  // The card stays centred in the space the header leaves.
+  content: {
+    display: 'flex',
+    flex: 1,
+    flexDirection: 'column',
+    justifyContent: 'center',
+    paddingBlock: 'var(--space-24)',
+    paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left, 0px))',
+    paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right, 0px))'
   }
 });

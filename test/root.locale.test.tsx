@@ -7,7 +7,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   saveLocale: vi.fn<(input: { data: string }) => Promise<void>>(),
   cookie: 'en',
-  pathname: '/dashboard'
+  pathname: '/dashboard',
+  router: { routesById: {}, state: { location: { href: '/dashboard' } } }
 }));
 
 vi.mock('@tanstack/react-router', () => ({
@@ -18,8 +19,9 @@ vi.mock('@tanstack/react-router', () => ({
   HeadContent: () => null,
   Outlet: () => null,
   Scripts: () => null,
+  useRouter: () => mocks.router,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
-    select({ location: { pathname: mocks.pathname } })
+    select({ location: { pathname: mocks.pathname }, matches: [] })
 }));
 vi.mock('../src/components/PwaRegistration', () => ({ PwaRegistration: () => null }));
 vi.mock('../src/components/DevStyleXInject', () => ({ DevStyleXInject: () => null }));

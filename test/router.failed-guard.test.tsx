@@ -110,6 +110,8 @@ const publicPage = (path: '/other' | '/login' | '/onboarding') =>
   createRoute({
     getParentRoute: () => (path === '/other' ? ProtectedRoute : RootRoute),
     path,
+    // A page of a sign-in journey, whose own read can fail.
+    ...(path === '/onboarding' && { loader: () => mocks.data() }),
     component: () => <p>at {path}</p>
   });
 const routeTree = RootRoute.addChildren([
@@ -157,6 +159,12 @@ const errorTitle = (locale: Locale = 'en') =>
   screen.queryByRole('heading', { level: 1, name: createI18n(locale).t('loadError.title') });
 const retryButton = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: createI18n(locale).t('loadError.retry') });
+
+const control = (key: 'language' | 'theme') =>
+  screen.getByRole('combobox', { name: createI18n('en').t(key) });
+/** The public chrome draws an icon over each control; the other pages draw a short word. */
+const drawsIcon = (key: 'language' | 'theme') =>
+  Boolean(control(key).closest('label')?.querySelector('svg'));
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn<() => void>());
@@ -469,6 +477,54 @@ describe('a first load that fails', () => {
       expect(errorTitle(locale)).toBeNull();
     }
   );
+
+  it.each([
+    ['a failed load', '/data'],
+    ['a page that cannot be drawn', '/broken'],
+    ['a failed load in a sign-in journey', '/onboarding']
+  ])('draws the public header and its controls for %s', async (_, path) => {
+    if (path !== '/broken') mocks.data.mockRejectedValue(timeout());
+    mount(path);
+    await waitFor(() => expect(errorTitle()).toBeTruthy());
+
+    expect(screen.getByRole('banner').textContent).toContain('Padel Friend');
+    await waitFor(() => expect(drawsIcon('language')).toBe(true));
+    expect(drawsIcon('theme')).toBe(true);
+    // The header holds no refresh state: the card's button is the one retry.
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+  });
+
+  it('gives the pages that follow their own controls back', async () => {
+    mocks.data.mockRejectedValueOnce(timeout());
+    mount('/data');
+    await waitFor(() => expect(drawsIcon('language')).toBe(true));
+
+    await userEvent.click(retryButton());
+    expect(await screen.findByText('data page')).toBeTruthy();
+    await waitFor(() => expect(drawsIcon('language')).toBe(false));
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('leaves the controls of a page with its own error screen as they are', async () => {
+    mocks.access.mockRejectedValue(timeout());
+    mount('/platform-admin/queue');
+    await screen.findByRole('alert');
+
+    expect(drawsIcon('language')).toBe(false);
+  });
+
+  it('has working language and theme controls when the root fails', async () => {
+    mocks.locale.mockRejectedValue(timeout());
+    mount();
+    await waitFor(() => expect(errorTitle()).toBeTruthy());
+    expect(screen.getByRole('banner').textContent).toContain('Padel Friend');
+
+    await userEvent.selectOptions(control('language'), 'pt-BR');
+    expect(errorTitle('pt-BR')).toBeTruthy();
+    expect(document.documentElement.lang).toBe('pt-BR');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tema' }), 'dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
 
   it('shows its own translated document when the root fails, and retry loads the page', async () => {
     // What the server rendered: no root context to read the language from.
