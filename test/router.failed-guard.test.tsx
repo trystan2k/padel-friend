@@ -477,6 +477,18 @@ describe('a first load that fails', () => {
     mount();
     await waitFor(() => expect(errorTitle('es')).toBeTruthy());
     expect(document.documentElement.lang).toBe('es');
+    // The root route's own head, once each.
+    const tags = [
+      'meta[charset]',
+      'meta[name="viewport"]',
+      'title',
+      'link[rel="manifest"]',
+      'link[rel="icon"]',
+      'link[rel="apple-touch-icon"]'
+    ];
+    expect(tags.map((tag) => [tag, document.querySelectorAll(tag).length])).toEqual(
+      tags.map((tag) => [tag, 1])
+    );
 
     mocks.locale.mockResolvedValue('es');
     await userEvent.click(retryButton('es'));

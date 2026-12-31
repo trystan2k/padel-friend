@@ -15,3 +15,7 @@ Reviews of `bc24c901`, then of the fix round `311d9530`.
 | U4 | ux | major | required | Card collapses on short, narrow screens | fixed |
 | C6 | code | nit | required | Retry that reads fine but crashes again announces nothing | fixed |
 | I1 | implementer | minor | related | Platform admin error screen retry leaves the stale notice | fixed |
+| O1 | oc-review | minor | required | Standalone document differs from the root one | claim not reproduced (head links present, inset not needed); duplicate charset, viewport and title found and fixed |
+| O2 | oc-review | nit | optional | A synchronous throw from a caller-owned retry is uncaught | dismissed: the only caller starts a tracked read |
+| O3 | oc-review | nit | optional | Raw breakpoint values in StyleX | dismissed: repo writes media queries literally, no breakpoint tokens |
+| O4 | oc-review | nit | optional | `markRereadFailed` uses a module-level latest re-read | observed: the app has one router |

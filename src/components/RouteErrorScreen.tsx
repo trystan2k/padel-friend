@@ -45,9 +45,7 @@ function StandaloneScreen() {
   return (
     <html lang={locale} data-theme={theme}>
       <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <title>Padel Friend</title>
+        {/* The root route's head() runs also when its beforeLoad failed: meta, title and links. */}
         <HeadContent />
         <DevStyleXInject />
       </head>
