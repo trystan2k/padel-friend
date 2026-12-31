@@ -33,3 +33,5 @@
 | D2 | minor | required | src/components/RefreshStatusProvider.tsx:80 | Held notice survives a later successful route read | fixed |
 | U14 | minor | required | statistics error screens | Chips cover error screens; shared notice repeats their retry | fixed |
 | U15 | minor | required | src/components/RefreshStatusProvider.tsx | A failed retry still says the page was kept | fixed |
+| O1 | minor | related | src/lib/read-failures.ts:98 | OpenCode: a code `TypeError` on a re-read is swallowed without a trace | fixed (logged) |
+| O2 | nit | - | src/features/app-shell/PullToRefresh.tsx:20 | OpenCode: imperative `overscroll-behavior` | dismissed: a global CSS rule would also remove the native gesture on signed-out pages, which have no replacement |

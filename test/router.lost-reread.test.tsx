@@ -68,6 +68,15 @@ describe('a re-read of the page', () => {
     expect(screen.getByText('second')).toBeTruthy();
   });
 
+  it('that throws leaves a trace, so that a bug in a loader can be found', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const bug = new TypeError('Cannot read properties of undefined');
+    load.mockResolvedValueOnce('first').mockRejectedValueOnce(bug);
+    await reread(await page());
+    expect(warn).toHaveBeenCalledWith('reread_failed', bug);
+    warn.mockRestore();
+  });
+
   it('that fails on the server keeps what is shown', async () => {
     load.mockResolvedValueOnce('first').mockRejectedValueOnce(new Error('OPERATION_FAILED'));
     const router = await page();

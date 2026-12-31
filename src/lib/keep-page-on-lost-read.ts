@@ -123,6 +123,8 @@ export function keepPageOnLostRead(router: Pick<AnyRouter, 'routesById' | 'state
         const kept = own && isReadFailure(error) ? shown() : undefined;
         if (!own || kept === undefined) throw error;
         own.failed = true;
+        // A bug in loader code can look like a lost request (`TypeError`): leave a trace of it.
+        console.warn('reread_failed', error);
         return kept;
       }
       const failures = listOf(data, 'readFailures');
