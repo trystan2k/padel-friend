@@ -1,3 +1,4 @@
+import { useOwnRetry } from '../../RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +31,7 @@ export function LoadError({
   afterAction = false,
   xstyle
 }: LoadErrorProps) {
+  useOwnRetry();
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
   const running = useRef(false);

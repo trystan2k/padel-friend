@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { RefreshStatusProvider, useOwnRetry } from '../src/components/RefreshStatusProvider';
 import { TopBar } from '../src/components/ui/TopBar/TopBar';
 import { PullToRefresh } from '../src/features/app-shell/PullToRefresh';
 import { createI18n } from '../src/i18n/config';
@@ -115,6 +115,19 @@ describe('pull to refresh in the installed app', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it('stops the iOS bounce from the first downward move, not a tap or a sideways drag', () => {
+    renderPage();
+    const moveBy = (x: number, y: number) => {
+      fireEvent.touchStart(content(), at(100));
+      // False when the move's default was prevented.
+      return !fireEvent.touchMove(content(), at(100 + y, 100 + x));
+    };
+    expect(moveBy(0, 2)).toBe(true);
+    expect(moveBy(0, 0)).toBe(false);
+    expect(moveBy(3, 2)).toBe(false);
+    expect(moveBy(0, -2)).toBe(false);
+  });
+
   it('leaves sideways drags, upward drags and a second finger alone', async () => {
     renderPage();
     await drag(content(), { y: 90, x: 200 });
@@ -173,13 +186,68 @@ describe('stale notice', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
-  it('keeps the notice when a held page skips its read', async () => {
+  const held = 'This page was not updated, to keep what is on it.';
+
+  it('says that a held page could not be read, on retry', async () => {
     read.mockRejectedValueOnce(new Error('NETWORK')).mockResolvedValue(SKIPPED);
     renderPage();
     await comeBack();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(read).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(held));
+    expect(retry.parentElement?.textContent).toContain(held);
+  });
+
+  it('says that a held page could not be read, on pull', async () => {
+    read.mockResolvedValue(SKIPPED);
+    renderPage();
+    await drag(content(), { y: 100 });
+    expect(screen.getByRole('status').textContent).toBe(held);
+  });
+
+  it('claims no success for a pull whose read failed', async () => {
+    read.mockRejectedValue(new Error('NETWORK'));
+    renderPage();
+    await drag(content(), { y: 100 });
+    expect(screen.getByRole('status').textContent).toBe('Updates may be out of date.');
+  });
+
+  it('keeps the retry focused and busy while reading, and says a repeated failure', async () => {
+    let fail!: () => void;
+    read.mockRejectedValueOnce(new Error('NETWORK'));
+    renderPage();
+    await comeBack();
+    read.mockImplementation(
+      () => new Promise((_, reject) => (fail = () => reject(new Error('NETWORK'))))
+    );
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    await userEvent.setup().click(retry);
+    expect(retry.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(retry);
+    expect(screen.getByRole('status').textContent).toBe('Refreshing…');
+    await act(async () => fail());
+    await waitFor(() => expect(retry.getAttribute('aria-busy')).toBeNull());
+    expect(screen.getByRole('status').textContent).toBe('Updates may be out of date.');
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it('leaves the notice out of a headerless screen that has its own retry', async () => {
+    read.mockRejectedValue(new Error('NETWORK'));
+    function ErrorScreen() {
+      useOwnRetry();
+      return <p>failed screen</p>;
+    }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <RefreshStatusProvider>
+          <ErrorScreen />
+          <Reader />
+        </RefreshStatusProvider>
+      </I18nextProvider>
+    );
+    await comeBack();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });
 

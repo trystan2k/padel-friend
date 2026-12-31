@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -45,17 +46,19 @@ export const Route = createFileRoute('/_protected/players/$playerId/opponents/$o
         locale: context.locale
       };
     }
+    const reads = trackReads();
     const [result, options] = await Promise.all([
-      getOpponentStatistics({
-        data: { playerId: input.playerId, otherId: input.otherId, ...deps }
-      }).catch(() => ({
-        status: 'error' as const,
-        code: 'STATISTICS_UNAVAILABLE' as const
-      })),
-      readFilterOptions(input.filters)
+      reads.read(
+        getOpponentStatistics({
+          data: { playerId: input.playerId, otherId: input.otherId, ...deps }
+        }),
+        { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },
+        'result'
+      ),
+      readFilterOptions(input.filters, reads)
     ]);
     if (result.status === 'error' && result.code === 'STATISTICS_NOT_FOUND') throw notFound();
-    return { result, options, locale: context.locale };
+    return reads.done({ result, options, locale: context.locale });
   },
   head: ({ loaderData }) => ({
     meta: [

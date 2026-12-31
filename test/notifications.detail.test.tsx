@@ -628,23 +628,23 @@ describe('notification detail page', () => {
     expect(mocks.matchContext).toHaveBeenCalledWith({ data: { notificationId } });
   });
 
-  it('uses v2 target and refreshes match context when retrying a failed reconnect', async () => {
-    setOnline(false);
-    mocks.targetV3.mockRejectedValueOnce(new Error('offline refresh failed'));
+  it('reads its target again on each return, and again after a failed read', async () => {
+    mocks.matchContext.mockResolvedValue(matchContext('Fresh club'));
     mountPage(availableMatch, matchContext('Stale club'));
-    expect(await screen.findByText(copy.offline)).toBeTruthy();
-    setOnline(true);
-    await act(async () => window.dispatchEvent(new Event('online')));
+    const comeBack = () =>
+      act(async () => {
+        window.dispatchEvent(new Event('blur'));
+        window.dispatchEvent(new Event('focus'));
+      });
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    mocks.targetV3.mockResolvedValueOnce(availableMatch);
-    mocks.matchContext.mockResolvedValueOnce(matchContext('Retried club'));
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: copy.retry }));
+    mocks.targetV3.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await comeBack();
+    expect(screen.getByText(/Stale club/)).toBeTruthy();
 
-    expect(await screen.findByText(/Retried club/)).toBeTruthy();
+    mocks.targetV3.mockResolvedValue(availableMatch);
+    await comeBack();
+    expect(await screen.findByText(/Fresh club/)).toBeTruthy();
     expect(mocks.targetV3).toHaveBeenCalledTimes(2);
-    expect(mocks.matchContext).toHaveBeenCalledTimes(1);
   });
 
   it('provides localized retry and safe back navigation for route loader errors', async () => {

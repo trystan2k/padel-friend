@@ -100,7 +100,7 @@ export function TopBar({
         </div>
       </header>
       {/* A page that restyles the bar pads its own column and bleeds the bar out of it. */}
-      <RefreshStatusSlot flush={xstyle !== undefined} />
+      <RefreshStatusSlot placement={xstyle === undefined ? 'header' : 'flush'} />
     </>
   );
 }

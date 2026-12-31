@@ -207,6 +207,7 @@ export function MatchReconfirmationPanel({
                         }
                       } catch {
                         setFeedback('pwa.offline.unconfirmed');
+                        await refreshRoute(router).catch(() => undefined);
                       } finally {
                         setPending(false);
                       }

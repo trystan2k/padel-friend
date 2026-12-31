@@ -1,3 +1,4 @@
+import { trackReads, type WithReadFailures } from '../../lib/read-failures';
 import { isTransportFailure } from '../../lib/connectivity';
 import type { MatchEventListItem, MatchEventListResult } from './match-contracts';
 import { getMatchesChrome } from './matches-chrome.functions';
@@ -29,7 +30,10 @@ export type MatchListData = {
   lead?: MyMatchesLead;
 };
 
-export type MatchesData = { chrome: MatchesChrome | null; list: MatchListData };
+export type MatchesData = WithReadFailures & {
+  chrome: MatchesChrome | null;
+  list: MatchListData;
+};
 
 function read(entry: MatchEntry, filters: MatchListFilters, limit: number) {
   return listMatchEvents({
@@ -78,13 +82,15 @@ export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Pro
   // Only Available has filters.
   const asked = filtersOf(entry === 'available' ? search : { community: search.community });
   let lost = false;
-  const missed = (error: unknown) => {
+  const reads = trackReads();
+  const missed = (key: string) => (error: unknown) => {
     lost ||= isTransportFailure(error);
+    reads.caught(error, key);
     return null;
   };
-  const list = (filters: MatchListFilters) => readFirst(entry, filters).catch(missed);
+  const list = (filters: MatchListFilters) => readFirst(entry, filters).catch(missed('list'));
   const [chrome, first] = await Promise.all([
-    getMatchesChrome({ data: { community_id: asked.community_id } }).catch(missed),
+    getMatchesChrome({ data: { community_id: asked.community_id } }).catch(missed('chrome')),
     list(asked)
   ]);
   const filters: MatchListFilters = {
@@ -97,7 +103,9 @@ export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Pro
     filters.community_id !== asked.community_id || filters.my_level !== asked.my_level;
   const page = narrowed ? await list(filters) : first;
   const items = page?.items ?? [];
-  return {
+  // A read the server could not finish leaves the communities unknown.
+  reads.mark(chrome?.communities === null, 'chrome');
+  return reads.done({
     chrome,
     list: {
       requested: searchOf(filtersOf(search)),
@@ -111,5 +119,5 @@ export async function loadMatches(entry: MatchEntry, search: MatchesSearch): Pro
       suggestions:
         entry === 'available' && page && items.length === 0 ? await readSuggestions(filters) : []
     }
-  };
+  });
 }

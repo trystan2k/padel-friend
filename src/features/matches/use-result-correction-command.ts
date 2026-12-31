@@ -97,6 +97,8 @@ export function useCorrectionCommand(
           return false;
         }
         if (response.code !== 'unavailable') ids.current.delete(key);
+        // The outcome is unknown.
+        else await refresh();
         setFeedback({
           kind: 'error',
           copy:
@@ -106,6 +108,7 @@ export function useCorrectionCommand(
         });
         return false;
       } catch {
+        await refresh();
         setFeedback({ kind: 'error', copy: 'pwa.offline.unconfirmed' });
         return false;
       } finally {

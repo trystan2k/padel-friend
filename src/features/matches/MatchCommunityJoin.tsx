@@ -75,7 +75,11 @@ export function useCommunityJoin(read: MatchCommunity | null, fallbackName: stri
       // The page is stale: show what the server has now.
       else if (code === 'ALREADY_MEMBER_OR_PENDING')
         await refreshRoute(router).catch(() => undefined);
-      else setFeedback('failed');
+      else {
+        setFeedback('failed');
+        // No answer: the request may have been stored.
+        await refreshRoute(router).catch(() => undefined);
+      }
     } finally {
       running.current = false;
       setPending(false);

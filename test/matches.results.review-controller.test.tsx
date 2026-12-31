@@ -171,7 +171,7 @@ describe('result review mutation controller', () => {
     }
   );
 
-  it('does not re-read after a transport failure: the outcome is unknown, retry reuses its identity', async () => {
+  it('reads once after an unknown outcome and never sends again by itself', async () => {
     const onRefresh = vi.fn<() => void>();
     mocks.review.mockResolvedValue({ status: 'error', code: 'unavailable' });
     const { result } = renderHook(() =>
@@ -187,7 +187,8 @@ describe('result review mutation controller', () => {
     });
 
     expect(result.current.feedback).toMatchObject({ kind: 'error', retryable: true });
-    expect(onRefresh).not.toHaveBeenCalled();
+    expect(onRefresh).toHaveBeenCalledOnce();
+    expect(mocks.review).toHaveBeenCalledOnce();
   });
 
   it('serializes duplicate clicks while a request is pending', async () => {

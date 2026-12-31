@@ -172,7 +172,8 @@ export function useMatchResultReview({
         }
         if (response.code !== 'unavailable') requestRef.current = null;
         // Entitlement/state errors mean the screen no longer matches the server: re-read, never retry.
-        if (REREAD_CODES.has(response.code)) await refresh();
+        // Unavailable leaves the outcome unknown.
+        if (response.code === 'unavailable' || REREAD_CODES.has(response.code)) await refresh();
         setFeedback({
           kind: 'error',
           copy:
@@ -183,6 +184,7 @@ export function useMatchResultReview({
         });
         return false;
       } catch {
+        await refresh();
         setFeedback({
           kind: 'error',
           copy: 'pwa.offline.unconfirmed',

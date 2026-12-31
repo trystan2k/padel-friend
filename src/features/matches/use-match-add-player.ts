@@ -54,9 +54,12 @@ export function useMatchAddPlayer(eventId: string) {
       // A definite domain rejection resolves the intent; transient failures keep
       // the key so the retry replays the original command.
       if (result.code !== 'unavailable') retry.current = null;
+      else await refreshRoute(router).catch(() => undefined);
       return false;
     } catch {
       setFeedback({ kind: 'error', key: ADD_PLAYER_ERROR_COPY.unavailable });
+      // No answer: the command may have been stored.
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       busy.current = false;

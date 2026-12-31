@@ -58,7 +58,11 @@ export function watchPullGesture({ onPull, onRefresh, isBusy }: PullGestureOptio
     const dx = Math.abs(touch.clientX - origin.x);
     const dy = touch.clientY - origin.y;
     if (state === null) {
-      if (dx < PULL_SLOP_PX && Math.abs(dy) < PULL_SLOP_PX) return undefined;
+      if (dx < PULL_SLOP_PX && Math.abs(dy) < PULL_SLOP_PX) {
+        // iOS starts its bounce on the first downward move, before the pull is decided.
+        if (dy > 0 && dy > dx && event.cancelable) event.preventDefault();
+        return undefined;
+      }
       // The first real movement decides: upwards or sideways is not a pull.
       if (dy <= dx) return abandon();
     }

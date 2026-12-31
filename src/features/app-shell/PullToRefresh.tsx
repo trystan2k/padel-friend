@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { usePullStatus } from '../../components/RefreshStatusProvider';
-import { rereadMounted } from '../../lib/authoritative-refresh';
+import { rereadMounted, type RereadOutcome } from '../../lib/authoritative-refresh';
 import { isOffline } from '../../lib/connectivity';
 import { ROUTE_READ_DEADLINE_MS } from '../../lib/refresh-route';
 import { detectPwaCapabilities } from '../pwa/install-state';
@@ -30,15 +30,16 @@ export function PullToRefresh() {
       setPull('refreshing');
       let timer: ReturnType<typeof setTimeout> | undefined;
       // A read that never answers must not leave the indicator spinning.
-      await Promise.race([
+      const outcome = await Promise.race([
         rereadMounted(),
-        new Promise((resolve) => {
-          timer = setTimeout(resolve, ROUTE_READ_DEADLINE_MS);
+        new Promise<RereadOutcome>((resolve) => {
+          timer = setTimeout(() => resolve('failed'), ROUTE_READ_DEADLINE_MS);
         })
       ]);
       clearTimeout(timer);
       busy = false;
-      if (mounted) setPull('done');
+      // Success is only said for a page that was read; a failure shows as the stale notice.
+      if (mounted) setPull(outcome === 'read' ? 'done' : outcome === 'skipped' ? 'held' : null);
     };
     const online = () => setOffline(false);
     window.addEventListener('online', online);

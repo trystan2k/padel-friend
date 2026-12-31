@@ -195,9 +195,16 @@ export function useMatchRegistration({
       if (result.status === 'accepted') setFeedback({ eventId, value: { kind: 'accepted' } });
       else if (result.status === 'pending') setFeedback({ eventId, value: { kind: 'pending' } });
       else setFeedback({ eventId, value: { kind: 'error', code: result.code } });
-      if (result.status !== 'error' || CONFLICT_CODES.has(result.code)) await invalidate();
+      if (
+        result.status !== 'error' ||
+        result.code === 'unavailable' ||
+        CONFLICT_CODES.has(result.code)
+      )
+        await invalidate();
     } catch {
       if (mounted.current) setFeedback({ eventId, value: { kind: 'error', code: 'unavailable' } });
+      // No answer: the command may have been stored.
+      await invalidate();
     } finally {
       pendingRef.current = false;
       if (mounted.current) setPending(false);
@@ -274,10 +281,16 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
         else if (result.status === 'rejected')
           setFeedback({ eventId, value: { kind: 'rejected', replayed: result.replayed } });
         else setFeedback({ eventId, value: { kind: 'error', code: result.code } });
-        if (result.status !== 'error' || CONFLICT_CODES.has(result.code)) await invalidate();
+        if (
+          result.status !== 'error' ||
+          result.code === 'unavailable' ||
+          CONFLICT_CODES.has(result.code)
+        )
+          await invalidate();
       } catch {
         if (mounted.current)
           setFeedback({ eventId, value: { kind: 'error', code: 'unavailable' } });
+        await invalidate();
       } finally {
         pendingRef.current = false;
         if (mounted.current) {

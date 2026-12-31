@@ -1,3 +1,4 @@
+import { useOwnRetry } from '../components/RefreshStatusProvider';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button/Button';
@@ -12,6 +13,7 @@ function Pending() {
 function Failed() {
   const { t } = useTranslation();
   const router = useRouter();
+  useOwnRetry();
   return (
     <main>
       <p role="alert">{t('notifications.error')}</p>

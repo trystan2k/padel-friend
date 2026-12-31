@@ -1,3 +1,5 @@
+import { refreshRoute } from '../../lib/refresh-route';
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
 import * as stylex from '@stylexjs/stylex';
@@ -431,9 +433,11 @@ function RequestsView(props: ViewProps<'requests'>) {
         hasMore: members.length === 50
       });
       setMessage(t(`communityAdmin.result.${action}`));
-      await router.invalidate();
+      await refreshRoute(router).catch(() => undefined);
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      // An unknown outcome: the command may have been stored.
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -779,6 +783,7 @@ export function CommunityAdminMemberError({ error, reset }: ErrorComponentProps)
   const [busy, setBusy] = useState(false);
   const denied = error instanceof Error && error.message === 'NOT_COMMUNITY_ADMIN';
   const missing = error instanceof Error && error.message === 'COMMUNITY_MEMBER_NOT_FOUND';
+  useOwnRetry(!denied && !missing);
   async function retry() {
     if (busy) return;
     setBusy(true);
@@ -881,13 +886,15 @@ function MemberView(props: ViewProps<'member'>) {
       });
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      // An unknown outcome: the command may have been stored.
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
       setBusy(false);
       return false;
     }
 
     setMessage(t(`communityAdmin.result.${action}`));
     try {
-      await router.invalidate();
+      await refreshRoute(router);
       if (
         action === 'reactivate' &&
         typeof result === 'object' &&
@@ -933,7 +940,7 @@ function MemberView(props: ViewProps<'member'>) {
     if (busy) return;
     setBusy(true);
     try {
-      await router.invalidate();
+      await refreshRoute(router);
       setErrorKey('');
       setRefreshError(false);
     } catch {
@@ -1121,12 +1128,13 @@ function SettingsView(props: ViewProps<'settings'>) {
       setSettings({ ...settings });
       setMessage(t('communityAdmin.result.settings'));
       try {
-        await router.invalidate();
+        await refreshRoute(router);
       } catch {
         setErrorKey('generic');
       }
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -1397,13 +1405,14 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
       setHasMoreVenues(venues.length === 50);
       setMessage(success);
       try {
-        await router.invalidate();
+        await refreshRoute(router);
       } catch {
         setErrorKey('generic');
       }
       return true;
     } catch (error) {
       setErrorKey(failed(error) === 'generic' ? 'unconfirmed' : failed(error));
+      if (failed(error) === 'generic') await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       setBusy(false);
@@ -1558,7 +1567,7 @@ function VenuesView({ community, venues }: ViewProps<'venues'>) {
               photoUrl={
                 venueRows.find((venue) => venue.id === venueDraft.id)?.photo_signed_url ?? null
               }
-              onUploaded={() => void router.invalidate()}
+              onUploaded={() => void refreshRoute(router).catch(() => undefined)}
             />
           )}
           <Button type="submit" busy={busy || paginationPending}>

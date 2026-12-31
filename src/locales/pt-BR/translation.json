@@ -1,7 +1,8 @@
 {
   "accessibility": {
     "skipToContent": "Pular para o conteúdo principal",
-    "stale": "As atualizações podem estar desatualizadas.",
+    "stale": "As informações podem estar desatualizadas.",
+    "held": "Esta página não foi atualizada para manter o que está nela.",
     "retry": "Tentar novamente",
     "pull": {
       "pull": "Puxe para atualizar",
@@ -1056,7 +1057,7 @@
     "retry": "Tentar novamente",
     "loadMore": "Carregar mais",
     "offline": "Você está offline. Ações indisponíveis.",
-    "stale": "As atualizações podem estar desatualizadas.",
+    "stale": "As informações podem estar desatualizadas.",
     "mutationError": "Não foi possível marcar esta notificação como lida. Tente novamente.",
     "generic": "Você tem uma nova notificação.",
     "unread_one": "{{count}} notificação não lida",

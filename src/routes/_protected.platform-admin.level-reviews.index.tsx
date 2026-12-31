@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -20,10 +21,12 @@ export const Route = createFileRoute('/_protected/platform-admin/level-reviews/'
         locale: context.locale
       };
     } catch (cause) {
-      return {
+      const reads = trackReads();
+      reads.caught(cause, 'result');
+      return reads.done({
         result: { status: 'error' as const, code: levelReviewErrorCode(cause) },
         locale: context.locale
-      };
+      });
     }
   },
   head: ({ loaderData }) => ({

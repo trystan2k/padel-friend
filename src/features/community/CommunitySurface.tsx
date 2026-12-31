@@ -254,7 +254,7 @@ export function CommunitySurface({
             />
           )}
       </header>
-      <RefreshStatusSlot flush />
+      <RefreshStatusSlot placement="flush" />
       {params && (
         <SegmentedNav
           label={t('communitySurface.navigation')}

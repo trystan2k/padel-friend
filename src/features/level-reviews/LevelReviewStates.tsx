@@ -1,3 +1,4 @@
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { Button } from '../../components/ui/Button/Button';
@@ -38,6 +39,7 @@ export function LevelReviewLoadError({
   const { t } = useTranslation();
   const kind = levelReviewErrorKind(code);
   const retryable = kind === 'unavailable';
+  useOwnRetry(retryable);
   return (
     <main {...stylex.props(s.page)}>
       <Notice

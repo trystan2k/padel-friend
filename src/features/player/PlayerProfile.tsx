@@ -176,7 +176,7 @@ export function PlayerProfile({
           onClick={() => setEditing(true)}
         />
       </header>
-      <RefreshStatusSlot flush />
+      <RefreshStatusSlot placement="flush" />
       {statistics && <MeStatisticsTiles statistics={statistics} locale={i18n.language} />}
       <Card>
         <div {...stylex.props(s.levelTop)}>

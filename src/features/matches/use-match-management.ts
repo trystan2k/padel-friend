@@ -63,6 +63,8 @@ export function useMatchManagement(eventId: string) {
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
+      // No answer: the command may have been stored.
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       busy.current = false;
@@ -108,6 +110,8 @@ export function useMatchManagement(eventId: string) {
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
+      // No answer: the command may have been stored.
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       busy.current = false;
@@ -149,6 +153,7 @@ export function useMatchManagement(eventId: string) {
       if (result.status === 'ok') return 'ok';
       return result.status === 'conflict' ? 'unavailable' : result.code;
     } catch {
+      await refreshRoute(router).catch(() => undefined);
       return 'unavailable';
     } finally {
       busy.current = false;

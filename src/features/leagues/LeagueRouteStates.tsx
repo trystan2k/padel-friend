@@ -1,3 +1,4 @@
+import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ export function LeagueRouteError({ error, reset }: ErrorComponentProps) {
   const [busy, setBusy] = useState(false);
   const code = leagueErrorCode(error);
   const denied = code === 'LEAGUE_FORBIDDEN' || code === 'LEAGUE_NOT_FOUND';
+  useOwnRetry(!denied);
   const retry = async () => {
     if (busy) return;
     setBusy(true);

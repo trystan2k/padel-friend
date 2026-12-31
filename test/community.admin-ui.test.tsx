@@ -263,7 +263,8 @@ describe('community admin UI', () => {
     expect(isUpdateBlocked()).toBe(true);
     fireEvent(window, new Event('online'));
     expect(mocks.approve).toHaveBeenCalledOnce();
-    expect(mocks.invalidate).not.toHaveBeenCalled();
+    // The outcome is unknown: the page is read once, the command is not sent again.
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
   });
   it('localizes the request-message quota without displaying a database code', async () => {
     const user = userEvent.setup();
@@ -1309,7 +1310,7 @@ describe('community admin UI', () => {
     await userEvent.click(within(requestCard).getByRole('button', { name: 'Approve request' }));
     await waitFor(() => expect(screen.queryByText('Page two request')).toBeNull());
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(50);
-    expect(mocks.invalidate).toHaveBeenCalledOnce();
+    expect(mocks.invalidate).toHaveBeenCalledExactlyOnceWith({ sync: true });
     requestView.unmount();
 
     const firstVenues = Array.from({ length: 50 }, (_, index) => ({

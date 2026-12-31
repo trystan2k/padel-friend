@@ -14,6 +14,7 @@ import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink, textLinkProps } from '../../components/ui/TextLink/TextLink';
+import { useStaleNotice } from '../../components/RefreshStatusProvider';
 import { useHoldPageReread } from '../../lib/page-reread';
 import { TopBar, TopBarActionLink } from '../../components/ui/TopBar/TopBar';
 import { dateTimeLabel, startTime } from '../home/home-format';
@@ -65,6 +66,8 @@ export function NotificationsPage({
   // The feed has its own reader, pages and all: the loader only seeded it.
   useHoldPageReread();
   const attention = useNotificationAttention(initialAttention, category);
+  // It reports failed re-reads with its own retry: the page adds only what that does not cover.
+  const reported = useStaleNotice();
   const previousCount = useRef(feed.unreadCount);
   const [countAnnouncement, setCountAnnouncement] = useState('');
   const filters = useRef<HTMLElement>(null);
@@ -248,7 +251,7 @@ export function NotificationsPage({
               {outdated}
             </Notice>
           )}
-          {feed.error && !failed && (
+          {feed.error && !failed && !reported && (
             <Notice
               tone="warning"
               role="alert"
@@ -261,7 +264,7 @@ export function NotificationsPage({
               {t('notifications.stale')}
             </Notice>
           )}
-          {attention.failed && !failed && (
+          {attention.failed && !failed && !reported && (
             <Notice
               tone="warning"
               render={<output />}

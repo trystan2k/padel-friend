@@ -65,7 +65,7 @@ describe('useMatchRegistration controller', () => {
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes authoritative state on a conflict but not on a generic failure', async () => {
+  it('refreshes authoritative state on a conflict and on an unknown outcome', async () => {
     mocks.submit.mockResolvedValueOnce({ status: 'error', code: 'full' });
     const { result } = renderHook(() =>
       useMatchRegistration({ eventId: EVENT_ID, initialRegistration: none })
@@ -81,7 +81,19 @@ describe('useMatchRegistration controller', () => {
       result.current.submit();
     });
     expect(result.current.feedback).toEqual({ kind: 'error', code: 'unavailable' });
+    expect(mocks.invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads once after a command that got no response', async () => {
+    mocks.submit.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { result } = renderHook(() =>
+      useMatchRegistration({ eventId: EVENT_ID, initialRegistration: none })
+    );
+    await act(async () => {
+      result.current.submit();
+    });
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
   });
 
   it('retries the last failed action and then refreshes', async () => {
@@ -100,7 +112,7 @@ describe('useMatchRegistration controller', () => {
     });
     expect(result.current.feedback).toEqual({ kind: 'pending' });
     expect(mocks.submit).toHaveBeenCalledTimes(2);
-    expect(mocks.invalidate).toHaveBeenCalledTimes(1);
+    expect(mocks.invalidate).toHaveBeenCalledTimes(2);
   });
 
   it('guards against a local double submit while a request is in flight', async () => {

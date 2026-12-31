@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import * as stylex from '@stylexjs/stylex';
 import { createFileRoute, notFound, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -26,9 +27,10 @@ export const Route = createFileRoute('/_protected/community/$communityId/statist
         locale: context.locale
       };
     }
-    const result = await getCommunityStatistics({ data: input }).catch(() => unavailable);
+    const reads = trackReads();
+    const result = await reads.read(getCommunityStatistics({ data: input }), unavailable, 'result');
     if (result.status === 'error' && result.code === 'STATISTICS_NOT_FOUND') throw notFound();
-    return { result, locale: context.locale };
+    return reads.done({ result, locale: context.locale });
   },
   head: ({ loaderData }) => ({
     meta: [

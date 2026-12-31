@@ -11,39 +11,66 @@ import {
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
 import { rereadMounted, type RefreshStatus } from '../lib/authoritative-refresh';
+import { isOffline } from '../lib/connectivity';
 import { accessibilityStyles } from './accessibility.styles';
 import { refreshStatusStyles as s } from './refresh-status.styles';
 import { Button } from './ui/Button/Button';
 import { Notice } from './ui/Notice/Notice';
 import { PullIndicator, type PullState } from './ui/PullIndicator/PullIndicator';
 
-/** What the pull gesture shows; `done` is only announced. */
-export type PullPhase = PullState | 'done' | null;
+/** What the pull gesture shows; `done` and `held` (nothing was read) are only announced. */
+export type PullPhase = PullState | 'done' | 'held' | null;
 
 type RefreshStatusApi = {
   report: (id: string, failed: boolean) => void;
   setPull: (phase: PullPhase) => void;
   /** A header offers its place; returns the release. */
   claim: (id: string) => () => void;
+  /** A page shows its own error with a retry; returns the release. */
+  ownRetry: (id: string) => () => void;
+  retry: () => Promise<void>;
 };
 
 const RefreshApi = createContext<RefreshStatusApi | null>(null);
-const RefreshView = createContext<{ failed: boolean; pull: PullPhase; slot: string | null }>({
+type View = {
+  failed: boolean;
+  pull: PullPhase;
+  slot: string | null;
+  /** "Try again" is reading. */
+  retrying: boolean;
+  /** "Try again" read nothing: the page keeps what is typed or loaded on it. */
+  held: boolean;
+};
+
+const RefreshView = createContext<View>({
   failed: false,
   pull: null,
-  slot: null
+  slot: null,
+  retrying: false,
+  held: false
 });
 
+/** Where the notice sits: under a header, or at the top of a page without one. */
+type Placement = 'header' | 'flush' | 'wide' | 'top';
+
 /** The pull indicator, or the stale notice with its retry. Drawn once, never announced. */
-function RefreshBanner({ flush = false }: { flush?: boolean }) {
+function RefreshBanner({ placement = 'header' }: { placement?: Placement }) {
   const { t } = useTranslation();
-  const { failed, pull } = useContext(RefreshView);
-  if (pull !== null && pull !== 'done') {
+  const { failed, pull, retrying, held } = useContext(RefreshView);
+  const retry = useContext(RefreshApi)?.retry;
+  if (pull !== null && pull !== 'done' && pull !== 'held') {
     return <PullIndicator state={pull} label={t(`accessibility.pull.${pull}`)} />;
   }
   if (!failed) return null;
   return (
-    <div {...stylex.props(s.gutter, flush && s.flush)}>
+    <div
+      {...stylex.props(
+        s.gutter,
+        placement === 'flush' && s.flush,
+        placement === 'wide' && s.wide,
+        placement === 'top' && s.top
+      )}
+    >
       <Notice
         tone="warning"
         actionAtEnd
@@ -51,9 +78,11 @@ function RefreshBanner({ flush = false }: { flush?: boolean }) {
           <Button
             variant="secondary"
             size="sm"
+            busy={retrying}
+            focusableWhenDisabled
             onClick={(event) => {
               const button = event.currentTarget;
-              void rereadMounted().then(() => {
+              void retry?.().then(() => {
                 // A successful retry removes the button under the focus.
                 requestAnimationFrame(() => {
                   if (!button.isConnected && document.activeElement === document.body)
@@ -66,7 +95,7 @@ function RefreshBanner({ flush = false }: { flush?: boolean }) {
           </Button>
         }
       >
-        {t('accessibility.stale')}
+        {t(held ? 'accessibility.held' : 'accessibility.stale')}
       </Notice>
     </div>
   );
@@ -77,14 +106,24 @@ function RefreshBanner({ flush = false }: { flush?: boolean }) {
  * draws it; a page without one gets it at the top. `flush`: the column around it already has the
  * page's side padding.
  */
-export function RefreshStatusSlot({ flush }: { flush?: boolean }) {
+export function RefreshStatusSlot({ placement }: { placement?: Exclude<Placement, 'top'> }) {
   const api = useContext(RefreshApi);
   const { slot } = useContext(RefreshView);
   const id = useId();
   const claim = api?.claim;
   useEffect(() => claim?.(id), [claim, id]);
-  return slot === id ? <RefreshBanner flush={flush} /> : null;
+  return slot === id ? <RefreshBanner {...(placement && { placement })} /> : null;
 }
+
+/** For an error screen with a retry of its own: the fallback notice would only repeat it. */
+export function useOwnRetry(active = true) {
+  const ownRetry = useContext(RefreshApi)?.ownRetry;
+  const id = useId();
+  useEffect(() => (active ? ownRetry?.(id) : undefined), [ownRetry, id, active]);
+}
+
+/** True while the shared notice says that the page is out of date. */
+export const useStaleNotice = () => useContext(RefreshView).failed;
 
 /** One persistent live region for all mounted readers, not an announcement per read. */
 export function RefreshStatusProvider({ children }: { children: ReactNode }) {
@@ -105,13 +144,38 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
     setSlots((previous) => [...previous, id]);
     return () => setSlots((previous) => previous.filter((slot) => slot !== id));
   }, []);
-  const api = useMemo(() => ({ report, setPull, claim }), [report, claim]);
+  const [retries, setRetries] = useState<readonly string[]>([]);
+  const ownRetry = useCallback((id: string) => {
+    setRetries((previous) => [...previous, id]);
+    return () => setRetries((previous) => previous.filter((owner) => owner !== id));
+  }, []);
+  const [retrying, setRetrying] = useState(false);
+  const [held, setHeld] = useState(false);
+  const retry = useCallback(async () => {
+    setRetrying(true);
+    setHeld(false);
+    // Offline nothing is read, which is a failure to say again, not a held page.
+    const outcome = isOffline() ? 'failed' : await rereadMounted();
+    // One turn even then, so that the notice is announced again.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    setHeld(outcome === 'skipped');
+    setRetrying(false);
+  }, []);
   const failed = failures.size > 0;
+  if (!failed && held) setHeld(false);
+  const api = useMemo(
+    () => ({ report, setPull, claim, ownRetry, retry }),
+    [report, claim, ownRetry, retry]
+  );
   const slot = slots[0] ?? null;
-  const view = useMemo(() => ({ failed, pull, slot }), [failed, pull, slot]);
+  const view = useMemo(
+    () => ({ failed, pull, slot, retrying, held }),
+    [failed, pull, slot, retrying, held]
+  );
   // The pull and release hints follow the finger: only the read and its outcome are spoken.
-  let announcement = failed ? t('accessibility.stale') : '';
-  if (pull === 'refreshing') announcement = t('accessibility.pull.refreshing');
+  let announcement = failed ? t(held ? 'accessibility.held' : 'accessibility.stale') : '';
+  if (pull === 'refreshing' || retrying) announcement = t('accessibility.pull.refreshing');
+  else if (pull === 'held') announcement = t('accessibility.held');
   else if (pull === 'done' && !failed) announcement = t('accessibility.pull.done');
   return (
     <RefreshApi value={api}>
@@ -121,7 +185,7 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
             <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{announcement}</span>
           )}
         </output>
-        {slot === null && <RefreshBanner />}
+        {slot === null && retries.length === 0 && <RefreshBanner placement="top" />}
         {children}
       </RefreshView>
     </RefreshApi>

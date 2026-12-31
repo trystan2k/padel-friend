@@ -70,10 +70,11 @@ export function MatchInvitationPanel({
   async function respond(response: 'accept' | 'decline') {
     const outcome = await send(
       { event_id: eventId, invitation_id: invitation.invitation_id, response },
-      async (next, reached) => {
+      async (next) => {
         setOffline(false);
         setResult(next);
-        if (reached) await refreshRoute(router).catch(() => undefined);
+        // Also without an answer: it may have been stored.
+        await refreshRoute(router).catch(() => undefined);
       }
     );
     if (outcome === 'offline') setOffline(true);

@@ -1,7 +1,8 @@
 {
   "accessibility": {
     "skipToContent": "Saltar al contenido principal",
-    "stale": "Las actualizaciones pueden estar desactualizadas.",
+    "stale": "La información puede estar desactualizada.",
+    "held": "Esta página no se actualizó para conservar lo que hay en ella.",
     "retry": "Reintentar",
     "pull": {
       "pull": "Desliza para actualizar",

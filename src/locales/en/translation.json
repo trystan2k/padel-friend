@@ -2,6 +2,7 @@
   "accessibility": {
     "skipToContent": "Skip to main content",
     "stale": "Updates may be out of date.",
+    "held": "This page was not updated, to keep what is on it.",
     "retry": "Try again",
     "pull": {
       "pull": "Pull to refresh",

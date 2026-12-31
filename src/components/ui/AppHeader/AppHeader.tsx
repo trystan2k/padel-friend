@@ -35,7 +35,7 @@ export function AppHeader({ brand, as: Root = 'header', actions, xstyle }: AppHe
         </div>
         {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
       </Root>
-      {actions && <RefreshStatusSlot />}
+      {actions && <RefreshStatusSlot placement="wide" />}
     </>
   );
 }

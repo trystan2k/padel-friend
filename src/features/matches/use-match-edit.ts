@@ -68,6 +68,8 @@ export function useMatchEdit(eventId: string, version: number) {
       return false;
     } catch {
       setFeedback('matches.management.errors.unavailable');
+      // No answer: the command may have been stored.
+      await refreshRoute(router).catch(() => undefined);
       return false;
     } finally {
       busy.current = false;

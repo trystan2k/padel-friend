@@ -97,6 +97,8 @@ export function MyMatches({
       async (result) => {
         if (result.status === 'error' && !isSettledError(result.code)) {
           setFailed({ eventId, code: result.code });
+          // The outcome is unknown.
+          if (result.code === 'unavailable') await listing.reread();
           return;
         }
         const reread = await listing.reread();

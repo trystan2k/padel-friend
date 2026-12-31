@@ -1,3 +1,4 @@
+import { trackReads, type ReadTracker } from '../lib/read-failures';
 import {
   createFileRoute,
   Outlet,
@@ -40,37 +41,47 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export async function loadMatchDetail(eventId: string) {
+// What a failed event read leaves wrong: the reads below that need the event are cut short too.
+const EVENT_KEYS = ['event', 'failed', 'community', 'corrections', 'roster', 'rosterUnavailable'];
+
+export async function loadMatchDetail(eventId: string, reads?: ReadTracker) {
   try {
     const result = await getMatchEvent({ data: { event_id: eventId } });
+    reads?.answered(result, ...EVENT_KEYS);
     if (result.status === 'ok') return { event: result.event, failed: false };
     return { event: null, failed: result.status === 'error' };
-  } catch {
+  } catch (error) {
+    reads?.caught(error, ...EVENT_KEYS);
     return { event: null, failed: true };
   }
 }
 
 // The caller's own registration DTO is loaded separately from the flat T04
 // event projection so the flat primitive decoder stays intact.
-export async function loadMatchRegistration(eventId: string) {
+export async function loadMatchRegistration(eventId: string, reads?: ReadTracker) {
+  const keys = ['registration', 'registrationFailed'];
   try {
     const result = await getMyMatchRegistration({ data: { event_id: eventId } });
     if (result.status === 'ok')
       return { registration: result.registration, registrationFailed: false };
+    reads?.mark(true, ...keys);
     return { registration: null, registrationFailed: true };
-  } catch {
+  } catch (error) {
+    reads?.caught(error, ...keys);
     return { registration: null, registrationFailed: true };
   }
 }
 
 // Creator-only pending queue. The server returns no rows to non-creators, so
 // callers without permission never receive a queue payload.
-export async function loadMatchRequestQueue(eventId: string) {
+export async function loadMatchRequestQueue(eventId: string, reads?: ReadTracker) {
   try {
     const result = await listMatchEventRegistrationRequests({ data: { event_id: eventId } });
     if (result.status === 'ok') return { queue: result.queue, queueFailed: false };
+    reads?.mark(result.status === 'unavailable', 'queue', 'queueFailed');
     return { queue: null, queueFailed: result.status === 'unavailable' };
-  } catch {
+  } catch (error) {
+    reads?.caught(error, 'queue', 'queueFailed');
     return { queue: null, queueFailed: true };
   }
 }
@@ -81,26 +92,31 @@ export async function loadMatchRequestQueue(eventId: string) {
 // read is flagged, so it is never shown as a match without players.
 export async function loadMatchRoster(
   eventId: string,
-  event: Parameters<typeof rosterMissing>[1] = null
+  event: Parameters<typeof rosterMissing>[1] = null,
+  reads?: ReadTracker
 ) {
   const unavailable = { roster: null, rosterUnavailable: true };
+  const keys = ['roster', 'rosterUnavailable'];
   try {
     const result = await listMatchEventRegistrations({ data: { event_id: eventId } });
-    if (result.status === 'unavailable') return unavailable;
     const roster = result.status === 'ok' ? result.entries : [];
-    return rosterMissing(roster, event) ? unavailable : { roster, rosterUnavailable: false };
-  } catch {
+    const missing = result.status === 'unavailable' || rosterMissing(roster, event);
+    reads?.mark(missing, ...keys);
+    return missing ? unavailable : { roster, rosterUnavailable: false };
+  } catch (error) {
+    reads?.caught(error, ...keys);
     return unavailable;
   }
 }
 
 // Best-effort caller rating for the "Level range … · You: …" caption. An
 // un-onboarded caller simply renders the range without the caller figure.
-export async function loadCallerLevel() {
+export async function loadCallerLevel(reads?: ReadTracker) {
   try {
     const profile = await getMyPlayerProfile();
     return typeof profile.display_level === 'number' ? profile.display_level : null;
-  } catch {
+  } catch (error) {
+    reads?.caught(error, 'callerLevel');
     return null;
   }
 }
@@ -110,7 +126,8 @@ export async function loadCallerLevel() {
  * match. A pending or inactive membership outlives a reload, so it comes from the server.
  */
 export async function loadMatchCommunity(
-  event: Pick<MatchEventDetail, 'community_id' | 'caller_eligibility' | 'registration_open'> | null
+  event: Pick<MatchEventDetail, 'community_id' | 'caller_eligibility' | 'registration_open'> | null,
+  reads?: ReadTracker
 ): Promise<MatchCommunity | null> {
   if (event?.caller_eligibility !== 'ranked_members_only' || !event.registration_open) return null;
   try {
@@ -126,7 +143,8 @@ export async function loadMatchCommunity(
       community,
       membership: has('pending') ? 'pending' : has('inactive') ? 'inactive' : null
     };
-  } catch {
+  } catch (error) {
+    reads?.caught(error, 'community');
     return { status: 'error' };
   }
 }
@@ -149,14 +167,26 @@ export function validateResultSearch(search: Record<string, unknown>) {
 export const Route = createFileRoute('/_protected/matches/$eventId')({
   validateSearch: validateResultSearch,
   loader: async ({ params }) => {
+    const reads = trackReads();
+    // Without the management read, who organizes is unknown and the organizer's reads are skipped.
+    const organizerKeys = [
+      'eventManagement',
+      'isCreator',
+      'queue',
+      'queueFailed',
+      'managementParticipants',
+      'managementError'
+    ];
     // Read the edit version BEFORE its draft facts. A mutation between reads
     // can then only make the version stale (explicit conflict), never pair old
     // facts with a newer version and silently overwrite an intervening edit.
-    const capabilities = await getMatchEventManagement({
-      data: { event_id: params.eventId }
-    }).catch(() => null);
-    const detail = await loadMatchDetail(params.eventId);
-    const registration = await loadMatchRegistration(params.eventId);
+    const capabilities = await reads.read(
+      getMatchEventManagement({ data: { event_id: params.eventId } }),
+      null,
+      ...organizerKeys
+    );
+    const detail = await loadMatchDetail(params.eventId, reads);
+    const registration = await loadMatchRegistration(params.eventId, reads);
     const eventManagement = capabilities?.status === 'ok' ? capabilities.value : null;
     const isCreator = eventManagement?.is_organizer === true;
     const [
@@ -169,24 +199,30 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       corrections,
       community
     ] = await Promise.all([
-      loadCallerLevel(),
+      loadCallerLevel(reads),
       isCreator
-        ? loadMatchRequestQueue(params.eventId)
+        ? loadMatchRequestQueue(params.eventId, reads)
         : Promise.resolve({ queue: null, queueFailed: false }),
-      loadMatchRoster(params.eventId, detail.event),
-      getMyMatchInvitation({ data: { event_id: params.eventId } }).catch(() => ({
-        status: 'unavailable' as const
-      })),
+      loadMatchRoster(params.eventId, detail.event, reads),
+      reads.read(
+        getMyMatchInvitation({ data: { event_id: params.eventId } }),
+        { status: 'unavailable' as const },
+        'invitation'
+      ),
       isCreator
-        ? listMatchEventManagementParticipants({ data: { event_id: params.eventId } }).catch(
-            () => ({ status: 'error' as const })
+        ? reads.read(
+            listMatchEventManagementParticipants({ data: { event_id: params.eventId } }),
+            { status: 'error' as const },
+            'managementParticipants',
+            'managementError'
           )
         : Promise.resolve(null),
-      loadMatchResultProposals(params.eventId),
-      loadResultCorrections(params.eventId, detail.event?.community_id ?? null),
-      loadMatchCommunity(detail.event)
+      loadMatchResultProposals(params.eventId, reads),
+      loadResultCorrections(params.eventId, detail.event?.community_id ?? null, reads),
+      loadMatchCommunity(detail.event, reads)
     ]);
-    return {
+    reads.mark(invitation.status === 'unavailable', 'invitation');
+    return reads.done({
       ...detail,
       ...registration,
       isCreator,
@@ -202,7 +238,7 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       invitation: invitation.status === 'ok' ? invitation.invitation : null,
       managementParticipants: management?.status === 'ok' ? management.value : [],
       managementError: management !== null && management.status !== 'ok'
-    };
+    });
   },
   component: () => {
     const data = Route.useLoaderData();

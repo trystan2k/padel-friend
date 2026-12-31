@@ -40,7 +40,14 @@ function isActive() {
   );
 }
 
-type Reader = { refreshNow: () => Promise<void>; settle: (ok: boolean) => void; route: boolean };
+/** What a read did: `skipped` read nothing, on purpose or because the page cannot read now. */
+export type RereadOutcome = 'read' | 'skipped' | 'failed';
+
+type Reader = {
+  refreshNow: () => Promise<RereadOutcome>;
+  settle: (ok: boolean) => void;
+  route: boolean;
+};
 
 /** Every started reader: what is on screen. */
 const readers = new Set<Reader>();
@@ -52,10 +59,12 @@ let away = true;
 
 /**
  * Reads everything mounted once: the return to the page, the pull gesture and "try again". Settles
- * when those reads do; a failure shows in the readers' status, not here.
+ * when those reads do, with `failed` when one failed and `skipped` when none read anything.
  */
-export async function rereadMounted() {
-  await Promise.all([...readers].map((reader) => reader.refreshNow()));
+export async function rereadMounted(): Promise<RereadOutcome> {
+  const outcomes = await Promise.all([...readers].map((reader) => reader.refreshNow()));
+  if (outcomes.includes('failed')) return 'failed';
+  return outcomes.includes('read') ? 'read' : 'skipped';
 }
 
 let holds = 0;
@@ -115,7 +124,7 @@ export function createRefreshLoop({
   let running = false;
   let trailing = false;
   let status: RefreshStatus = 'idle';
-  let current = Promise.resolve();
+  let current = Promise.resolve<RereadOutcome>('skipped');
 
   const setStatus = (next: RefreshStatus) => {
     if (next === status) return;
@@ -123,8 +132,8 @@ export function createRefreshLoop({
     onStatus?.(next);
   };
 
-  const run = (): Promise<void> => {
-    if (!started || !isActive()) return Promise.resolve();
+  const run = (): Promise<RereadOutcome> => {
+    if (!started || !isActive()) return Promise.resolve('skipped');
     if (running) {
       trailing = true;
       return current;
@@ -133,7 +142,7 @@ export function createRefreshLoop({
     return current;
   };
 
-  const read = async () => {
+  const read = async (): Promise<RereadOutcome> => {
     running = true;
     trailing = false;
     const mine = generation;
@@ -148,16 +157,18 @@ export function createRefreshLoop({
       failed = true;
     }
     // stop() already reset the flags: a late result of a retired scope changes nothing.
-    if (!isCurrent()) return;
+    if (!isCurrent()) return 'skipped';
     running = false;
     if (fatal !== null) {
       stop();
       setStatus('stopped');
       onFatal?.(fatal);
-      return;
+      return 'failed';
     }
     if (!skipped) setStatus(failed ? 'stale' : 'fresh');
-    if (trailing) await run();
+    if (trailing) return run();
+    if (skipped) return 'skipped';
+    return failed ? 'failed' : 'read';
   };
 
   const reader: Reader = {

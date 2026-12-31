@@ -1,3 +1,4 @@
+import { trackReads, type ReadTracker } from '../../lib/read-failures';
 import { getMyPlayerProfile } from '../player/player.functions';
 import { getResultAdminCapability } from '../result-repairs/repair.functions';
 import { getMatchEventResultProposals } from './match-result.functions';
@@ -5,15 +6,18 @@ import type { ResultCorrectionsData } from './MatchResultCorrections';
 import { getResultAmendments, getResultDisputeResolutions } from './result-amendment.functions';
 
 /** Best-effort private proposal read consumed by the match route adapter. */
-export async function loadMatchResultProposals(eventId: string) {
+export async function loadMatchResultProposals(eventId: string, reads?: ReadTracker) {
+  const keys = ['proposals', 'proposalsError', 'proposalsForbidden'];
   try {
     const result = await getMatchEventResultProposals({ data: { event_id: eventId } });
+    reads?.answered(result, ...keys);
     return {
       proposals: result.status === 'ok' ? result.value : [],
       proposalsError: result.status === 'error' ? result.code !== 'forbidden' : false,
       proposalsForbidden: result.status === 'error' && result.code === 'forbidden'
     };
-  } catch {
+  } catch (error) {
+    reads?.caught(error, ...keys);
     return { proposals: [], proposalsError: true, proposalsForbidden: false };
   }
 }
@@ -25,15 +29,18 @@ export async function loadMatchResultProposals(eventId: string) {
 export async function loadResultCorrections(
   eventId: string,
   /** A promise when the event is still being read: only the admin capability waits for it. */
-  communityId: string | null | Promise<string | null>
+  communityId: string | null | Promise<string | null>,
+  reads: ReadTracker = trackReads()
 ): Promise<ResultCorrectionsData> {
   const [amendments, resolutions, isAdmin, caller] = await Promise.all([
-    getResultAmendments({ data: { event_id: eventId } }).catch(() => null),
-    getResultDisputeResolutions({ data: { event_id: eventId } }).catch(() => null),
+    reads.read(getResultAmendments({ data: { event_id: eventId } }), null, 'corrections'),
+    reads.read(getResultDisputeResolutions({ data: { event_id: eventId } }), null, 'corrections'),
     Promise.resolve(communityId).then((id) =>
-      id ? getResultAdminCapability({ data: { community_id: id } }).catch(() => false) : false
+      id
+        ? reads.read(getResultAdminCapability({ data: { community_id: id } }), false, 'corrections')
+        : false
     ),
-    getMyPlayerProfile().catch(() => null)
+    reads.read(getMyPlayerProfile(), null, 'corrections')
   ]);
   // Unreadable corrections look like none for callers without access to them.
   const failed = [amendments, resolutions].some(

@@ -1,3 +1,4 @@
+import { trackReads } from '../lib/read-failures';
 import { createFileRoute } from '@tanstack/react-router';
 import { isTransportFailure } from '../lib/connectivity';
 import { loadMatches } from '../features/matches/load-matches';
@@ -24,8 +25,12 @@ export const Route = createFileRoute('/_protected/matches/past')({
     const communityId = data.list.filters.community_id;
     const filters = historyFilters(communityId);
     let lost = false;
+    // The list and its chrome are one value here: a failed read of either keeps both.
+    const reads = trackReads();
+    reads.mark(Boolean(data.readFailures), 'data');
     const missed = (error: unknown) => {
       lost ||= isTransportFailure(error);
+      reads.caught(error, 'past');
     };
     const [history, reviews] = await Promise.all([
       getStatisticsHistory({
@@ -41,7 +46,9 @@ export const Route = createFileRoute('/_protected/matches/past')({
         }
       )
     ]);
-    return {
+    reads.answered(history, 'past');
+    reads.mark(reviews.status === 'unavailable', 'past');
+    return reads.done({
       data: lost ? { ...data, list: { ...data.list, lost } } : data,
       past: {
         filters,
@@ -50,7 +57,7 @@ export const Route = createFileRoute('/_protected/matches/past')({
         now: new Date().toISOString(),
         playerId: context.authUserId
       }
-    };
+    });
   },
   component: () => {
     const { data, past } = Route.useLoaderData();
