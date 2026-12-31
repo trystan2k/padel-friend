@@ -34,9 +34,15 @@ function createRetry(router: AnyRouter) {
       if (read() === 'running') return;
       const own: Attempt = { href: router.state.location.href, state: 'running' };
       set(own);
+      const fail = () => attempt === own && set({ ...own, state: 'failed' });
       void refreshRoute(router).then(
-        () => attempt === own && set(null),
-        () => attempt === own && set({ ...own, state: 'failed' })
+        // A read that succeeds can still leave a screen, as with a component that throws: a turn
+        // later the read has rendered, and a screen that is still there has failed.
+        () =>
+          setTimeout(() => {
+            if (screens > 0) fail();
+          }),
+        fail
       );
     }
   };

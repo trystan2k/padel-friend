@@ -78,16 +78,18 @@ const styles = stylex.create({
     },
     paddingInline: 'var(--space-20)',
     // Equal at both ends, so the card stays centred and never reaches under the floating chips.
-    // A short (landscape) screen has no room below the chips: the card narrows to pass between them.
+    // A short landscape screen has no room below the chips: the card narrows to pass between them.
+    // A narrow one has no room beside them either, so it keeps the padding and scrolls.
     paddingBlock: {
       default: 'calc(env(safe-area-inset-top, 0px) + var(--space-40) * 2)',
-      '@media (max-height: 479px)': 'var(--space-12)'
+      '@media (max-height: 479px) and (min-width: 560px)': 'var(--space-12)'
     },
     boxSizing: 'border-box',
     width: '100%',
     maxWidth: {
       default: 'calc(var(--space-40) * 16)',
-      '@media (max-height: 479px)': 'min(var(--space-40) * 16, 100% - var(--space-40) * 6)'
+      '@media (max-height: 479px) and (min-width: 560px)':
+        'min(var(--space-40) * 16, 100% - var(--space-40) * 6)'
     },
     marginInline: 'auto'
   }

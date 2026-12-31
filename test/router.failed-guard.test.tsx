@@ -84,6 +84,15 @@ const dataRoute = createRoute({
   loader: () => mocks.data(),
   component: () => <p>data page</p>
 });
+/** A page that reads fine and then cannot be drawn. */
+const brokenRoute = createRoute({
+  getParentRoute: () => ProtectedRoute,
+  path: '/broken',
+  loader: () => mocks.data(),
+  component: () => {
+    throw new Error('cannot draw');
+  }
+});
 Reflect.apply(Reflect.get(PlatformAdminRoute, 'update'), PlatformAdminRoute, [
   { id: '/platform-admin', path: '/platform-admin', getParentRoute: () => ProtectedRoute }
 ]);
@@ -107,6 +116,7 @@ const routeTree = RootRoute.addChildren([
   ProtectedRoute.addChildren([
     pageRoute,
     dataRoute,
+    brokenRoute,
     PlatformAdminRoute.addChildren([queueRoute]),
     publicPage('/other')
   ]),
@@ -395,10 +405,30 @@ describe('the retry of the error screen', () => {
       settle = held(read);
       await userEvent.click(retryButton());
       expect(announced().textContent).toBe('');
+      // A retry that works must not be spoken as a failure on its way out.
+      let spoken = '';
+      const listen = new MutationObserver(() => (spoken += announced()?.textContent ?? ''));
+      listen.observe(document, { subtree: true, childList: true, characterData: true });
       await act(async () => settle.succeed(answer));
       await waitFor(() => expect(errorTitle()).toBeNull());
+      await settled();
+      listen.disconnect();
+      expect(spoken).toBe('');
     }
   );
+
+  it('says so when the read succeeds but the page still cannot be drawn', async () => {
+    mount('/broken');
+    await waitFor(() => expect(errorTitle()).toBeTruthy());
+    const calls = mocks.data.mock.calls.length;
+
+    await userEvent.click(retryButton());
+    await settled();
+    expect(mocks.data).toHaveBeenCalledTimes(calls + 1);
+    expect(announced().textContent).toBe(createI18n('en').t('loadError.title'));
+    expect(retryButton().getAttribute('aria-busy')).toBeNull();
+    expect(document.activeElement).toBe(retryButton());
+  });
 
   it('that succeeds leaves no notice behind from a re-read that failed before it', async () => {
     mocks.data.mockRejectedValue(timeout());
