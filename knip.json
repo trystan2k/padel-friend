@@ -12,6 +12,7 @@
     "test/fixtures/push-worker/worker.ts"
   ],
   "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["cloudflare"],
   "ignore": [
     ".agents/**",
     "docs/design/**",

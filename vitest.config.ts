@@ -9,6 +9,11 @@ const stylexTestPlugin = { ...stylexPlugin, configureServer: undefined };
 
 export default defineConfig({
   plugins: [stylexTestPlugin],
+  resolve: {
+    alias: {
+      'cloudflare:workers': new URL('./test/stubs/cloudflare-workers.ts', import.meta.url).pathname
+    }
+  },
   test: {
     include: ['test/**/*.test.{ts,tsx}'],
     // @tanstack/react-router keeps pool file handles open after the suite closes;

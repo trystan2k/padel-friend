@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Frame KVzjt: 40px logo + 24/700 green wordmark, 16/24 insets. The locale and theme controls float
-// over the end of the row (root.styles homeControls), so the brand stops short of them.
+// over the end of the row (PreferenceControls), so the brand stops short of them.
 export const styles = stylex.create({
   header: {
     boxSizing: 'border-box',

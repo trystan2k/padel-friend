@@ -35,7 +35,8 @@
       }
     },
     {
-      "files": ["src/features/**/*.tsx", "src/routes/**/*.tsx"],
+      "files": ["src/features/**/*.tsx", "src/routes/**/*.tsx", "src/components/**/*.tsx"],
+      "excludeFiles": ["src/components/ui/**"],
       "rules": {
         "design-system/no-raw-control": [
           "error",
@@ -60,8 +61,7 @@
               "src/features/player/ProfileEditForm.tsx": 3,
               "src/features/result-repairs/ResultRepairDiagnostics.tsx": 1,
               "src/features/statistics/StatisticsFilterSection.tsx": 1,
-              "src/features/statistics/StatisticsFilters.tsx": 1,
-              "src/routes/__root.tsx": 2
+              "src/features/statistics/StatisticsFilters.tsx": 1
             }
           }
         ]

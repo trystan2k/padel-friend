@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseAst } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // PAF-175 Class 2: a build run with a non-production NODE_ENV once baked DevStyleXInject's dev
@@ -23,7 +24,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OUTPUT = path.resolve(import.meta.dirname, '../.cloudflare/output/v1');
 const EXECUTABLE = /\.(?:m?js|html)$/;
 const DEV_STYLE_REFERENCE = /virtual:stylex|virtual_stylex|\/virtual:stylex\.css/;
-const STYLESHEET_MANIFEST = /^_tanstack-start-manifest_v-[\w-]+\.js$/;
+// The SSR manifest is the server code that lists the stylesheets, in whichever file it was bundled.
+const STYLESHEET_MANIFEST = /\bcss:\s*\[/;
 // StyleX atomic rule: a hashed class whose body reads a design token.
 const STYLEX_ATOMIC_RULE = /\.x[a-z0-9]{3,}\s*\{[^}]*var\(--/;
 const STYLEX_PRIORITY_LAYER = /@layer priority1\b/;
@@ -45,6 +47,29 @@ interface EmittedFile {
 function findDevStyleReferences(files: EmittedFile[]): string[] {
   return files
     .filter(({ file, content }) => EXECUTABLE.test(file) && DEV_STYLE_REFERENCE.test(content))
+    .map(({ file }) => file);
+}
+
+// PAF-425: in workerd a runtime `import()` belongs to the request that started it. When that request
+// is aborted the promise never settles, and whoever cached it fails every later request.
+/** Parsed, not searched: bundled error messages and comments mention `import()` too. */
+function hasDynamicImport(source: string): boolean {
+  const pending: unknown[] = [parseAst(source)];
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (!node || typeof node !== 'object') continue;
+    if ('type' in node && node.type === 'ImportExpression') return true;
+    for (const child of Object.values(node)) pending.push(child);
+  }
+  return false;
+}
+
+function findDynamicImports(files: EmittedFile[]): string[] {
+  return files
+    .filter(
+      ({ file, content }) =>
+        file.startsWith(`server${path.sep}`) && /\.m?js$/.test(file) && hasDynamicImport(content)
+    )
     .map(({ file }) => file);
 }
 
@@ -97,13 +122,14 @@ interface EmittedOutput {
   readClientAsset: (href: string) => string | undefined;
 }
 
-/** The one artifact contract: dev-only StyleX, hashed StyleX stylesheets, PWA registration. */
+/** The one artifact contract: dev-only StyleX, stylesheets, no server `import()`, PWA registration. */
 function checkArtifact({ files, manifests, readClientAsset }: EmittedOutput): string[] {
   const problems: string[] = [];
   if (files.length === 0) problems.push('no emitted executable files');
   problems.push(
     ...findDevStyleReferences(files).map((file) => `${file} references the dev-only StyleX module`)
   );
+  problems.push(...findDynamicImports(files).map((file) => `${file} has a runtime import()`));
   if (manifests.length !== 1) problems.push('SSR stylesheet manifest chunk is missing');
   else problems.push(...checkStylesheets(manifests[0] ?? '', readClientAsset));
   problems.push(
@@ -119,23 +145,26 @@ function readOutput(outDir: string): EmittedOutput {
   const server = path.join(outDir, 'workers/default/bundle');
   expect(existsSync(client), `${client} is missing`).toBe(true);
   expect(existsSync(server), `${server} is missing`).toBe(true);
-  const assets = path.join(server, 'assets');
+  const files = [
+    ...walk(client).map((file) => ({
+      file: path.join('client', path.relative(client, file)),
+      source: file
+    })),
+    ...walk(server).map((file) => ({
+      file: path.join('server', path.relative(server, file)),
+      source: file
+    }))
+  ]
+    .filter(({ source }) => EXECUTABLE.test(source))
+    .map(({ file, source }) => ({ file, content: readFileSync(source, 'utf8') }));
   return {
-    files: [
-      ...walk(client).map((file) => ({
-        file: path.join('client', path.relative(client, file)),
-        source: file
-      })),
-      ...walk(server).map((file) => ({
-        file: path.join('server', path.relative(server, file)),
-        source: file
-      }))
-    ]
-      .filter(({ source }) => EXECUTABLE.test(source))
-      .map(({ file, source }) => ({ file, content: readFileSync(source, 'utf8') })),
-    manifests: readdirSync(assets)
-      .filter((name) => STYLESHEET_MANIFEST.test(name))
-      .map((name) => readFileSync(path.join(assets, name), 'utf8')),
+    files,
+    manifests: files
+      .filter(
+        ({ file, content }) =>
+          file.startsWith(`server${path.sep}`) && STYLESHEET_MANIFEST.test(content)
+      )
+      .map(({ content }) => content),
     readClientAsset: (href) => {
       const file = path.join(client, href);
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
@@ -204,7 +233,19 @@ describe('dev-only StyleX artifact contract', () => {
     expect(checkStylesheets('css: [],', () => goodCss)).toEqual([
       'SSR manifest references no stylesheet'
     ]);
-    expect('_tanstack-start-manifest_v-AbCdEf12.js').toMatch(STYLESHEET_MANIFEST);
+    expect(goodManifest).toMatch(STYLESHEET_MANIFEST);
+  });
+
+  it('rejects a runtime import() in server code only', () => {
+    const files = [
+      { file: path.join('server', 'index.js'), content: 'x = () => import("./login.js")' },
+      {
+        file: path.join('server', 'ok.js'),
+        content: 'import { a } from "./a.js"; a(import.meta, "import(1)") // import(2)'
+      },
+      { file: path.join('client', 'index.js'), content: 'import("./login.js")' }
+    ];
+    expect(findDynamicImports(files)).toEqual([path.join('server', 'index.js')]);
   });
 
   describe('PWA registration marker', () => {
@@ -269,6 +310,12 @@ describe('dev-only StyleX artifact contract', () => {
       expect(checkStylesheets(manifests[0] ?? '', readClientAsset)).toEqual([]);
     });
 
+    it('loads nothing through a runtime import() on the server', () => {
+      const { files } = readOutput(OUTPUT);
+      expect(files.map(({ file }) => file)).toContain(path.join('server', 'index.js'));
+      expect(findDynamicImports(files)).toEqual([]);
+    });
+
     it('keeps the service-worker registration in the client code', () => {
       expect(checkArtifact(readOutput(OUTPUT))).toEqual([]);
     });
@@ -316,7 +363,7 @@ describe('dev-only StyleX artifact contract', () => {
       if (buildRoot) rmSync(buildRoot, { recursive: true, force: true });
     });
 
-    it('emits no dev-only StyleX reference, hashed StyleX stylesheets and the PWA registration', () => {
+    it('passes the same artifact contract, with no runtime import() on the server', () => {
       if (!output) throw new Error('hostile build produced no output');
       expect(checkArtifact(output)).toEqual([]);
     });

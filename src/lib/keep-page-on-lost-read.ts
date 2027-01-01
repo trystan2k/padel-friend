@@ -12,10 +12,26 @@ type Reread = {
 /** The latest re-read of each router. */
 const rereads = new WeakMap<object, Reread>();
 
+/** The latest re-read in this browser: a guard gets no router to look its own up by. */
+let latest: Reread | undefined;
+
+type ReadContext = { cause: string; location?: { href: string } };
+
+/** `reread` when this read is one of its own, and not a navigation's or a preload's. */
+const ownReread = (reread: Reread | undefined, { cause, location }: ReadContext) =>
+  reread && !reread.done && cause === 'stay' && location?.href === reread.href ? reread : undefined;
+
+/** For a guard that answered a failed read with what it knew: the running re-read failed. */
+export function markRereadFailed(context: ReadContext) {
+  const own = ownReread(latest, context);
+  if (own) own.failed = true;
+}
+
 /** Marks a re-read of `router`, to learn whether one of its reads failed. */
 export function trackReread(router: { state?: { location?: { href: string } } }) {
   const reread: Reread = { href: router.state?.location?.href, failed: false, done: false };
   rereads.set(router, reread);
+  latest = reread;
   return {
     /** False once a newer re-read replaced this one. */
     isLatest: () => rereads.get(router) === reread,
@@ -27,11 +43,9 @@ export function trackReread(router: { state?: { location?: { href: string } } })
   };
 }
 
-type LoaderContext = {
-  cause: string;
+type LoaderContext = ReadContext & {
   params?: unknown;
   deps?: unknown;
-  location?: { href: string };
 };
 type Loader = (context: LoaderContext) => unknown;
 const isLoader = (value: unknown): value is Loader => typeof value === 'function';
@@ -103,11 +117,7 @@ export function keepPageOnLostRead(router: Pick<AnyRouter, 'routesById' | 'state
     const load: unknown = route.options.loader;
     if (!isLoader(load)) continue;
     route.options.loader = async (context: LoaderContext) => {
-      const reread = rereads.get(router);
-      const own =
-        reread && !reread.done && context.cause === 'stay' && context.location?.href === reread.href
-          ? reread
-          : undefined;
+      const own = ownReread(rereads.get(router), context);
       const shown = (): unknown => {
         const match = router.state.matches.find((candidate) => candidate.routeId === route.id);
         // An error screen's older data must not come back as a page.

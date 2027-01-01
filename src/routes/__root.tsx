@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { createI18n, resolveLocale } from '../i18n/config';
 import { getInitialLocale, saveLocale } from '../i18n/locale.functions';
-import { orWithoutResponse } from '../lib/offline-navigation';
+import { orFailedRead } from '../lib/offline-navigation';
 import { PwaRegistration } from '../components/PwaRegistration';
 import { DevStyleXInject } from '../components/DevStyleXInject';
 import '@fontsource/figtree/400.css';
@@ -21,9 +21,9 @@ import { getInitialTheme, saveTheme } from '../features/theme/theme.functions';
 import '../styles.css';
 import { RefreshStatusProvider } from '../components/RefreshStatusProvider';
 import { SkipLink } from '../components/SkipLink';
-import { Icon } from '../components/ui/Icon/Icon';
+import { PreferenceControls } from '../components/ui/PreferenceControls/PreferenceControls';
+import { useErrorScreenShown } from '../components/route-error-retry';
 import { accessibilityStyles } from '../components/accessibility.styles';
-import { rootStyles } from '../root.styles';
 import { tabBarStyles } from '../components/ui/TabBar/tab-bar.styles';
 import { AppPreferencesContext, type AppTheme } from '../features/preferences/app-preferences';
 
@@ -38,7 +38,7 @@ function renderedPreferences() {
 
 export const Route = createRootRoute({
   beforeLoad: () =>
-    orWithoutResponse(
+    orFailedRead(
       async () => ({ locale: await getInitialLocale(), theme: await getInitialTheme() }),
       renderedPreferences
     ),
@@ -57,16 +57,10 @@ export const Route = createRootRoute({
   })
 });
 
-function PublicControlIcon({ icon }: { icon: 'globe' | 'moon' | 'sun' }) {
-  return (
-    <span {...stylex.props(rootStyles.homeIcon)}>
-      <Icon name={icon} />
-    </span>
-  );
-}
-
 function Root() {
   const { locale: initialLocale, theme: initialTheme } = Route.useRouteContext();
+  // The router's error screen draws the public header, whatever page it stands on.
+  const errorScreen = useErrorScreenShown();
   // The homepage, the privacy policy and log in share the Clubhouse public chrome: icon chips, no
   // pill text.
   const isPublicChrome = useRouterState({
@@ -154,63 +148,14 @@ function Root() {
           >
             <SkipLink />
             <RefreshStatusProvider>
-              {!isAuthJourney && (
-                <div
-                  {...stylex.props(rootStyles.controls, isPublicChrome && rootStyles.homeControls)}
-                >
-                  <label
-                    {...stylex.props(
-                      rootStyles.chip,
-                      rootStyles.focusChip,
-                      isPublicChrome && rootStyles.homeChip
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      {...stylex.props(rootStyles.chipText, rootStyles.localeText)}
-                    >
-                      {isPublicChrome ? <PublicControlIcon icon="globe" /> : locale.slice(0, 2)}
-                    </span>
-                    <select
-                      id="locale"
-                      aria-label={i18n.t('language')}
-                      {...stylex.props(rootStyles.locale)}
-                      value={locale}
-                      onChange={(event) => void changeLocale(event.target.value)}
-                    >
-                      <option value="en">{i18n.t('languageNames.en')}</option>
-                      <option value="pt-BR">{i18n.t('languageNames.pt-BR')}</option>
-                      <option value="es">{i18n.t('languageNames.es')}</option>
-                    </select>
-                  </label>
-                  <label
-                    {...stylex.props(
-                      rootStyles.chip,
-                      rootStyles.focusChip,
-                      isPublicChrome && rootStyles.homeChip
-                    )}
-                  >
-                    <span aria-hidden="true" {...stylex.props(rootStyles.chipText)}>
-                      {isPublicChrome ? (
-                        <PublicControlIcon icon={theme === 'dark' ? 'sun' : 'moon'} />
-                      ) : (
-                        i18n.t(theme)
-                      )}
-                    </span>
-                    <select
-                      id="theme"
-                      aria-label={i18n.t('theme')}
-                      {...stylex.props(rootStyles.locale)}
-                      value={theme}
-                      onChange={(event) =>
-                        changeTheme(event.target.value === 'dark' ? 'dark' : 'light')
-                      }
-                    >
-                      <option value="light">{i18n.t('light')}</option>
-                      <option value="dark">{i18n.t('dark')}</option>
-                    </select>
-                  </label>
-                </div>
+              {(!isAuthJourney || errorScreen) && (
+                <PreferenceControls
+                  locale={locale}
+                  theme={theme === 'dark' ? 'dark' : 'light'}
+                  publicChrome={isPublicChrome || errorScreen}
+                  onLocaleChange={(next) => void changeLocale(next)}
+                  onThemeChange={changeTheme}
+                />
               )}
               <div id="main-content" tabIndex={-1} {...stylex.props(accessibilityStyles.content)}>
                 <Outlet />

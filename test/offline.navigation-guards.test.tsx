@@ -113,12 +113,17 @@ describe('root guard without a connection', () => {
     mocks.locale.mockRejectedValue(dropped());
     await expect(rootGuard()).resolves.toEqual({ locale: 'es', theme: 'dark' });
   });
-  it('fails before the app is hydrated, and for other errors', async () => {
+  it('keeps them for a server failure too, but never over a refusal', async () => {
+    document.documentElement.dataset.appHydrated = 'true';
+    document.documentElement.lang = 'es';
+    mocks.locale.mockRejectedValue(new Error('OPERATION_FAILED'));
+    await expect(rootGuard()).resolves.toEqual({ locale: 'es', theme: 'light' });
+    mocks.locale.mockRejectedValue(new Error('FORBIDDEN'));
+    await expect(rootGuard()).rejects.toThrow('FORBIDDEN');
+  });
+  it('fails before the app is hydrated', async () => {
     mocks.locale.mockRejectedValue(dropped());
     await expect(rootGuard()).rejects.toThrow('Failed to fetch');
-    document.documentElement.dataset.appHydrated = 'true';
-    mocks.locale.mockRejectedValue(new Error('OPERATION_FAILED'));
-    await expect(rootGuard()).rejects.toThrow('OPERATION_FAILED');
   });
   it('fails on the server, where there is no document', async () => {
     mocks.locale.mockRejectedValue(dropped());

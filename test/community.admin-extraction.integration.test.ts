@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { e2eBuildEnv } from '../scripts/e2e-build-env.mjs';
@@ -54,31 +54,22 @@ describe('admin server-function extraction (production build)', () => {
   }, buildTimeoutMs);
 
   it('emits six distinct transport identities for module-level membership actions', () => {
-    const assetDirectory = new URL(
-      '../.cloudflare/output/v1/workers/default/bundle/assets/',
+    // The server is one file (PAF-425).
+    const bundle = new URL(
+      '../.cloudflare/output/v1/workers/default/bundle/index.js',
       import.meta.url
     );
-    const assets = readdirSync(assetDirectory)
-      .filter((file) => /^community-admin\.functions-.*\.js$/.test(file))
-      .map((file) => {
-        const path = new URL(
-          `../.cloudflare/output/v1/workers/default/bundle/assets/${file}`,
-          import.meta.url
-        );
-        expect(
-          isFreshArtifact(statSync(path).mtimeMs, buildStartedAtMs),
-          `${file} must have been emitted by this build`
-        ).toBe(true);
-        return readFileSync(path, 'utf8');
-      })
-      .filter((content) => content.includes('createServerRpc({'));
-    expect(assets).toHaveLength(1);
-    const compiled = assets[0]!;
+    expect(
+      isFreshArtifact(statSync(bundle).mtimeMs, buildStartedAtMs),
+      'index.js must have been emitted by this build'
+    ).toBe(true);
+    const compiled = readFileSync(bundle, 'utf8');
     const ids = endpointNames.map((name) => {
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const match = compiled.match(
         new RegExp(
-          `var ${escaped}_createServerFn_handler = createServerRpc\\(\\{[\\s\\S]*?id: "([a-f0-9]{64})"`
+          // `id` is the object's first key: nothing is skipped, so no other endpoint's ID can match.
+          `\\b${escaped}_createServerFn_handler = createServerRpc\\(\\{\\s*id: "([a-f0-9]{64})"`
         )
       );
       expect(match, `${name} must have a compiler-generated transport ID`).not.toBeNull();

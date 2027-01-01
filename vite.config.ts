@@ -28,6 +28,9 @@ export default defineConfig(({ command }) => {
     // is known and accepted: no functional defect is evidenced, and the artifact contract
     // (test/build.dev-style-artifact.test.ts) pins only what this guard guarantees.
     define: isDevServer ? {} : { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
+    // PAF-425: one server file. In workerd a lazy `import()` belongs to the request that started it:
+    // abort that request and the cached promise never settles, so later requests answer 500.
+    environments: { ssr: { build: { rolldownOptions: { output: { codeSplitting: false } } } } },
     plugins: [
       cloudflare({ viteEnvironment: { name: 'ssr' }, types: { includeRuntime: false } }),
       tanstackStart(),

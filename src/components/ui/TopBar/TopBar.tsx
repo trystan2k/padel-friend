@@ -35,7 +35,7 @@ type TopBarProps = {
 
 /**
  * Shared Clubhouse top bar: centered title between two equal side slots. Pages that render it own
- * the top chrome, so they mark their main with data-route-chrome="navigation" (see root.styles).
+ * the top chrome, so they mark their main with data-route-chrome="navigation" (see PreferenceControls).
  */
 export function TopBar({
   title,
