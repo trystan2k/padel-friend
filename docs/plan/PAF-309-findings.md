@@ -26,3 +26,7 @@
 | R1 | minor | required | _protected.matches.$eventId.requests.tsx | Non-organizer with unreadable management read saw a looping load error | fixed | implementer | 3 | Route test fails before, passes after (oc-review) |
 | R2 | minor | optional | PlaceRequestsPage.tsx:557 | Reported dead Retry after forbidden | dismissed | - | 3 | MatchUnavailable draws Retry only with loadError true; assertion added |
 | R3 | nit | optional | PlaceRequestsPage.tsx:279 | Summary fallback after unusual approval outcome | dismissed | - | 3 | not_playing only after cutoff (page shows closed); position and participation come from one roster row |
+| V1 | minor | required | PlaceRequestsPage.tsx | Focus lost to the page heading after a refused approval (feature verification) | fixed | implementer | 4 | Page test fails before, passes after |
+| V2 | nit | required | MatchDetailPage.tsx | Leave text after accepting into a playing group differs from frame c27ucrt; filling group keeps frame CUYgo | fixed | implementer | 4 | Invitation panel test for both states |
+| V3 | minor | required | RequestCard.tsx | Disabled Decline faded, frames MNJjn and a3fWM draw it unfaded | fixed | implementer | 4 | Request card test; visual check |
+| V4 | minor | required | MatchOverview.tsx | Organizer with a place: facts strip, average line and "Full" differ from frames fRHJZ and YpxUC | fixed | implementer | 4 | Match detail tests, other players unchanged; visual check |

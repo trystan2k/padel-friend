@@ -895,6 +895,36 @@ describe('the organizer', () => {
   });
 });
 
+describe('an organizer with a place', () => {
+  const four = { accepted_count: 4, reserve_count: 0, maximum_registrations: null } as const;
+  const match = (extra: Partial<MatchEventDetail> = {}) =>
+    detail({ event_type: 'competitive', competition_status: 'unranked', ...four, ...extra });
+
+  it('reads the terms, the group average and "Full" (frame YpxUC)', () => {
+    mount(match(), accepted(), 'en', { isCreator: true });
+    expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.getByText('2.5–5.0')).toBeTruthy();
+    expect(screen.getByText('Group average 3.50')).toBeTruthy();
+    expect(screen.getByText(en.matches.seats.full)).toBeTruthy();
+  });
+
+  it('reads the terms and no average while the group fills (frame fRHJZ)', () => {
+    mount(match({ accepted_count: 2, playing_count: 0, reserve_count: 2 }), accepted(), 'en', {
+      isCreator: true
+    });
+    expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.queryByText(/average/i)).toBeNull();
+    expect(screen.getByText('2 places left')).toBeTruthy();
+  });
+
+  it('changes nothing for another player with a place', () => {
+    mount(match(), accepted());
+    expect(screen.queryByText('€8.50')).toBeNull();
+    expect(screen.getByText('Your group averages 3.50')).toBeTruthy();
+    expect(screen.getByText('4/4 playing')).toBeTruthy();
+  });
+});
+
 describe('place requests row', () => {
   const organizer = (
     requests: { open: number; answered: number } | null,

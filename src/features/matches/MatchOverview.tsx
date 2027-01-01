@@ -62,6 +62,8 @@ type MatchOverviewProps = {
   callerLevel: number | null;
   /** The caller holds a place, so nothing about getting one is said. */
   joined: boolean;
+  /** The caller organizes the match, holds a place and it has not begun. */
+  organizerPlays: boolean;
   /** The place a newcomer would get. */
   forecast: ForecastPlace | null;
   /** The caller can take that place with the button on this page. */
@@ -100,6 +102,7 @@ export function MatchOverview({
   callerOrder,
   callerLevel,
   joined,
+  organizerPlays,
   forecast,
   canAct,
   showClaim,
@@ -191,8 +194,10 @@ export function MatchOverview({
     const mine = group.number === own?.number;
     const seatsLine =
       group.complete || group.placesLeft === 0
-        ? // Frame c27ucrt: the accepted invitation already says the player is in.
-          t(`matches.seats.${mine && invitation?.kind !== 'in' ? 'playing' : 'full'}`)
+        ? // Frames c27ucrt, YpxUC: the accepted invitee and the organizer read "Full".
+          t(
+            `matches.seats.${mine && invitation?.kind !== 'in' && !organizerPlays ? 'playing' : 'full'}`
+          )
         : t('matches.seats.placesLeft', { count: group.placesLeft });
     return {
       ...(started
@@ -281,22 +286,30 @@ export function MatchOverview({
     return average === null ? undefined : insightLine({ kind, average });
   }
 
+  // Frames fRHJZ, YpxUC: the organizer reads the group's average once it is complete, as anyone's.
+  function forOrganizer(found: MatchInsight | null): MatchInsight | null {
+    if (!organizerPlays || found?.kind !== 'your_group') return found;
+    return own?.complete ? { ...found, kind: 'group_average' } : null;
+  }
+
   const insight = effect
     ? waitingInsight(effect)
     : invitation && !paired
       ? invitationInsight()
       : groups && !cancelled && !paired
         ? insightLine(
-            matchInsight({
-              friendly,
-              callerLevel,
-              own,
-              hero,
-              forecast,
-              canAct,
-              registrationOpen: event.registration_open,
-              waiting: groups.queue.length
-            })
+            forOrganizer(
+              matchInsight({
+                friendly,
+                callerLevel,
+                own,
+                hero,
+                forecast,
+                canAct,
+                registrationOpen: event.registration_open,
+                waiting: groups.queue.length
+              })
+            )
           )
         : undefined;
 
@@ -474,7 +487,9 @@ export function MatchOverview({
         />
       )}
       {communityName !== null && <MatchCommunityCard name={communityName} />}
-      {!cancelled && !started && (!joined || invitation) && <StatStrip facts={facts()} />}
+      {!cancelled && !started && (!joined || invitation || organizerPlays) && (
+        <StatStrip facts={facts()} />
+      )}
       {invitationFact}
       {waiting && (
         <MatchWaitingFacts

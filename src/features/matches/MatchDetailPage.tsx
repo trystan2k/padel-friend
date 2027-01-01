@@ -432,6 +432,7 @@ export function MatchDetailPage({
           callerOrder={callerOrder}
           callerLevel={callerLevel}
           joined={joined}
+          organizerPlays={isCreator && joined && !started}
           forecast={forecast}
           canAct={canAct}
           // After a decline the place is drawn as free, not as the caller's (frame c37x0cg).
