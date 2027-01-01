@@ -5359,6 +5359,15 @@ export type Database = {
           settings: Json
         }[]
       }
+      get_community_skill_ranking: {
+        Args: {
+          p_after_id?: string
+          p_after_level?: number
+          p_community_id: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
       get_community_statistics: {
         Args: {
           p_community_id?: string

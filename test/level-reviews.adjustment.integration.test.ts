@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { decodeCommunityRanking } from '../src/features/community/community-ranking';
 import {
   decodeLevelReviewAdminDetail,
   decodeLevelReviewPreview
@@ -71,6 +72,38 @@ describe('immutable ADMIN_REVIEW_ADJUSTMENT approval', { timeout: 180_000 }, () 
     });
     return { owner: players[0]!, players, quartet, group };
   }
+
+  it.skipIf(!environment.env)(
+    'ranks a corrected level in the stored history and in the community ranking list alike',
+    async () => {
+      const { owner, players } = await ratedOwner('rank');
+      for (const player of players) await addActiveMember(world.communityId, player.id);
+      const own = async () => {
+        const ranking = await owner.client.rpc('get_community_skill_ranking', {
+          p_community_id: world.communityId
+        });
+        expect(ranking.error).toBeNull();
+        return decodeCommunityRanking(ranking.data).self!;
+      };
+      const before = await own();
+      expect(before.position).toBeGreaterThan(1);
+
+      const requestId = await submitExact(owner, 6.5);
+      const event = (await approveOk(admin, requestId, { target: 6.5 })).adjustment!;
+
+      const after = await own();
+      expect(after).toMatchObject({ level: 6.5, position: 1, movement: before.position - 1 });
+      const [stored] = (
+        await queryTrustedSql(
+          `select skill_rank, display_level::float8 as level, provenance #>> '{evidence,adjustmentId}' as adjustment
+             from public.statistics_rank_transitions where community_id = $1 and player_id = $2
+            order by effective_from desc limit 1`,
+          { values: [world.communityId, owner.id] }
+        )
+      ).rows;
+      expect(stored).toEqual({ skill_rank: 1, level: 6.5, adjustment: event.id });
+    }
+  );
 
   it.skipIf(!environment.env)(
     'appends exactly one immutable event with the full audit trail and changes only the future state',

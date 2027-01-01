@@ -86,9 +86,9 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
     );
   }
 
-  /** Independent oracle: established first, then level, equal keys share a position. */
+  /** Independent oracle: level only, equal levels share a position. */
   async function oracle(active: number[]): Promise<Map<number, number>> {
-    const entries: { index: number; established: boolean; level: number }[] = [];
+    const entries: { index: number; level: number }[] = [];
     for (const index of active) {
       const [row] = await sqlRows(
         'select public.rating_summary_at(' +
@@ -96,18 +96,12 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
           '::uuid, (select committed_revision from public.player_rating_projection_control)) as summary'
       );
       const summary = asRecord(row?.['summary']);
-      entries.push({
-        index,
-        established: Number(summary['reliability_percent']) >= 100,
-        level: Number(summary['display_level'])
-      });
+      entries.push({ index, level: Number(summary['display_level']) });
     }
-    const better = (a: (typeof entries)[number], b: (typeof entries)[number]) =>
-      a.established !== b.established ? a.established : a.level > b.level;
     return new Map(
       entries.map((entry) => [
         entry.index,
-        1 + entries.filter((other) => better(other, entry)).length
+        1 + entries.filter((other) => other.level > entry.level).length
       ])
     );
   }
@@ -175,7 +169,8 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
     expect(stats).toMatchObject({
       communitySkillRank: { state: 'ready', value: { position: 3, provenance: 'reconstructed' } },
       bestCommunitySkillRank: {
-        best: { state: 'ready', value: { position: 3 } },
+        // Only the members with a level are ranked, so the first one to have it was first.
+        best: { state: 'ready', value: { position: 1 } },
         coverageComplete: false,
         coverageReason: 'missing_rating_evidence'
       }
@@ -210,7 +205,8 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
         T(id(0)) +
         " and status = 'ranked' and complete order by effective_from"
     );
-    expect(history.map((row) => Number(row['skill_rank']))).toEqual([3, 1]);
+    // Earlier points come from the members being initialized one by one.
+    expect(history.map((row) => Number(row['skill_rank'])).slice(-2)).toEqual([3, 1]);
     // Best rank is the proven historical minimum; the previous rank stays queryable.
     expect(await rank(0)).toMatchObject({
       communitySkillRank: { state: 'ready', value: { position: 1, ratingRevision: revision } },
@@ -417,7 +413,7 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
     expect(await snapshot()).toEqual(before);
   });
 
-  it('ranks established members before unestablished ones and refreshes on a committed rating revision', async () => {
+  it('ranks by level whatever the reliability and refreshes on a committed rating revision', async () => {
     const revision = (await committedRevision()) + 1;
     // Trusted seam: a replay appends a calculation revision; p0 becomes established at a lower level.
     await fixtureSql(
@@ -438,20 +434,34 @@ describe.skipIf(!environment.env)('player statistics rank history', { timeout: 6
     const state = await latest();
     expect(state.get(0)).toMatchObject({
       status: 'ranked',
-      rank: 1,
       established: true,
       source: 'ledger',
       revision
     });
     expect(ranksOf(state)).toEqual(await oracle([0, 1, 2, 3, 4, 5, 6, 7]));
-    // Established p0 (3.50) ranks ahead of every unestablished member, including the 4.x levels.
-    expect(state.get(1)!.rank).toBeGreaterThan(1);
+    // Established p0 (3.50) gets no head start over the unestablished 4.x levels.
+    expect(state.get(0)!.rank).toBeGreaterThan(state.get(1)!.rank!);
     const [control] = await sqlRows(
       'select rating_revision::int as r from public.statistics_rank_control'
     );
     expect(Number(control?.['r'])).toBe(revision);
     // Align the statistics projection with the seam revision for any later reader.
     await fixtureSql('select public.statistics_publish();');
+  });
+
+  it('keeps everybody ranked while one member has no level', async () => {
+    const levelless = await kit.member();
+    const state = await latest();
+    for (const index of [0, 1, 2, 3, 4, 5, 6, 7])
+      expect(state.get(index)).toMatchObject({ status: 'ranked', complete: true, members: 8 });
+    const [own] = await sqlRows(
+      'select status, complete from public.statistics_rank_transitions where community_id = ' +
+        T(kit.communityId) +
+        ' and player_id = ' +
+        T(levelless.id) +
+        ' order by effective_from desc limit 1'
+    );
+    expect(own).toEqual({ status: 'unrated', complete: true });
   });
 
   it('reports the best League position over every published version with the earliest achieving version', async () => {
