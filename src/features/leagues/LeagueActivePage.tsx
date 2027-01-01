@@ -208,7 +208,7 @@ export function LeagueActivePage({
         <LeagueStandings standings={table} viewerId={viewerId} />
       )}
       {!former && <LeagueStatsRow communityId={community.id} leagueId={league.id} />}
-      <AboutLeague league={league} community={community} asOf={asOf} />
+      <AboutLeague league={league} asOf={asOf} />
     </LeaguePageFrame>
   );
 }

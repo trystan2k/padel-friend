@@ -755,7 +755,7 @@ describe('League detail management', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('keeps description, community, owner, dates, time zone and award in "About"', async () => {
+  it('keeps description, owner, dates, time zone and award in "About"', async () => {
     render(
       wrap(
         <Detail
@@ -774,13 +774,12 @@ describe('League detail management', () => {
       .getAllByRole('term')
       .map((term) => `${term.textContent}: ${term.nextElementSibling!.textContent}`);
     expect(facts).toEqual([
-      'Community: Pádel & Amigos',
       'Owner: Alex Rivera',
       'Dates: Oct 1 – Dec 20',
       'Time zone: Europe/Madrid',
       'Matches for award: 8'
     ]);
-    expect(screen.getByText(/Skill level is never used/)).toBeTruthy();
+    expect(screen.queryByText(/Skill level is never used/)).toBeNull();
   });
 
   it.each([

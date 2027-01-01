@@ -810,7 +810,7 @@ describe('final standings of one version', () => {
       )
     );
 
-  it("names the winner, the viewer's own result first, and three on the podium", () => {
+  it('names the winner and three on the podium, which already says where the viewer is', () => {
     view(
       [
         player('a', 'Sofía Torres', 1),
@@ -821,7 +821,8 @@ describe('final standings of one version', () => {
       'me'
     );
     expect(title()).toBe('Sofía won Autumn League');
-    expect(screen.getByText('You finished 3rd. Oct 1 – Dec 20 · 4 players')).toBeTruthy();
+    expect(screen.getByText('Oct 1 – Dec 20 · 4 players')).toBeTruthy();
+    expect(screen.queryByText(/You finished/)).toBeNull();
     expect(podiumOf()).toEqual([
       '1st placeSTSofía9 wins1',
       '2nd placeCDCarlos8 wins2',
@@ -832,6 +833,20 @@ describe('final standings of one version', () => {
     // A real minus sign, not a hyphen.
     expect(table.textContent).toContain('\u22121');
     expect(screen.getByText(/The award needed 2 matches\./)).toBeTruthy();
+  });
+
+  it.each([
+    ['below the podium', [1, 2, 3, 4], '4th'],
+    // Four on three places: no podium is drawn.
+    ['on a podium that is not drawn', [1, 1, 1, 1], '1st']
+  ])('says where the viewer finished when they are %s', (_, places, place) => {
+    view(
+      places.map((position, index) =>
+        player(index === 3 ? 'me' : String(index), `Player ${index}`, position)
+      ),
+      'me'
+    );
+    expect(screen.getByText(`You finished ${place}. Oct 1 – Dec 20 · 4 players`)).toBeTruthy();
   });
 
   it('never calls a player below the minimum the winner, and closes up the podium', () => {
@@ -870,10 +885,11 @@ describe('final standings of one version', () => {
     expect(screen.getByText(/You have no row in this table/)).toBeTruthy();
   });
 
-  it('has no results when nobody played', () => {
+  it('has no results when nobody played, and no statistics to open', () => {
     view([player('a', 'Ana', 1, { matches: 0, wins: 0, ...short })]);
     expect(title()).toBe('Autumn League ended without results');
     expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'League statistics' })).toBeNull();
   });
 
   it.each([
@@ -890,15 +906,10 @@ describe('final standings of one version', () => {
     view([ana], null, 'en', closed({ description: 'Ranked only.' }));
     await userEvent.click(screen.getByRole('button', { name: 'About this league' }));
     const about = screen.getByRole('main').textContent;
-    for (const fact of [
-      'Ranked only.',
-      'Alex Rivera',
-      'Pádel & Amigos',
-      'Europe/Madrid',
-      'end date reached',
-      'This table was published on'
-    ])
+    for (const fact of ['Ranked only.', 'Alex Rivera', 'Europe/Madrid', 'end date reached'])
       expect(about).toContain(fact);
+    for (const extra of ['Community', 'Skill level is never used', 'This table was published on'])
+      expect(about).not.toContain(extra);
   });
 
   it.each([
@@ -916,6 +927,8 @@ describe('final standings of one version', () => {
       )
     );
     expect(Boolean(screen.queryByRole('link', { name: 'League statistics' }))).toBe(sees);
+    expect(Boolean(screen.queryByRole('button', { name: 'About this league' }))).toBe(sees);
+    expect(screen.queryByText(/The award needed/) !== null).toBe(sees);
     expect(podiumOf() !== null).toBe(sees);
     expect(title()).toBe(sees ? 'Ana won Autumn League' : 'You finished 2nd');
     expect(screen.queryByText('Audit trail')).toBeNull();

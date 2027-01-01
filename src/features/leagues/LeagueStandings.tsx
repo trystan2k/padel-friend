@@ -52,10 +52,13 @@ function useRows(standings: LeagueStandingsResult, viewerId: string | null): Sta
 /** The table, live or final, with every statistic behind "All stats" and the ranking rule under it. */
 export function LeagueStandings({
   standings,
-  viewerId
+  viewerId,
+  awardRule = true
 }: {
   standings: LeagueStandingsResult;
   viewerId: string | null;
+  /** Off for a former participant's page, whose frame has the ranking rule only. */
+  awardRule?: boolean;
 }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
@@ -108,9 +111,10 @@ export function LeagueStandings({
       </div>
       <p {...stylex.props(styles.rule)}>
         {t('leagues.page.rule')}
-        {final
-          ? ` ${t('leagues.final.awardNeeded', { count: minimum })}`
-          : minimum > 1 && ` ${t('leagues.page.qualify', { count: minimum })}`}
+        {awardRule &&
+          (final
+            ? ` ${t('leagues.final.awardNeeded', { count: minimum })}`
+            : minimum > 1 && ` ${t('leagues.page.qualify', { count: minimum })}`)}
       </p>
     </section>
   );

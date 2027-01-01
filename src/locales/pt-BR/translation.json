@@ -107,8 +107,8 @@
       },
       "how": {
         "title": "Como o ranking funciona",
-        "description_one": "{{count}} membro no ranking, do maior nível ao menor.",
-        "description_other": "Todos os {{count}} membros do ranking, do maior nível ao menor.",
+        "description_one": "{{count}} membro, do maior nível ao menor.",
+        "description_other": "Todos os {{count}} membros, do maior nível ao menor.",
         "levelTitle": "O nível define a ordem",
         "levelBody": "De 0 a 7. Partidas competitivas e revisões aprovadas o alteram.",
         "arrowsTitle": "As setas mostram posições",
@@ -3513,14 +3513,10 @@
     },
     "about": {
       "title": "Sobre esta liga",
-      "community": "Comunidade",
       "dates": "Datas",
       "minimum": "Partidas para o prêmio",
-      "tieRule": "Quem continuar empatado é separado por sets vencidos e, se não, divide a posição. O nível de jogo nunca é usado.",
       "ended": "Encerrada",
-      "endedValue": "{{date}} · {{reason}}",
-      "published": "Esta tabela foi publicada em {{date}}.",
-      "cutoff": "Só contam partidas jogadas até {{date}}."
+      "endedValue": "{{date}} · {{reason}}"
     },
     "final": {
       "won_one": "{{names}} venceu a {{league}}",

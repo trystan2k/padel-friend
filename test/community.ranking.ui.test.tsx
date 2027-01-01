@@ -236,7 +236,7 @@ describe('ranking by level', () => {
     link.focus();
     fireEvent.click(link);
     const sheet = await screen.findByRole('dialog', { name: 'How the ranking works' });
-    expect(within(sheet).getByText('All 86 ranked members, highest level first.')).toBeTruthy();
+    expect(within(sheet).getByText('All 86 members, highest level first.')).toBeTruthy();
     expect(within(sheet).getAllByRole('listitem')).toHaveLength(4);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

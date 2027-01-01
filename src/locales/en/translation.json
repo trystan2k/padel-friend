@@ -107,8 +107,8 @@
       },
       "how": {
         "title": "How the ranking works",
-        "description_one": "{{count}} ranked member, highest level first.",
-        "description_other": "All {{count}} ranked members, highest level first.",
+        "description_one": "{{count}} member, highest level first.",
+        "description_other": "All {{count}} members, highest level first.",
         "levelTitle": "Level sets the order",
         "levelBody": "From 0 to 7. Competitive matches and approved reviews move it.",
         "arrowsTitle": "Arrows show places moved",
@@ -3513,14 +3513,10 @@
     },
     "about": {
       "title": "About this league",
-      "community": "Community",
       "dates": "Dates",
       "minimum": "Matches for award",
-      "tieRule": "Players level on all of these are split by sets won, and otherwise share a place. Skill level is never used.",
       "ended": "Ended",
-      "endedValue": "{{date}} · {{reason}}",
-      "published": "This table was published on {{date}}.",
-      "cutoff": "Only matches played up to {{date}} count."
+      "endedValue": "{{date}} · {{reason}}"
     },
     "final": {
       "won_one": "{{names}} won {{league}}",

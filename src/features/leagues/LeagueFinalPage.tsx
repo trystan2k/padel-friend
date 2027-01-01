@@ -83,17 +83,22 @@ function useOutcome(
   if (former) return { heading: place ?? title(), body: period, podium: [], results };
 
   const facts = results ? t('leagues.final.players', { period, count: entries.length }) : period;
+  // More than three on the podium draws none.
+  const drawn = results && podium.length <= 3 ? podium : [];
+  // The viewer's place is said only when the podium does not already show it.
   const first = !results
     ? null
     : place
-      ? t('leagues.final.finished', { place })
+      ? drawn.some((entry) => entry.self)
+        ? null
+        : t('leagues.final.finished', { place })
       : own
         ? null
         : t('leagues.standings.empty.notParticipant');
   return {
     heading: title(),
     body: first ? t('leagues.final.subtitle', { first, rest: facts }) : facts,
-    podium: results ? podium : [],
+    podium: drawn,
     results
   };
 
@@ -228,7 +233,7 @@ export function LeagueFinalPage({
             headingRef={headingRef}
           />
           {results ? (
-            <LeagueStandings standings={table} viewerId={viewerId} />
+            <LeagueStandings standings={table} viewerId={viewerId} awardRule={!former} />
           ) : (
             <EmptyState
               icon="trophy"
@@ -238,17 +243,11 @@ export function LeagueFinalPage({
           )}
         </>
       )}
-      {!former && <LeagueStatsRow communityId={data.community.id} leagueId={league.id} />}
-      <AboutLeague
-        league={league}
-        community={data.community}
-        asOf={asOf}
-        published={table?.generated_at}
-        cutoff={
-          versions?.versions.find((item) => item.standings_version === table?.standings_version)
-            ?.effective_end_at
-        }
-      />
+      {/* Without results there is nothing to count. */}
+      {!former && !(table && !results) && (
+        <LeagueStatsRow communityId={data.community.id} leagueId={league.id} />
+      )}
+      {!former && <AboutLeague league={league} asOf={asOf} />}
       {table && (
         <LeagueAudit
           league={league}

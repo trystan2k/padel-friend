@@ -60,7 +60,7 @@ export function LeagueUpcomingPage({
         title={t('leagues.page.notStartedTitle')}
         body={t('leagues.page.notStartedBody')}
       />
-      <AboutLeague league={league} community={data.community} asOf={asOf} />
+      <AboutLeague league={league} asOf={asOf} />
     </LeaguePageFrame>
   );
 }
