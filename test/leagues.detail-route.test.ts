@@ -105,6 +105,11 @@ describe('League detail route loader', () => {
     expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
   });
 
+  it.each([true, [2], ' ', null])('drops version %j, which is not a number', (version) => {
+    const search = Route.options.validateSearch;
+    expect(typeof search === 'function' ? search({ version }) : null).toEqual({});
+  });
+
   it.each(['2147483648', '1e20'])(
     'treats version %s, above what the database holds, as unknown',
     async (version) => {

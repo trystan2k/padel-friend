@@ -37,6 +37,7 @@ import {
 import {
   claimRepair,
   queueCorrection,
+  realignStatisticsProjection,
   repairNow,
   requeueJob,
   withFailingPublication,
@@ -76,6 +77,7 @@ describe.skipIf(!environment.env)('release integrity', { timeout: 900_000 }, () 
     );
   });
   afterAll(async () => {
+    if (kit) await realignStatisticsProjection();
     if (jobId)
       await fixtureSql(`delete from public.operational_alerts where reference = '${jobId}';`);
     if (kit)

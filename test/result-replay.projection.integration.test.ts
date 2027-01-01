@@ -34,6 +34,7 @@ import {
   committedRevisionNumber,
   effectiveSources,
   queueCorrection,
+  realignStatisticsProjection,
   repairAttempts,
   repairJob,
   repairNow,
@@ -70,6 +71,9 @@ describe('deterministic global replay of corrected results', { timeout: 300_000 
     world = await ratingWorld(environment.env, 'replay');
     communityB = (await world.newCommunity()).communityId;
     communityC = (await world.newCommunity()).communityId;
+  });
+  afterAll(async () => {
+    if (environment.env) await realignStatisticsProjection();
   });
 
   const p = (index: number) => players[index - 1]!.id;

@@ -396,7 +396,17 @@ test('happy path: request, operator verification, armed worker erasure, history 
     await expect(baseline.getByRole('alert')).toHaveCount(0);
     await baseline.context().close();
     expect(await sweep()).toEqual({ disabled: false, processed: 1 });
-    expect(await caseRow(reference)).toMatchObject({ state: 'closed', outcome: 'erased' });
+    // The relational step answers "wait" while a transaction older than the freeze is still open (any
+    // request still in flight), and a later scheduled sweep resumes the case. Sweep like the cron does.
+    await expect
+      .poll(
+        async () => {
+          await sweep();
+          return caseRow(reference);
+        },
+        { timeout: 60_000, intervals: [1_000] }
+      )
+      .toMatchObject({ state: 'closed', outcome: 'erased' });
     // The surviving viewer's server-side history read still works after the erasure.
     const afterRead = await readProposals();
     expect(afterRead.error, JSON.stringify(afterRead.error)).toBeNull();

@@ -19,7 +19,9 @@ const LAST_VERSION = 2_147_483_647;
 export const Route = createFileRoute('/_protected/community/$communityId/leagues/$leagueId')({
   /** `version` selects one published final of a closed League; anything else means the latest. */
   validateSearch: (search: Record<string, unknown>): { version?: number } => {
-    const version = Number(search.version);
+    const raw = search.version;
+    // `Number(true)` is 1 and `Number([2])` is 2: only text and numbers can name a version.
+    const version = typeof raw === 'string' || typeof raw === 'number' ? Number(raw) : Number.NaN;
     return Number.isInteger(version) && version >= 1 ? { version } : {};
   },
   loaderDeps: ({ search }) => ({ version: search.version }),

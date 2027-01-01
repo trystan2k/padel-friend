@@ -20,3 +20,7 @@
 - PAF-338: the visual sweep needs a second community for the switcher and empty states, but `fixtures().cleanup` only removes its own community, so a spec that creates another one fails in cleanup.
 - PAF-338: writing `global_player_ratings` levels by SQL before playing a result makes the confirmation fail with `RATING_INPUT_INVALID`; set display levels after the last result.
 - PAF-338: a docs step told to "append" to this file has no append tool; shell heredoc used although `AGENTS.md` forbids `cat >>`.
+- PAF-329 CI: visual baselines are captured on macOS and CI is Linux; the shared Chromium flags do not make text identical (league header 286 px off), so a screenshot with no `maxDiffPixelRatio` passes `complete-check` locally and fails in CI.
+- PAF-329 CI: integration files share projection state, and CI orders them differently from a warm local cache; a suite that stubs the repair publication seam left statistics behind the rating revision and failed a later file only in CI.
+- PAF-329 CI: Playwright pipes only the preview server's stderr, so `console.log` probes in server code print nothing in E2E.
+- PAF-329 CI (fixed in this branch, was also on `main`): `decodeLeagueStandings` checked tie order on the exposed participant ref, while the database orders by user id; after an erasure Home logged `getHome` `INVALID_LEAGUE_RESPONSE`. No test failed on it: E2E only showed it as a server warning.

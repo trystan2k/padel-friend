@@ -18,3 +18,9 @@
 | D1 | major | required | src/features/leagues/season-hero.styles.ts:43 | Time left no longer centred when the season row fits | fixed | implementer | 2 | Delta UX review; tests in leagues.season-hero |
 | D2 | minor | required | src/features/leagues/LeagueStandings.tsx:128 | Standings load error does not name what failed | fixed | implementer | 2 | Delta UX review |
 | D3 | nit | required | src/features/leagues/LeagueDetailPage.tsx:63 | Closed-while-editing message wrong | fixed | implementer | 2 | Delta UX review |
+| CI1 | major | required | e2e/league-standings.spec.ts | league-light snapshot differs by 286px on Linux | fixed | implementer | 3 | maxDiffPixelRatio 0.002, tightest budget already in repo |
+| CI2 | minor | related | e2e/privacy-requests.spec.ts:324 | One sweep can answer wait while an older transaction is open | fixed | implementer | 3 | Test sweeps until closed; pre-existing |
+| CI3 | major | related | test/helpers/result-replay-fixtures.ts | Leaked stale statistics projection fails ranks test | fixed | implementer | 3 | Suites realign projection |
+| S1 | major | related | src/features/leagues/league-standings-decoders.ts | Standings rejected after account erasure (tie order on former refs) | fixed | implementer | 3 | Pre-existing on main; failing test first |
+| OC1 | minor | required | supabase/migrations/20270104100000_skill_rank_history_rebuild.sql:10 | Half-applied state if rebuild times out | fixed | orchestrator | 3 | Manual recovery step added to PR release notes; production under 100 members |
+| OC2 | nit | required | src/routes/_protected.community.$communityId.leagues.$leagueId.tsx:23 | Non-string ?version coerced to a number | fixed | orchestrator | 3 | Test in leagues.detail-route |

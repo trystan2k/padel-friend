@@ -190,6 +190,15 @@ export async function repairNow(jobId: string): Promise<ExecutionReceipt> {
 const SEAM = 'public.result_repair_publish_derived(uuid, bigint)';
 
 /**
+ * Publishes what a no-op publication seam left out. Suites that use it call this when they finish:
+ * the statistics projection otherwise stays behind the rating revision, and every statistics reader
+ * of a later file fails with STATISTICS_STALE_REVISION.
+ */
+export async function realignStatisticsProjection(): Promise<void> {
+  await fixtureSql('select public.statistics_publish();');
+}
+
+/**
  * Runs with the publication seam replaced by a no-op, isolating the rating replay from the derived
  * League/statistics publishers (proven in the result-corrections suites), and always restores the
  * production definition.

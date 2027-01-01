@@ -207,7 +207,9 @@ test(
     // The one visual smoke of a League page. Tied rows have no fixed order and the start date
     // moves with the day, so both are masked.
     await expect(page).toHaveScreenshot('league-light.png', {
-      mask: [page.getByRole('table', { name: s.title }), page.getByText(/players, started/)]
+      mask: [page.getByRole('table', { name: s.title }), page.getByText(/players, started/)],
+      // Baseline is captured on macOS; Linux sets some text baselines a fraction of a pixel apart.
+      maxDiffPixelRatio: 0.002
     });
 
     // The viewer's row says so and what is still missing for the award.
