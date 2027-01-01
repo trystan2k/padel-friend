@@ -48,6 +48,7 @@ import {
   LeaguesTabError,
   LeaguesTabPending
 } from '../src/features/leagues/LeagueListPage';
+import { LeagueRefused } from '../src/features/leagues/LeagueRouteStates';
 import type { LeaguesTabData } from '../src/features/leagues/leagues-tab';
 import {
   LEAGUE_COMMUNITY_ID,
@@ -348,8 +349,13 @@ describe('League list and entries', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(reset).toHaveBeenCalled());
     cleanup();
-    render(wrap(<LeaguesTabError error={new Error('LEAGUE_FORBIDDEN')} reset={reset} />));
+  });
+
+  it('shows a refused reader no Community head and nothing to retry', () => {
+    render(wrap(<LeagueRefused code="LEAGUE_FORBIDDEN" />));
+    expect(screen.getByRole('heading', { name: 'League not available' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Leagues' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('orders Upcoming by start and Closed by most recent close, whatever order the server sends', () => {

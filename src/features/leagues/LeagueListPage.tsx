@@ -16,12 +16,10 @@ import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { CommunityHead } from '../community/CommunityHead';
 import { communityStyles } from '../community/community-surface.styles';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
-import { leagueErrorCode } from './league-errors';
 import { todayInZone } from './league-form';
 import { leagueHeadline } from './league-headline';
 import { useHeadline, useSeason, useSeasonDays } from './league-hero-text';
 import { leagueIndex as c } from './league-index.styles';
-import { LeagueRouteError } from './LeagueRouteStates';
 import { listMoreLeagues } from './league.functions';
 import type { LeaguesTabData } from './leagues-tab';
 import { SeasonHero } from './SeasonHero';
@@ -313,15 +311,7 @@ export function LeaguesTabPending() {
   );
 }
 
-export function LeaguesTabError(props: ErrorComponentProps) {
-  const code = leagueErrorCode(props.error);
-  // A community the reader cannot see has no head to keep.
-  if (code === 'LEAGUE_FORBIDDEN' || code === 'LEAGUE_NOT_FOUND')
-    return <LeagueRouteError {...props} />;
-  return <LeaguesTabLoadError {...props} />;
-}
-
-function LeaguesTabLoadError({ reset }: ErrorComponentProps) {
+export function LeaguesTabError({ reset }: ErrorComponentProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { communityId = null } = useParams({ strict: false });

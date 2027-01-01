@@ -1,8 +1,12 @@
 import { trackReads } from '../lib/read-failures';
 import { createFileRoute } from '@tanstack/react-router';
 import { LeagueDetailPage } from '../features/leagues/LeagueDetailPage';
-import { LeagueLoading, LeagueRouteError } from '../features/leagues/LeagueRouteStates';
-import { leagueErrorCode } from '../features/leagues/league-errors';
+import {
+  LeagueLoading,
+  LeagueRefused,
+  LeagueRouteError
+} from '../features/leagues/LeagueRouteStates';
+import { leagueErrorCode, leagueRefusal } from '../features/leagues/league-errors';
 import {
   getLeague,
   getLeagueStandings,
@@ -26,7 +30,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
   },
   loaderDeps: ({ search }) => ({ version: search.version }),
   loader: async ({ params, deps }) => {
-    const detail = await getLeague({ data: { league_id: params.leagueId } });
+    const detail = await getLeague({ data: { league_id: params.leagueId } }).catch(leagueRefusal);
+    if ('refused' in detail) return detail;
     const { league } = detail;
     // Standings, history and audit are supplementary: an unavailable reader must not hide the
     // League itself; the page shows a translated unavailable state with a retry instead.
@@ -101,6 +106,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
   pendingComponent: LeagueLoading,
   errorComponent: LeagueRouteError,
   component: () => {
+    const loaded = Route.useLoaderData();
+    if ('refused' in loaded) return <LeagueRefused code={loaded.refused} />;
     const {
       detail,
       standings,
@@ -112,7 +119,7 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       viewerId,
       viewer,
       asOf
-    } = Route.useLoaderData();
+    } = loaded;
     return (
       <LeagueDetailPage
         data={detail}

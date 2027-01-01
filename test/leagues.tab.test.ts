@@ -30,6 +30,12 @@ import { loadLeaguesTab } from '../src/features/leagues/leagues-tab';
 
 const communities = [{ id: LEAGUE_COMMUNITY_ID, name: 'Club' }];
 
+async function loadShown() {
+  const data = await loadLeaguesTab(LEAGUE_COMMUNITY_ID);
+  if ('refused' in data) throw new Error(data.refused);
+  return data;
+}
+
 describe('loadLeaguesTab', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -42,14 +48,14 @@ describe('loadLeaguesTab', () => {
   });
 
   it('reads the table and the viewer of the active League only when there is one', async () => {
-    const data = await loadLeaguesTab(LEAGUE_COMMUNITY_ID);
+    const data = await loadShown();
     expect(data).toMatchObject({ communities, unread: 2, viewerId: 'me' });
     expect(data.readFailures).toBeUndefined();
     expect(mocks.standings).toHaveBeenCalledWith({ data: { league_id: LEAGUE_ID } });
 
     mocks.standings.mockClear();
     mocks.listLeagues.mockResolvedValue(makeLeagueList([makeLeagueDto()]));
-    const idle = await loadLeaguesTab(LEAGUE_COMMUNITY_ID);
+    const idle = await loadShown();
     expect(idle.standings).toBeNull();
     expect(mocks.standings).not.toHaveBeenCalled();
   });
@@ -57,7 +63,7 @@ describe('loadLeaguesTab', () => {
   it('lets every part but the list fail on its own', async () => {
     for (const read of [mocks.chrome, mocks.positions, mocks.standings, mocks.context])
       read.mockRejectedValue(new Error('LEAGUE_UNAVAILABLE'));
-    const data = await loadLeaguesTab(LEAGUE_COMMUNITY_ID);
+    const data = await loadShown();
     expect(data).toMatchObject({
       communities: null,
       unread: null,

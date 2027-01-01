@@ -1,5 +1,6 @@
 import { trackReads } from '../../lib/read-failures';
 import { getMatchesChrome } from '../matches/matches-chrome.functions';
+import { leagueRefusal, type LeagueRefusal } from './league-errors';
 import {
   getLeagueStandings,
   getLeagueViewer,
@@ -10,16 +11,17 @@ import {
 
 /**
  * The Leagues tab. Only the League list can fail the page: the header, the finishing places and
- * everything about the active League each fail alone.
+ * everything about the active League each fail alone. A refused reader gets the refusal only.
  */
 export async function loadLeaguesTab(communityId: string) {
   const reads = trackReads();
   const [list, chrome, positions] = await Promise.all([
-    listLeagues({ data: { community_id: communityId } }),
+    listLeagues({ data: { community_id: communityId } }).catch(leagueRefusal),
     // The picker and the unread count, in the switcher order of the other tabs.
     reads.read(getMatchesChrome({ data: { community_id: null } }), null, 'communities', 'unread'),
     reads.read(getMyLeaguePositions({ data: { community_id: communityId } }), [], 'positions')
   ]);
+  if ('refused' in list) return list;
   const communities = chrome?.communities ?? null;
   const unread = chrome?.unread ?? null;
   reads.mark(chrome !== null && communities === null, 'communities');
@@ -54,4 +56,4 @@ export async function loadLeaguesTab(communityId: string) {
   });
 }
 
-export type LeaguesTabData = Awaited<ReturnType<typeof loadLeaguesTab>>;
+export type LeaguesTabData = Exclude<Awaited<ReturnType<typeof loadLeaguesTab>>, LeagueRefusal>;
