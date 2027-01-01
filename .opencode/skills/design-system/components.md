@@ -36,6 +36,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Level card | `zIw09` | `src/features/home/LevelCard.tsx` |
 | Card | `RMese` | `Card` |
 | Place card | `EzZsJ` | `src/features/matches/PlaceCard.tsx` |
+| Request card | `F77Yo` | `RequestCard` (`open`, `approved`, `declined`, `unavailable`, `expired`; a list item) |
 | Bottom sheet | `DTXlk` | `BottomSheet` |
 | Switch row | `Ib8eu` | `SwitchRow` |
 | Notification row | `nRDvo` | `NotificationRow` (`image` fills the tile, e.g. the app icon) |
