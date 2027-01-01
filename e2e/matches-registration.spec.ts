@@ -644,9 +644,15 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
     await expect(page.getByText(en.matchRegistration.feedback.pending)).toHaveCount(1);
     // Badge render is the authoritative signal; the default 5s budget loses to saturated workers.
-    await expect(placeTitle(page, en.matchRegistration.place.pendingTitle)).toBeVisible({
-      timeout: 15_000
-    });
+    await expect(
+      page.getByText(
+        fill(en.matchRegistration.waiting.sent, {
+          name: family.creator!.displayName.split(' ')[0]!
+        }),
+        { exact: true }
+      )
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(en.matchRegistration.waiting.insight)).toBeVisible();
 
     expect(
       await notificationRows(family.creator!, 'match_registration_requested', eventId)

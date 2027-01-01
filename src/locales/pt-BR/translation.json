@@ -2740,8 +2740,6 @@
       "leftTitle": "Você saiu desta partida",
       "notPlayingTitle": "Você não chegou a jogar",
       "notPlayingBody": "As inscrições fecharam antes de seu grupo completar.",
-      "pendingTitle": "Aguardando o organizador",
-      "pendingBody": "Enviado {{when}}. Nenhuma vaga é reservada até a aprovação.",
       "approvedTitle": "Aprovado: você está no grupo {{group}}",
       "approvedBody": "O organizador aceitou às {{time}}.",
       "approvedReserveTitle": "Aprovado: você é o reserva {{position}}",
@@ -2982,6 +2980,7 @@
     "waiting": {
       "pill": "Aguardando",
       "claim": "Você?",
+      "claimSpoken": "Ainda não é a sua vaga",
       "insight": "Nenhuma vaga é reservada enquanto você aguarda",
       "insightReserve": "Um sim significa a fila de reserva",
       "sent": "{{name}} está com seu pedido",

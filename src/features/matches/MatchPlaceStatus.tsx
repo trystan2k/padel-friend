@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { FactList } from '../../components/ui/FactList/FactList';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { startTime } from '../home/home-format';
@@ -88,9 +89,9 @@ export function MatchPlaceStatus({
     isOrganizer,
     moved: seen.moved
   });
-  // A request read just before the cutoff can't still be waiting once the match has started.
+  // A request read just before the cutoff can't still be waiting once registration has closed.
   const status: PlaceStatus | null =
-    event.is_past && found?.kind === 'pending' ? { kind: 'expired' } : found;
+    signUpClosed(event) && found?.kind === 'pending' ? { kind: 'expired' } : found;
 
   const time = (instant: string) => startTime(instant, locale, event.timezone);
   const groupLink = (
@@ -227,16 +228,7 @@ export function MatchPlaceStatus({
           mark: { tone: 'red', icon: 'user-x' },
           action: canRegisterAgain ? undefined : another
         };
-      case 'pending':
-        return {
-          title: t('matchRegistration.place.pendingTitle'),
-          body: status.requestedAt
-            ? t('matchRegistration.place.pendingBody', {
-                when: sentAgo(locale, status.requestedAt, event.as_of)
-              })
-            : t('matches.detail.action.noPlaceHeld'),
-          mark: { tone: 'amber', icon: 'hourglass' }
-        };
+      // A waiting request has no card: the page itself says it (`MatchWaitingFacts`).
       case 'declined':
         return {
           title: t('matchRegistration.place.declinedTitle'),
@@ -249,7 +241,7 @@ export function MatchPlaceStatus({
           title: t('matchRegistration.place.expiredTitle'),
           // Registration can be open again, and then nothing is closed.
           body: t(`matchRegistration.place.${canRegisterAgain ? 'openCopy' : 'expiredBody'}`),
-          mark: { tone: 'neutral', icon: 'hourglass' },
+          mark: { tone: 'neutral', icon: 'clock-alert' },
           action: another
         };
       default:
@@ -273,16 +265,16 @@ export function MatchPlaceStatus({
     });
   }
 
-  // Leaving takes the button that was pressed with it: the card that says so takes focus.
+  // Leaving and asking take the button that was pressed with them: what says so takes focus.
   const hadPlace = useRef(registration.state);
   useEffect(() => {
     const before = hadPlace.current;
     hadPlace.current = registration.state;
-    if (
+    const left =
       registration.state === 'withdrawn' &&
-      (before === 'accepted' || before === 'reconfirmation_required') &&
-      document.activeElement === document.body
-    )
+      (before === 'accepted' || before === 'reconfirmation_required');
+    const asked = registration.state === 'pending' && before !== 'pending';
+    if ((left || asked) && document.activeElement === document.body)
       document.getElementById(HEADING_ID)?.focus();
   }, [registration.state]);
 
@@ -293,6 +285,59 @@ export function MatchPlaceStatus({
       </output>
       {card && <PlaceCard {...card} headingId={HEADING_ID} level={2} />}
     </>
+  );
+}
+
+/** Who has the request and by when they answer (frame dq6Hz). */
+export function MatchWaitingFacts({
+  event,
+  organizer,
+  requestedAt
+}: {
+  event: MatchEventDetail;
+  /** The organizer's first name, when known. */
+  organizer: string | undefined;
+  requestedAt: string | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const cutoff = event.registration_cutoff_at;
+  const closing = closingDay(event.as_of, cutoff, locale, event.timezone);
+  // A deadline within a week is named by its weekday, even today's: the answer may be read later.
+  const day =
+    closing.day === 'date'
+      ? closing.date
+      : new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: event.timezone }).format(
+          new Date(cutoff)
+        );
+  return (
+    <FactList
+      facts={[
+        {
+          key: 'sent',
+          tone: 'green',
+          icon: 'send',
+          title: (
+            <span id={HEADING_ID} tabIndex={-1}>
+              {organizer
+                ? t('matchRegistration.waiting.sent', { name: organizer })
+                : t('matchRegistration.waiting.sentUnnamed')}
+            </span>
+          ),
+          meta: requestedAt
+            ? t('matchRegistration.waiting.sentWhen', {
+                when: sentAgo(locale, requestedAt, event.as_of)
+              })
+            : undefined
+        },
+        {
+          key: 'answer',
+          icon: 'bell',
+          title: t('matchRegistration.waiting.hear'),
+          meta: t('matchRegistration.waiting.hearBy', { deadline: `${day} ${closing.time}` })
+        }
+      ]}
+    />
   );
 }
 

@@ -543,7 +543,7 @@ describe('the started match', () => {
   ] as const)('tells a %s how it ended, with a way on', (_case, registration, title) => {
     mountStarted(undefined, { registration });
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-    expect(screen.queryByText(en.matchRegistration.place.pendingTitle)).toBeNull();
+    expect(screen.queryByText(en.matchRegistration.waiting.pill)).toBeNull();
     expect(screen.queryByRole('button', { name: /request|join/i })).toBeNull();
     expect(screen.getByRole('link', { name: detailCopy.action.findAnother })).toBeTruthy();
   });

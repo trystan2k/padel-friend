@@ -221,6 +221,10 @@ export function MatchDetailPage({
     (registration?.state === 'accepted' || management?.is_organizer === true);
   // Their place or request is drawn below the hero; a refused read says why there instead.
   const placed = registration !== null && !cancelled && !registrationError && !blocked;
+  const waiting =
+    placed && !started && registration.state === 'pending' && !signUpClosed(event)
+      ? { requestedAt: registration.requested_at }
+      : null;
   const organizerAway =
     isCreator &&
     (registration?.state === 'withdrawn' || registration?.state === 'removed_by_creator');
@@ -366,6 +370,7 @@ export function MatchDetailPage({
           }
           onRetry={onRetry}
           canManagePlayers={management?.actions.remove.allowed === true}
+          waiting={waiting}
           role={
             placed && organizerAway ? (
               <MatchOrganizerRole

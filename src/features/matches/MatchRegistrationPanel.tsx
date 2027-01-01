@@ -14,7 +14,7 @@ import { useMatchRegistration } from './use-match-registration';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import type { ManagementErrorCode } from './match-management-model';
 import type { CommunityJoin } from './MatchCommunityJoin';
-import { MatchJoinBar, type JoinPlacement } from './match-join-bar';
+import { FindAnotherMatch, MatchJoinBar, type JoinPlacement } from './match-join-bar';
 
 // PAF-5.5: the sticky bar of the match detail screen and the command behind it. The caller's place
 // or request itself is drawn by `MatchPlaceStatus`.
@@ -284,6 +284,23 @@ export function MatchRegistrationPanel({
             invitationUnread && registration.state === 'none' && action === 'invited'
           }
         />
+      </>
+    );
+
+  // Frame dq6Hz: nothing to do here but wait, or take a place that is sure elsewhere.
+  if (registration.state === 'pending' && action !== 'closed')
+    return (
+      <>
+        {lowerPanels}
+        {announcement}
+        <StickyActions
+          data-match-action-bar=""
+          helper={t('matchRegistration.waiting.helper')}
+          xstyle={shell.actionBar}
+        >
+          <FindAnotherMatch />
+          {feedback}
+        </StickyActions>
       </>
     );
 

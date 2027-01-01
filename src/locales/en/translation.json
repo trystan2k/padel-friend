@@ -2740,8 +2740,6 @@
       "leftTitle": "You left this match",
       "notPlayingTitle": "You didn't get to play",
       "notPlayingBody": "Registration closed before your group filled.",
-      "pendingTitle": "Waiting for the organizer",
-      "pendingBody": "Sent {{when}}. No place is held until they approve.",
       "approvedTitle": "Approved: you're in Group {{group}}",
       "approvedBody": "The organizer said yes at {{time}}.",
       "approvedReserveTitle": "Approved: you're reserve {{position}}",
@@ -2982,6 +2980,7 @@
     "waiting": {
       "pill": "Waiting",
       "claim": "You?",
+      "claimSpoken": "Not your place yet",
       "insight": "No place is held while you wait",
       "insightReserve": "A yes means the reserve queue",
       "sent": "{{name}} has your request",

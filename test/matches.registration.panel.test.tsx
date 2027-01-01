@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import * as stylex from '@stylexjs/stylex';
 import { accessibilityStyles } from '../src/components/accessibility.styles';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { I18nextProvider } from 'react-i18next';
@@ -642,14 +642,6 @@ describe('the status of a place or request', () => {
       bar: []
     },
     {
-      name: 'waiting for the organizer',
-      registration: { ...pending, requested_at: `${DAY}09:48:00.000Z` },
-      title: card.pendingTitle,
-      body: 'Sent 12 min. ago. No place is held until they approve.',
-      actions: [],
-      bar: []
-    },
-    {
       name: 'approved and playing',
       registration: place({ approved_at: `${DAY}09:41:00.000Z` }),
       title: "Approved: you're in Group 1",
@@ -856,6 +848,14 @@ describe('the status of a place or request', () => {
     expect(cardTitle()?.textContent).toBe("You're in Group 2");
   });
 
+  it('moves focus to the new status once the player has asked for a place', () => {
+    const view = page(none);
+    expect(document.activeElement).toBe(document.body);
+    view.refresh(pending);
+    expect(document.activeElement).toBe(cardTitle());
+    expect(cardTitle()?.textContent).toBe('Alex has your request');
+  });
+
   it('moves focus to the card once the player has left', () => {
     const view = page(place());
     view.refresh(gone('withdrawn'));
@@ -872,6 +872,75 @@ describe('the status of a place or request', () => {
     const view = page(none);
     view.refresh(place());
     expect(announced()).toBe('');
+  });
+});
+
+describe('a request that waits for the organizer', () => {
+  const copy = en.matchRegistration.waiting;
+  const asked: MyMatchRegistration = { ...pending, requested_at: `${DAY}09:48:00.000Z` };
+  const court = () => screen.getByRole('list', { name: 'Group 2 players' });
+  const barText = () => document.querySelector('[data-match-action-bar]')?.textContent;
+
+  it('says that no place is held, who decides and until when, with one way elsewhere', () => {
+    page(asked);
+    expect(screen.getByText(copy.pill)).toBeTruthy();
+    expect(screen.getByText(copy.insight)).toBeTruthy();
+    expect(screen.getByText(copy.claim)).toBeTruthy();
+    expect(within(court()).getByText(copy.claimSpoken)).toBeTruthy();
+    expect(screen.getByText('Alex has your request')).toBeTruthy();
+    expect(screen.getByText('Sent 12 min. ago')).toBeTruthy();
+    expect(screen.getByText(copy.hear)).toBeTruthy();
+    expect(screen.getByText('An answer by Sat 10:30 PM, or it expires')).toBeTruthy();
+    expect(barText()).toBe(`${copy.helper}Find another match`);
+    expect(screen.getByRole('link', { name: 'Find another match' }).getAttribute('href')).toBe(
+      '/matches'
+    );
+    // No way to take the request back, and nothing about joining or the terms of a yes.
+    expect(screen.queryByRole('button', { name: /request|join|leave|cancel/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: en.matches.detail.details.title })).toBeNull();
+    expect(screen.queryByText(en.matches.detail.yourPlace)).toBeNull();
+  });
+
+  it("gives the deadline on the match's clock", () => {
+    page(asked, { timezone: 'Asia/Tokyo' });
+    expect(screen.getByText('An answer by Sun 7:30 AM, or it expires')).toBeTruthy();
+  });
+
+  it('dates a deadline more than a week away', () => {
+    page(asked, {
+      starts_at: '2030-05-21T10:00:00.000Z',
+      registration_cutoff_at: '2030-05-20T22:30:00.000Z'
+    });
+    expect(screen.getByText('An answer by May 20 10:30 PM, or it expires')).toBeTruthy();
+  });
+
+  it('names the organizer in general when there is no name', () => {
+    page(asked, { creator_name: null });
+    expect(screen.getByText(copy.sentUnnamed)).toBeTruthy();
+  });
+
+  it('draws no claim when a yes means the reserve queue', () => {
+    // Under a maximum of 7 a second group can never fill.
+    page(asked, { maximum_registrations: 7 });
+    expect(screen.getByText(copy.insightReserve)).toBeTruthy();
+    expect(screen.queryByText(copy.claim)).toBeNull();
+    expect(screen.queryByText(copy.insight)).toBeNull();
+  });
+
+  it('says the limit is reached when a yes is not possible', () => {
+    page(asked, { maximum_registrations: 6, registration_open: false });
+    expect(screen.getByText(en.matches.detail.action.limit)).toBeTruthy();
+    expect(screen.queryByText(copy.claim)).toBeNull();
+    expect(screen.queryByText(copy.insightReserve)).toBeNull();
+  });
+
+  it('tells the player once the request has ended without an answer', () => {
+    const view = page(asked);
+    view.refresh(asked, shut);
+    expect(cardTitle()?.textContent).toBe(card.expiredTitle);
+    expect(screen.queryByText(copy.pill)).toBeNull();
+    expect(screen.queryByText(copy.helper)).toBeNull();
+    expect(announced()).toBe(`${card.expiredTitle}. ${card.expiredBody}`);
   });
 });
 

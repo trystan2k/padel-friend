@@ -38,7 +38,9 @@ import { MatchCommunityCard } from './MatchCommunityJoin';
 import { MatchDetailsCard } from './MatchDetailsCard';
 import { MatchHero } from './MatchHero';
 import { matchOverviewStyles as s } from './match-overview.styles';
+import { MatchWaitingFacts } from './MatchPlaceStatus';
 import { courtPairs } from './PairedCourt';
+import { answerEffect } from './place-request-rules';
 import { usePlayerZone } from './use-player-zone';
 import { VenueCard } from './VenueCard';
 
@@ -66,6 +68,8 @@ type MatchOverviewProps = {
   onRetry: () => void | Promise<void>;
   /** The organizer can remove players, which is done on the Players page. */
   canManagePlayers: boolean;
+  /** The caller's request waits for the organizer: the page then tells that and little else. */
+  waiting?: { requestedAt: string | null } | null;
   /** The caller's place or request and panels that need an answer, right below the hero. */
   children?: ReactNode;
   /** The organizer who doesn't play, after the facts. */
@@ -87,6 +91,7 @@ export function MatchOverview({
   full,
   onRetry,
   canManagePlayers,
+  waiting = null,
   children,
   role
 }: MatchOverviewProps) {
@@ -119,7 +124,18 @@ export function MatchOverview({
 
   const own = groups && !cancelled ? ownGroup(groups, callerOrder) : null;
   const hero = groups && !cancelled ? heroGroup(groups, callerOrder) : null;
-  const claim = showClaim && forecast?.kind === 'group' && hero?.number === forecast.group;
+  // What a yes would give a waiting player now; their claim on the court is a question.
+  const effect = waiting ? answerEffect(event) : null;
+  const claim = effect
+    ? 'group' in effect && hero?.number === effect.group
+      ? {
+          label: t('matchRegistration.waiting.claim'),
+          spokenName: t('matchRegistration.waiting.claimSpoken')
+        }
+      : null
+    : showClaim && forecast?.kind === 'group' && hero?.number === forecast.group
+      ? { label: t('matches.detail.yourPlace') }
+      : null;
 
   function court(group: MatchGroup): NonNullable<ComponentProps<typeof MatchHero>['group']> {
     const pairs = courtPairs(
@@ -135,7 +151,7 @@ export function MatchOverview({
       locale,
       players: group.players,
       callerOrder,
-      claim: claim ? { label: t('matches.detail.yourPlace') } : null
+      claim
     });
     const name = t('matches.card.group', { number: group.number });
     const mine = group.number === own?.number;
@@ -202,8 +218,23 @@ export function MatchOverview({
     }
   }
 
-  const insight =
-    groups && !cancelled && !paired
+  function waitingInsight(
+    answer: NonNullable<typeof effect>
+  ): NonNullable<ReturnType<typeof insightLine>> {
+    if (answer.kind === 'full') return { icon: 'users', text: t('matches.detail.action.limit') };
+    if (answer.kind !== 'reserve')
+      return { icon: 'hourglass', text: t('matchRegistration.waiting.insight') };
+    return {
+      icon: 'list-ordered',
+      text: answer.canFormGroup
+        ? t('matchRegistration.waiting.insightReserve')
+        : t('matches.detail.action.noGroup')
+    };
+  }
+
+  const insight = effect
+    ? waitingInsight(effect)
+    : groups && !cancelled && !paired
       ? insightLine(
           matchInsight({
             friendly,
@@ -220,6 +251,8 @@ export function MatchOverview({
 
   const pill = ((): { tone: StatusBadgeTone; icon: IconName; text: string } => {
     if (cancelled) return { tone: 'neutral', icon: 'ban', text: t('matches.management.cancelled') };
+    if (waiting)
+      return { tone: 'warning', icon: 'hourglass', text: t('matchRegistration.waiting.pill') };
     if (!started) {
       if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
       if (own && !own.complete && own.placesLeft > 0)
@@ -361,8 +394,11 @@ export function MatchOverview({
       )}
       {communityName !== null && <MatchCommunityCard name={communityName} />}
       {!cancelled && !started && !joined && <StatStrip facts={facts()} />}
+      {waiting && (
+        <MatchWaitingFacts event={event} organizer={organizer} requestedAt={waiting.requestedAt} />
+      )}
       {role}
-      {(approval || levelChanges) && (
+      {!waiting && (approval || levelChanges) && (
         <ListCard>
           {[
             ...(approval
@@ -473,7 +509,7 @@ export function MatchOverview({
           </ListCard>
         </section>
       )}
-      {listed && others.length === 0 && (
+      {listed && !waiting && others.length === 0 && (
         <ListCard>
           <ListRow
             icon="users"
@@ -492,7 +528,7 @@ export function MatchOverview({
           label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
         }}
       />
-      {!started && (
+      {!started && !waiting && (
         <MatchDetailsCard
           event={event}
           price={

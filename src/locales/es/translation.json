@@ -2740,8 +2740,6 @@
       "leftTitle": "Has salido de este partido",
       "notPlayingTitle": "No llegaste a jugar",
       "notPlayingBody": "La inscripción se cerró antes de que se completara tu grupo.",
-      "pendingTitle": "Esperando al organizador",
-      "pendingBody": "Enviada {{when}}. No se reserva plaza hasta que te apruebe.",
       "approvedTitle": "Aprobado: estás en el grupo {{group}}",
       "approvedBody": "El organizador aceptó a las {{time}}.",
       "approvedReserveTitle": "Aprobado: eres el reserva {{position}}",
@@ -2982,6 +2980,7 @@
     "waiting": {
       "pill": "En espera",
       "claim": "¿Tú?",
+      "claimSpoken": "Todavía no es tu plaza",
       "insight": "No se reserva plaza mientras esperas",
       "insightReserve": "Un sí significa la cola de reserva",
       "sent": "{{name}} tiene tu solicitud",
