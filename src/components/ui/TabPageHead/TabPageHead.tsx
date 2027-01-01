@@ -16,7 +16,6 @@ type TabPageHeadProps = {
       /** Ends the title row, and moves under the title when both do not fit. */
       switcher?: ReactNode;
       communities?: never;
-      action?: never;
     }
   | {
       variant: 'community';
@@ -27,8 +26,6 @@ type TabPageHeadProps = {
         value: string;
         onSelect: (communityId: string) => void;
       };
-      /** An icon button at the end of the title row. */
-      action?: ReactNode;
       switcher?: never;
     }
 );
@@ -40,14 +37,13 @@ export function TabPageHead({
   variant = 'page',
   switcher,
   communities,
-  action,
   children
 }: TabPageHeadProps) {
   const community = variant === 'community';
   const choice = communities && communities.items.length > 1 ? communities : undefined;
   return (
     <div {...stylex.props(styles.head)}>
-      <div {...stylex.props(styles.row, community && styles.communityRow)}>
+      <div {...stylex.props(styles.row)}>
         <h1
           ref={titleRef}
           tabIndex={titleRef ? -1 : undefined}
@@ -70,7 +66,6 @@ export function TabPageHead({
             ))}
         </h1>
         {switcher && <div {...stylex.props(styles.switcher)}>{switcher}</div>}
-        {action}
       </div>
       {children}
     </div>

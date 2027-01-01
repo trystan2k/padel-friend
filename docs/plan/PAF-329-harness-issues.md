@@ -17,3 +17,6 @@
 - PAF-336: the Read tool can show a stale image when a screenshot is overwritten at the same path; list file times or clear the folder before reading.
 - PAF-336: the design map does not settle d6ANDN (heading "Laura leads by 2 wins", hero "8 weeks so far") against the PAF-332 heading rule and F9; the implementer had to choose.
 - PAF-337: the check constraint `league_standings_snapshots_correction_provenance` and real match confirmations make a corrected or former-participant League impractical to seed for screenshots; the visual check used a throwaway spec that dropped the constraint and stubbed `league_actor_has_participation` (stack A reset afterwards).
+- PAF-338: the visual sweep needs a second community for the switcher and empty states, but `fixtures().cleanup` only removes its own community, so a spec that creates another one fails in cleanup.
+- PAF-338: writing `global_player_ratings` levels by SQL before playing a result makes the confirmation fail with `RATING_INPUT_INVALID`; set display levels after the last result.
+- PAF-338: a docs step told to "append" to this file has no append tool; shell heredoc used although `AGENTS.md` forbids `cat >>`.

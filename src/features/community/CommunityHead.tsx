@@ -19,7 +19,7 @@ type CommunityHeadProps = {
   unread: number | null;
   /** The ranking view, kept when the community changes. */
   by?: 'league';
-  /** An icon button at the end of the title row. */
+  /** An icon button beside the bell, in the app header. */
   action?: ReactNode;
 };
 
@@ -87,7 +87,14 @@ export function CommunityHead({
       <AppHeader
         as="div"
         brand={t('publicHomepage.brand')}
-        actions={<NotificationBadge count={unread} size="sm" />}
+        actions={
+          <>
+            {action}
+            <NotificationBadge count={unread} size="sm" />
+          </>
+        }
+        // On every tab, so the wordmark does not change size between them.
+        compact
       />
       {elsewhere ? (
         <TabPageHead
@@ -112,7 +119,6 @@ export function CommunityHead({
               ? undefined
               : { label, items: communities, value: communityId, onSelect: select }
           }
-          action={action}
         >
           {tabs}
         </TabPageHead>

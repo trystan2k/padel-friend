@@ -72,7 +72,14 @@ Add a token only for an intentional value that recurs, and only with the user's 
 ## Components
 
 - Before drawing any control, row, card or bar, find the component in `Reusable Components` and insert an instance. Buttons are the `Button` variants node (`style` primary/secondary/ghost × `size` lg/md/sm × `leading` none/icon).
-- A hand-drawn copy of an existing component is a defect: replace it with an instance.
+- The two red buttons have different names in Pencil and in code:
+
+  | Pencil `style` | Code `variant` | Use |
+  | --- | --- | --- |
+  | `destructive` (solid red) | `destructiveSolid` | Confirms something that can't be undone, in a sheet or dialog |
+  | `destructiveOutline` | `destructive` | Starts or refuses something, on the page or beside a primary action |
+
+- A hand-drawn copy of an existing component is a defect: replace it with an instance. Never recolour a button by hand; pick its `style`.
 - UI that appears twice, or is clearly reusable (navigation, list rows, chips, icon buttons), becomes a component first. Add it to `Reusable Components` as a `<Name> Section`: heading, note, one card. States are a variant axis (`Chip` `state: off|on`).
 - Name layers by role (`Row title`, `Glyph label`, `Badge count`) so instances override by name. Use lucide icons, not text glyphs (`›`, `▾`).
 - Instances override content, `enabled`, and semantic-part fills (a glyph tile's tint). Style properties stay on the component; an instance carrying literal style overrides is a defect.

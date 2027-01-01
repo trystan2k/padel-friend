@@ -27,7 +27,6 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
-  communityRow: { flexWrap: 'nowrap' },
   communityTitle: { display: 'flex', flex: 1 },
   switcher: { display: 'flex', minWidth: 0, maxWidth: '100%' }
 });

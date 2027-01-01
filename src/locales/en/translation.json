@@ -3122,7 +3122,6 @@
     }
   },
   "leagues": {
-    "title": "Leagues",
     "back": "Back to Leagues",
     "former": {
       "notice": "You’re no longer a member of {{community}}. You can still see the leagues you played in.",
@@ -3147,7 +3146,6 @@
       "explicit_activation_required": "Ready to start: an owner or admin must activate it."
     },
     "period": {
-      "fixed": "{{start}} → {{end}}",
       "manual": "From {{start}} · no end date"
     },
     "list": {
@@ -3231,8 +3229,7 @@
       "losses": "Losses",
       "setsWon": "Sets won",
       "setsLost": "Sets lost",
-      "setDifferential": "Set difference",
-      "unknownPlayer": "Player"
+      "setDifferential": "Set difference"
     },
     "standings": {
       "title": "Standings",

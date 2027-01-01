@@ -8,11 +8,11 @@ Folders are in `src/components/ui/` unless a path is given.
 
 | Pencil | ID | Code |
 | --- | --- | --- |
-| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version) |
+| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version; `compact` for two actions) |
 | App header, guest controls | `v2Zqhp` | `PreferenceControls` (language and theme; the root layout draws it over `AppHeader` with `publicChrome`) |
 | Top bar | `G7mZoE` | `TopBar` |
 | Tab bar | `hLFcm` | `TabBar` |
-| Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
+| Button | `ideKA` | `Button` (`ButtonLink` for navigation). Red names differ, see [SKILL.md](SKILL.md#components) |
 | Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
 | Text link | `QFH5u` | `TextLink` (`TextButton` for an action with the same look) |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |

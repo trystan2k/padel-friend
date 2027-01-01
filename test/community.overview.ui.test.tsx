@@ -114,9 +114,10 @@ describe('community head', () => {
 
   it('keeps the settings of an admin on the overview', () => {
     mount(0, undefined, { adminCommunities: [clubs[0]] });
-    expect(screen.getByRole('link', { name: 'Community settings' }).getAttribute('href')).toBe(
-      '/community/c1/admin/settings'
-    );
+    const gear = screen.getByRole('link', { name: 'Community settings' });
+    expect(gear.getAttribute('href')).toBe('/community/c1/admin/settings');
+    // In the app header's controls, so the title row is the same on every tab.
+    expect(gear.parentElement!.previousElementSibling!.textContent).toBe('Padel Friend');
     cleanup();
     mount(0);
     expect(screen.queryByRole('link', { name: 'Community settings' })).toBeNull();

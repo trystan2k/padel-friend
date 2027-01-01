@@ -3122,7 +3122,6 @@
     }
   },
   "leagues": {
-    "title": "Ligas",
     "back": "Voltar para Ligas",
     "former": {
       "notice": "Você não é mais membro de {{community}}. Você ainda pode ver as ligas em que jogou.",
@@ -3147,7 +3146,6 @@
       "explicit_activation_required": "Pronta para começar: o dono ou um administrador precisa ativar."
     },
     "period": {
-      "fixed": "{{start}} → {{end}}",
       "manual": "A partir de {{start}} · sem data final"
     },
     "list": {
@@ -3231,8 +3229,7 @@
       "losses": "Derrotas",
       "setsWon": "Sets ganhos",
       "setsLost": "Sets perdidos",
-      "setDifferential": "Saldo de sets",
-      "unknownPlayer": "Jogador"
+      "setDifferential": "Saldo de sets"
     },
     "standings": {
       "title": "Classificação",

@@ -111,6 +111,7 @@ test.describe('Community overview and ranking', () => {
         sections.getByRole('link', { name: en.communitySurface.leagues })
       ).toHaveAttribute('href', path() + '/leagues');
       await expect(communityNav).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('link', { name: en.communitySurface.settings })).toHaveCount(0);
       const summary = page.locator('[data-community-summary]');
       await expect(summary.locator('dd')).toHaveText(['2', en.communitySurface.unavailable]);
       await expect(page.getByText(en.communitySurface.joinCountUnavailable)).toBeVisible();
@@ -165,6 +166,17 @@ test.describe('Community overview and ranking', () => {
     const zero = admin.getByRole('link', { name: en.communitySurface.joinRequestsNone });
     await expect(zero).toHaveAttribute('href', path() + '/admin/requests');
     await expect(admin.getByText(en.communitySurface.joinCountUnavailable)).toHaveCount(0);
+    // The temporary gear sits beside the bell and does not move the tabs.
+    const tabs = admin.getByRole('navigation', { name: en.communitySurface.navigation });
+    const overviewTabs = await tabs.boundingBox();
+    const gear = admin.getByRole('link', { name: en.communitySurface.settings });
+    const gearBox = await gear.boundingBox();
+    expect(Math.min(gearBox!.width, gearBox!.height)).toBeGreaterThanOrEqual(minTarget);
+    await tabs.getByRole('link', { name: en.home.ranking.title }).click();
+    await expect(gear).toHaveCount(0);
+    expect((await tabs.boundingBox())!.y).toBe(overviewTabs!.y);
+    await admin.goto(path());
+    await waitForHydratedPage(admin);
     const member = await f.page(f.members[0]!);
     await member.goto(path());
     await waitForHydratedPage(member);

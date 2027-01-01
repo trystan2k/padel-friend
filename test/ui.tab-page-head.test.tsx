@@ -29,7 +29,6 @@ describe('TabPageHead', () => {
         variant="community"
         title="Northside Padel"
         communities={{ label: 'Your communities', items, value: 'n', onSelect }}
-        action={<a href="/settings">Settings</a>}
       >
         <nav>Views</nav>
       </TabPageHead>
@@ -39,7 +38,6 @@ describe('TabPageHead', () => {
     expect(heading.contains(trigger)).toBe(true);
     expect(heading.querySelector('div')).toBeNull();
     expect(trigger.querySelector('button, a')).toBeNull();
-    expect(heading.contains(screen.getByRole('link', { name: 'Settings' }))).toBe(false);
     fireEvent.click(trigger, { detail: 0 });
     const option = await screen.findByRole('option', { name: 'South Club' });
     fireEvent.pointerDown(option, { pointerType: 'mouse' });
