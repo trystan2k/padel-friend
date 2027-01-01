@@ -45,15 +45,19 @@ describe('match management copy contract', () => {
       ...Object.values(MATCH_INVITATION_ERROR_COPY),
       ...[
         'title',
+        'barTitle',
         'accept',
-        'decline',
-        'pending',
+        'declineShort',
         'accepted',
-        'declined',
-        'expired',
         'cancelled',
-        'expiresAt',
-        'pendingApproval'
+        'unread',
+        'invitedUnnamed',
+        'holdNone',
+        'holdNoneFinal',
+        'declineFinal',
+        'organizerDecides',
+        'youDeclined',
+        'youExpired'
       ].map((key) => `matches.invitations.${key}`),
       ...[
         'actions',

@@ -16,7 +16,8 @@ export const styles = stylex.create({
   list: {
     display: 'grid',
     gridAutoFlow: { default: 'column', [narrow]: 'row' },
-    gridAutoColumns: 'minmax(0, 1fr)',
+    // Equal shares, unless an unbroken value needs more than its own.
+    gridAutoColumns: 'minmax(min-content, 1fr)',
     alignItems: 'stretch',
     rowGap: 'var(--space-12)',
     margin: 0
@@ -51,6 +52,13 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-18)',
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
+  },
+  // Breaks at ordinary spaces only, and only on a card too narrow for three facts on one line
+  // each (a 360px phone). A non-breaking space, as inside a price or a date, never breaks.
+  unbroken: {
+    // Without this the column could shrink to a single character and split a word.
+    overflowWrap: 'normal',
+    whiteSpace: { default: 'nowrap', '@container (max-width: 24em)': 'normal' }
   },
   label: {
     color: 'var(--color-muted)',

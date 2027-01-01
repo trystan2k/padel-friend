@@ -57,7 +57,7 @@ type Copy = {
   };
   // PAF-5 added the real registration surface to the detail screens; the guest
   // view now carries the genuine request CTA (see the guest test).
-  matchRegistration: { join: { button: string } };
+  matchRegistration: { join: { button: string }; requests: { listOpen: string } };
   matchCreate: {
     title: string;
     next: string;
@@ -474,6 +474,94 @@ function dynamicMask(page: Page): Locator[] {
     page.locator('main section[aria-labelledby^="matches-day-"] > div:first-child')
   ];
 }
+
+/** Organizer, one player and three requesters: Mariana (member), Rafa (above range), Beatriz (guest). */
+async function seedPlaceRequests(): Promise<{ host: Actor; eventId: string }> {
+  const host = await createActor('Thiago Reis', 3.8);
+  const player = await createActor('Ana Martins', 3.7);
+  const mariana = await createActor('Mariana Costa', 3.6);
+  const rafa = await createActor('Rafa Gómez', 4.1);
+  const guest = await createActor('Beatriz Romero', 3.5);
+  const communityId = await createPublicCommunity(host);
+  for (const member of [player, mariana, rafa]) await joinAsActiveMember(communityId, member);
+  const eventId = crypto.randomUUID();
+  await publishFixture(host, eventId, {
+    ...publishInput(communityId, {
+      date: ymd(5),
+      startTime: '09:00',
+      eventType: 'competitive',
+      visibility: 'community_open',
+      teamMode: 'POST_MATCH_TEAMS',
+      venueName: 'Padel Arena Central',
+      mapsUrl: 'https://maps.google.com/maps/place/arena-central',
+      photoPath: await stagePhoto(host, communityId, eventId),
+      maximum: 6
+    }),
+    min_level: 3,
+    max_level: 4
+  });
+  const submit = async (actor: Actor) => {
+    const sent = await actor.client.rpc('submit_match_registration', { p_match_event_id: eventId });
+    if (sent.error) throw sent.error;
+  };
+  const range = (min: number, max: number) =>
+    fixtureSql(
+      'alter table public.match_events disable trigger match_event_immutable; ' +
+        `update public.match_events set min_level = ${min}, max_level = ${max} where id = '${eventId}'; ` +
+        'alter table public.match_events enable trigger match_event_immutable;'
+    );
+  await submit(player);
+  // A member inside the range joins at once: Mariana asks while the range leaves them out.
+  await range(5, 7);
+  await submit(mariana);
+  await range(3, 4);
+  await submit(rafa);
+  await submit(guest);
+  return { host, eventId };
+}
+
+test('Place requests matches the approved frame CLn9x', async ({ browser }) => {
+  test.setTimeout(360_000);
+  const { host, eventId } = await seedPlaceRequests();
+  // The match's zone, so the hero adds no zone name on any machine.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    colorScheme: 'light',
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    serviceWorkers: 'block'
+  });
+  await context.addCookies([{ name: 'locale', value: 'en', url: 'http://127.0.0.1:4173' }]);
+  const page = await context.newPage();
+  try {
+    await signIn(page, host);
+    await page.clock.setFixedTime(new Date());
+    await page.goto(`/matches/${eventId}/requests`);
+    await ready(page);
+    await expect(
+      page.getByRole('list', { name: en.matchRegistration.requests.listOpen })
+    ).toBeVisible();
+    // Dates and request ages follow the server's clock: they are pinned as text.
+    await page.getByText(/^Registration closes/).evaluate((details) => {
+      details.textContent = 'Registration closes Sat, 8:00 AM';
+      const date = details.parentElement?.querySelector('p');
+      if (date) date.textContent = 'Sat, Jan 3, 9:00 AM';
+    });
+    await page.getByText(/asked /i).evaluateAll((notes) => {
+      for (const note of notes)
+        note.textContent = note.textContent.replace(/(asked ).*$/i, '$16 min. ago');
+    });
+    await expect(page).toHaveScreenshot('CLn9x-light.png', {
+      animations: 'disabled',
+      caret: 'hide',
+      clip: { x: 0, y: 0, width: 390, height: 844 },
+      maxDiffPixelRatio: 0.01
+    });
+  } finally {
+    await context.close();
+  }
+});
 
 test('create wizard — Details matches the approved frame wHaAb', async ({ browser }) => {
   test.setTimeout(300_000);

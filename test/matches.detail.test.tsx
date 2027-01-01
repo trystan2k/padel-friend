@@ -290,7 +290,8 @@ describe('match detail surface', () => {
         <I18nextProvider i18n={i18n}>
           <MatchDetailPage
             roster={[]}
-            event={event()}
+            // An invitation still waiting for its answer means registration is still open.
+            event={event(1, status === 'pending' ? { as_of: '2026-10-18T10:00:00.000Z' } : {})}
             management={makeMatchManagement({
               actions: {
                 ...makeMatchManagement().actions,
@@ -302,24 +303,24 @@ describe('match detail surface', () => {
               status: 'pending',
               effective_status: status,
               expires_at: event().registration_cutoff_at,
-              responded_at: null
+              responded_at: null,
+              inviter_name: null
             }}
           />
         </I18nextProvider>
       );
       const panel = screen.getByRole('region', {
-        name:
-          status === 'expired'
-            ? en.matches.detail.statusTitles.expired
-            : en.matches.invitations.title
+        name: en.matches.invitations.title
       });
       const overview = screen.getByRole('heading', { level: 1 });
       // Below the hero: it needs an answer, after the match it is about.
       expect(overview.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
         0
       );
-      expect(panel.textContent).toContain(i18n.t(`matches.invitations.${status}`));
-      for (const name of [en.matches.invitations.accept, en.matches.invitations.decline]) {
+      expect(panel.textContent).toContain(
+        i18n.t(`matches.invitations.${status === 'expired' ? 'youExpired' : 'invitedUnnamed'}`)
+      );
+      for (const name of [en.matches.invitations.accept, en.matches.invitations.declineShort]) {
         expect(screen.queryAllByRole('button', { name })).toHaveLength(
           status === 'expired' ? 0 : 1
         );

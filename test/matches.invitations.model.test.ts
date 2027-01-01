@@ -92,9 +92,16 @@ describe('invitation model', () => {
       status: 'pending',
       effective_status: 'expired',
       expires_at: now,
-      responded_at: null
+      responded_at: null,
+      inviter_name: 'Mariana'
     };
     expect(parseMatchInvitation(value)).toEqual(value);
+    // Deleted account, and an older database that does not send the field.
+    for (const inviter_name of [null, undefined, ''])
+      expect(parseMatchInvitation({ ...value, inviter_name })).toEqual({
+        ...value,
+        inviter_name: null
+      });
     for (const bad of [
       null,
       [],
@@ -102,6 +109,7 @@ describe('invitation model', () => {
       { ...value, expires_at: 'bad' },
       { ...value, status: 'declined' },
       { ...value, responded_at: 1 },
+      { ...value, inviter_name: 1 },
       { ...value, responded_at: now },
       { ...value, status: 'accepted', effective_status: 'accepted', responded_at: null }
     ])

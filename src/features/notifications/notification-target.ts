@@ -367,6 +367,12 @@ export function decodeResultNotificationContext(value: unknown): ResultNotificat
   };
 }
 
+/** Where a notification about a match leads. A place request goes to the organizer's requests. */
+export function notificationMatchHref(kind: string | null | undefined, eventId: string): string {
+  const match = `/matches/${encodeURIComponent(eventId)}`;
+  return kind === 'match_registration_requested' ? `${match}/requests` : match;
+}
+
 export function notificationResultHref(context: ResultNotificationContext): string {
   const eventId = validateMatchUuid(context.match_event_id);
   if (context.entry_ready) return `/matches/${encodeURIComponent(eventId)}`;

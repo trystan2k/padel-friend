@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CourtPlace } from '../../components/ui/CourtLineup/CourtLineup';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { LoadError } from '../../components/ui/LoadError/LoadError';
@@ -16,9 +15,18 @@ import { capitalizeFirst } from '../../lib/capitalize-first';
 import { startTime } from '../home/home-format';
 import { formatDisplayLevel } from '../player/rating-config';
 import { GroupRow } from './GroupRow';
+import { competitionPill, groupPlaces } from './match-court';
 import type { MatchEventDetail } from './match-contracts';
-import { closingDay, endTime, matchDay, otherZoneName, startedDay } from './match-detail-format';
 import {
+  closingDay,
+  endTime,
+  matchDay,
+  otherZoneName,
+  startedDay,
+  weekdayDeadline
+} from './match-detail-format';
+import {
+  averageLevel,
   canFormGroup,
   groupAverage,
   heroGroup,
@@ -37,8 +45,11 @@ import type { MatchRosterEntry } from './match-registration-model';
 import { MatchCommunityCard } from './MatchCommunityJoin';
 import { MatchDetailsCard } from './MatchDetailsCard';
 import { MatchHero } from './MatchHero';
+import type { InvitationStage } from './match-invitation-stage';
 import { matchOverviewStyles as s } from './match-overview.styles';
+import { MatchWaitingFacts } from './MatchPlaceStatus';
 import { courtPairs } from './PairedCourt';
+import { answerEffect } from './place-request-rules';
 import { usePlayerZone } from './use-player-zone';
 import { VenueCard } from './VenueCard';
 
@@ -51,6 +62,8 @@ type MatchOverviewProps = {
   callerLevel: number | null;
   /** The caller holds a place, so nothing about getting one is said. */
   joined: boolean;
+  /** The caller organizes the match, holds a place and it has not begun. */
+  organizerPlays: boolean;
   /** The place a newcomer would get. */
   forecast: ForecastPlace | null;
   /** The caller can take that place with the button on this page. */
@@ -66,10 +79,20 @@ type MatchOverviewProps = {
   onRetry: () => void | Promise<void>;
   /** The organizer can remove players, which is done on the Players page. */
   canManagePlayers: boolean;
+  /** The caller's request waits for the organizer: the page then tells that and little else. */
+  waiting?: { requestedAt: string | null } | null;
   /** The caller's place or request and panels that need an answer, right below the hero. */
   children?: ReactNode;
   /** The organizer who doesn't play, after the facts. */
   role?: ReactNode;
+  /** What matters less than the players and the place: after the venue. */
+  afterVenue?: ReactNode;
+  /** Set while the page tells an invitation: it then shows only what its frames have. */
+  invitation?: InvitationStage | null;
+  /** Who invited and what became of it, after the facts. */
+  invitationFact?: ReactNode;
+  /** Replaces "Request sent" on the waiting screen. */
+  waitingTitle?: string;
 };
 
 /** Everything a player reads before deciding: when, where, with whom and under which terms. */
@@ -79,6 +102,7 @@ export function MatchOverview({
   callerOrder,
   callerLevel,
   joined,
+  organizerPlays,
   forecast,
   canAct,
   showClaim,
@@ -87,8 +111,13 @@ export function MatchOverview({
   full,
   onRetry,
   canManagePlayers,
+  waiting = null,
   children,
-  role
+  role,
+  afterVenue,
+  invitation = null,
+  invitationFact,
+  waitingTitle
 }: MatchOverviewProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -119,7 +148,31 @@ export function MatchOverview({
 
   const own = groups && !cancelled ? ownGroup(groups, callerOrder) : null;
   const hero = groups && !cancelled ? heroGroup(groups, callerOrder) : null;
-  const claim = showClaim && forecast?.kind === 'group' && hero?.number === forecast.group;
+  // What a yes would give a waiting player now; their claim on the court is a question.
+  const effect = waiting ? answerEffect(event) : null;
+  // The invited player sees their place on the court before they answer.
+  const offered = invitation?.kind === 'invited' ? answerEffect(event) : null;
+  const invitedClaim =
+    offered !== null &&
+    'group' in offered &&
+    hero?.number === offered.group &&
+    event.caller_eligibility !== 'ranked_members_only';
+  // A place the organizer still has to grant is a question, before and after the answer.
+  const unsure = {
+    label: t('matchRegistration.waiting.claim'),
+    spokenName: t('matchRegistration.waiting.claimSpoken')
+  };
+  const claim = invitedClaim
+    ? event.caller_requires_approval
+      ? unsure
+      : { label: t('matches.detail.yourPlace') }
+    : effect
+      ? 'group' in effect && hero?.number === effect.group
+        ? unsure
+        : null
+      : showClaim && forecast?.kind === 'group' && hero?.number === forecast.group
+        ? { label: t('matches.detail.yourPlace') }
+        : null;
 
   function court(group: MatchGroup): NonNullable<ComponentProps<typeof MatchHero>['group']> {
     const pairs = courtPairs(
@@ -130,30 +183,21 @@ export function MatchOverview({
         pair: pairsVisible ? (player.planned_team ?? null) : null
       }))
     );
-    const short = names(group.players);
-    const places: CourtPlace[] = group.players.map((player, index) => {
-      const self = player.accepted_order === callerOrder;
-      const value = playerLevel(player.display_level);
-      return {
-        label: self ? t('home.nextMatch.you') : short[index]!,
-        spokenName: self ? undefined : (player.display_name ?? undefined),
-        name: player.display_name,
-        isSelf: self,
-        ...(value && { level: value })
-      };
+    const [first, second, third, fourth] = groupPlaces({
+      t,
+      locale,
+      players: group.players,
+      callerOrder,
+      claim
     });
-    for (let index = places.length; index < 4; index += 1)
-      places.push(
-        claim && index === group.players.length
-          ? { free: true, claim: true, label: t('matches.detail.yourPlace') }
-          : { free: true, label: t('matches.detail.free') }
-      );
-    const [first, second, third, fourth] = places;
     const name = t('matches.card.group', { number: group.number });
     const mine = group.number === own?.number;
     const seatsLine =
       group.complete || group.placesLeft === 0
-        ? t(`matches.seats.${mine ? 'playing' : 'full'}`)
+        ? // Frames c27ucrt, YpxUC: the accepted invitee and the organizer read "Full".
+          t(
+            `matches.seats.${mine && invitation?.kind !== 'in' && !organizerPlays ? 'playing' : 'full'}`
+          )
         : t('matches.seats.placesLeft', { count: group.placesLeft });
     return {
       ...(started
@@ -165,7 +209,7 @@ export function MatchOverview({
         ? { pairs }
         : {
             list: t('matches.detail.groupPlayers', { number: group.number }),
-            sides: [{ places: [first!, second!] }, { places: [third!, fourth!] }]
+            sides: [{ places: [first, second] }, { places: [third, fourth] }]
           }
     };
   }
@@ -214,25 +258,70 @@ export function MatchOverview({
     }
   }
 
-  const insight =
-    groups && !cancelled && !paired
-      ? insightLine(
-          matchInsight({
-            friendly,
-            callerLevel,
-            own,
-            hero,
-            forecast,
-            canAct,
-            registrationOpen: event.registration_open,
-            waiting: groups.queue.length
-          })
-        )
-      : undefined;
+  function waitingInsight(
+    answer: NonNullable<typeof effect>
+  ): NonNullable<ReturnType<typeof insightLine>> {
+    if (answer.kind === 'full') return { icon: 'users', text: t('matches.detail.action.limit') };
+    if (answer.kind !== 'reserve')
+      return { icon: 'hourglass', text: t('matchRegistration.waiting.insight') };
+    return {
+      icon: 'list-ordered',
+      text: answer.canFormGroup
+        ? t('matchRegistration.waiting.insightReserve')
+        : t('matches.detail.action.noGroup')
+    };
+  }
+
+  // An invitation shows the group's average, also in a friendly match, when every level is known.
+  function invitationInsight(): ReturnType<typeof insightLine> {
+    if (!hero) return undefined;
+    if (invitation?.kind === 'declined' && !hero.complete) {
+      const count = (['one', 'two', 'three'] as const)[hero.players.length - 1];
+      if (count) return { icon: 'users', text: t(`matches.invitations.waiting.${count}`) };
+    }
+    if (hero.players.length === 0) return undefined;
+    const levels = hero.players.map((player) => player.display_level);
+    const kind = own ? 'your_group' : invitedClaim ? 'with_you' : 'group_average';
+    const average = averageLevel(kind === 'with_you' ? [...levels, callerLevel] : levels);
+    return average === null ? undefined : insightLine({ kind, average });
+  }
+
+  // Frames fRHJZ, YpxUC: the organizer reads the group's average once it is complete, as anyone's.
+  function forOrganizer(found: MatchInsight | null): MatchInsight | null {
+    if (!organizerPlays || found?.kind !== 'your_group') return found;
+    return own?.complete ? { ...found, kind: 'group_average' } : null;
+  }
+
+  const insight = effect
+    ? waitingInsight(effect)
+    : invitation && !paired
+      ? invitationInsight()
+      : groups && !cancelled && !paired
+        ? insightLine(
+            forOrganizer(
+              matchInsight({
+                friendly,
+                callerLevel,
+                own,
+                hero,
+                forecast,
+                canAct,
+                registrationOpen: event.registration_open,
+                waiting: groups.queue.length
+              })
+            )
+          )
+        : undefined;
 
   const pill = ((): { tone: StatusBadgeTone; icon: IconName; text: string } => {
     if (cancelled) return { tone: 'neutral', icon: 'ban', text: t('matches.management.cancelled') };
+    if (waiting)
+      return { tone: 'warning', icon: 'hourglass', text: t('matchRegistration.waiting.pill') };
     if (!started) {
+      if (invitation?.kind === 'invited')
+        return { tone: 'highlight', icon: 'mail', text: t('matches.invitations.pill.invited') };
+      if (invitation?.kind === 'in')
+        return { tone: 'positive', icon: 'circle-check', text: t('matches.invitations.pill.in') };
       if (closed) return { tone: 'neutral', icon: 'lock', text: t('matches.detail.pill.closed') };
       if (own && !own.complete && own.placesLeft > 0)
         return {
@@ -240,15 +329,11 @@ export function MatchOverview({
           icon: 'hourglass',
           text: t('matches.detail.pill.needs', { count: own.placesLeft })
         };
+      if (invitation?.kind === 'declined')
+        return { tone: 'neutral', icon: 'x', text: t('matches.invitations.pill.declined') };
       if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
     }
-    if (event.competition_status === 'ranked')
-      return { tone: 'highlight', icon: 'star', text: t('matches.competition.ranked') };
-    if (event.competition_status === 'unranked')
-      return { tone: 'neutral', icon: 'circle-off', text: t('matches.competition.unranked') };
-    return friendly
-      ? { tone: 'neutral', icon: 'smile', text: t('matches.type.friendly') }
-      : { tone: 'neutral', icon: 'trophy', text: t('matches.type.competitive') };
+    return competitionPill(t, event);
   })();
 
   const zoneNote = otherZoneName(event.starts_at, locale, zone, playerZone);
@@ -269,7 +354,11 @@ export function MatchOverview({
   const { price: matchPrice } = matchFacts(event);
 
   function facts(): Stat[] {
-    const values = matchFacts(event);
+    const found = matchFacts(event);
+    // An invitation always says until when to answer, also when the match is full.
+    const values = invitation
+      ? { ...found, last: { kind: 'closes' as const, at: event.registration_cutoff_at } }
+      : found;
     const levelFact = {
       value: values.level
         ? `${bound.format(values.level.min)}–${bound.format(values.level.max)}`
@@ -281,6 +370,7 @@ export function MatchOverview({
       ? [
           {
             value: money(values.price),
+            unbroken: true,
             label: t('matches.detail.facts.perPlayer')
           }
         ]
@@ -292,18 +382,37 @@ export function MatchOverview({
         ...price
       ];
     const closing = closingDay(event.as_of, values.last.at, locale, zone);
+    // A narrow column may break between the day and the time, never inside "22:30 PM" or a date.
+    const whole = (text: string) => text.replace(/\s/gu, '\u00a0');
+    const when = (day: string, time: string) => ({
+      value: `${whole(day)} ${whole(time)}`,
+      unbroken: true
+    });
     return [
       levelFact,
       ...price,
-      closing.day === 'date'
+      invitation && closed
         ? {
-            value: `${capitalizeFirst(closing.date, locale)} ${closing.time}`,
-            label: t('matches.detail.facts.closes')
+            // The deadline ends in the time: what precedes it is the day.
+            ...when(
+              weekdayDeadline(event.as_of, values.last.at, locale, zone).slice(
+                0,
+                -closing.time.length - 1
+              ),
+              closing.time
+            ),
+            label: t('matches.detail.facts.closed')
           }
-        : {
-            value: startTime(values.last.at, locale, zone),
-            label: t(`matches.detail.facts.closes_${closing.day}`)
-          }
+        : closing.day === 'date'
+          ? {
+              ...when(capitalizeFirst(closing.date, locale), closing.time),
+              label: t('matches.detail.facts.closes')
+            }
+          : {
+              value: whole(closing.time),
+              unbroken: true,
+              label: t(`matches.detail.facts.closes_${closing.day}`)
+            }
     ];
   }
 
@@ -378,9 +487,20 @@ export function MatchOverview({
         />
       )}
       {communityName !== null && <MatchCommunityCard name={communityName} />}
-      {!cancelled && !started && !joined && <StatStrip facts={facts()} />}
+      {!cancelled && !started && (!joined || invitation || organizerPlays) && (
+        <StatStrip facts={facts()} />
+      )}
+      {invitationFact}
+      {waiting && (
+        <MatchWaitingFacts
+          event={event}
+          organizer={organizer}
+          requestedAt={waiting.requestedAt}
+          title={waitingTitle}
+        />
+      )}
       {role}
-      {(approval || levelChanges) && (
+      {!waiting && (approval || (levelChanges && !invitation)) && (
         <ListCard>
           {[
             ...(approval
@@ -399,7 +519,7 @@ export function MatchOverview({
                   />
                 ]
               : []),
-            ...(levelChanges
+            ...(levelChanges && !invitation
               ? [
                   <ListRow
                     key="level"
@@ -491,7 +611,7 @@ export function MatchOverview({
           </ListCard>
         </section>
       )}
-      {listed && others.length === 0 && (
+      {listed && !waiting && !invitation && others.length === 0 && (
         <ListCard>
           <ListRow
             icon="users"
@@ -500,17 +620,20 @@ export function MatchOverview({
           />
         </ListCard>
       )}
-      <VenueCard
-        level={2}
-        name={event.venue_name}
-        address={event.venue_address}
-        photoUrl={event.photo_url}
-        directions={{
-          href: event.maps_url,
-          label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
-        }}
-      />
-      {!started && (
+      {!invitation && (
+        <VenueCard
+          level={2}
+          name={event.venue_name}
+          address={event.venue_address}
+          photoUrl={event.photo_url}
+          directions={{
+            href: event.maps_url,
+            label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
+          }}
+        />
+      )}
+      {afterVenue}
+      {!started && !waiting && !invitation && (
         <MatchDetailsCard
           event={event}
           price={

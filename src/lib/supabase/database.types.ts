@@ -6222,6 +6222,14 @@ export type Database = {
         Args: { p_community_id: string; p_user_id: string }
         Returns: boolean
       }
+      match_registration_requester_eligible: {
+        Args: {
+          p_match_event_id: string
+          p_source: Database["public"]["Enums"]["match_registration_source"]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       match_registration_roster:
         | {
             Args: { p_match_event_id: string }

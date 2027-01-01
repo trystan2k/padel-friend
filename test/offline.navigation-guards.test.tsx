@@ -36,6 +36,9 @@ vi.mock('../src/features/theme/theme.functions', () => ({
 }));
 vi.mock('../src/lib/use-auth-identity-guard', () => ({ useAuthIdentityGuard: () => {} }));
 vi.mock('../src/features/app-shell/AppShell', () => ({ AppShell: () => null }));
+vi.mock('../src/features/matches/PlaceRequestsStates', () => ({
+  PlaceRequestsPending: ({ children }: { children: import('react').ReactNode }) => children
+}));
 import '../src/routes/_protected';
 import '../src/routes/__root';
 

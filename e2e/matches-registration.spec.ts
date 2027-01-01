@@ -361,10 +361,33 @@ function placeTitle(page: Page, title: string, values: Record<string, number> = 
   return page.getByRole('heading', { name: fill(title, values), exact: true });
 }
 
-function requestQueueSection(page: Page): Locator {
-  return page.locator('section').filter({
-    has: page.getByRole('heading', { name: en.matchRegistration.queue.title })
-  });
+/** Through the row on the match, which counts the one request waiting. */
+async function openRequests(page: Page, eventId: string): Promise<void> {
+  await page.goto(`/matches/${eventId}`);
+  await waitForHydratedPage(page);
+  await page
+    .getByRole('link', {
+      name: fill(en.matchRegistration.requests.entry.count_one, { count: '1' })
+    })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/matches/${eventId}/requests$`));
+}
+
+function requestCard(page: Page, name: string): Locator {
+  return page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
+}
+
+/** The answered card names the player by first name, and no request is left open. */
+async function expectApproved(page: Page, player: Actor): Promise<void> {
+  const [name] = player.displayName.split(' ');
+  await expect(
+    page.getByRole('heading', {
+      name: fill(en.matchRegistration.requests.answer.in, { name: name! })
+    })
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole('heading', { level: 1, name: en.matchRegistration.requests.summary.allAnswered })
+  ).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -627,9 +650,15 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
     await expect(page.getByText(en.matchRegistration.feedback.pending)).toHaveCount(1);
     // Badge render is the authoritative signal; the default 5s budget loses to saturated workers.
-    await expect(placeTitle(page, en.matchRegistration.place.pendingTitle)).toBeVisible({
-      timeout: 15_000
-    });
+    await expect(
+      page.getByText(
+        fill(en.matchRegistration.waiting.sent, {
+          name: family.creator!.displayName.split(' ')[0]!
+        }),
+        { exact: true }
+      )
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(en.matchRegistration.waiting.insight)).toBeVisible();
 
     expect(
       await notificationRows(family.creator!, 'match_registration_requested', eventId)
@@ -641,23 +670,18 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await expect(
       placeTitle(creatorPage, en.matchRegistration.place.inGroupTitle, { group: 1 })
     ).toBeVisible();
-    const card = requestQueueSection(creatorPage)
-      .locator('li')
-      .filter({ hasText: requester.displayName });
+    await openRequests(creatorPage, eventId);
+    const card = requestCard(creatorPage, requester.displayName);
     await expect(card).toHaveCount(1);
     await expect(
-      card.getByText(en.matchRegistration.queue.typeOutOfRange, { exact: true })
+      card.getByText(fill(en.matchRegistration.requests.flags.above, { min: '2.7', max: '4.7' }))
     ).toBeVisible();
     await card
       .getByRole('button', {
         name: fill(en.matchRegistration.queue.approveLabel, { name: requester.displayName })
       })
       .click();
-    await expect(creatorPage.getByText(en.matchRegistration.feedback.approved)).toBeVisible();
-    // Queue empties via the creator's refreshed seed; allow convergence under suite load.
-    await expect(creatorPage.getByText(en.matchRegistration.queue.empty)).toBeVisible({
-      timeout: 15_000
-    });
+    await expectApproved(creatorPage, requester);
 
     // FIFO: approval behind the four earlier acceptances lands the requester in
     // the second group, still filling — request time reserved nothing.
@@ -698,21 +722,18 @@ test.describe.serial('registration, FIFO and cutoff journeys', () => {
     await page.getByRole('button', { name: en.matchRegistration.join.requestButton }).click();
     await expect(page.getByText(en.matchRegistration.feedback.pending)).toHaveCount(1);
 
-    await creatorPage.reload();
-    await waitForHydratedPage(creatorPage);
-    const card = requestQueueSection(creatorPage)
-      .locator('li')
-      .filter({ hasText: guest.displayName });
+    await openRequests(creatorPage, eventId);
+    const card = requestCard(creatorPage, guest.displayName);
     await expect(card).toHaveCount(1);
     await expect(
-      card.getByText(en.matchRegistration.queue.typeGuest, { exact: true })
+      card.getByText(en.matchRegistration.requests.flags.guest, { exact: true })
     ).toBeVisible();
     await card
       .getByRole('button', {
         name: fill(en.matchRegistration.queue.approveLabel, { name: guest.displayName })
       })
       .click();
-    await expect(creatorPage.getByText(en.matchRegistration.feedback.approved)).toBeVisible();
+    await expectApproved(creatorPage, guest);
 
     // The approved guest holds a place and still no membership row.
     expect(await communityMembershipCount(family.communityId!, guest.id)).toBe(0);

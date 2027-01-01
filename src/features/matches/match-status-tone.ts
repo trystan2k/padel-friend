@@ -1,7 +1,6 @@
 import type { StatusBadgeTone } from '../../components/ui/StatusBadge/StatusBadge';
 import type { MatchCallerBadge } from './match-contracts';
 import type {
-  MatchRegistrationAction,
   MatchRegistrationParticipation,
   MatchRegistrationSource
 } from './match-registration-model';
@@ -17,16 +16,6 @@ export const registrationStateTone = {
   rejected: 'danger',
   expired: 'muted'
 } satisfies Record<'pending' | 'rejected' | 'expired', StatusBadgeTone>;
-
-export const registrationActionTone = {
-  join: 'positive',
-  request: 'neutral',
-  full: 'danger',
-  closed: 'muted',
-  invited: 'neutral',
-  ranked_members_only: 'muted',
-  none: 'muted'
-} satisfies Record<MatchRegistrationAction, StatusBadgeTone>;
 
 export const registrationSourceTone = {
   creator: 'muted',

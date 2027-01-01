@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parseMatchRegistrationQueue } from '../src/features/matches/match-registration-model';
 import { addPlayer, uniqueEmail } from './helpers/match-add-player-fixtures';
 import {
   insertLeague,
@@ -171,7 +172,18 @@ describe.skipIf(!environment.env)('Ranked members-only admission', { timeout: 30
          values (${sqlText(world.communityId)},${sqlText(second.id)},'member','active',now()-interval '1 day',now()-interval '1 day')`
     );
     expect((await join(second, lost)).error).toBeNull();
+    const eligible = async () => {
+      const result = await world.owner.client.rpc('list_match_event_registration_requests', {
+        p_match_event_id: lost
+      });
+      expect(result.error).toBeNull();
+      const [row] = Array.isArray(result.data) ? result.data : [];
+      return parseMatchRegistrationQueue(row)?.requests.map((entry) => entry.eligible);
+    };
+    expect(await eligible()).toEqual([true]);
     await world.removeMember(second);
+    // The league branch: the queue warns before the organizer taps Approve.
+    expect(await eligible()).toEqual([false]);
     const [gone] = await sqlRows(
       `select current_attempt_id::text as attempt from public.match_event_registrations
         where match_event_id = ${sqlText(lost)} and user_id = ${sqlText(second.id)}`

@@ -101,15 +101,9 @@ describe('localized SSR resources', () => {
       'matches.detail.viewCourtLocationFor',
       'matches.detail.visibility.community_open',
       'matches.detail.visibility.invite_only',
-      ...[
-        'accepted',
-        'declined',
-        'expired',
-        'closed',
-        'started',
-        'cancelled',
-        'result_protected'
-      ].map((variant) => `matches.detail.statusTitles.${variant}`),
+      ...['closed', 'started', 'cancelled', 'result_protected'].map(
+        (variant) => `matches.detail.statusTitles.${variant}`
+      ),
       'languageNames.en',
       'languageNames.pt-BR',
       'languageNames.es',

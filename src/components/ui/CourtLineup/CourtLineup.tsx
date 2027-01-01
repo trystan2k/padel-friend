@@ -10,6 +10,8 @@ export type CourtPlace =
       label: string;
       /** The place this player would take; the label says so, such as "Your place". */
       claim?: boolean;
+      /** Read instead of `label`, such as when a claimed place is not taken yet. */
+      spokenName?: string;
     }
   | {
       free?: false;
@@ -74,7 +76,7 @@ function PlaceList({ label, places }: { label: string; places: readonly CourtPla
       {places.map((place, index) => (
         <li key={index}>
           {place.free
-            ? place.label
+            ? (place.spokenName ?? place.label)
             : [place.spokenName ?? place.label, place.level?.spoken].filter(Boolean).join(', ')}
         </li>
       ))}

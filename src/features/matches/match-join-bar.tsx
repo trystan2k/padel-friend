@@ -54,11 +54,13 @@ export function MatchJoinBar({
   onSubmit,
   onRetry,
   feedback,
-  invitationUnread = false
+  invitationUnread = false,
+  invitationEnded
 }: {
   action: MatchRegistrationAction;
   /** The caller is invited, but the invitation to answer could not be read. */
   invitationUnread?: boolean;
+  invitationEnded?: 'declined' | 'expired';
   /** "Rejoin" or "Request again", for a caller who had a place or a request before. */
   label?: string;
   placement: JoinPlacement;
@@ -92,7 +94,12 @@ export function MatchJoinBar({
     if (invitationUnread) return { helper: t('matches.invitations.unread'), button: retry };
     switch (action) {
       case 'closed':
-        return { helper: t('matches.detail.action.closed'), button: another };
+        return {
+          helper: t(
+            `matches.detail.${invitationEnded === 'expired' ? 'groupsFinal' : 'action.closed'}`
+          ),
+          button: another
+        };
       case 'full':
         return { helper: t('matches.detail.action.limit'), button: another };
       case 'request':
@@ -106,6 +113,11 @@ export function MatchJoinBar({
           return {
             helper: t('matches.detail.action.ifLeaves'),
             button: submit(t('matches.detail.action.joinReserve'))
+          };
+        if (invitationEnded === 'declined' && forecast)
+          return {
+            helper: t('matches.invitations.stillFree'),
+            button: submit(t('matchRegistration.join.button'))
           };
         return {
           helper: forecast

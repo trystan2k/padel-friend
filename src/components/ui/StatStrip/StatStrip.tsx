@@ -4,7 +4,12 @@ import { Card } from '../Card/Card';
 import { styles } from './stat-strip.styles';
 
 /** A value and what it is, such as "€8.50" and "per player". */
-export type Stat = { value: string; label: string };
+export type Stat = {
+  value: string;
+  label: string;
+  /** The value keeps to one line, and its column widens, where the card is wide enough. */
+  unbroken?: boolean;
+};
 
 type StatStripProps = {
   /** One to three facts; they share the width equally. */
@@ -21,7 +26,7 @@ export function StatStrip({ facts, xstyle }: StatStripProps) {
           <div key={fact.label} {...stylex.props(styles.fact, index > 0 && styles.divided)}>
             {/* Read label first; drawn value first. */}
             <dt {...stylex.props(styles.label)}>{fact.label}</dt>
-            <dd {...stylex.props(styles.value)}>{fact.value}</dd>
+            <dd {...stylex.props(styles.value, fact.unbroken && styles.unbroken)}>{fact.value}</dd>
           </div>
         ))}
       </dl>

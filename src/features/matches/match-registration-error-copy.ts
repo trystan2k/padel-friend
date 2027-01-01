@@ -1,7 +1,7 @@
 import type { MatchRegistrationErrorCode } from './match-registration-model';
 
 // PAF-5 review F28: a single exhaustive error-code -> translation-key map shared
-// by the registration panel and the creator request queue. The server codes are
+// by the registration panel and the other registration surfaces. The server codes are
 // snake_case (`pending_duplicate`) while the copy keys are camelCase
 // (`pendingDuplicate`), so interpolating the code into a key rendered the raw key
 // on screen and `event_not_found` had no copy at all. A total `Record` over the
@@ -27,6 +27,20 @@ export const MATCH_REGISTRATION_ERROR_COPY: Readonly<Record<MatchRegistrationErr
   unauthenticated: 'matchRegistration.feedback.unauthenticated',
   unavailable: 'matchRegistration.feedback.unavailable'
 };
+
+// Answering a request (page and inbox) speaks to the organizer: the texts above are the player's.
+const ANSWER_ERROR_COPY: Partial<Record<MatchRegistrationErrorCode, string>> = {
+  already_resolved: 'alreadyResolved',
+  closed: 'closed',
+  full: 'full',
+  not_found: 'notFound',
+  requester_ineligible: 'ineligible'
+};
+
+/** Translation key for a failed approve or decline; any other code reads as "could not save". */
+export function placeAnswerErrorKey(code?: MatchRegistrationErrorCode): string {
+  return `matchRegistration.requests.errors.${(code && ANSWER_ERROR_COPY[code]) ?? 'failed'}`;
+}
 
 /** Translation key for a registration action error code; never the raw code. */
 export function matchRegistrationErrorKey(code: MatchRegistrationErrorCode): string {

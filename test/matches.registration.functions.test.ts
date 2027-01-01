@@ -364,7 +364,8 @@ describe('match registration jsonb parsers', () => {
           display_level: 3.5,
           is_provisional: true,
           registration_source: 'guest',
-          requested_at: now
+          requested_at: now,
+          eligible: false
         },
         {
           user_id: '00000000-0000-4000-8000-000000000002',
@@ -373,11 +374,53 @@ describe('match registration jsonb parsers', () => {
           display_level: null,
           is_provisional: false,
           registration_source: 'member',
-          requested_at: now
+          requested_at: now,
+          eligible: true
+        }
+      ],
+      answered: [
+        {
+          user_id: requesterId,
+          attempt_id: attemptId,
+          display_name: 'Approved',
+          display_level: 3.5,
+          is_provisional: false,
+          registration_source: 'guest',
+          requested_at: now,
+          outcome: 'accepted',
+          decided_at: now,
+          participation: 'playing',
+          group_number: 2,
+          reserve_position: null
+        },
+        {
+          // A deleted account: no name and an opaque reference instead of the id.
+          user_id: 'former-0123456789abcdef',
+          attempt_id: '00000000-0000-4000-8000-0000000000a3',
+          display_name: null,
+          display_level: null,
+          is_provisional: false,
+          registration_source: 'member',
+          requested_at: now,
+          outcome: 'expired',
+          decided_at: now,
+          participation: null,
+          group_number: null,
+          reserve_position: null
         }
       ]
     };
     expect(parseMatchRegistrationQueue(queueRow)).toEqual(queueRow);
+    // An older database sends neither field; unknown row fields are ignored.
+    const { answered: _answered, ...older } = queueRow;
+    const { eligible: _eligible, ...olderRequest } = queueRow.requests[0]!;
+    expect(
+      parseMatchRegistrationQueue({ ...older, requests: [{ ...olderRequest, extra: 1 }] })
+    ).toEqual({ ...older, requests: [{ ...olderRequest, eligible: true }], answered: [] });
+    const answeredWith = (patch: Record<string, unknown>) => ({
+      ...queueRow,
+      answered: [{ ...queueRow.answered[0], ...patch }]
+    });
     expect(
       parseMatchRegistrationQueue({ ...queueRow, maximum_registrations: null, requests: [] })
     ).toEqual({ ...queueRow, maximum_registrations: null, requests: [] });
@@ -400,7 +443,17 @@ describe('match registration jsonb parsers', () => {
       { ...queueRow, requests: [{ ...queueRow.requests[0], attempt_id: null }] },
       { ...queueRow, requests: [{ ...queueRow.requests[0], registration_source: 'nobody' }] },
       { ...queueRow, requests: [{ ...queueRow.requests[0], requested_at: null }] },
-      { ...queueRow, requests: [{ ...queueRow.requests[0], display_level: '3.5' }] }
+      { ...queueRow, requests: [{ ...queueRow.requests[0], display_level: '3.5' }] },
+      { ...queueRow, requests: [{ ...queueRow.requests[0], eligible: 'yes' }] },
+      { ...queueRow, answered: null },
+      { ...queueRow, answered: [null] },
+      answeredWith({ user_id: '' }),
+      answeredWith({ attempt_id: 'bad' }),
+      answeredWith({ outcome: 'pending' }),
+      answeredWith({ decided_at: null }),
+      answeredWith({ participation: 'bench' }),
+      answeredWith({ group_number: 0 }),
+      answeredWith({ reserve_position: '1' })
     ];
     for (const payload of malformed) {
       expect(() => parseMatchRegistrationQueue(payload)).not.toThrow();
@@ -417,7 +470,8 @@ describe('match registration jsonb parsers', () => {
       reserve_not_playing_count: 1,
       maximum_registrations: null,
       registration_cutoff_at: now,
-      requests: []
+      requests: [],
+      answered: []
     };
     // A post-cutoff payload carries the split count: ordinary Reserve never
     // includes Reserve Not Playing.
@@ -719,7 +773,8 @@ describe('registration server function contracts', () => {
       reserve_count: 1,
       maximum_registrations: null,
       registration_cutoff_at: now,
-      requests: []
+      requests: [],
+      answered: []
     };
     client.rpc.mockResolvedValueOnce({ data: [queueRow], error: null });
     await expect(

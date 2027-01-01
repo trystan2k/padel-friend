@@ -1275,12 +1275,7 @@
       "reserve": "Request approved. {{name}} is on the reserve list.",
       "filling": "Request approved. {{name}}'s group is filling.",
       "approved": "Request approved.",
-      "declined": "Request declined.",
-      "alreadyResolved": "This request was already answered.",
-      "closed": "Registration has closed.",
-      "full": "The match is full.",
-      "ineligible": "This player can no longer join.",
-      "failed": "Could not save. Try again."
+      "declined": "Request declined."
     },
     "caughtUp": {
       "title": "You’re all caught up",
@@ -2227,15 +2222,9 @@
     "invitations": {
       "title": "Your match invitation",
       "accept": "Accept invitation",
-      "decline": "Decline invitation",
-      "pending": "You are invited. Your invitation does not reserve a place.",
       "accepted": "Invitation accepted. Your current registration and queue position appear below.",
-      "declined": "You declined this invitation.",
-      "expired": "This invitation has expired.",
       "cancelled": "This invitation was cancelled.",
-      "expiresAt": "Respond before {{deadline}}.",
       "unread": "We couldn't load your invitation.",
-      "pendingApproval": "Invitation accepted. Your registration awaits organizer approval.",
       "errors": {
         "rankedMembersOnly": "Ranked matches are only open to active community members.",
         "expired": "This invitation has expired.",
@@ -2253,6 +2242,50 @@
         "invalid": "This response is invalid.",
         "unauthenticated": "Sign in to respond to this invitation.",
         "unavailable": "Could not save your response. Try again."
+      },
+      "barTitle": "Invitation",
+      "declineShort": "Decline",
+      "pill": {
+        "invited": "Invited",
+        "in": "You're in",
+        "declined": "Declined"
+      },
+      "invitedBy": "{{name}} invited you",
+      "invitedUnnamed": "You're invited",
+      "place": {
+        "lastPlace": "You fill the last place",
+        "onePlace": "You take one of the places left",
+        "startsNext": "You start Group {{group}}",
+        "reserve": "You'd be reserve {{position}}",
+        "full": "The match is full for now"
+      },
+      "placeIfApproved": {
+        "lastPlace": "If approved, you fill the last place",
+        "onePlace": "If approved, you take one of the places left",
+        "startsNext": "If approved, you start Group {{group}}",
+        "reserve": "If approved, you'd be reserve {{position}}"
+      },
+      "holdNone": "No place is held until you accept.",
+      "holdNoneFinal": "No place is held until you accept. A decline is final here.",
+      "declineFinal": "A decline is final here.",
+      "acceptLater": "You can accept if a place opens before {{deadline}}.",
+      "acceptedBy": "You accepted {{name}}'s invitation",
+      "acceptedUnnamed": "You accepted the invitation",
+      "confirmed": "Your place is confirmed",
+      "filling_one": "{{count}} more player and the group is set",
+      "filling_other": "{{count}} more players and the group is set",
+      "organizerDecides": "You accepted, now the organizer decides",
+      "leaveBody": "Leave before {{deadline}} and someone else can take your place.",
+      "leaveBodyPlaying": "Leave before {{deadline}} and someone else can play.",
+      "youDeclined": "You declined the invitation",
+      "canStillJoin": "You can still join before {{deadline}}",
+      "stillFree": "Changed your mind? The place is still free.",
+      "youExpired": "Your invitation expired",
+      "closedBeforeAnswer": "Registration closed before you answered",
+      "waiting": {
+        "one": "One player is waiting for three more",
+        "two": "Two players are waiting for two more",
+        "three": "Three players are waiting for a fourth"
       }
     },
     "title": "Matches",
@@ -2342,9 +2375,6 @@
         "invite_only": "Invite-only match"
       },
       "statusTitles": {
-        "accepted": "Invitation accepted",
-        "declined": "Invitation declined",
-        "expired": "Invitation expired",
         "closed": "Registration closed",
         "started": "Match started",
         "cancelled": "Match cancelled",
@@ -2392,7 +2422,8 @@
         "closes_today": "closes today",
         "closes_tonight": "closes tonight",
         "closes_tomorrow": "closes tomorrow",
-        "anyLevel": "level"
+        "anyLevel": "level",
+        "closed": "closed"
       },
       "approval": {
         "named": "{{name}} approves each player",
@@ -2449,7 +2480,8 @@
       "guestApprovalRequired": "Guest approval required",
       "fillingNotice": "We'll notify you when your group is complete.",
       "startedToday": "Started today",
-      "yourGroup": "Your group"
+      "yourGroup": "Your group",
+      "groupsFinal": "Groups are final."
     },
     "seats": {
       "playing": "4/4 playing",
@@ -2706,8 +2738,6 @@
       "leftTitle": "You left this match",
       "notPlayingTitle": "You didn't get to play",
       "notPlayingBody": "Registration closed before your group filled.",
-      "pendingTitle": "Waiting for the organizer",
-      "pendingBody": "Sent {{when}}. No place is held until they approve.",
       "approvedTitle": "Approved: you're in Group {{group}}",
       "approvedBody": "The organizer said yes at {{time}}.",
       "approvedReserveTitle": "Approved: you're reserve {{position}}",
@@ -2716,8 +2746,8 @@
       "fillingBody": "The organizer said yes at {{time}}. We'll notify you when your group is complete.",
       "declinedTitle": "The organizer declined",
       "declinedBody": "There may be another match at your level.",
-      "expiredTitle": "Expired at cutoff",
-      "expiredBody": "Registration closed before a decision. No place was reserved.",
+      "expiredTitle": "No answer in time",
+      "expiredBody": "Registration closed before the organizer replied. No place was held.",
       "missedTitle": "You're not playing",
       "organizerOnly": "You organize, you don't play",
       "plansTitle": "Change of plans?",
@@ -2733,8 +2763,7 @@
       "reservePosition": "Reserve #{{position}}"
     },
     "aria": {
-      "status": "Registration status",
-      "queue": "Join requests"
+      "status": "Registration status"
     },
     "join": {
       "button": "Join match",
@@ -2757,33 +2786,8 @@
       "playerFallback": "Player"
     },
     "queue": {
-      "joinTitle": "Join requests",
-      "requests_one": "{{count}} request",
-      "requests_other": "{{count}} requests",
-      "emptyCopy": "No pending requests. When you approve a guest, they take the next place in order.",
-      "title": "Join requests",
-      "subtitle_one": "{{event}} · {{count}} to review",
-      "subtitle_other": "{{event}} · {{count}} to review",
-      "sort": "Sort · newest",
-      "count_one": "{{count}} request",
-      "count_other": "{{count}} requests",
-      "fifoTitle": "Approval sets the queue position",
-      "fifoCopy": "When you approve a guest, they take the next place in order.",
-      "typeGuest": "Public guest",
-      "typeOutOfRange": "Out of range",
-      "typeUnrated": "No level",
-      "contextGuest": "Not a community member · Requested {{when}}",
-      "contextAboveRange": "Above your {{min}}–{{max}} range · Requested {{when}}",
-      "contextBelowRange": "Below your {{min}}–{{max}} range · Requested {{when}}",
-      "contextUnrated": "No level set · range {{min}}–{{max}} · Requested {{when}}",
-      "contextMember": "Community member · Requested {{when}}",
       "approve": "Approve",
       "decline": "Decline",
-      "empty": "No pending requests.",
-      "error": "Could not load requests.",
-      "loading": "Loading requests…",
-      "retry": "Retry",
-      "requesterFallback": "Guest player",
       "approveLabel": "Approve request from {{name}}",
       "declineLabel": "Decline request from {{name}}"
     },
@@ -2791,8 +2795,6 @@
       "rankedMembersOnly": "Ranked matches are only open to active community members.",
       "accepted": "You've joined the match.",
       "pending": "Request sent to the organizer.",
-      "approved": "Request approved.",
-      "rejected": "Request declined.",
       "offline": "You are offline. Reconnect to continue.",
       "error": "Something went wrong. Try again.",
       "full": "This match is full. Your request was not created.",
@@ -2825,6 +2827,138 @@
       "againUnnamed": "The player can ask again until registration closes: {{cutoff}}.",
       "confirm": "Decline request",
       "keep": "Keep request"
+    },
+    "requests": {
+      "title": "Place requests",
+      "listOpen": "Oldest first",
+      "listAnswers": "Your answers",
+      "listClosed": "Requests",
+      "seePlayers": "See the players",
+      "loading": "Loading requests…",
+      "loaded": "Requests loaded.",
+      "offline": "You're offline. Reconnect to answer.",
+      "limit_one": "This match has reached its {{count}}-player limit. You can still decline.",
+      "limit_other": "This match has reached its {{count}}-player limit. You can still decline.",
+      "announceNew": "New request from {{name}}.",
+      "sheetClosed": "Registration closed, so the request was not declined.",
+      "summary": {
+        "requests_one": "{{count}} request",
+        "requests_other": "{{count}} requests",
+        "places_one": "{{count}} place",
+        "places_other": "{{count}} places",
+        "requestsForPlaces": "{{requests}} for {{places}}",
+        "groupFull": "The group is full",
+        "matchFull": "The match is full",
+        "allAnswered": "Everyone has an answer",
+        "closed": "Registration closed"
+      },
+      "text": {
+        "firstIn": "Whoever you approve first gets in.",
+        "roomForAll": "There is room for everyone.",
+        "approved": "{{name}} is in and has been told.",
+        "approvedReserve": "{{name}} is reserve {{position}} and has been told.",
+        "changed": "{{name}}'s request changed before your answer.",
+        "reserveLeft_one": "{{count}} request left. A yes now means the reserve queue.",
+        "reserveLeft_other": "{{count}} requests left. A yes now means the reserve queue.",
+        "fullLeft_one": "{{count}} request left. Nobody else can be added.",
+        "fullLeft_other": "{{count}} requests left. Nobody else can be added.",
+        "newHere": "New requests show up here and in your notifications.",
+        "ended_one": "{{count}} request ended without an answer.",
+        "ended_other": "{{count}} requests ended without an answer.",
+        "closedAnswered": "Every request got an answer."
+      },
+      "hero": {
+        "closes_today": "Registration closes today, {{time}}",
+        "closes_tonight": "Registration closes tonight, {{time}}",
+        "closes_tomorrow": "Registration closes tomorrow, {{time}}",
+        "closes_date": "Registration closes {{date}}, {{time}}",
+        "closed": "Closed {{date}}, {{time}}",
+        "claim": "{{name}}?",
+        "claimSpoken": "{{name}} is not in yet"
+      },
+      "card": {
+        "member": "Member · asked {{when}}",
+        "guest": "Asked {{when}}",
+        "noteWhen": "{{note}} · {{when}}",
+        "at": "at {{time}}",
+        "justNow": "just now",
+        "level": "level",
+        "levelNotSet": "Not set",
+        "addToReserve": "Add to reserve",
+        "addToReserveLabel": "Add to reserve: {{name}}"
+      },
+      "flags": {
+        "guest": "Guest",
+        "above": "Above your {{min}}–{{max}}",
+        "below": "Below your {{min}}–{{max}}",
+        "noLevel": "No level yet"
+      },
+      "fit": {
+        "average": "With {{name}}, the group averages {{average}}",
+        "completes": "{{name}} would complete the group",
+        "takes_one": "{{name}} would take the last place",
+        "takes_other": "{{name}} would take one of {{count}} places",
+        "startsNext": "{{name}} would start Group {{group}}",
+        "reserveFirst": "{{name}} would be first in the reserve queue",
+        "reserve": "{{name}} would be reserve {{position}}",
+        "full": "{{name}} can't be approved while the match is full"
+      },
+      "answer": {
+        "in": "{{name}} is in",
+        "reserve": "{{name}} is reserve {{position}}",
+        "approved": "{{name}} was approved",
+        "declined": "{{name}} was declined",
+        "expired": "{{name}} got no answer",
+        "ineligible": "{{name}} can't be added",
+        "group": "Group {{group}}",
+        "first": "First to move up",
+        "moveUp": "Moves up if someone leaves",
+        "told": "They have been told",
+        "qualify": "They no longer qualify",
+        "mustConfirm": "Must confirm the new match details",
+        "notFilled": "The group did not fill"
+      },
+      "pill": {
+        "approved": "Approved",
+        "declined": "Declined",
+        "changed": "Changed",
+        "expired": "Expired"
+      },
+      "errors": {
+        "alreadyResolved": "This request was already answered.",
+        "closed": "Registration has closed.",
+        "full": "The match is full.",
+        "ineligible": "This player can no longer join.",
+        "failed": "Could not save. Try again.",
+        "notFound": "This request is no longer available."
+      },
+      "loadError": {
+        "title": "Requests didn't load",
+        "body": "Nobody has lost their turn. Check your connection and try again."
+      },
+      "empty": {
+        "title": "No place requests",
+        "body": "Requests from guests and players outside the level range show up here."
+      },
+      "entry": {
+        "count_one": "{{count}} place request",
+        "count_other": "{{count}} place requests",
+        "waiting": "Waiting for your answer",
+        "allAnswered": "All answered"
+      }
+    },
+    "waiting": {
+      "pill": "Waiting",
+      "claim": "You?",
+      "claimSpoken": "Not your place yet",
+      "insight": "No place is held while you wait",
+      "insightReserve": "A yes means the reserve queue",
+      "sent": "{{name}} has your request",
+      "sentUnnamed": "The organizer has your request",
+      "sentWhen": "Sent {{when}}",
+      "hear": "You'll hear either way",
+      "hearBy": "An answer by {{deadline}}, or it expires",
+      "helper": "Need a sure place? Others are open now."
     }
   },
   "rating": {

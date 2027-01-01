@@ -455,6 +455,22 @@ export type MatchRegistrationRequest = {
   is_provisional: boolean;
   registration_source: MatchRegistrationSource;
   requested_at: string;
+  /** False when an approval would fail with `requester_ineligible`. */
+  eligible: boolean;
+};
+
+export type AnsweredMatchRegistrationRequest = Omit<
+  MatchRegistrationRequest,
+  'user_id' | 'eligible'
+> & {
+  /** Opaque: a deleted account arrives as `former-…`, not a UUID. */
+  user_id: string;
+  outcome: 'accepted' | 'rejected' | 'expired';
+  decided_at: string;
+  /** Current roster state; only an accepted player has one. */
+  participation: MatchRegistrationParticipation | null;
+  group_number: number | null;
+  reserve_position: number | null;
 };
 
 export type MatchRegistrationQueue = {
@@ -470,6 +486,8 @@ export type MatchRegistrationQueue = {
   maximum_registrations: number | null;
   registration_cutoff_at: string;
   requests: MatchRegistrationRequest[];
+  /** At most 50, newest answer first. */
+  answered: AnsweredMatchRegistrationRequest[];
 };
 
 export type MatchRegistrationQueueResult =
@@ -477,13 +495,12 @@ export type MatchRegistrationQueueResult =
   | { status: 'empty' }
   | { status: 'unavailable' };
 
-function parseRequest(value: unknown): MatchRegistrationRequest | null {
-  if (!isRecord(value)) return null;
-  const user_id = asUuid(value.user_id);
+// The fields open and answered requests share.
+function parseRequester(value: Record<string, unknown>) {
   const attempt_id = asUuid(value.attempt_id);
   const registration_source = asSource(value.registration_source);
   const requested_at = asText(value.requested_at);
-  if (!user_id || !attempt_id || !registration_source || !requested_at) return null;
+  if (!attempt_id || !registration_source || !requested_at) return null;
   const display_name = asNullableText(value.display_name);
   const rawLevel = value.display_level;
   let display_level: number | null;
@@ -493,13 +510,50 @@ function parseRequest(value: unknown): MatchRegistrationRequest | null {
   const is_provisional = asProvisionalFlag(value.is_provisional);
   if (is_provisional === null) return null;
   return {
-    user_id,
     attempt_id,
     display_name,
     display_level,
     is_provisional,
     registration_source,
     requested_at
+  };
+}
+
+function parseRequest(value: unknown): MatchRegistrationRequest | null {
+  if (!isRecord(value)) return null;
+  const user_id = asUuid(value.user_id);
+  const requester = parseRequester(value);
+  // Absent from older databases: the command still checks before it approves.
+  const eligible = value.eligible === undefined ? true : value.eligible;
+  if (!user_id || !requester || typeof eligible !== 'boolean') return null;
+  return { user_id, ...requester, eligible };
+}
+
+function parseAnsweredRequest(value: unknown): AnsweredMatchRegistrationRequest | null {
+  if (!isRecord(value)) return null;
+  const user_id = asText(value.user_id);
+  const requester = parseRequester(value);
+  const decided_at = asText(value.decided_at);
+  const outcome = value.outcome;
+  if (!user_id || !requester || !decided_at) return null;
+  if (outcome !== 'accepted' && outcome !== 'rejected' && outcome !== 'expired') return null;
+  const participation = asParticipation(value.participation);
+  const group_number = asPositiveInteger(value.group_number);
+  const reserve_position = asPositiveInteger(value.reserve_position);
+  if (
+    (value.participation !== null && !participation) ||
+    (value.group_number !== null && group_number === null) ||
+    (value.reserve_position !== null && reserve_position === null)
+  )
+    return null;
+  return {
+    user_id,
+    ...requester,
+    outcome,
+    decided_at,
+    participation,
+    group_number,
+    reserve_position
   };
 }
 
@@ -540,6 +594,15 @@ export function parseMatchRegistrationQueue(value: unknown): MatchRegistrationQu
     if (!request) return null;
     requests.push(request);
   }
+  // Absent from older databases.
+  const rawAnswered = value.answered === undefined ? [] : value.answered;
+  if (!Array.isArray(rawAnswered)) return null;
+  const answered: AnsweredMatchRegistrationRequest[] = [];
+  for (const raw of rawAnswered) {
+    const request = parseAnsweredRequest(raw);
+    if (!request) return null;
+    answered.push(request);
+  }
   return {
     event_id,
     accepted_count,
@@ -548,7 +611,8 @@ export function parseMatchRegistrationQueue(value: unknown): MatchRegistrationQu
     ...(reserve_not_playing_count === undefined ? {} : { reserve_not_playing_count }),
     maximum_registrations,
     registration_cutoff_at,
-    requests
+    requests,
+    answered
   };
 }
 

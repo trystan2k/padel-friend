@@ -14,7 +14,7 @@ import { useMatchRegistration } from './use-match-registration';
 import { MatchManagementUnavailable } from './MatchManagementUnavailable';
 import type { ManagementErrorCode } from './match-management-model';
 import type { CommunityJoin } from './MatchCommunityJoin';
-import { MatchJoinBar, type JoinPlacement } from './match-join-bar';
+import { FindAnotherMatch, MatchJoinBar, type JoinPlacement } from './match-join-bar';
 
 // PAF-5.5: the sticky bar of the match detail screen and the command behind it. The caller's place
 // or request itself is drawn by `MatchPlaceStatus`.
@@ -64,8 +64,16 @@ export function matchRegistrationIsFull(
 export function registrationChoice(
   event: MatchRegistrationEvent,
   registration: MyMatchRegistration,
-  action: MatchRegistrationAction
+  action: MatchRegistrationAction,
+  /** A declined invitation no longer lets the caller into an invite-only match. */
+  declined = false
 ): MatchRegistrationAction {
+  if (
+    declined &&
+    event.visibility !== 'community_open' &&
+    (action === 'join' || action === 'request' || action === 'ranked_members_only')
+  )
+    return 'invited';
   // An active member may be eligible by level but still needs an invite for an
   // invite-only event. An invited caller requiring approval cannot submit a
   // request to an invite-only event, so preserve the invitation-only state there too.
@@ -144,6 +152,7 @@ export function MatchRegistrationPanel({
   unavailable = null,
   invitationPending = false,
   invitationUnread = false,
+  invitationEnded,
   placement,
   community,
   onRetry,
@@ -158,6 +167,8 @@ export function MatchRegistrationPanel({
   invitationPending?: boolean;
   /** No invitation came back for this match: an invited caller has to read it again. */
   invitationUnread?: boolean;
+  /** How the caller's invitation ended without a place. */
+  invitationEnded?: 'declined' | 'expired';
   placement: JoinPlacement;
   community: CommunityJoin;
   onRetry: () => void | Promise<void>;
@@ -172,10 +183,13 @@ export function MatchRegistrationPanel({
   const controller = useMatchRegistration({
     eventId: event.event_id,
     initialRegistration: registration,
-    cutoffAt: event.registration_cutoff_at
+    cutoffAt: event.registration_cutoff_at,
+    asOf: event.as_of
   });
 
-  const now = useState(() => Date.now())[0];
+  // The server's time of the read; the device clock only stands in for an event without one.
+  const [openedAt] = useState(() => Date.now());
+  const now = event.as_of ? Date.parse(event.as_of) : openedAt;
 
   // The status card shows a success, so it is only announced.
   const success =
@@ -192,7 +206,12 @@ export function MatchRegistrationPanel({
   const registrationAction = controller.cutoffReached
     ? 'closed'
     : matchRegistrationAction(event, now);
-  const action = registrationChoice(event, registration, registrationAction);
+  const action = registrationChoice(
+    event,
+    registration,
+    registrationAction,
+    invitationEnded === 'declined'
+  );
   const matchButton = useRef<HTMLButtonElement>(null);
   const focused = useRef(false);
   // Joining the community is a step of its own: the match button that replaces it takes focus.
@@ -283,7 +302,25 @@ export function MatchRegistrationPanel({
           invitationUnread={
             invitationUnread && registration.state === 'none' && action === 'invited'
           }
+          invitationEnded={invitationEnded}
         />
+      </>
+    );
+
+  // Frame dq6Hz: nothing to do here but wait, or take a place that is sure elsewhere.
+  if (registration.state === 'pending' && action !== 'closed')
+    return (
+      <>
+        {lowerPanels}
+        {announcement}
+        <StickyActions
+          data-match-action-bar=""
+          helper={t('matchRegistration.waiting.helper')}
+          xstyle={shell.actionBar}
+        >
+          <FindAnotherMatch />
+          {feedback}
+        </StickyActions>
       </>
     );
 

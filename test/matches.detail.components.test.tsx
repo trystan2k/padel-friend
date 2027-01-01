@@ -41,6 +41,13 @@ describe('MatchHero', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
+  it('draws the venue as text, without a heading or start time, when it is not the page title', () => {
+    const { container } = render(<MatchHero date={hero.date} venue={hero.venue} />);
+    expect(screen.getByText(hero.venue).closest('p')).not.toBeNull();
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(container.querySelector('time')).toBeNull();
+  });
+
   it('adds the pill, details, group on court and insight in order', () => {
     const { container } = render(
       <MatchHero

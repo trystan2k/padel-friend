@@ -3,11 +3,13 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { controlStyles } from '../../components/ui/control.styles';
+import { FactList } from '../../components/ui/FactList/FactList';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { startTime } from '../home/home-format';
 import type { MatchEventDetail } from './match-contracts';
-import { closingDay } from './match-detail-format';
+import { closingDay, sentAgo, weekdayDeadline } from './match-detail-format';
 import {
   canFormGroup,
   movedUp,
@@ -28,15 +30,6 @@ type PlaceCardProps = ComponentProps<typeof PlaceCard>;
 /** The card's title takes focus when the button that had it is gone. */
 const HEADING_ID = 'match-registration-heading';
 
-function sentAgo(language: string, sentAt: string, asOf: string): string {
-  const formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' });
-  const minutes = Math.min(0, Math.round((Date.parse(sentAt) - Date.parse(asOf)) / 60_000));
-  if (minutes > -60) return formatter.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours > -24) return formatter.format(hours, 'hour');
-  return formatter.format(Math.round(hours / 24), 'day');
-}
-
 /** The statuses a player can only leave by their own press, which the bar already announces. */
 const ACTED_ON = new Set<PlaceStatus['kind'] | undefined>([
   undefined,
@@ -56,7 +49,8 @@ export function MatchPlaceStatus({
   registration,
   isOrganizer,
   canRegisterAgain,
-  paired
+  paired,
+  toldByInvitation = false
 }: {
   event: MatchEventDetail;
   registration: MyMatchRegistration;
@@ -65,6 +59,8 @@ export function MatchPlaceStatus({
   canRegisterAgain: boolean;
   /** The hero already draws the caller's set pairs, so a plain place needs no card. */
   paired: boolean;
+  /** The invitation's line already says "You're in". */
+  toldByInvitation?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -97,9 +93,9 @@ export function MatchPlaceStatus({
     isOrganizer,
     moved: seen.moved
   });
-  // A request read just before the cutoff can't still be waiting once the match has started.
+  // A request read just before the cutoff can't still be waiting once registration has closed.
   const status: PlaceStatus | null =
-    event.is_past && found?.kind === 'pending' ? { kind: 'expired' } : found;
+    signUpClosed(event) && found?.kind === 'pending' ? { kind: 'expired' } : found;
 
   const time = (instant: string) => startTime(instant, locale, event.timezone);
   const groupLink = (
@@ -153,7 +149,7 @@ export function MatchPlaceStatus({
             mark: seats,
             action: groupLink
           };
-        return paired
+        return paired || toldByInvitation
           ? null
           : {
               title: t('matchRegistration.place.inGroupTitle', { group: status.group }),
@@ -236,16 +232,7 @@ export function MatchPlaceStatus({
           mark: { tone: 'red', icon: 'user-x' },
           action: canRegisterAgain ? undefined : another
         };
-      case 'pending':
-        return {
-          title: t('matchRegistration.place.pendingTitle'),
-          body: status.requestedAt
-            ? t('matchRegistration.place.pendingBody', {
-                when: sentAgo(locale, status.requestedAt, event.as_of)
-              })
-            : t('matches.detail.action.noPlaceHeld'),
-          mark: { tone: 'amber', icon: 'hourglass' }
-        };
+      // A waiting request has no card: the page itself says it (`MatchWaitingFacts`).
       case 'declined':
         return {
           title: t('matchRegistration.place.declinedTitle'),
@@ -258,7 +245,7 @@ export function MatchPlaceStatus({
           title: t('matchRegistration.place.expiredTitle'),
           // Registration can be open again, and then nothing is closed.
           body: t(`matchRegistration.place.${canRegisterAgain ? 'openCopy' : 'expiredBody'}`),
-          mark: { tone: 'neutral', icon: 'hourglass' },
+          mark: { tone: 'neutral', icon: 'clock-alert' },
           action: another
         };
       default:
@@ -282,16 +269,16 @@ export function MatchPlaceStatus({
     });
   }
 
-  // Leaving takes the button that was pressed with it: the card that says so takes focus.
+  // Leaving and asking take the button that was pressed with them: what says so takes focus.
   const hadPlace = useRef(registration.state);
   useEffect(() => {
     const before = hadPlace.current;
     hadPlace.current = registration.state;
-    if (
+    const left =
       registration.state === 'withdrawn' &&
-      (before === 'accepted' || before === 'reconfirmation_required') &&
-      document.activeElement === document.body
-    )
+      (before === 'accepted' || before === 'reconfirmation_required');
+    const asked = registration.state === 'pending' && before !== 'pending';
+    if ((left || asked) && document.activeElement === document.body)
       document.getElementById(HEADING_ID)?.focus();
   }, [registration.state]);
 
@@ -305,6 +292,57 @@ export function MatchPlaceStatus({
   );
 }
 
+/** Who has the request and by when they answer (frame dq6Hz). */
+export function MatchWaitingFacts({
+  event,
+  organizer,
+  requestedAt,
+  title
+}: {
+  event: MatchEventDetail;
+  /** Instead of "Request sent". */
+  title?: string;
+  /** The organizer's first name, when known. */
+  organizer: string | undefined;
+  requestedAt: string | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const cutoff = event.registration_cutoff_at;
+  return (
+    <FactList
+      facts={[
+        {
+          key: 'sent',
+          tone: 'green',
+          icon: 'send',
+          title: (
+            <span id={HEADING_ID} tabIndex={-1} {...stylex.props(controlStyles.focusRing)}>
+              {title ??
+                (organizer
+                  ? t('matchRegistration.waiting.sent', { name: organizer })
+                  : t('matchRegistration.waiting.sentUnnamed'))}
+            </span>
+          ),
+          meta: requestedAt
+            ? t('matchRegistration.waiting.sentWhen', {
+                when: sentAgo(locale, requestedAt, event.as_of)
+              })
+            : undefined
+        },
+        {
+          key: 'answer',
+          icon: 'bell',
+          title: t('matchRegistration.waiting.hear'),
+          meta: t('matchRegistration.waiting.hearBy', {
+            deadline: weekdayDeadline(event.as_of, cutoff, locale, event.timezone)
+          })
+        }
+      ]}
+    />
+  );
+}
+
 /** The organizer who left the players: the match is still theirs to run. */
 export function MatchOrganizerRole({ note }: { note?: string }) {
   const { t } = useTranslation();
@@ -315,7 +353,7 @@ export function MatchOrganizerRole({ note }: { note?: string }) {
         tone="green"
         icon="shield"
         title={
-          <span id={HEADING_ID} tabIndex={-1}>
+          <span id={HEADING_ID} tabIndex={-1} {...stylex.props(controlStyles.focusRing)}>
             {t('matchRegistration.place.organizerOnly')}
           </span>
         }
@@ -328,10 +366,13 @@ export function MatchOrganizerRole({ note }: { note?: string }) {
 /** "Change of plans?": how to leave a place, or why it can't be left any more. */
 export function MatchChangeOfPlans({
   event,
-  registration
+  registration,
+  body
 }: {
   event: MatchEventDetail;
   registration: MyMatchRegistration;
+  /** Instead of the sentence about the closing day, while leaving is possible. */
+  body?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -357,10 +398,11 @@ export function MatchChangeOfPlans({
       body={
         closed
           ? t('matchRegistration.place.plansClosed')
-          : t(`matchRegistration.place.plans_${closing.day}`, {
+          : (body ??
+            t(`matchRegistration.place.plans_${closing.day}`, {
               time: closing.time,
               date: closing.day === 'date' ? closing.date : undefined
-            })
+            }))
       }
       action={
         closed ? undefined : (

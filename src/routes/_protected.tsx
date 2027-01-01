@@ -12,6 +12,7 @@ import {
 import { useAuthIdentityGuard } from '../lib/use-auth-identity-guard';
 import { getOnboardingStatus } from '../features/player/player.functions';
 import { AppShell } from '../features/app-shell/AppShell';
+import { PlaceRequestsPending } from '../features/matches/PlaceRequestsStates';
 import { PullToRefresh } from '../features/app-shell/PullToRefresh';
 import { usePageReread } from '../lib/use-page-reread';
 
@@ -24,7 +25,9 @@ function ProtectedLayout() {
   // The shell mounts once here; it hides itself on wizard, overlay and nested screens.
   return (
     <>
-      <Outlet />
+      <PlaceRequestsPending>
+        <Outlet />
+      </PlaceRequestsPending>
       <AppShell />
       <PullToRefresh />
     </>

@@ -214,7 +214,15 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       loadCallerLevel(reads),
       isCreator
         ? loadMatchRequestQueue(params.eventId, reads)
-        : Promise.resolve({ queue: null, queueFailed: false }),
+        : // Unread management skips the queue. The requests page offers its organizer a retry, as
+          // the event read names them; anybody else is told nothing about requests.
+          Promise.resolve({
+            queue: null,
+            queueFailed:
+              detail.event?.caller_eligibility === 'creator' &&
+              (capabilities === null ||
+                (capabilities.status === 'error' && capabilities.code === 'unavailable'))
+          }),
       loadMatchRoster(params.eventId, detail.event, reads),
       reads.read(
         getMyMatchInvitation({ data: { event_id: params.eventId } }),
@@ -291,8 +299,13 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         callerLevel={data.callerLevel}
         isCreator={data.isCreator}
         management={data.eventManagement}
-        queue={data.queue}
-        queueError={data.queueFailed}
+        requests={
+          data.queue && {
+            open: data.queue.requests.length,
+            answered: data.queue.answered.length
+          }
+        }
+        requestsError={data.queueFailed}
         roster={data.roster}
         community={data.community}
         invitation={data.invitation}

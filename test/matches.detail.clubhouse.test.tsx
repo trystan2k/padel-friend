@@ -543,7 +543,7 @@ describe('the started match', () => {
   ] as const)('tells a %s how it ended, with a way on', (_case, registration, title) => {
     mountStarted(undefined, { registration });
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-    expect(screen.queryByText(en.matchRegistration.place.pendingTitle)).toBeNull();
+    expect(screen.queryByText(en.matchRegistration.waiting.pill)).toBeNull();
     expect(screen.queryByRole('button', { name: /request|join/i })).toBeNull();
     expect(screen.getByRole('link', { name: detailCopy.action.findAnother })).toBeTruthy();
   });
@@ -555,11 +555,12 @@ describe('the started match', () => {
         status: 'accepted',
         effective_status: 'accepted',
         expires_at: '2026-10-20T08:00:00.000Z',
-        responded_at: '2026-10-18T09:00:00.000Z'
+        responded_at: '2026-10-18T09:00:00.000Z',
+        inviter_name: null
       }
     });
-    expect(screen.queryByText(en.matches.invitations.pendingApproval)).toBeNull();
-    expect(screen.queryByText(en.matches.invitations.accepted)).toBeNull();
+    expect(screen.queryByText(en.matches.invitations.acceptedUnnamed)).toBeNull();
+    expect(screen.queryByRole('region', { name: en.matches.invitations.title })).toBeNull();
   });
 
   it('never reads a failed result read as "no result yet"', () => {
@@ -732,7 +733,8 @@ describe('a pending invitation', () => {
     status: 'pending',
     effective_status: 'pending',
     expires_at: '2030-10-20T08:00:00.000Z',
-    responded_at: null
+    responded_at: null,
+    inviter_name: null
   } as const;
   const invited = { caller_is_invited: true, visibility: 'invite_only' } as const;
   const gone: MyMatchRegistration = {
@@ -749,26 +751,29 @@ describe('a pending invitation', () => {
     [...document.querySelectorAll('[data-match-action-bar] button, [data-match-action-bar] a')].map(
       (node) => node.textContent
     );
-  const answer = [en.matches.invitations.accept, en.matches.invitations.decline];
+  const answer = [en.matches.invitations.accept, en.matches.invitations.declineShort];
+  const declineOnly = [en.matches.invitations.declineShort];
 
   it.each([
     [
       'the match is full',
       { ...invited, accepted_count: 8, registration_open: false },
       none,
-      en.matches.invitations.errors.full
+      en.matches.invitations.place.full,
+      declineOnly
     ],
     [
       'the match is for members only',
       { ...invited, caller_eligibility: 'ranked_members_only' as const },
       none,
-      en.matches.invitations.errors.rankedMembersOnly
+      en.matches.invitations.errors.rankedMembersOnly,
+      declineOnly
     ],
-    ['the player was removed and invited again', invited, gone, null]
-  ] as const)('owns the only bar when %s', (_case, extra, registration, note) => {
+    ['the player was removed and invited again', invited, gone, null, answer]
+  ] as const)('owns the only bar when %s', (_case, extra, registration, note, buttons) => {
     mount(detail(extra), registration, 'en', { invitation });
-    expect(barButtons()).toEqual(answer);
-    expect(screen.queryAllByText(note ?? en.matches.invitations.errors.full)).toHaveLength(
+    expect(barButtons()).toEqual(buttons);
+    expect(screen.queryAllByText(note ?? en.matches.invitations.place.full)).toHaveLength(
       note ? 1 : 0
     );
   });
@@ -779,7 +784,8 @@ describe('a pending invitation', () => {
         ...invitation,
         status: 'declined',
         effective_status: 'declined',
-        responded_at: '2026-10-18T09:00:00.000Z'
+        responded_at: '2026-10-18T09:00:00.000Z',
+        inviter_name: null
       }
     });
     expect(barButtons()).toEqual([detailCopy.action.findAnother]);
@@ -886,6 +892,103 @@ describe('the organizer', () => {
     expect(alert.textContent).toContain(en.matches.management.errors.unavailable);
     await userEvent.click(within(alert).getByRole('button', { name: en.loadError.retry }));
     expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe('an organizer with a place', () => {
+  const four = { accepted_count: 4, reserve_count: 0, maximum_registrations: null } as const;
+  const match = (extra: Partial<MatchEventDetail> = {}) =>
+    detail({ event_type: 'competitive', competition_status: 'unranked', ...four, ...extra });
+
+  it('reads the terms, the group average and "Full" (frame YpxUC)', () => {
+    mount(match(), accepted(), 'en', { isCreator: true });
+    expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.getByText('2.5–5.0')).toBeTruthy();
+    expect(screen.getByText('Group average 3.50')).toBeTruthy();
+    expect(screen.getByText(en.matches.seats.full)).toBeTruthy();
+  });
+
+  it('reads the terms and no average while the group fills (frame fRHJZ)', () => {
+    mount(match({ accepted_count: 2, playing_count: 0, reserve_count: 2 }), accepted(), 'en', {
+      isCreator: true
+    });
+    expect(screen.getByText('€8.50')).toBeTruthy();
+    expect(screen.queryByText(/average/i)).toBeNull();
+    expect(screen.getByText('2 places left')).toBeTruthy();
+  });
+
+  it('changes nothing for another player with a place', () => {
+    mount(match(), accepted());
+    expect(screen.queryByText('€8.50')).toBeNull();
+    expect(screen.getByText('Your group averages 3.50')).toBeTruthy();
+    expect(screen.getByText('4/4 playing')).toBeTruthy();
+  });
+});
+
+describe('place requests row', () => {
+  const organizer = (
+    requests: { open: number; answered: number } | null,
+    event: Partial<MatchEventDetail> = {},
+    props: Partial<Parameters<typeof MatchDetailPage>[0]> = {}
+  ) =>
+    mount(detail({ caller_eligibility: 'creator', ...event }), accepted(), 'en', {
+      isCreator: true,
+      requests,
+      ...props
+    });
+  const entry = en.matchRegistration.requests.entry;
+  const row = () => screen.queryByRole('link', { name: /place request/i });
+  const before = (first: Node, second: Node) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const venue = () => screen.getByRole('link', { name: /Court Central/ });
+
+  it.each([
+    [1, '1 place request'],
+    [3, '3 place requests']
+  ])('names the count of %i open requests, above the players', (open, name) => {
+    organizer({ open, answered: 1 });
+    const link = screen.getByRole('link', { name });
+    expect(link.getAttribute('href')).toBe(`/matches/${EVENT_ID}/requests`);
+    expect(screen.getByText(entry.waiting)).toBeTruthy();
+    expect(before(link, region(detailCopy.alsoPlaying))).toBe(true);
+    // Nothing is answered here any more.
+    expect(screen.queryByRole('button', { name: /^(Approve|Decline)/ })).toBeNull();
+  });
+
+  it('stays as a plain row further down once all are answered, and follows a newer read', () => {
+    const view = organizer({ open: 0, answered: 2 });
+    const link = screen.getByRole('link', { name: en.matchRegistration.requests.title });
+    expect(screen.getByText(entry.allAnswered)).toBeTruthy();
+    expect(before(venue(), link)).toBe(true);
+    view.unmount();
+    organizer({ open: 2, answered: 0 });
+    expect(screen.getByRole('link', { name: '2 place requests' })).toBeTruthy();
+  });
+
+  it('asks for no answer after registration closed', () => {
+    organizer(
+      { open: 2, answered: 0 },
+      { registration_cutoff_at: '2020-01-01T00:00:00.000Z', registration_open: false }
+    );
+    expect(screen.getByRole('link', { name: en.matchRegistration.requests.title })).toBeTruthy();
+    expect(screen.queryByText(entry.waiting)).toBeNull();
+    expect(screen.queryByText(entry.allAnswered)).toBeNull();
+  });
+
+  it('stays when the requests could not be read, so the page can offer a retry', () => {
+    organizer(null, {}, { requestsError: true });
+    expect(screen.getByRole('link', { name: en.matchRegistration.requests.title })).toBeTruthy();
+    expect(screen.queryByText(entry.allAnswered)).toBeNull();
+  });
+
+  it.each([
+    ['never had a request', { open: 0, answered: 0 }, {}, {}],
+    ['was cancelled', { open: 1, answered: 0 }, { status: 'cancelled' as const }, {}],
+    ['has started', { open: 1, answered: 0 }, { is_past: true }, {}],
+    ['is read by a player', { open: 1, answered: 1 }, {}, { isCreator: false }]
+  ])('shows nothing when the match %s', (_name, requests, event, props) => {
+    organizer(requests, event, props);
+    expect(row()).toBeNull();
   });
 });
 

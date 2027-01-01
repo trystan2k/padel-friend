@@ -13,6 +13,8 @@ export type MatchInvitation = {
   effective_status: MatchInvitationStatus;
   expires_at: string;
   responded_at: string | null;
+  /** Null when unknown, for example after the inviter deleted the account. */
+  inviter_name: string | null;
 };
 export type MyMatchInvitationResult =
   | { status: 'ok'; invitation: MatchInvitation }
@@ -86,6 +88,9 @@ export function parseMatchInvitation(value: unknown): MatchInvitation | null {
     !(value.responded_at === null || timestamp(value.responded_at))
   )
     return null;
+  // Absent from older databases.
+  const inviter = value.inviter_name ?? null;
+  if (inviter !== null && typeof inviter !== 'string') return null;
   const responded =
     value.status === 'accepted' || value.status === 'declined' || value.status === 'cancelled';
   if (responded !== (value.responded_at !== null)) return null;
@@ -99,7 +104,8 @@ export function parseMatchInvitation(value: unknown): MatchInvitation | null {
     status: value.status,
     effective_status: value.effective_status,
     expires_at: value.expires_at,
-    responded_at: value.responded_at
+    responded_at: value.responded_at,
+    inviter_name: inviter || null
   };
 }
 

@@ -1275,12 +1275,7 @@
       "reserve": "Solicitud aprobada. {{name}} está en reserva.",
       "filling": "Solicitud aprobada. El grupo de {{name}} se está formando.",
       "approved": "Solicitud aprobada.",
-      "declined": "Solicitud rechazada.",
-      "alreadyResolved": "Esta solicitud ya se respondió.",
-      "closed": "La inscripción ha cerrado.",
-      "full": "El partido está completo.",
-      "ineligible": "Este jugador ya no puede unirse.",
-      "failed": "No se pudo guardar. Inténtalo de nuevo."
+      "declined": "Solicitud rechazada."
     },
     "caughtUp": {
       "title": "Estás al día",
@@ -2227,15 +2222,9 @@
     "invitations": {
       "title": "Tu invitación al partido",
       "accept": "Aceptar invitación",
-      "decline": "Rechazar invitación",
-      "pending": "Estás invitado. La invitación no reserva una plaza.",
       "accepted": "Invitación aceptada. Tu inscripción y posición actual en la cola aparecen abajo.",
-      "declined": "Rechazaste esta invitación.",
-      "expired": "Esta invitación ha caducado.",
       "cancelled": "Esta invitación fue cancelada.",
-      "expiresAt": "Responde antes de {{deadline}}.",
       "unread": "No hemos podido cargar tu invitación.",
-      "pendingApproval": "Invitación aceptada. Tu inscripción espera la aprobación del organizador.",
       "errors": {
         "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
         "expired": "Esta invitación ha caducado.",
@@ -2253,6 +2242,50 @@
         "invalid": "Esta respuesta no es válida.",
         "unauthenticated": "Inicia sesión para responder a la invitación.",
         "unavailable": "No se pudo guardar tu respuesta. Inténtalo de nuevo."
+      },
+      "barTitle": "Invitación",
+      "declineShort": "Rechazar",
+      "pill": {
+        "invited": "Invitación",
+        "in": "Tienes plaza",
+        "declined": "Rechazo"
+      },
+      "invitedBy": "{{name}} te invitó",
+      "invitedUnnamed": "Tienes una invitación",
+      "place": {
+        "lastPlace": "Ocupas la última plaza",
+        "onePlace": "Ocupas una de las plazas libres",
+        "startsNext": "Abres el grupo {{group}}",
+        "reserve": "Serías reserva {{position}}",
+        "full": "El partido está completo por ahora"
+      },
+      "placeIfApproved": {
+        "lastPlace": "Si hay aprobación, ocupas la última plaza",
+        "onePlace": "Si hay aprobación, ocupas una de las plazas libres",
+        "startsNext": "Si hay aprobación, abres el grupo {{group}}",
+        "reserve": "Si hay aprobación, serías reserva {{position}}"
+      },
+      "holdNone": "No se reserva plaza hasta que aceptes.",
+      "holdNoneFinal": "No se reserva plaza hasta que aceptes. Aquí un rechazo es definitivo.",
+      "declineFinal": "Aquí un rechazo es definitivo.",
+      "acceptLater": "Puedes aceptar si se libera una plaza antes del {{deadline}}.",
+      "acceptedBy": "Aceptaste la invitación de {{name}}",
+      "acceptedUnnamed": "Aceptaste la invitación",
+      "confirmed": "Tu plaza está confirmada",
+      "filling_one": "{{count}} jugador más y el grupo está listo",
+      "filling_other": "{{count}} jugadores más y el grupo está listo",
+      "organizerDecides": "Aceptaste, ahora decide el organizador",
+      "leaveBody": "Sal antes del {{deadline}} y otra persona podrá ocupar tu plaza.",
+      "leaveBodyPlaying": "Sal antes del {{deadline}} y otra persona podrá jugar.",
+      "youDeclined": "Rechazaste la invitación",
+      "canStillJoin": "Aún puedes unirte antes del {{deadline}}",
+      "stillFree": "¿Cambiaste de idea? La plaza sigue libre.",
+      "youExpired": "Tu invitación caducó",
+      "closedBeforeAnswer": "La inscripción se cerró antes de que respondieras",
+      "waiting": {
+        "one": "Un jugador espera a otros tres",
+        "two": "Dos jugadores esperan a otros dos",
+        "three": "Tres jugadores esperan al cuarto"
       }
     },
     "title": "Partidos",
@@ -2342,9 +2375,6 @@
         "invite_only": "Partido por invitación"
       },
       "statusTitles": {
-        "accepted": "Invitación aceptada",
-        "declined": "Invitación rechazada",
-        "expired": "Invitación caducada",
         "closed": "Inscripciones cerradas",
         "started": "Partido iniciado",
         "cancelled": "Partido cancelado",
@@ -2392,7 +2422,8 @@
         "closes_today": "cierra hoy",
         "closes_tonight": "cierra esta noche",
         "closes_tomorrow": "cierra mañana",
-        "anyLevel": "niveles"
+        "anyLevel": "niveles",
+        "closed": "cerrado"
       },
       "approval": {
         "named": "{{name}} aprueba a cada jugador",
@@ -2449,7 +2480,8 @@
       "guestApprovalRequired": "Se requiere aprobación para invitados",
       "fillingNotice": "Te avisaremos cuando tu grupo esté completo.",
       "startedToday": "Ha empezado hoy",
-      "yourGroup": "Tu grupo"
+      "yourGroup": "Tu grupo",
+      "groupsFinal": "Los grupos son definitivos."
     },
     "seats": {
       "playing": "4/4 jugando",
@@ -2706,8 +2738,6 @@
       "leftTitle": "Has salido de este partido",
       "notPlayingTitle": "No llegaste a jugar",
       "notPlayingBody": "La inscripción se cerró antes de que se completara tu grupo.",
-      "pendingTitle": "Esperando al organizador",
-      "pendingBody": "Enviada {{when}}. No se reserva plaza hasta que te apruebe.",
       "approvedTitle": "Aprobado: estás en el grupo {{group}}",
       "approvedBody": "El organizador aceptó a las {{time}}.",
       "approvedReserveTitle": "Aprobado: eres el reserva {{position}}",
@@ -2716,8 +2746,8 @@
       "fillingBody": "El organizador aceptó a las {{time}}. Te avisaremos cuando tu grupo esté completo.",
       "declinedTitle": "El organizador rechazó tu solicitud",
       "declinedBody": "Puede que haya otro partido de tu nivel.",
-      "expiredTitle": "Caducada al cierre",
-      "expiredBody": "La inscripción se cerró antes de una decisión. No se reservó plaza.",
+      "expiredTitle": "Sin respuesta a tiempo",
+      "expiredBody": "La inscripción se cerró antes de que el organizador respondiera. No se reservó plaza.",
       "missedTitle": "No juegas",
       "organizerOnly": "Organizas, pero no juegas",
       "plansTitle": "¿Cambio de planes?",
@@ -2733,8 +2763,7 @@
       "reservePosition": "Reserva n.º {{position}}"
     },
     "aria": {
-      "status": "Estado de la inscripción",
-      "queue": "Solicitudes de entrada"
+      "status": "Estado de la inscripción"
     },
     "join": {
       "button": "Unirme al partido",
@@ -2757,33 +2786,8 @@
       "playerFallback": "Jugador"
     },
     "queue": {
-      "joinTitle": "Solicitudes de participación",
-      "requests_one": "{{count}} solicitud",
-      "requests_other": "{{count}} solicitudes",
-      "emptyCopy": "No hay solicitudes pendientes. Cuando apruebas a un invitado, ocupa el siguiente puesto en orden.",
-      "title": "Solicitudes de entrada",
-      "subtitle_one": "{{event}} · {{count}} por revisar",
-      "subtitle_other": "{{event}} · {{count}} por revisar",
-      "sort": "Ordenar · más recientes",
-      "count_one": "{{count}} solicitud",
-      "count_other": "{{count}} solicitudes",
-      "fifoTitle": "La aprobación define la posición en la cola",
-      "fifoCopy": "Cuando apruebas a un invitado, ocupa el siguiente puesto en orden.",
-      "typeGuest": "Invitado público",
-      "typeOutOfRange": "Fuera de rango",
-      "typeUnrated": "Sin nivel",
-      "contextGuest": "No es miembro de la comunidad · Solicitada {{when}}",
-      "contextAboveRange": "Por encima de tu rango {{min}}–{{max}} · Solicitada {{when}}",
-      "contextBelowRange": "Por debajo de tu rango {{min}}–{{max}} · Solicitada {{when}}",
-      "contextUnrated": "Sin nivel definido · rango {{min}}–{{max}} · Solicitada {{when}}",
-      "contextMember": "Miembro de la comunidad · Solicitada {{when}}",
       "approve": "Aprobar",
       "decline": "Rechazar",
-      "empty": "No hay solicitudes pendientes.",
-      "error": "No se pudieron cargar las solicitudes.",
-      "loading": "Cargando solicitudes…",
-      "retry": "Reintentar",
-      "requesterFallback": "Jugador invitado",
       "approveLabel": "Aprobar la solicitud de {{name}}",
       "declineLabel": "Rechazar la solicitud de {{name}}"
     },
@@ -2791,8 +2795,6 @@
       "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
       "accepted": "Te has apuntado al partido.",
       "pending": "Solicitud enviada al organizador.",
-      "approved": "Solicitud aprobada.",
-      "rejected": "Solicitud rechazada.",
       "offline": "Estás sin conexión. Vuelve a conectarte para continuar.",
       "error": "Algo salió mal. Inténtalo de nuevo.",
       "full": "Este partido está completo. Tu solicitud no se creó.",
@@ -2825,6 +2827,138 @@
       "againUnnamed": "La persona puede volver a pedirlo hasta que cierre la inscripción: {{cutoff}}.",
       "confirm": "Rechazar solicitud",
       "keep": "Mantener solicitud"
+    },
+    "requests": {
+      "title": "Solicitudes de plaza",
+      "listOpen": "Más antiguas primero",
+      "listAnswers": "Tus respuestas",
+      "listClosed": "Solicitudes",
+      "seePlayers": "Ver los jugadores",
+      "loading": "Cargando solicitudes…",
+      "loaded": "Solicitudes cargadas.",
+      "offline": "Estás sin conexión. Vuelve a conectarte para responder.",
+      "limit_one": "Este partido ha llegado a su límite de {{count}} jugador. Aún puedes rechazar.",
+      "limit_other": "Este partido ha llegado a su límite de {{count}} jugadores. Aún puedes rechazar.",
+      "announceNew": "Nueva solicitud de {{name}}.",
+      "sheetClosed": "La inscripción se ha cerrado, así que la solicitud no se ha rechazado.",
+      "summary": {
+        "requests_one": "{{count}} solicitud",
+        "requests_other": "{{count}} solicitudes",
+        "places_one": "{{count}} plaza",
+        "places_other": "{{count}} plazas",
+        "requestsForPlaces": "{{requests}} para {{places}}",
+        "groupFull": "El grupo está completo",
+        "matchFull": "El partido está completo",
+        "allAnswered": "Todas las solicitudes tienen respuesta",
+        "closed": "Inscripción cerrada"
+      },
+      "text": {
+        "firstIn": "Entra quien apruebes primero.",
+        "roomForAll": "Hay sitio para todas las solicitudes.",
+        "approved": "{{name}} tiene plaza y ya lo sabe.",
+        "approvedReserve": "{{name}} es reserva {{position}} y ya lo sabe.",
+        "changed": "La solicitud de {{name}} cambió antes de tu respuesta.",
+        "reserveLeft_one": "Queda {{count}} solicitud. Ahora un sí significa la cola de reserva.",
+        "reserveLeft_other": "Quedan {{count}} solicitudes. Ahora un sí significa la cola de reserva.",
+        "fullLeft_one": "Queda {{count}} solicitud. No se puede añadir a nadie más.",
+        "fullLeft_other": "Quedan {{count}} solicitudes. No se puede añadir a nadie más.",
+        "newHere": "Las nuevas solicitudes aparecen aquí y en tus notificaciones.",
+        "ended_one": "{{count}} solicitud terminó sin respuesta.",
+        "ended_other": "{{count}} solicitudes terminaron sin respuesta.",
+        "closedAnswered": "Todas las solicitudes recibieron respuesta."
+      },
+      "hero": {
+        "closes_today": "La inscripción cierra hoy, {{time}}",
+        "closes_tonight": "La inscripción cierra esta noche, {{time}}",
+        "closes_tomorrow": "La inscripción cierra mañana, {{time}}",
+        "closes_date": "La inscripción cierra el {{date}}, {{time}}",
+        "closed": "Cerrada el {{date}}, {{time}}",
+        "claim": "¿{{name}}?",
+        "claimSpoken": "{{name}} aún no tiene plaza"
+      },
+      "card": {
+        "member": "Miembro · pidió {{when}}",
+        "guest": "Pidió {{when}}",
+        "noteWhen": "{{note}} · {{when}}",
+        "at": "a las {{time}}",
+        "justNow": "ahora mismo",
+        "level": "nivel",
+        "levelNotSet": "Sin definir",
+        "addToReserve": "Añadir a reserva",
+        "addToReserveLabel": "Añadir a reserva: {{name}}"
+      },
+      "flags": {
+        "guest": "Visitante",
+        "above": "Por encima de tu {{min}}–{{max}}",
+        "below": "Por debajo de tu {{min}}–{{max}}",
+        "noLevel": "Aún sin nivel"
+      },
+      "fit": {
+        "average": "Con {{name}}, el grupo promedia {{average}}",
+        "completes": "{{name}} completaría el grupo",
+        "takes_one": "{{name}} ocuparía la última plaza",
+        "takes_other": "{{name}} ocuparía una de {{count}} plazas",
+        "startsNext": "{{name}} abriría el grupo {{group}}",
+        "reserveFirst": "{{name}} encabezaría la cola de reserva",
+        "reserve": "{{name}} sería reserva {{position}}",
+        "full": "No se puede aprobar a {{name}} mientras el partido esté completo"
+      },
+      "answer": {
+        "in": "{{name}} tiene plaza",
+        "reserve": "{{name}} es reserva {{position}}",
+        "approved": "Aprobaste a {{name}}",
+        "declined": "Rechazaste a {{name}}",
+        "expired": "{{name}} se quedó sin respuesta",
+        "ineligible": "No se puede añadir a {{name}}",
+        "group": "Grupo {{group}}",
+        "first": "Primer turno para subir",
+        "moveUp": "Sube si alguien se sale",
+        "told": "Ya se le ha avisado",
+        "qualify": "Ya no cumple los requisitos",
+        "mustConfirm": "Tiene que confirmar los nuevos datos del partido",
+        "notFilled": "El grupo no se completó"
+      },
+      "pill": {
+        "approved": "Aprobación",
+        "declined": "Rechazo",
+        "changed": "Cambio",
+        "expired": "Sin respuesta"
+      },
+      "errors": {
+        "alreadyResolved": "Esta solicitud ya se respondió.",
+        "closed": "La inscripción ha cerrado.",
+        "full": "El partido está completo.",
+        "ineligible": "Este jugador ya no puede unirse.",
+        "failed": "No se pudo guardar. Inténtalo de nuevo.",
+        "notFound": "Esta solicitud ya no está disponible."
+      },
+      "loadError": {
+        "title": "No se cargaron las solicitudes",
+        "body": "Nadie ha perdido su turno. Revisa tu conexión e inténtalo de nuevo."
+      },
+      "empty": {
+        "title": "No hay solicitudes de plaza",
+        "body": "Aquí aparecen las solicitudes de visitantes y de quienes están fuera del rango de nivel."
+      },
+      "entry": {
+        "count_one": "{{count}} solicitud de plaza",
+        "count_other": "{{count}} solicitudes de plaza",
+        "waiting": "Esperando tu respuesta",
+        "allAnswered": "Todas respondidas"
+      }
+    },
+    "waiting": {
+      "pill": "En espera",
+      "claim": "¿Tú?",
+      "claimSpoken": "Todavía no es tu plaza",
+      "insight": "No se reserva plaza mientras esperas",
+      "insightReserve": "Un sí significa la cola de reserva",
+      "sent": "{{name}} tiene tu solicitud",
+      "sentUnnamed": "El organizador tiene tu solicitud",
+      "sentWhen": "Enviada {{when}}",
+      "hear": "Te avisaremos en cualquier caso",
+      "hearBy": "Respuesta antes del {{deadline}}, o caduca",
+      "helper": "¿Necesitas una plaza segura? Hay otros partidos abiertos."
     }
   },
   "rating": {

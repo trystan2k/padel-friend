@@ -135,6 +135,42 @@ describe('match detail registration route loaders', () => {
     );
     expect(await load({ status: 'error', code: 'forbidden' })).not.toContain('eventManagement');
   });
+  it('marks the queue unread when who organizes could not be read', async () => {
+    // The event read says who organizes too: `creator` is whoever holds the match now.
+    const readBy = (caller_eligibility: string) =>
+      mocks.getMatchEvent.mockResolvedValue({
+        status: 'ok',
+        event: { event_id: EVENT_ID, caller_eligibility }
+      });
+    readBy('creator');
+    mocks.getMyMatchRegistration.mockResolvedValue({
+      status: 'ok',
+      registration: { state: 'none' }
+    });
+    mocks.listMatchEventRegistrations.mockResolvedValue({ status: 'empty' });
+    mocks.getMyMatchInvitation.mockResolvedValue({ status: 'empty' });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queue: null,
+      queueFailed: true
+    });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'ok', value: makeMatchManagement() });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+    // Somebody the event read shows is not the organizer has no queue to retry.
+    readBy('member');
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+    // Nor has anybody when there is no match to see.
+    mocks.getMatchEvent.mockResolvedValue({ status: 'not_found' });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+  });
   it('loads the caller registration DTO without nesting the flat event projection', async () => {
     const registration: MyMatchRegistration = {
       state: 'pending',

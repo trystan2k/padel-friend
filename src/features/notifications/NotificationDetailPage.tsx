@@ -10,6 +10,7 @@ import { SKIPPED } from '../../lib/authoritative-refresh';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
   notificationDisplayKind,
+  notificationMatchHref,
   notificationRepairDiagnosticsHref,
   notificationResultHref,
   notificationRosterPosition,
@@ -716,8 +717,12 @@ export function NotificationDetailPage({
       <NotificationDetailShell
         status={status}
         actions={
-          <ButtonAnchor href={`/matches/${encodeURIComponent(target.match_event_id)}`}>
-            {t('notifications.match.openEvent')}
+          <ButtonAnchor href={notificationMatchHref(target.kind, target.match_event_id)}>
+            {t(
+              target.kind === 'match_registration_requested'
+                ? 'matchRegistration.requests.title'
+                : 'notifications.match.openEvent'
+            )}
           </ButtonAnchor>
         }
       >

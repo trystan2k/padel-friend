@@ -5,6 +5,7 @@ import type { MatchRegistrationErrorCode, MyMatchRegistration } from './match-re
 import type { MatchRegistrationDecision } from './match-registration.validators';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { refreshRoute } from '../../lib/refresh-route';
+import { onRouteRead } from '../../lib/authoritative-refresh';
 import { useUpdateGuard } from '../pwa/update-guard';
 
 // PAF-5.5 mutation controller for the registration surface.
@@ -93,14 +94,58 @@ function useInvalidate() {
   }, []);
 }
 
+// Cutoff-boundary refresh: an open screen revalidates with the server exactly at the cutoff so the
+// closed state is never decided by a stale client clock.
+// PAF-5 review F22: a delay beyond 2^31−1 ms (~24.8 days) overflows browser timers and fires
+// immediately, which would close an event that is still far in the future. The deadline is
+// therefore polled in bounded segments, and the cutoff is only reported reached after the real
+// deadline is checked against the clock.
+// With `asOf`, "now" is the server's time of that read plus the time passed here since, so a
+// device clock that is wrong closes nothing early.
+function useCutoffRefresh(
+  cutoffAt: string | null,
+  refreshNow: () => void,
+  onReached?: () => void,
+  asOf?: string
+) {
+  useEffect(() => {
+    const target = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;
+    if (!Number.isFinite(target)) return undefined;
+
+    const seed = asOf ? Date.parse(asOf) : Number.NaN;
+    const readAt = performance.now();
+    const now = () => (Number.isFinite(seed) ? seed + (performance.now() - readAt) : Date.now());
+    const initialRemaining = target - now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const check = () => {
+      const remaining = target - now();
+      if (remaining <= 0) {
+        onReached?.();
+        if (initialRemaining > 0) refreshNow();
+        return;
+      }
+      timer = setTimeout(check, Math.min(remaining, MAX_TIMER_DELAY));
+    };
+
+    check();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [cutoffAt, refreshNow, onReached, asOf]);
+}
+
 export function useMatchRegistration({
   eventId,
   initialRegistration,
-  cutoffAt = null
+  cutoffAt = null,
+  asOf
 }: {
   eventId: string;
   initialRegistration: MyMatchRegistration;
   cutoffAt?: string | null;
+  /** The server's time of the latest read, which the closing time is counted from. */
+  asOf?: string | undefined;
 }) {
   const invalidate = useInvalidate();
   const { online, onlineRef } = useConnectivity();
@@ -146,40 +191,12 @@ export function useMatchRegistration({
   // invitations and Reserve promotion show without a manual reload.
   const { refreshNow } = useRouteRefresh({ scope: `registration:${eventId}` });
 
-  // Cutoff-boundary refresh: an open screen revalidates with the server exactly
-  // at the cutoff so the closed state is never decided by a stale client clock.
-  // PAF-5 review F22: a delay beyond 2^31−1 ms (~24.8 days) overflows browser
-  // timers and fires immediately, which would close an event that is still far in
-  // the future. The deadline is therefore polled in bounded segments, and the
-  // cutoff is only marked reached after the real deadline is checked against the
-  // clock.
-  useEffect(() => {
-    const target = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;
-    if (!Number.isFinite(target)) return undefined;
-
-    const initialRemaining = target - Date.now();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let cancelled = false;
-
-    const check = () => {
-      if (cancelled) return;
-      const remaining = target - Date.now();
-      if (remaining <= 0) {
-        setCutoff((current) =>
-          current.eventId === eventId ? { eventId, reached: true } : current
-        );
-        if (initialRemaining > 0) refreshNow();
-        return;
-      }
-      timer = setTimeout(check, Math.min(remaining, MAX_TIMER_DELAY));
-    };
-
-    check();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [cutoffAt, eventId, refreshNow]);
+  const markCutoff = useCallback(
+    () =>
+      setCutoff((current) => (current.eventId === eventId ? { eventId, reached: true } : current)),
+    [eventId]
+  );
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff, asOf);
 
   const submitAction = useCallback(async () => {
     if (pendingRef.current) return;
@@ -235,7 +252,22 @@ export function useMatchRegistration({
   };
 }
 
-export function useMatchRequestQueue({ eventId }: { eventId: string }) {
+// Matches with an answer that may or may not be saved. Kept outside the component, so leaving the
+// page does not lift the block; only a successful read does. Written from client events alone.
+const unconfirmedAnswers = new Set<string>();
+onRouteRead(() => unconfirmedAnswers.clear());
+
+export function useMatchRequestQueue({
+  eventId,
+  cutoffAt = null,
+  asOf
+}: {
+  eventId: string;
+  /** Read again when registration closes. */
+  cutoffAt?: string | null;
+  /** The server's time of the latest read, which the closing time is counted from. */
+  asOf?: string;
+}) {
   const invalidate = useInvalidate();
   const { online, onlineRef } = useConnectivity();
   const [pending, setPending] = useState(false);
@@ -251,7 +283,6 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
         feedback.value.code === 'unavailable')
   );
   const pendingRef = useRef(false);
-  const lastAction = useRef<{ eventId: string; run: () => void } | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -261,12 +292,30 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
     };
   }, []);
 
-  const decideAction = useCallback(
+  // New requests, and answers given elsewhere, show on return to the page.
+  const { refreshNow } = useRouteRefresh({ scope: `requests:${eventId}` });
+  // Closed from this moment even if the read fails: no request may keep looking answerable.
+  const [cutoffReached, setCutoffReached] = useState(false);
+  const markCutoff = useCallback(() => setCutoffReached(true), []);
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff, asOf);
+
+  // Answering waits for a read that succeeds. A failed one shows the shared notice with its retry.
+  const [unconfirmed, setUnconfirmed] = useState(() => unconfirmedAnswers.has(eventId));
+  useEffect(() => onRouteRead(() => setUnconfirmed(false)), []);
+  useEffect(() => {
+    if (unconfirmedAnswers.has(eventId)) refreshNow();
+  }, [eventId, refreshNow]);
+  const markUnconfirmed = useCallback(() => {
+    unconfirmedAnswers.add(eventId);
+    setUnconfirmed(true);
+  }, [eventId]);
+
+  const decide = useCallback(
     async (attemptId: string, decision: MatchRegistrationDecision) => {
-      if (pendingRef.current) return;
+      if (pendingRef.current || unconfirmedAnswers.has(eventId)) return null;
       if (!onlineRef.current || !isOnlineNow()) {
         setFeedback({ eventId, value: { kind: 'offline' } });
-        return;
+        return null;
       }
       pendingRef.current = true;
       setPending(true);
@@ -275,22 +324,27 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
         const result = await decideMatchRegistration({
           data: { event_id: eventId, attempt_id: attemptId, decision }
         });
-        if (!mounted.current) return;
+        if (!mounted.current) return null;
         if (result.status === 'approved')
           setFeedback({ eventId, value: { kind: 'approved', replayed: result.replayed } });
         else if (result.status === 'rejected')
           setFeedback({ eventId, value: { kind: 'rejected', replayed: result.replayed } });
         else setFeedback({ eventId, value: { kind: 'error', code: result.code } });
+        // Before the read, which lifts it when it succeeds.
+        if (result.status === 'error' && result.code === 'unavailable') markUnconfirmed();
         if (
           result.status !== 'error' ||
           result.code === 'unavailable' ||
           CONFLICT_CODES.has(result.code)
         )
           await invalidate();
+        return result;
       } catch {
         if (mounted.current)
           setFeedback({ eventId, value: { kind: 'error', code: 'unavailable' } });
+        markUnconfirmed();
         await invalidate();
+        return { status: 'error', code: 'unavailable' } as const;
       } finally {
         pendingRef.current = false;
         if (mounted.current) {
@@ -299,21 +353,8 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
         }
       }
     },
-    [eventId, invalidate, onlineRef]
+    [eventId, invalidate, markUnconfirmed, onlineRef]
   );
-
-  const decide = useCallback(
-    (attemptId: string, decision: MatchRegistrationDecision) => {
-      lastAction.current = { eventId, run: () => void decideAction(attemptId, decision) };
-      void decideAction(attemptId, decision);
-    },
-    [eventId, decideAction]
-  );
-
-  const retry = useCallback(() => {
-    const last = lastAction.current;
-    if (last && last.eventId === eventId) last.run();
-  }, [eventId]);
 
   const clearFeedback = useCallback(() => setFeedback(null), []);
 
@@ -321,9 +362,10 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
     pending,
     decidingAttemptId,
     online,
+    unconfirmed,
+    cutoffReached,
     feedback: feedback && feedback.eventId === eventId ? feedback.value : null,
     decide,
-    retry,
     clearFeedback
   };
 }

@@ -12,15 +12,21 @@ type HeroCourt =
   | ComponentProps<typeof CourtLineup>
   | { pairs: ComponentProps<typeof PairedCourt>['pairs'] };
 
-type MatchHeroProps = {
-  /** On the page's only `h1`, which can take focus. */
-  headingId: string;
+/** The start time over the venue as the page's only `h1`, or the venue alone as text. */
+type HeroTitle =
+  | {
+      /** On the `h1`, which can take focus. */
+      headingId: string;
+      startsAt: string;
+      time: string;
+    }
+  | { headingId?: never; startsAt?: never; time?: never };
+
+type MatchHeroProps = HeroTitle & {
   /** Such as "Tomorrow, Sat 28 Sep". */
   date: string;
   /** A `StatusBadge`. */
   pill?: ReactNode;
-  startsAt: string;
-  time: string;
   venue: string;
   /** Such as "Until 12:00 · Autumn League". */
   details?: string;
@@ -61,12 +67,18 @@ export function MatchHero({
           <p {...stylex.props(s.date)}>{date}</p>
           {pill}
         </div>
-        <h1 id={headingId} tabIndex={-1} {...stylex.props(s.heading)}>
-          <time dateTime={startsAt} {...stylex.props(s.time)}>
-            {time}
-          </time>{' '}
-          <span {...stylex.props(s.venue)}>{venue}</span>
-        </h1>
+        {headingId === undefined ? (
+          <p {...stylex.props(s.heading)}>
+            <span {...stylex.props(s.venue)}>{venue}</span>
+          </p>
+        ) : (
+          <h1 id={headingId} tabIndex={-1} {...stylex.props(s.heading)}>
+            <time dateTime={startsAt} {...stylex.props(s.time)}>
+              {time}
+            </time>{' '}
+            <span {...stylex.props(s.venue)}>{venue}</span>
+          </h1>
+        )}
         {details && <p {...stylex.props(s.details)}>{details}</p>}
       </div>
       {group &&

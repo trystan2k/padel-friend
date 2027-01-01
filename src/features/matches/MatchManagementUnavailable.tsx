@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import type { ManagementErrorCode, MatchEventManagement } from './match-management-model';
@@ -32,6 +33,11 @@ export function MatchManagementUnavailable({
   focus?: boolean;
 }) {
   const { t } = useTranslation();
+  const message = useRef<HTMLOutputElement>(null);
+  // Once: a later render must not take focus back from where the reader went.
+  useEffect(() => {
+    if (focus) message.current?.focus();
+  }, [focus]);
   const key =
     reason === 'result_protected' ? 'resultProtected' : reason === 'closed' ? 'cutoff' : reason;
   const explanation = ['cancelled', 'started', 'cutoff', 'resultProtected'].includes(key)
@@ -47,9 +53,7 @@ export function MatchManagementUnavailable({
         aria-live="polite"
         aria-atomic="true"
         tabIndex={-1}
-        ref={(node) => {
-          if (focus) node?.focus();
-        }}
+        ref={message}
       >
         <span>{t(explanation)}</span>
         {reason === 'result_protected' && (

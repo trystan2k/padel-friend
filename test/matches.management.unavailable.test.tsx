@@ -79,6 +79,21 @@ describe('management unavailable UI', () => {
     expect(screen.queryByRole('button', { name: 'Leave match' })).toBeNull();
     expect(mocks.invalidate).toHaveBeenCalled();
   });
+  it('takes focus once, and not again when the page renders again', () => {
+    const i18n = createI18n('en');
+    const view = () => (
+      <I18nextProvider i18n={i18n}>
+        <button type="button">elsewhere</button>
+        <MatchManagementUnavailable reason="started" focus />
+      </I18nextProvider>
+    );
+    const { rerender } = render(view());
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    const elsewhere = screen.getByRole('button', { name: 'elsewhere' });
+    elsewhere.focus();
+    rerender(view());
+    expect(document.activeElement).toBe(elsewhere);
+  });
   it('back to match remains usable', async () => {
     const back = vi.fn<() => void>();
     render(
