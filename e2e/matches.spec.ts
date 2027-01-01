@@ -618,11 +618,12 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     await inviteePage.goto(`/matches/${eventId}`);
     await waitForHydratedPage(inviteePage);
     await expect(inviteePage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
-    await expect(
-      inviteePage.getByRole('region', { name: en.matches.invitations.title })
-    ).toContainText(
+    const invitation = inviteePage.getByRole('region', { name: en.matches.invitations.title });
+    await expect(invitation).toContainText(
       en.matches.invitations.invitedBy.replace('{{name}}', host.displayName.split(' ')[0]!)
     );
+    // Seen without scrolling, above the bar with the answers.
+    await expect(invitation).toBeInViewport({ ratio: 1 });
 
     const invitationRows = await matchNotificationRows(invitee, 'match_event_invitation', eventId);
     await inviteePage.goto('/notifications');

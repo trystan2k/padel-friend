@@ -130,7 +130,8 @@ export function MatchDetailPage({
       (editTrigger.current ?? document.getElementById('match-detail-heading'))?.focus();
     wasEditing.current = editing;
   }, [editing]);
-  const [asOf] = useState(() => Date.now());
+  // The server's time of the read: a device clock that is wrong closes nothing.
+  const asOf = event ? Date.parse(event.as_of) : 0;
   const [feedback, setFeedback] = useState<{ id: string; copied: boolean; failed: boolean } | null>(
     null
   );
@@ -173,10 +174,10 @@ export function MatchDetailPage({
       : null;
   const invitationFact = useInvitationFact(stage, invitation?.inviter_name ?? null, {
     place:
-      obstacle === 'ranked_members_only'
+      !event || obstacle === 'ranked_members_only'
         ? t(MATCH_INVITATION_ERROR_COPY.ranked_members_only)
         : effect
-          ? invitationPlaceCopy(t, effect)
+          ? invitationPlaceCopy(t, effect, event.caller_requires_approval)
           : '',
     deadline,
     canJoin: action === 'join' || action === 'request',
@@ -560,6 +561,7 @@ export function MatchDetailPage({
             answer={answer}
             obstacle={obstacle}
             final={event.visibility !== 'community_open'}
+            approval={event.caller_requires_approval}
             deadline={deadline}
           />
         )}

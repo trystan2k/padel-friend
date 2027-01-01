@@ -100,16 +100,26 @@ function useInvalidate() {
 // immediately, which would close an event that is still far in the future. The deadline is
 // therefore polled in bounded segments, and the cutoff is only reported reached after the real
 // deadline is checked against the clock.
-function useCutoffRefresh(cutoffAt: string | null, refreshNow: () => void, onReached?: () => void) {
+// With `asOf`, "now" is the server's time of that read plus the time passed here since, so a
+// device clock that is wrong closes nothing early.
+function useCutoffRefresh(
+  cutoffAt: string | null,
+  refreshNow: () => void,
+  onReached?: () => void,
+  asOf?: string
+) {
   useEffect(() => {
     const target = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;
     if (!Number.isFinite(target)) return undefined;
 
-    const initialRemaining = target - Date.now();
+    const seed = asOf ? Date.parse(asOf) : Number.NaN;
+    const readAt = performance.now();
+    const now = () => (Number.isFinite(seed) ? seed + (performance.now() - readAt) : Date.now());
+    const initialRemaining = target - now();
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const check = () => {
-      const remaining = target - Date.now();
+      const remaining = target - now();
       if (remaining <= 0) {
         onReached?.();
         if (initialRemaining > 0) refreshNow();
@@ -122,17 +132,20 @@ function useCutoffRefresh(cutoffAt: string | null, refreshNow: () => void, onRea
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [cutoffAt, refreshNow, onReached]);
+  }, [cutoffAt, refreshNow, onReached, asOf]);
 }
 
 export function useMatchRegistration({
   eventId,
   initialRegistration,
-  cutoffAt = null
+  cutoffAt = null,
+  asOf
 }: {
   eventId: string;
   initialRegistration: MyMatchRegistration;
   cutoffAt?: string | null;
+  /** The server's time of the latest read, which the closing time is counted from. */
+  asOf?: string | undefined;
 }) {
   const invalidate = useInvalidate();
   const { online, onlineRef } = useConnectivity();
@@ -183,7 +196,7 @@ export function useMatchRegistration({
       setCutoff((current) => (current.eventId === eventId ? { eventId, reached: true } : current)),
     [eventId]
   );
-  useCutoffRefresh(cutoffAt, refreshNow, markCutoff);
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff, asOf);
 
   const submitAction = useCallback(async () => {
     if (pendingRef.current) return;
@@ -246,11 +259,14 @@ onRouteRead(() => unconfirmedAnswers.clear());
 
 export function useMatchRequestQueue({
   eventId,
-  cutoffAt = null
+  cutoffAt = null,
+  asOf
 }: {
   eventId: string;
   /** Read again when registration closes. */
   cutoffAt?: string | null;
+  /** The server's time of the latest read, which the closing time is counted from. */
+  asOf?: string;
 }) {
   const invalidate = useInvalidate();
   const { online, onlineRef } = useConnectivity();
@@ -267,7 +283,6 @@ export function useMatchRequestQueue({
         feedback.value.code === 'unavailable')
   );
   const pendingRef = useRef(false);
-  const lastAction = useRef<{ eventId: string; run: () => void } | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -282,7 +297,7 @@ export function useMatchRequestQueue({
   // Closed from this moment even if the read fails: no request may keep looking answerable.
   const [cutoffReached, setCutoffReached] = useState(false);
   const markCutoff = useCallback(() => setCutoffReached(true), []);
-  useCutoffRefresh(cutoffAt, refreshNow, markCutoff);
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff, asOf);
 
   // Answering waits for a read that succeeds. A failed one shows the shared notice with its retry.
   const [unconfirmed, setUnconfirmed] = useState(() => unconfirmedAnswers.has(eventId));
@@ -295,7 +310,7 @@ export function useMatchRequestQueue({
     setUnconfirmed(true);
   }, [eventId]);
 
-  const decideAction = useCallback(
+  const decide = useCallback(
     async (attemptId: string, decision: MatchRegistrationDecision) => {
       if (pendingRef.current || unconfirmedAnswers.has(eventId)) return null;
       if (!onlineRef.current || !isOnlineNow()) {
@@ -341,19 +356,6 @@ export function useMatchRequestQueue({
     [eventId, invalidate, markUnconfirmed, onlineRef]
   );
 
-  const decide = useCallback(
-    (attemptId: string, decision: MatchRegistrationDecision) => {
-      lastAction.current = { eventId, run: () => void decideAction(attemptId, decision) };
-      return decideAction(attemptId, decision);
-    },
-    [eventId, decideAction]
-  );
-
-  const retry = useCallback(() => {
-    const last = lastAction.current;
-    if (last && last.eventId === eventId) last.run();
-  }, [eventId]);
-
   const clearFeedback = useCallback(() => setFeedback(null), []);
 
   return {
@@ -364,7 +366,6 @@ export function useMatchRequestQueue({
     cutoffReached,
     feedback: feedback && feedback.eventId === eventId ? feedback.value : null,
     decide,
-    retry,
     clearFeedback
   };
 }

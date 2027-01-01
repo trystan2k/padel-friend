@@ -183,10 +183,13 @@ export function MatchRegistrationPanel({
   const controller = useMatchRegistration({
     eventId: event.event_id,
     initialRegistration: registration,
-    cutoffAt: event.registration_cutoff_at
+    cutoffAt: event.registration_cutoff_at,
+    asOf: event.as_of
   });
 
-  const now = useState(() => Date.now())[0];
+  // The server's time of the read; the device clock only stands in for an event without one.
+  const [openedAt] = useState(() => Date.now());
+  const now = event.as_of ? Date.parse(event.as_of) : openedAt;
 
   // The status card shows a success, so it is only announced.
   const success =

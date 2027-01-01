@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import * as stylex from '@stylexjs/stylex';
 import { accessibilityStyles } from '../src/components/accessibility.styles';
+import { controlStyles } from '../src/components/ui/control.styles';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
@@ -467,6 +468,24 @@ describe('match registration panel', () => {
     expect(mocks.invalidate).toHaveBeenCalled();
   });
 
+  it('closes by the server clock, not by a device running fast', async () => {
+    vi.useFakeTimers();
+    // The device is an hour ahead of the server.
+    vi.setSystemTime(new Date('2026-10-18T11:00:00.000Z'));
+    mocks.invalidate.mockRejectedValue(new Error('network'));
+    const read = {
+      ...event({ registration_cutoff_at: '2026-10-18T10:00:30.000Z' }),
+      as_of: '2026-10-18T10:00:00.000Z'
+    };
+    mount(read, none);
+    const join = () => screen.queryByRole('button', { name: en.matchRegistration.join.button });
+    await act(() => vi.advanceTimersByTimeAsync(29_000));
+    expect(join()).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(join()).toBeNull();
+    expect(screen.getByText(en.matches.detail.action.closed)).toBeTruthy();
+  });
+
   it('derives the CTA state purely from the flat event projection', () => {
     const now = Date.parse('2026-10-18T10:00:00.000Z');
     expect(matchRegistrationAction(event(), now)).toBe('join');
@@ -825,7 +844,10 @@ describe('the status of a place or request', () => {
 
   it('shows the organizer who left a row and the way back', () => {
     page(gone('withdrawn'), {}, { isCreator: true });
-    expect(screen.getByText(card.organizerOnly)).toBeTruthy();
+    const ring = stylex.props(controlStyles.focusRing).className!.split(' ');
+    expect([...screen.getByText(card.organizerOnly).classList]).toEqual(
+      expect.arrayContaining(ring)
+    );
     expect(screen.getByRole('button', { name: 'Rejoin' })).toBeTruthy();
     expect(screen.queryByText(card.leftTitle)).toBeNull();
   });

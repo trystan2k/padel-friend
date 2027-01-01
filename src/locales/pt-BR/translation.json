@@ -2248,7 +2248,6 @@
       "pill": {
         "invited": "Convite",
         "in": "Você tem vaga",
-        "reserve": "Reserva",
         "declined": "Recusa"
       },
       "invitedBy": "{{name}} convidou você",
@@ -2259,6 +2258,12 @@
         "startsNext": "Você abre o grupo {{group}}",
         "reserve": "Você seria reserva {{position}}",
         "full": "A partida está lotada por enquanto"
+      },
+      "placeIfApproved": {
+        "lastPlace": "Com a aprovação, você preenche a última vaga",
+        "onePlace": "Com a aprovação, você ocupa uma das vagas restantes",
+        "startsNext": "Com a aprovação, você abre o grupo {{group}}",
+        "reserve": "Com a aprovação, você seria reserva {{position}}"
       },
       "holdNone": "Nenhuma vaga é reservada até você aceitar.",
       "holdNoneFinal": "Nenhuma vaga é reservada até você aceitar. Aqui a recusa é definitiva.",
@@ -2879,7 +2884,7 @@
         "level": "nível",
         "levelNotSet": "Não definido",
         "addToReserve": "Pôr na reserva",
-        "addToReserveLabel": "Colocar {{name}} na fila de reserva"
+        "addToReserveLabel": "Pôr na reserva: {{name}}"
       },
       "flags": {
         "guest": "Visitante",

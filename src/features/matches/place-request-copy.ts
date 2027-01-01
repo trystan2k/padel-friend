@@ -112,8 +112,13 @@ export function flagCopy(
 }
 
 /** The fact of an invitation about the place a yes gives; `takes` does not name the invited. */
-export function invitationPlaceCopy(t: TFunction, effect: AnswerEffect): string {
-  const key = 'matches.invitations.place';
+export function invitationPlaceCopy(
+  t: TFunction,
+  effect: AnswerEffect,
+  /** The organizer still decides after the yes, so the place is said as a condition. */
+  approval = false
+): string {
+  const key = `matches.invitations.${approval ? 'placeIfApproved' : 'place'}`;
   switch (effect.kind) {
     case 'completes':
       return t(`${key}.lastPlace`);
@@ -126,7 +131,7 @@ export function invitationPlaceCopy(t: TFunction, effect: AnswerEffect): string 
         ? t(`${key}.reserve`, { position: effect.position })
         : t('matches.detail.action.noGroup');
     default:
-      return t(`${key}.full`);
+      return t('matches.invitations.place.full');
   }
 }
 

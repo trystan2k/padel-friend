@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
+import { controlStyles } from '../../components/ui/control.styles';
 import { FactList } from '../../components/ui/FactList/FactList';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
@@ -316,7 +317,7 @@ export function MatchWaitingFacts({
           tone: 'green',
           icon: 'send',
           title: (
-            <span id={HEADING_ID} tabIndex={-1}>
+            <span id={HEADING_ID} tabIndex={-1} {...stylex.props(controlStyles.focusRing)}>
               {title ??
                 (organizer
                   ? t('matchRegistration.waiting.sent', { name: organizer })
@@ -352,7 +353,7 @@ export function MatchOrganizerRole({ note }: { note?: string }) {
         tone="green"
         icon="shield"
         title={
-          <span id={HEADING_ID} tabIndex={-1}>
+          <span id={HEADING_ID} tabIndex={-1} {...stylex.props(controlStyles.focusRing)}>
             {t('matchRegistration.place.organizerOnly')}
           </span>
         }

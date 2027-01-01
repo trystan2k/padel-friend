@@ -2248,7 +2248,6 @@
       "pill": {
         "invited": "Invited",
         "in": "You're in",
-        "reserve": "Reserve",
         "declined": "Declined"
       },
       "invitedBy": "{{name}} invited you",
@@ -2259,6 +2258,12 @@
         "startsNext": "You start Group {{group}}",
         "reserve": "You'd be reserve {{position}}",
         "full": "The match is full for now"
+      },
+      "placeIfApproved": {
+        "lastPlace": "If approved, you fill the last place",
+        "onePlace": "If approved, you take one of the places left",
+        "startsNext": "If approved, you start Group {{group}}",
+        "reserve": "If approved, you'd be reserve {{position}}"
       },
       "holdNone": "No place is held until you accept.",
       "holdNoneFinal": "No place is held until you accept. A decline is final here.",
@@ -2879,7 +2884,7 @@
         "level": "level",
         "levelNotSet": "Not set",
         "addToReserve": "Add to reserve",
-        "addToReserveLabel": "Add {{name}} to the reserve queue"
+        "addToReserveLabel": "Add to reserve: {{name}}"
       },
       "flags": {
         "guest": "Guest",

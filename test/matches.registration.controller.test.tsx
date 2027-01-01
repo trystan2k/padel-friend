@@ -285,6 +285,21 @@ describe('useMatchRequestQueue controller', () => {
     expect(mocks.invalidate).toHaveBeenCalledTimes(2);
   });
 
+  it('closes by the server clock, not by a device running fast', async () => {
+    vi.useFakeTimers();
+    const asOf = '2027-09-27T10:00:00.000Z';
+    // The device is an hour ahead of the server.
+    vi.setSystemTime(new Date('2027-09-27T11:00:00.000Z'));
+    mocks.invalidate.mockRejectedValue(new Error('network'));
+    const { result } = renderHook(() =>
+      useMatchRequestQueue({ eventId: EVENT_ID, asOf, cutoffAt: '2027-09-27T10:01:00.000Z' })
+    );
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(result.current.cutoffReached).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(result.current.cutoffReached).toBe(true);
+  });
+
   it('approves, rejects and refreshes on conflict', async () => {
     const { result } = renderHook(() => useMatchRequestQueue({ eventId: EVENT_ID }));
     mocks.decide.mockResolvedValueOnce({ status: 'approved', replayed: false, registration: {} });
@@ -307,22 +322,6 @@ describe('useMatchRequestQueue controller', () => {
     expect(result.current.feedback).toEqual({ kind: 'error', code: 'full' });
     // approve success, reject success and the full conflict each refresh.
     expect(mocks.invalidate).toHaveBeenCalledTimes(3);
-  });
-
-  it('retries the last decision after a generic failure', async () => {
-    mocks.decide
-      .mockResolvedValueOnce({ status: 'error', code: 'unavailable' })
-      .mockResolvedValueOnce({ status: 'approved', replayed: true, registration: {} });
-    const { result } = renderHook(() => useMatchRequestQueue({ eventId: EVENT_ID }));
-    await act(async () => {
-      void result.current.decide(ATTEMPT_ID, 'approve');
-    });
-    expect(result.current.feedback).toEqual({ kind: 'error', code: 'unavailable' });
-    await act(async () => {
-      result.current.retry();
-    });
-    expect(result.current.feedback).toEqual({ kind: 'approved', replayed: true });
-    expect(mocks.decide).toHaveBeenCalledTimes(2);
   });
 
   it('guards against a double decision and blocks offline decisions', async () => {

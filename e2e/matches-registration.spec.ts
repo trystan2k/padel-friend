@@ -361,7 +361,6 @@ function placeTitle(page: Page, title: string, values: Record<string, number> = 
   return page.getByRole('heading', { name: fill(title, values), exact: true });
 }
 
-/** The organizer's Place requests page, by URL until the match gets its entry row. */
 /** Through the row on the match, which counts the one request waiting. */
 async function openRequests(page: Page, eventId: string): Promise<void> {
   await page.goto(`/matches/${eventId}`);

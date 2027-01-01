@@ -127,7 +127,8 @@ export function PlaceRequestsPage({
   const listId = useId();
   const controller = useMatchRequestQueue({
     eventId: event.event_id,
-    cutoffAt: latest.registration_cutoff_at
+    cutoffAt: latest.registration_cutoff_at,
+    asOf: event.as_of
   });
 
   const [sheet, setSheet] = useState<{ open: boolean; request: MatchRegistrationRequest | null }>({
@@ -144,7 +145,9 @@ export function PlaceRequestsPage({
     decision: MatchRegistrationDecision | 'changed';
   } | null>(null);
   const [tried, setTried] = useState<string | null>(null);
-  const [sheetClosed, setSheetClosed] = useState(false);
+  /** Why the decline sheet went by itself: only some know the request was not declined. */
+  const [sheetClosed, setSheetClosed] = useState<'sheetClosed' | 'closed' | null>(null);
+  const [declinesSent, setDeclinesSent] = useState<ReadonlySet<string>>(new Set());
   const [loadedNotice, setLoadedNotice] = useState('');
   const [arrivedClosed] = useState(() => signUpClosed(event));
   const heading = useRef<HTMLHeadingElement>(null);
@@ -192,7 +195,9 @@ export function PlaceRequestsPage({
   // Nothing is left to confirm once registration has closed: the sheet goes and says why.
   if (closed && sheet.open && !controller.pending) {
     setSheet({ open: false, request: sheet.request });
-    setSheetClosed(true);
+    // A decline that was sent, with no "closed" from the server, may have been stored.
+    const sent = sheet.request !== null && declinesSent.has(sheet.request.attempt_id);
+    setSheetClosed(sent && code !== 'closed' ? 'closed' : 'sheetClosed');
   }
   const effect = answerEffect(queue);
   const level = (value: number) => formatDisplayLevel(value, locale);
@@ -217,7 +222,10 @@ export function PlaceRequestsPage({
       ? changed
       : outcome.kind === 'reserve' && outcome.position !== null
         ? { kind: 'approved_reserve', name: answeredName, position: outcome.position }
-        : { kind: 'approved', name: answeredName };
+        : // Only a place in a group is "in": anything else keeps the usual text.
+          outcome.kind === 'in_group'
+          ? { kind: 'approved', name: answeredName }
+          : changed;
   const summary = requestsSummary({
     counts: queue,
     open: openRequests,
@@ -273,7 +281,7 @@ export function PlaceRequestsPage({
 
   async function approve(request: MatchRegistrationRequest) {
     setLast(null);
-    setSheetClosed(false);
+    setSheetClosed(null);
     setTried(request.attempt_id);
     controller.clearFeedback();
     const target = nextFocus(request.attempt_id);
@@ -292,6 +300,8 @@ export function PlaceRequestsPage({
     if (!request) return;
     setLast(null);
     setTried(request.attempt_id);
+    // Offline nothing leaves the device.
+    if (controller.online) setDeclinesSent((sent) => new Set(sent).add(request.attempt_id));
     const result = await controller.decide(request.attempt_id, 'reject');
     if (result?.status !== 'rejected') return;
     setLast({ attemptId: request.attempt_id, decision: 'reject' });
@@ -301,7 +311,7 @@ export function PlaceRequestsPage({
   }
 
   function askDecline(request: MatchRegistrationRequest, button: HTMLElement) {
-    setSheetClosed(false);
+    setSheetClosed(null);
     controller.clearFeedback();
     returnFocus.current = button;
     fallbackFocus.current = heading.current;
@@ -505,7 +515,13 @@ export function PlaceRequestsPage({
             <StatusBadge
               key={flag.code}
               tone={flag.code === 'guest' ? 'neutral' : 'warning'}
-              icon={flag.code === 'guest' ? 'user-round' : 'triangle-alert'}
+              icon={
+                flag.code === 'guest'
+                  ? 'user-round'
+                  : flag.code === 'no_level'
+                    ? 'circle-question-mark'
+                    : 'triangle-alert'
+              }
             >
               {flagCopy(t, flag, (value) => bound.format(value))}
             </StatusBadge>
@@ -555,7 +571,9 @@ export function PlaceRequestsPage({
       )}
       {sheetClosed && (
         <Notice tone="neutral" role="alert">
-          {t('matchRegistration.requests.sheetClosed')}
+          {sheetClosed === 'closed'
+            ? t('matches.detail.registrationClosed')
+            : t('matchRegistration.requests.sheetClosed')}
         </Notice>
       )}
       {pageError && (

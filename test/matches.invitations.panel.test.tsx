@@ -1,4 +1,6 @@
 /** @vitest-environment jsdom */
+import * as stylex from '@stylexjs/stylex';
+import { controlStyles } from '../src/components/ui/control.styles';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -171,6 +173,10 @@ function mount(props: Partial<Props> = {}, locale: Locale = 'en') {
   return i18n;
 }
 
+const expectFocusRing = (node: HTMLElement) => {
+  const ring = stylex.props(controlStyles.focusRing).className!.split(' ');
+  expect([...node.classList]).toEqual(expect.arrayContaining(ring));
+};
 const line = () => screen.getByRole('region', { name: copy.title });
 const bar = () => document.querySelector<HTMLElement>('[data-match-action-bar]');
 const controls = () =>
@@ -264,6 +270,27 @@ describe('an invitation to answer', () => {
     expect(bar()!.textContent).toContain(copy.declineFinal);
   });
 
+  it('promises no place while the organizer has to approve', () => {
+    mount({ event: match({ caller_requires_approval: true }) });
+    expect(line().textContent).toContain('If approved, you fill the last place');
+    expect(line().textContent).not.toContain(copy.place.lastPlace);
+    expect(bar()!.textContent).toContain(en.matches.detail.action.noPlaceHeld);
+    expect(bar()!.textContent).not.toContain('until you accept');
+    expect(screen.getByText(en.matchRegistration.waiting.claim)).toBeTruthy();
+    expect(screen.queryByText(en.matches.detail.yourPlace)).toBeNull();
+    cleanup();
+    mount({ event: match({ caller_requires_approval: true, visibility: 'invite_only' }) });
+    expect(bar()!.textContent).toContain(
+      `${en.matches.detail.action.noPlaceHeld} ${copy.declineFinal}`
+    );
+  });
+
+  it('breaks a far closing date only between the date and the time', () => {
+    mount({ event: match({ registration_cutoff_at: '2030-01-31T14:00:00.000Z' }) });
+    const value = screen.getByText(en.matches.detail.facts.closes).nextElementSibling!;
+    expect(value.textContent).toBe('Jan\u00a031 2:00\u00a0PM');
+  });
+
   it('reads as expired once registration has closed', () => {
     mount({ event: match({ as_of: '2030-01-02T14:00:00.000Z', registration_open: false }) });
     expect(line().textContent).toContain(copy.youExpired);
@@ -283,6 +310,9 @@ describe('after a yes', () => {
     expect(screen.getByText(copy.pill.in)).toBeTruthy();
     expect(line().textContent).toContain(`You accepted Pedro's invitation`);
     expect(line().textContent).toContain(copy.confirmed);
+    // Frame c27ucrt: the group the player just joined reads "Full".
+    expect(screen.getByText(en.matches.seats.full)).toBeTruthy();
+    expectFocusRing(document.getElementById('match-invitation-status')!);
     expect(
       screen.getByText('Leave before Wed 2:00 PM and someone else can take your place.')
     ).toBeTruthy();
@@ -318,6 +348,7 @@ describe('after a yes', () => {
     });
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
     expect(screen.getByText(copy.organizerDecides)).toBeTruthy();
+    expectFocusRing(screen.getByText(copy.organizerDecides));
     expect(screen.getByText(en.matchRegistration.waiting.pill)).toBeTruthy();
     expect(screen.queryByText(copy.pill.in)).toBeNull();
     expect(screen.queryByText(copy.confirmed)).toBeNull();
@@ -525,6 +556,17 @@ describe('answering', () => {
       expect(controls()).toEqual([en.matches.detail.action.findAnother]);
     }
   );
+
+  it('says nothing of its own while the page is still being read again', async () => {
+    mocks.respond.mockResolvedValue(result('accepted'));
+    mount();
+    let read!: () => void;
+    mocks.invalidate.mockReturnValue(new Promise<void>((resolve) => (read = resolve)));
+    await userEvent.click(button(copy.accept));
+    await waitFor(() => expect(mocks.invalidate).toHaveBeenCalled());
+    expect(screen.queryByText(copy.accepted)).toBeNull();
+    read();
+  });
 
   it.each(['declined', 'expired'] as const)(
     'shows a %s answer also without a new read',

@@ -48,6 +48,7 @@ vi.mock('@tanstack/react-router', async (original) => ({
   )
 }));
 
+import { Icon } from '../src/components/ui/Icon/Icon';
 import { PlaceRequestsPage } from '../src/features/matches/PlaceRequestsPage';
 import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
 import { reportRouteRead } from '../src/lib/authoritative-refresh';
@@ -410,10 +411,24 @@ describe('place requests page', () => {
     );
     // A further group can't form under a maximum of 6.
     expect(screen.getByRole('heading', { level: 1, name: 'The group is full' })).toBeTruthy();
-    expect(button('Add Beatriz Romero to the reserve queue').textContent).toContain(
-      'Add to reserve'
-    );
+    expect(button('Add to reserve: Beatriz Romero').textContent).toContain('Add to reserve');
   });
+
+  it.each(['en', 'es', 'pt-BR'] as const)(
+    'starts every button name with its visible label (%s)',
+    (locale) => {
+      const t = createI18n(locale).t;
+      for (const [label, named] of [
+        ['matchRegistration.queue.approve', 'matchRegistration.queue.approveLabel'],
+        ['matchRegistration.queue.decline', 'matchRegistration.queue.declineLabel'],
+        [
+          'matchRegistration.requests.card.addToReserve',
+          'matchRegistration.requests.card.addToReserveLabel'
+        ]
+      ] as const)
+        expect(t(named, { name: 'Ana' }).startsWith(t(label))).toBe(true);
+    }
+  );
 
   it('leaves only Decline for somebody who cannot be added', () => {
     mount(queue({ requests: [{ ...rafa, eligible: false }] }));
@@ -535,9 +550,58 @@ describe('place requests states', () => {
     expect(screen.getByText(/^Group 1 · at /)).toBeTruthy();
   });
 
+  /** A page whose registration closes `ms` from now. */
+  const closingIn = (ms: number) => {
+    const now = Date.now();
+    return mount(queue({ registration_cutoff_at: new Date(now + ms).toISOString() }), {
+      event: { ...event, as_of: new Date(now).toISOString() }
+    });
+  };
+
+  it('claims no more than that it closed after a decline without an answer', async () => {
+    const { user } = closingIn(1500);
+    refused('unavailable');
+    await user.click(button('Decline request from Rafa Gómez'));
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Decline request' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 });
+    expect(alerts()).toEqual(['iRegistration closed']);
+  });
+
+  it('says the request was not declined when the server answers closed', async () => {
+    const { user } = mount();
+    refused('closed');
+    await user.click(button('Decline request from Rafa Gómez'));
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Decline request' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(alerts()).toEqual(['iRegistration closed, so the request was not declined.']);
+  });
+
+  it('says nobody is in while an approved player still has to confirm', async () => {
+    const { user, reads } = mount();
+    mocks.decide.mockResolvedValue({ status: 'approved', replayed: false, registration: {} });
+    reads(
+      queue({
+        requests: [rafa, beatriz],
+        answered: [answered(mariana, { participation: null, reserve_position: null })]
+      })
+    );
+    await user.click(button(approveMariana));
+    expect(titles()).toContain('Mariana was approved');
+    expect(screen.queryByText('Mariana is in and has been told.')).toBeNull();
+    expect(screen.getByText('There is room for everyone.')).toBeTruthy();
+  });
+
+  it('marks a missing level with the question icon', () => {
+    mount(queue({ requests: [{ ...rafa, display_level: null }] }));
+    const icon = render(<Icon name="circle-question-mark" />).container.innerHTML;
+    const flag = screen.getByText('No level yet').closest('span')!;
+    expect(flag.parentElement!.innerHTML).toContain(icon);
+  });
+
   it('closes at the closing time, with the decline sheet open', async () => {
-    const closing = new Date(Date.now() + 400).toISOString();
-    const { user } = mount(queue({ registration_cutoff_at: closing }));
+    const { user } = closingIn(400);
     await user.click(button('Decline request from Rafa Gómez'));
     await screen.findByRole('dialog');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 2000 });

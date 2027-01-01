@@ -154,14 +154,18 @@ export function MatchOverview({
     'group' in offered &&
     hero?.number === offered.group &&
     event.caller_eligibility !== 'ranked_members_only';
+  // A place the organizer still has to grant is a question, before and after the answer.
+  const unsure = {
+    label: t('matchRegistration.waiting.claim'),
+    spokenName: t('matchRegistration.waiting.claimSpoken')
+  };
   const claim = invitedClaim
-    ? { label: t('matches.detail.yourPlace') }
+    ? event.caller_requires_approval
+      ? unsure
+      : { label: t('matches.detail.yourPlace') }
     : effect
       ? 'group' in effect && hero?.number === effect.group
-        ? {
-            label: t('matchRegistration.waiting.claim'),
-            spokenName: t('matchRegistration.waiting.claimSpoken')
-          }
+        ? unsure
         : null
       : showClaim && forecast?.kind === 'group' && hero?.number === forecast.group
         ? { label: t('matches.detail.yourPlace') }
@@ -187,7 +191,8 @@ export function MatchOverview({
     const mine = group.number === own?.number;
     const seatsLine =
       group.complete || group.placesLeft === 0
-        ? t(`matches.seats.${mine ? 'playing' : 'full'}`)
+        ? // Frame c27ucrt: the accepted invitation already says the player is in.
+          t(`matches.seats.${mine && invitation?.kind !== 'in' ? 'playing' : 'full'}`)
         : t('matches.seats.placesLeft', { count: group.placesLeft });
     return {
       ...(started
@@ -363,21 +368,35 @@ export function MatchOverview({
         ...price
       ];
     const closing = closingDay(event.as_of, values.last.at, locale, zone);
+    // A narrow column may break between the day and the time, never inside "22:30 PM" or a date.
+    const whole = (text: string) => text.replace(/\s/gu, '\u00a0');
+    const when = (day: string, time: string) => ({
+      value: `${whole(day)} ${whole(time)}`,
+      unbroken: true
+    });
     return [
       levelFact,
       ...price,
       invitation && closed
         ? {
-            value: weekdayDeadline(event.as_of, values.last.at, locale, zone),
+            // The deadline ends in the time: what precedes it is the day.
+            ...when(
+              weekdayDeadline(event.as_of, values.last.at, locale, zone).slice(
+                0,
+                -closing.time.length - 1
+              ),
+              closing.time
+            ),
             label: t('matches.detail.facts.closed')
           }
         : closing.day === 'date'
           ? {
-              value: `${capitalizeFirst(closing.date, locale)} ${closing.time}`,
+              ...when(capitalizeFirst(closing.date, locale), closing.time),
               label: t('matches.detail.facts.closes')
             }
           : {
-              value: startTime(values.last.at, locale, zone),
+              value: whole(closing.time),
+              unbroken: true,
               label: t(`matches.detail.facts.closes_${closing.day}`)
             }
     ];

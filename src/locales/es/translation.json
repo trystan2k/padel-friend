@@ -2248,7 +2248,6 @@
       "pill": {
         "invited": "Invitación",
         "in": "Tienes plaza",
-        "reserve": "Reserva",
         "declined": "Rechazo"
       },
       "invitedBy": "{{name}} te invitó",
@@ -2259,6 +2258,12 @@
         "startsNext": "Abres el grupo {{group}}",
         "reserve": "Serías reserva {{position}}",
         "full": "El partido está completo por ahora"
+      },
+      "placeIfApproved": {
+        "lastPlace": "Si hay aprobación, ocupas la última plaza",
+        "onePlace": "Si hay aprobación, ocupas una de las plazas libres",
+        "startsNext": "Si hay aprobación, abres el grupo {{group}}",
+        "reserve": "Si hay aprobación, serías reserva {{position}}"
       },
       "holdNone": "No se reserva plaza hasta que aceptes.",
       "holdNoneFinal": "No se reserva plaza hasta que aceptes. Aquí un rechazo es definitivo.",
@@ -2879,7 +2884,7 @@
         "level": "nivel",
         "levelNotSet": "Sin definir",
         "addToReserve": "Añadir a reserva",
-        "addToReserveLabel": "Añadir a {{name}} a la cola de reserva"
+        "addToReserveLabel": "Añadir a reserva: {{name}}"
       },
       "flags": {
         "guest": "Visitante",

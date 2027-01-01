@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
+import { controlStyles } from '../../components/ui/control.styles';
 import { FactList, type Fact } from '../../components/ui/FactList/FactList';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { refreshRoute } from '../../lib/refresh-route';
@@ -28,6 +29,8 @@ export function useMatchInvitationAnswer(eventId: string, invitation: MatchInvit
   const [answer, setAnswer] = useState<{
     invitationId: string;
     result: InvitationResult | null;
+    /** The read after the answer failed. */
+    unread?: boolean;
   } | null>(null);
   /** Counts the answers the server gave, so the page can move to what they led to. */
   const [settled, setSettled] = useState(0);
@@ -49,7 +52,9 @@ export function useMatchInvitationAnswer(eventId: string, invitation: MatchInvit
       async (next) => {
         setAnswer({ invitationId, result: next });
         // Also without an answer: it may have been stored.
-        await refreshRoute(router).catch(() => undefined);
+        await refreshRoute(router).catch(() =>
+          setAnswer({ invitationId, result: next, unread: true })
+        );
         setSettled((count) => count + 1);
       }
     );
@@ -57,7 +62,15 @@ export function useMatchInvitationAnswer(eventId: string, invitation: MatchInvit
     if (outcome === 'offline') setAnswer({ invitationId, result: null });
   }
 
-  return { status, busy, settled, result, offline: mine !== null && result === null, respond };
+  return {
+    status,
+    busy,
+    settled,
+    result,
+    unread: mine?.unread === true,
+    offline: mine !== null && result === null,
+    respond
+  };
 }
 
 type InvitationAnswer = ReturnType<typeof useMatchInvitationAnswer>;
@@ -144,7 +157,11 @@ export function MatchInvitationFact({
             key: 'invitation',
             ...fact,
             title: (
-              <span id={INVITATION_STATUS_ID} tabIndex={-1}>
+              <span
+                id={INVITATION_STATUS_ID}
+                tabIndex={-1}
+                {...stylex.props(controlStyles.focusRing)}
+              >
                 {fact.title}
               </span>
             )
@@ -160,9 +177,12 @@ export function MatchInvitationBar({
   answer,
   obstacle,
   final,
+  approval,
   deadline
 }: {
   answer: InvitationAnswer;
+  /** The organizer still decides after the yes, so no yes holds a place. */
+  approval: boolean;
   /** Why accepting can't work now, said before the player tries. */
   obstacle?: 'full' | 'ranked_members_only';
   /** Only an invitation lets the caller in, so a decline can't be taken back. */
@@ -170,16 +190,16 @@ export function MatchInvitationBar({
   deadline: string;
 }) {
   const { t } = useTranslation();
-  const { busy, result, offline, respond } = answer;
+  const { busy, result, offline, unread, respond } = answer;
   const errorKey =
     result?.status === 'error'
       ? result.code === 'unavailable'
         ? 'pwa.offline.unconfirmed'
         : MATCH_INVITATION_ERROR_COPY[result.code]
       : null;
-  // The server's yes, while the page could not be read again.
+  // The server's yes, only when the page could not be read again: otherwise the page itself says it.
   const accepted =
-    result?.status === 'accepted'
+    unread && result?.status === 'accepted'
       ? t(
           `matches.invitations.${result.registration.lifecycle === 'pending' ? 'organizerDecides' : 'accepted'}`
         )
@@ -198,7 +218,11 @@ export function MatchInvitationBar({
         ? final
           ? t('matches.invitations.declineFinal')
           : undefined
-        : t(`matches.invitations.${final ? 'holdNoneFinal' : 'holdNone'}`);
+        : approval
+          ? [t('matches.detail.action.noPlaceHeld'), final && t('matches.invitations.declineFinal')]
+              .filter(Boolean)
+              .join(' ')
+          : t(`matches.invitations.${final ? 'holdNoneFinal' : 'holdNone'}`);
   const message = offline ? t('pwa.offline.unsent') : errorKey ? t(errorKey) : accepted;
   return (
     <StickyActions data-match-action-bar="" helper={helper} xstyle={shell.actionBar}>
