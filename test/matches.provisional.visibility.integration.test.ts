@@ -216,6 +216,27 @@ describe('provisional player visibility and projections', () => {
         expect.objectContaining({ user_id: provisional.id, is_provisional: true })
       ]);
       expect(JSON.stringify(queue.data)).not.toMatch(PRIVATE_KEYS);
+
+      // The answered row keeps the flag and the same privacy rule.
+      const [attempt] = records(queueRow?.requests);
+      const declined = await f.creator.client.rpc('decide_match_registration', {
+        p_match_event_id: openEvent.id,
+        p_attempt_id: String(attempt?.attempt_id),
+        p_decision: 'reject'
+      });
+      expect(declined.error).toBeNull();
+      const after = await f.creator.client.rpc('list_match_event_registration_requests', {
+        p_match_event_id: openEvent.id
+      });
+      expect(after.error).toBeNull();
+      expect(records(after.data)[0]?.answered).toEqual([
+        expect.objectContaining({
+          user_id: provisional.id,
+          outcome: 'rejected',
+          is_provisional: true
+        })
+      ]);
+      expect(JSON.stringify(after.data)).not.toMatch(PRIVATE_KEYS);
     }
   );
 });

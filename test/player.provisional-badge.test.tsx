@@ -61,8 +61,10 @@ describe('badge surfaces', () => {
         display_level: 3,
         is_provisional: Boolean(is_provisional),
         registration_source: 'member' as const,
-        requested_at: '2029-12-01T00:00:00Z'
-      }))
+        requested_at: '2029-12-01T00:00:00Z',
+        eligible: true
+      })),
+      answered: []
     };
     render(wrap(<MatchRequestQueue eventId="e" queue={queue} />));
     expect(screen.getAllByText(en.player.provisional.badge)).toHaveLength(1);

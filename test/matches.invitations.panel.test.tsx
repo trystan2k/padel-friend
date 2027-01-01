@@ -20,7 +20,8 @@ const invitation: MatchInvitation = {
   status: 'pending',
   effective_status: 'pending',
   expires_at: '2030-01-01T00:00:00Z',
-  responded_at: null
+  responded_at: null,
+  inviter_name: null
 };
 function panel(locale: 'en' | 'pt-BR' | 'es', value = invitation) {
   const i18n = createI18n(locale);

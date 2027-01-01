@@ -62,7 +62,8 @@ function queue(overrides: Partial<MatchRegistrationQueue> = {}): MatchRegistrati
         display_level: null,
         is_provisional: false,
         registration_source: 'guest',
-        requested_at: '2026-10-18T10:00:00.000Z'
+        requested_at: '2026-10-18T10:00:00.000Z',
+        eligible: true
       },
       {
         user_id: MEMBER_ID,
@@ -71,9 +72,11 @@ function queue(overrides: Partial<MatchRegistrationQueue> = {}): MatchRegistrati
         display_level: 6.5,
         is_provisional: false,
         registration_source: 'member',
-        requested_at: '2026-10-18T10:05:00.000Z'
+        requested_at: '2026-10-18T10:05:00.000Z',
+        eligible: true
       }
     ],
+    answered: [],
     ...overrides
   };
 }
@@ -128,7 +131,8 @@ describe('match request queue', () => {
             display_level: 6.5,
             is_provisional: false,
             registration_source: 'member',
-            requested_at: REQUESTED_AT
+            requested_at: REQUESTED_AT,
+            eligible: true
           },
           {
             user_id: BELOW_ID,
@@ -137,7 +141,8 @@ describe('match request queue', () => {
             display_level: 1.5,
             is_provisional: false,
             registration_source: 'member',
-            requested_at: REQUESTED_AT
+            requested_at: REQUESTED_AT,
+            eligible: true
           },
           {
             user_id: UNRATED_ID,
@@ -146,7 +151,8 @@ describe('match request queue', () => {
             display_level: null,
             is_provisional: false,
             registration_source: 'member',
-            requested_at: REQUESTED_AT
+            requested_at: REQUESTED_AT,
+            eligible: true
           },
           {
             user_id: GUEST_ID,
@@ -155,7 +161,8 @@ describe('match request queue', () => {
             display_level: null,
             is_provisional: false,
             registration_source: 'guest',
-            requested_at: REQUESTED_AT
+            requested_at: REQUESTED_AT,
+            eligible: true
           }
         ]
       })
@@ -181,7 +188,8 @@ describe('match request queue', () => {
             display_level: 6.5,
             is_provisional: false,
             registration_source: 'member',
-            requested_at: REQUESTED_AT
+            requested_at: REQUESTED_AT,
+            eligible: true
           }
         ]
       }),
@@ -294,7 +302,8 @@ describe('match request queue', () => {
             display_level: null,
             is_provisional: false,
             registration_source: 'guest',
-            requested_at: '2026-10-18T10:00:00.000Z'
+            requested_at: '2026-10-18T10:00:00.000Z',
+            eligible: true
           }
         ]
       })

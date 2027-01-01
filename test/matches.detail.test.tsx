@@ -302,7 +302,8 @@ describe('match detail surface', () => {
               status: 'pending',
               effective_status: status,
               expires_at: event().registration_cutoff_at,
-              responded_at: null
+              responded_at: null,
+              inviter_name: null
             }}
           />
         </I18nextProvider>

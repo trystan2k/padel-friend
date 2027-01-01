@@ -555,7 +555,8 @@ describe('the started match', () => {
         status: 'accepted',
         effective_status: 'accepted',
         expires_at: '2026-10-20T08:00:00.000Z',
-        responded_at: '2026-10-18T09:00:00.000Z'
+        responded_at: '2026-10-18T09:00:00.000Z',
+        inviter_name: null
       }
     });
     expect(screen.queryByText(en.matches.invitations.pendingApproval)).toBeNull();
@@ -732,7 +733,8 @@ describe('a pending invitation', () => {
     status: 'pending',
     effective_status: 'pending',
     expires_at: '2030-10-20T08:00:00.000Z',
-    responded_at: null
+    responded_at: null,
+    inviter_name: null
   } as const;
   const invited = { caller_is_invited: true, visibility: 'invite_only' } as const;
   const gone: MyMatchRegistration = {
@@ -779,7 +781,8 @@ describe('a pending invitation', () => {
         ...invitation,
         status: 'declined',
         effective_status: 'declined',
-        responded_at: '2026-10-18T09:00:00.000Z'
+        responded_at: '2026-10-18T09:00:00.000Z',
+        inviter_name: null
       }
     });
     expect(barButtons()).toEqual([detailCopy.action.findAnother]);

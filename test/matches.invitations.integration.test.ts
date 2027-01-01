@@ -136,6 +136,21 @@ describe('match invitations integration', () => {
       );
     }
   });
+  it("returns the inviter's name, never an id, to the invited player only", async () => {
+    const onboarded = await f.creator.client.rpc('onboard_player', {
+      p_display_name: 'Invitation Organizer',
+      p_preferred_side: 'EITHER',
+      p_initial_level: 3
+    });
+    expect(onboarded.error).toBeNull();
+    const e = await f.event({ invites: [invitee] });
+    const read = (actor: ManagementActor) =>
+      f.rpc(actor, 'get_my_match_invitation', { p_match_event_id: e.id });
+    const mine = asRecord((await read(invitee)).data);
+    expect(mine['inviter_name']).toBe('Invitation Organizer');
+    expect(JSON.stringify(mine)).not.toContain(f.creator.id);
+    for (const other of [f.creator, members[0]!]) expect((await read(other)).data).toBeNull();
+  });
   it('decline persists once and notifies creator once', async () => {
     const e = await f.event({ invites: [invitee] });
     expect((await respond(e, 'decline')).data).toMatchObject({
