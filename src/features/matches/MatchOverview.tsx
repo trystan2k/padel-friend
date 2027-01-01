@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CourtPlace } from '../../components/ui/CourtLineup/CourtLineup';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { LoadError } from '../../components/ui/LoadError/LoadError';
@@ -16,6 +15,7 @@ import { capitalizeFirst } from '../../lib/capitalize-first';
 import { startTime } from '../home/home-format';
 import { formatDisplayLevel } from '../player/rating-config';
 import { GroupRow } from './GroupRow';
+import { competitionPill, groupPlaces } from './match-court';
 import type { MatchEventDetail } from './match-contracts';
 import { closingDay, endTime, matchDay, otherZoneName, startedDay } from './match-detail-format';
 import {
@@ -130,25 +130,13 @@ export function MatchOverview({
         pair: pairsVisible ? (player.planned_team ?? null) : null
       }))
     );
-    const short = names(group.players);
-    const places: CourtPlace[] = group.players.map((player, index) => {
-      const self = player.accepted_order === callerOrder;
-      const value = playerLevel(player.display_level);
-      return {
-        label: self ? t('home.nextMatch.you') : short[index]!,
-        spokenName: self ? undefined : (player.display_name ?? undefined),
-        name: player.display_name,
-        isSelf: self,
-        ...(value && { level: value })
-      };
+    const [first, second, third, fourth] = groupPlaces({
+      t,
+      locale,
+      players: group.players,
+      callerOrder,
+      claim: claim ? { label: t('matches.detail.yourPlace') } : null
     });
-    for (let index = places.length; index < 4; index += 1)
-      places.push(
-        claim && index === group.players.length
-          ? { free: true, claim: true, label: t('matches.detail.yourPlace') }
-          : { free: true, label: t('matches.detail.free') }
-      );
-    const [first, second, third, fourth] = places;
     const name = t('matches.card.group', { number: group.number });
     const mine = group.number === own?.number;
     const seatsLine =
@@ -165,7 +153,7 @@ export function MatchOverview({
         ? { pairs }
         : {
             list: t('matches.detail.groupPlayers', { number: group.number }),
-            sides: [{ places: [first!, second!] }, { places: [third!, fourth!] }]
+            sides: [{ places: [first, second] }, { places: [third, fourth] }]
           }
     };
   }
@@ -242,13 +230,7 @@ export function MatchOverview({
         };
       if (full) return { tone: 'neutral', icon: 'users', text: t('matches.seats.full') };
     }
-    if (event.competition_status === 'ranked')
-      return { tone: 'highlight', icon: 'star', text: t('matches.competition.ranked') };
-    if (event.competition_status === 'unranked')
-      return { tone: 'neutral', icon: 'circle-off', text: t('matches.competition.unranked') };
-    return friendly
-      ? { tone: 'neutral', icon: 'smile', text: t('matches.type.friendly') }
-      : { tone: 'neutral', icon: 'trophy', text: t('matches.type.competitive') };
+    return competitionPill(t, event);
   })();
 
   const zoneNote = otherZoneName(event.starts_at, locale, zone, playerZone);

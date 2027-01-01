@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import { Children, useState, type ReactNode, type Ref } from 'react';
+import { Children, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Avatar } from '../Avatar/Avatar';
 import { Button } from '../Button/Button';
 import { Card } from '../Card/Card';
@@ -13,7 +13,7 @@ type RequestAction = {
   label: string;
   /** Names the player, such as "Approve request from Mariana". */
   accessibleName: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLElement>) => void;
 };
 
 const pills = {

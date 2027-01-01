@@ -93,6 +93,37 @@ function useInvalidate() {
   }, []);
 }
 
+// Cutoff-boundary refresh: an open screen revalidates with the server exactly at the cutoff so the
+// closed state is never decided by a stale client clock.
+// PAF-5 review F22: a delay beyond 2^31−1 ms (~24.8 days) overflows browser timers and fires
+// immediately, which would close an event that is still far in the future. The deadline is
+// therefore polled in bounded segments, and the cutoff is only reported reached after the real
+// deadline is checked against the clock.
+function useCutoffRefresh(cutoffAt: string | null, refreshNow: () => void, onReached?: () => void) {
+  useEffect(() => {
+    const target = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;
+    if (!Number.isFinite(target)) return undefined;
+
+    const initialRemaining = target - Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const check = () => {
+      const remaining = target - Date.now();
+      if (remaining <= 0) {
+        onReached?.();
+        if (initialRemaining > 0) refreshNow();
+        return;
+      }
+      timer = setTimeout(check, Math.min(remaining, MAX_TIMER_DELAY));
+    };
+
+    check();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [cutoffAt, refreshNow, onReached]);
+}
+
 export function useMatchRegistration({
   eventId,
   initialRegistration,
@@ -146,40 +177,12 @@ export function useMatchRegistration({
   // invitations and Reserve promotion show without a manual reload.
   const { refreshNow } = useRouteRefresh({ scope: `registration:${eventId}` });
 
-  // Cutoff-boundary refresh: an open screen revalidates with the server exactly
-  // at the cutoff so the closed state is never decided by a stale client clock.
-  // PAF-5 review F22: a delay beyond 2^31−1 ms (~24.8 days) overflows browser
-  // timers and fires immediately, which would close an event that is still far in
-  // the future. The deadline is therefore polled in bounded segments, and the
-  // cutoff is only marked reached after the real deadline is checked against the
-  // clock.
-  useEffect(() => {
-    const target = cutoffAt ? Date.parse(cutoffAt) : Number.NaN;
-    if (!Number.isFinite(target)) return undefined;
-
-    const initialRemaining = target - Date.now();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let cancelled = false;
-
-    const check = () => {
-      if (cancelled) return;
-      const remaining = target - Date.now();
-      if (remaining <= 0) {
-        setCutoff((current) =>
-          current.eventId === eventId ? { eventId, reached: true } : current
-        );
-        if (initialRemaining > 0) refreshNow();
-        return;
-      }
-      timer = setTimeout(check, Math.min(remaining, MAX_TIMER_DELAY));
-    };
-
-    check();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [cutoffAt, eventId, refreshNow]);
+  const markCutoff = useCallback(
+    () =>
+      setCutoff((current) => (current.eventId === eventId ? { eventId, reached: true } : current)),
+    [eventId]
+  );
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff);
 
   const submitAction = useCallback(async () => {
     if (pendingRef.current) return;
@@ -235,7 +238,14 @@ export function useMatchRegistration({
   };
 }
 
-export function useMatchRequestQueue({ eventId }: { eventId: string }) {
+export function useMatchRequestQueue({
+  eventId,
+  cutoffAt = null
+}: {
+  eventId: string;
+  /** Read again when registration closes. */
+  cutoffAt?: string | null;
+}) {
   const invalidate = useInvalidate();
   const { online, onlineRef } = useConnectivity();
   const [pending, setPending] = useState(false);
@@ -261,12 +271,16 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
     };
   }, []);
 
+  // New requests, and answers given elsewhere, show on return to the page.
+  const { refreshNow } = useRouteRefresh({ scope: `requests:${eventId}` });
+  useCutoffRefresh(cutoffAt, refreshNow);
+
   const decideAction = useCallback(
     async (attemptId: string, decision: MatchRegistrationDecision) => {
-      if (pendingRef.current) return;
+      if (pendingRef.current) return null;
       if (!onlineRef.current || !isOnlineNow()) {
         setFeedback({ eventId, value: { kind: 'offline' } });
-        return;
+        return null;
       }
       pendingRef.current = true;
       setPending(true);
@@ -275,7 +289,7 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
         const result = await decideMatchRegistration({
           data: { event_id: eventId, attempt_id: attemptId, decision }
         });
-        if (!mounted.current) return;
+        if (!mounted.current) return null;
         if (result.status === 'approved')
           setFeedback({ eventId, value: { kind: 'approved', replayed: result.replayed } });
         else if (result.status === 'rejected')
@@ -287,10 +301,12 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
           CONFLICT_CODES.has(result.code)
         )
           await invalidate();
+        return result;
       } catch {
         if (mounted.current)
           setFeedback({ eventId, value: { kind: 'error', code: 'unavailable' } });
         await invalidate();
+        return { status: 'error', code: 'unavailable' } as const;
       } finally {
         pendingRef.current = false;
         if (mounted.current) {
@@ -305,7 +321,7 @@ export function useMatchRequestQueue({ eventId }: { eventId: string }) {
   const decide = useCallback(
     (attemptId: string, decision: MatchRegistrationDecision) => {
       lastAction.current = { eventId, run: () => void decideAction(attemptId, decision) };
-      void decideAction(attemptId, decision);
+      return decideAction(attemptId, decision);
     },
     [eventId, decideAction]
   );

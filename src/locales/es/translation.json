@@ -2914,6 +2914,7 @@
         "noteWhen": "{{note}} · {{when}}",
         "at": "a las {{time}}",
         "justNow": "ahora mismo",
+        "level": "nivel",
         "levelNotSet": "Sin definir",
         "addToReserve": "Añadir a reserva",
         "addToReserveLabel": "Añadir a {{name}} a la cola de reserva"
