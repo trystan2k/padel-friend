@@ -12,9 +12,9 @@ export function gapPositions(values: readonly number[]): number[] {
 }
 
 // Frame LF907: the end stops are centred 30px inside the line, and no two centres come closer than
-// the width of a stop, 52px.
+// the width of a stop, 80px.
 const INSET = 'calc(var(--space-24) + var(--space-6))';
-const MIN_DISTANCE = 'calc(var(--space-40) + var(--space-12))';
+const MIN_DISTANCE = 'calc(var(--space-40) * 2)';
 
 /**
  * CSS position of each stop's centre along the line. The ends stay at the ends; a stop between them

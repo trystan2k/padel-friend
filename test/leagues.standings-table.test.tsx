@@ -39,8 +39,29 @@ describe('StandingsTable', () => {
     expect(source).toMatch(/cell: \{[^}]*\[narrow\]: 'var\(--space-6\)'/);
     for (const edge of ['first', 'last'])
       expect(source).toMatch(
-        new RegExp(`\\b${edge}: \\{[^{}]*\\{[^}]*\\[narrow\\]: 'var\\(--space-12\\)'`)
+        new RegExp(`\\b${edge}: \\{[^{}]*\\{[^}]*\\[narrow\\]: 'var\\(--space-8\\)'`)
       );
+    // The Sets column gives up its spare width too.
+    expect(source).toMatch(/\bsetsWidth: \{[^{}]*minWidth: \{[^}]*\[narrow\]/);
+  });
+
+  it('never breaks a name inside a word: it shortens it, and keeps it whole in the text', () => {
+    const source = readFileSync('src/features/leagues/standings-table.styles.ts', 'utf8');
+    const name = /\n {2}name: \{([\s\S]*?)\n {2}\}/.exec(source)?.[1];
+    // The player cell allows a break anywhere, so the name has to refuse it.
+    expect(name).toContain("overflowWrap: 'normal'");
+    expect(name).toContain("overflow: 'hidden'");
+    expect(name).toContain("textOverflow: 'ellipsis'");
+    // Without it a long word widens the column and the card scrolls instead.
+    expect(name).toContain("contain: 'inline-size'");
+    render(
+      <StandingsTable
+        aria-label="Standings"
+        labels={labels}
+        rows={[row(1, { name: 'Maximiliano Alburquerque' })]}
+      />
+    );
+    expect(screen.getByRole('rowheader', { name: 'Maximiliano Alburquerque' })).toBeTruthy();
   });
 
   it('is a table with full column names', () => {

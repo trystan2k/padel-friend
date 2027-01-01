@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { gapPositions, stopCenters } from '../src/components/ui/RankHero/gap-positions';
 import { RankHero, type RankStop } from '../src/components/ui/RankHero/RankHero';
@@ -37,7 +38,7 @@ describe('gap line positions', () => {
     expect(last).toContain('* 1)');
     expect(first).toContain('100%');
     expect(middle).toMatch(/^clamp\(/);
-    expect(middle).toContain('var(--space-40) + var(--space-12)');
+    expect(middle).toContain('var(--space-40) * 2');
     expect(stopCenters([0, 1]).every((center) => !center.startsWith('clamp'))).toBe(true);
   });
 });
@@ -64,6 +65,27 @@ describe('RankHero', () => {
       <RankHero figure="#1" label="of 2" gap={{ ...gap, ...neighbours }} />
     );
     expect(names(container)).toEqual(expected);
+  });
+
+  it('never breaks a name inside a word: a stop has room, then the name is shortened', () => {
+    const source = readFileSync('src/components/ui/RankHero/rank-hero.styles.ts', 'utf8');
+    const name = /\n {2}stopName: \{([\s\S]*?)\n {2}\}/.exec(source)?.[1];
+    // The hero card around it allows a break anywhere, so the name has to refuse it.
+    expect(name).toContain("overflowWrap: 'normal'");
+    expect(name).toContain("textOverflow: 'ellipsis'");
+    expect(source).toContain("const stopWidth = 'calc(var(--space-40) * 2)'");
+  });
+
+  it('keeps a long name whole in the sentences, however it is drawn', () => {
+    const summary = 'Maximiliano 3.97, you 3.82.';
+    render(
+      <RankHero
+        figure="#2"
+        label="of 5"
+        gap={{ ...gap, summary, ahead: stop('Maximiliano', 3.97) }}
+      />
+    );
+    expect(screen.getByText(summary).closest('[aria-hidden]')).toBeNull();
   });
 
   it('draws no line for a player alone', () => {

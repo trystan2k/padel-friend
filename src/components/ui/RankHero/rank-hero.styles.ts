@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 
-const stopWidth = 'calc(var(--space-40) + var(--space-12))';
+// 80px: wide enough for a long first name. The end stops stay centred where the frame has them,
+// so their names reach into the card padding.
+const stopWidth = 'calc(var(--space-40) * 2)';
 
 // Frame LF907, gap line: the sentence above the stretch to close, then the stops on a 2px line.
 export const styles = stylex.create({
@@ -43,7 +45,7 @@ export const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-4)',
     width: stopWidth,
-    marginInlineStart: `calc(${center} - var(--space-24) - var(--space-2))`,
+    marginInlineStart: `calc(${center} - var(--space-40))`,
     textAlign: 'center'
   }),
   stopText: {
@@ -60,6 +62,10 @@ export const styles = stylex.create({
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 2,
     overflow: 'hidden',
+    // Two lines of whole words; a word too long for the stop ends in an ellipsis. The hero card
+    // allows a break anywhere, so the name has to refuse it. The full name is in the summary.
+    overflowWrap: 'normal',
+    textOverflow: 'ellipsis',
     fontWeight: 'var(--font-weight-bold)'
   },
   stopValue: {
