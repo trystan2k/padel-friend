@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StandingsTable, type StandingsTableRow } from '../src/features/leagues/StandingsTable';
 
@@ -32,6 +33,16 @@ const players = () =>
     .map((cell) => cell.textContent);
 
 describe('StandingsTable', () => {
+  it('gives names more room below 360px', () => {
+    const source = readFileSync('src/features/leagues/standings-table.styles.ts', 'utf8');
+    expect(source).toContain("const narrow = '@media (max-width: 359px)'");
+    expect(source).toMatch(/cell: \{[^}]*\[narrow\]: 'var\(--space-6\)'/);
+    for (const edge of ['first', 'last'])
+      expect(source).toMatch(
+        new RegExp(`\\b${edge}: \\{[^{}]*\\{[^}]*\\[narrow\\]: 'var\\(--space-12\\)'`)
+      );
+  });
+
   it('is a table with full column names', () => {
     render(<StandingsTable aria-label="Standings" labels={labels} rows={rows} />);
     const names = within(table())

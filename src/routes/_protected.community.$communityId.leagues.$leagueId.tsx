@@ -13,12 +13,14 @@ import {
 } from '../features/leagues/league.functions';
 
 const UNKNOWN_VERSION = ['LEAGUE_STANDINGS_VERSION_NOT_FOUND', 'LEAGUE_STANDINGS_VERSION_INVALID'];
+/** The largest version the database can hold: asking for more would fail instead of not finding. */
+const LAST_VERSION = 2_147_483_647;
 
 export const Route = createFileRoute('/_protected/community/$communityId/leagues/$leagueId')({
   /** `version` selects one published final of a closed League; anything else means the latest. */
   validateSearch: (search: Record<string, unknown>): { version?: number } => {
     const version = Number(search.version);
-    return Number.isSafeInteger(version) && version >= 1 ? { version } : {};
+    return Number.isInteger(version) && version >= 1 ? { version } : {};
   },
   loaderDeps: ({ search }) => ({ version: search.version }),
   loader: async ({ params, deps }) => {
@@ -30,8 +32,9 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
     const readStandings = (version: number | null) =>
       getLeagueStandings({ data: { league_id: params.leagueId, standings_version: version } });
     // A version the address made up shows the current table, and says so.
-    let unknownVersion = false;
-    const requested = readStandings(deps.version ?? null).catch((error: unknown) => {
+    let unknownVersion = (deps.version ?? 0) > LAST_VERSION;
+    const version = unknownVersion ? null : (deps.version ?? null);
+    const requested = readStandings(version).catch((error: unknown) => {
       if (deps.version === undefined || !UNKNOWN_VERSION.includes(leagueErrorCode(error)))
         throw error;
       unknownVersion = true;

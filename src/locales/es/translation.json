@@ -93,8 +93,14 @@
         "nextMatch": "Próximo partido de liga",
         "nextMatchMeta": "{{day}}, {{time}} · {{venue}}",
         "rule": "Lidera quien más gana. Los empates se deciden por menos derrotas y luego por diferencia de sets.",
-        "record": "{{wins}} ganados, {{losses}} perdidos",
-        "recordDrawn": "{{wins}} ganados, {{losses}} perdidos, {{draws}} empatados",
+        "record": "{{wins}}, {{losses}}",
+        "recordDrawn": "{{wins}}, {{losses}}, {{draws}}",
+        "won_one": "{{count}} ganado",
+        "won_other": "{{count}} ganados",
+        "lost_one": "{{count}} perdido",
+        "lost_other": "{{count}} perdidos",
+        "drawn_one": "{{count}} empatado",
+        "drawn_other": "{{count}} empatados",
         "noResultsTitle": "Todos empiezan de cero",
         "noResultsBody": "La primera victoria confirmada toma el liderato.",
         "errorTitle": "La liga no se ha cargado"
@@ -3253,11 +3259,9 @@
       "award": "Premio final",
       "empty": {
         "closedTitle": "Sin resultados en esta liga",
-        "closedBody": "No hubo ningún resultado puntuable antes de que se cerrara la liga.",
+        "closedBody": "No hubo ningún resultado clasificatorio antes de que se cerrara la liga.",
         "notParticipant": "No tienes fila en esta tabla."
       },
-      "unavailable": "No se pudo cargar la clasificación. La Liga en sí no se ha visto afectada.",
-      "retry": "Reintentar",
       "refreshing": "Actualizando la clasificación…",
       "finalTitle": "Clasificación final"
     },
@@ -3468,7 +3472,8 @@
     },
     "page": {
       "self": "{{name}} (tú)",
-      "toQualify": "faltan {{count}} para optar",
+      "toQualify_one": "falta {{count}} para optar",
+      "toQualify_other": "faltan {{count}} para optar",
       "allStats": "Estadísticas",
       "fewerStats": "Ver menos",
       "showAll_one": "Ver {{count}} jugador",
@@ -3483,7 +3488,7 @@
       "everyoneZero": "Todos empiezan de cero",
       "matchesPlayed": "partidos de liga jugados",
       "noResultsTitle": "Todavía no hay resultados",
-      "noResultsBody": "Apúntate a un partido competitivo o créalo. La tabla se abre con el primer resultado.",
+      "noResultsBody": "Apúntate a un partido clasificatorio o créalo. La tabla se abre con el primer resultado.",
       "noResultsReadOnly": "La tabla se abre con el primer resultado.",
       "createMatch": "Crear partido",
       "findMatch": "Buscar partido",
@@ -3502,7 +3507,7 @@
       "upcomingPeriod": "Empieza el {{start}} · termina el {{end}}",
       "upcomingOpen": "Empieza el {{start}} · sin fecha de fin",
       "notStartedTitle": "Aún no ha empezado",
-      "notStartedBody": "La tabla se abre con el primer partido competitivo confirmado."
+      "notStartedBody": "La tabla se abre con el primer partido clasificatorio confirmado."
     },
     "about": {
       "title": "Sobre esta liga",

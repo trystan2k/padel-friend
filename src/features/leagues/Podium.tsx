@@ -41,7 +41,7 @@ export function Podium({
   if (entries.length === 0 || entries.length > 3) return null;
   const ordered = entries.toSorted((a, b) => a.place - b.place);
   return (
-    <HeroCard xstyle={xstyle}>
+    <HeroCard xstyle={[styles.card, xstyle]}>
       {/* Safari drops list semantics from a list without markers. */}
       <ol {...{ role: 'list' }} {...stylex.props(styles.steps)}>
         {ordered.map((entry, index) => (

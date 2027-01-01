@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Podium, type PodiumEntry } from '../src/features/leagues/Podium';
 
@@ -17,6 +18,22 @@ const entry = (name: string, place: 1 | 2 | 3): PodiumEntry => ({
 const items = () => screen.getAllByRole('listitem').map((item) => item.textContent);
 
 describe('Podium', () => {
+  it('never breaks a name inside a word: it shortens it and makes room under 390px', () => {
+    const source = readFileSync('src/features/leagues/podium.styles.ts', 'utf8');
+    const name = /\n {2}name: \{([\s\S]*?)\n {2}\}/.exec(source)?.[1];
+    // The hero card around it allows a break anywhere, so the name has to refuse it.
+    expect(name).toContain("overflowWrap: 'normal'");
+    expect(name).toContain("overflow: 'hidden'");
+    expect(name).toContain("textOverflow: 'ellipsis'");
+    expect(source).toContain("const narrow = '@media (max-width: 389px)'");
+    expect(source).toMatch(/card: \{[^\n]*\[narrow\]: 'var\(--space-12\)'/);
+  });
+
+  it('keeps a long name whole in the text, however it is drawn', () => {
+    render(<Podium entries={[entry('Maximiliano', 1)]} />);
+    expect(screen.getByText('Maximiliano')).toBeTruthy();
+  });
+
   it('reads first, second, third with place, name and wins', () => {
     render(<Podium entries={[entry('Tom', 3), entry('Sofia', 1), entry('Carlos', 2)]} />);
     expect(items()).toEqual([

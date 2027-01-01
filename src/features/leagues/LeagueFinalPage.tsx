@@ -130,7 +130,6 @@ export function LeagueFinalPage({
   asOf,
   feedback,
   reloading,
-  retrying,
   onRetry,
   headingRef
 }: {
@@ -148,8 +147,7 @@ export function LeagueFinalPage({
   asOf: string;
   feedback: LeagueFeedback;
   reloading: boolean;
-  retrying: boolean;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t } = useTranslation();
@@ -181,7 +179,6 @@ export function LeagueFinalPage({
         standings === null ? (
           <LeagueStandingsUnavailable
             message={t(`leagues.errors.${standingsError ?? 'LEAGUE_UNAVAILABLE'}`)}
-            busy={retrying}
             onRetry={onRetry}
           />
         ) : reloading ? (
@@ -189,7 +186,6 @@ export function LeagueFinalPage({
         ) : (
           <LeagueStandingsUnavailable
             message={t('leagues.errors.LEAGUE_UNAVAILABLE')}
-            busy={retrying}
             onRetry={onRetry}
           />
         )

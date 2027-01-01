@@ -52,21 +52,26 @@ export function LeagueDetailPage({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { league, busy, feedback, reloading, clearFeedback, activate, end, save } =
+  const { league, busy, feedback, reloading, clearFeedback, reject, activate, end, save } =
     useLeagueCommands(data.league);
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState<'manage' | 'end' | null>(null);
-  const [retrying, setRetrying] = useState(false);
   const actions = leagueActions(league);
+  // The League closed underneath the editor: leave it and say why, on the page.
+  if (editing && !actions.edit) {
+    setEditing(false);
+    reject('LEAGUE_VERSION_CONFLICT');
+  }
   // Whichever view is on screen hands its `h1` to this ref.
   const heading = useRef<HTMLHeadingElement>(null);
   const manage = useRef<HTMLButtonElement>(null);
   const keepGoing = useRef<HTMLButtonElement>(null);
-  // The editor replaces the page: focus follows it in, and back to "Manage" on the way out.
+  // The editor replaces the page: focus follows it in, and back to "Manage" on the way out, or to
+  // the heading when the page no longer offers it.
   const wasEditing = useRef(false);
   useEffect(() => {
     if (editing) heading.current?.focus();
-    else if (wasEditing.current) manage.current?.focus();
+    else if (wasEditing.current) (manage.current ?? heading.current)?.focus();
     wasEditing.current = editing;
   }, [editing]);
   useRefreshWhenVisible(
@@ -75,15 +80,10 @@ export function LeagueDetailPage({
     league.end_mode === 'fixed_date' ? league.end_at : null,
     `league:${league.id}`
   );
-  const retry = () => {
-    setRetrying(true);
-    void refreshRoute(router)
-      .catch(() => undefined)
-      .finally(() => setRetrying(false));
-  };
+  const retry = () => refreshRoute(router);
   const closeSheet = () => setSheet(null);
 
-  if (editing && actions.edit)
+  if (editing)
     return (
       <main data-route-chrome="navigation" {...stylex.props(formStyles.page)}>
         <TopBar
@@ -137,7 +137,6 @@ export function LeagueDetailPage({
     standingsError,
     viewerId,
     reloading,
-    retrying,
     onRetry: retry
   };
 

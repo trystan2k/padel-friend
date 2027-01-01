@@ -1069,6 +1069,36 @@ describe('League detail management', () => {
     expect(mocks.invalidate).toHaveBeenCalled();
   });
 
+  it('leaves the editor and says why when the League closed underneath it', async () => {
+    const user = userEvent.setup();
+    mocks.updateLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    const detail = makeLeagueDetail({ status: 'active' });
+    const view = render(wrap(<Detail data={detail} />));
+    await choose(user, 'Edit league');
+    const name = screen.getByLabelText('League name');
+    await user.clear(name);
+    await user.type(name, 'Renamed');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('alert');
+    view.rerender(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            status: 'closed',
+            version: 2,
+            closed_at: '2030-10-16T10:00:00.000000Z',
+            closed_reason: 'manual'
+          })}
+        />
+      )
+    );
+    expect(screen.queryByLabelText('League name')).toBeNull();
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContainEqual(
+      expect.stringContaining('This League changed in the meantime')
+    );
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
   it('edits only what changed and keeps the period untouched on a rename', async () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockResolvedValue(makeLeagueDto({ name: 'Renamed', version: 2 }));

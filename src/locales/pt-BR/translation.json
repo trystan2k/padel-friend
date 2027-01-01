@@ -93,8 +93,14 @@
         "nextMatch": "Próxima partida da liga",
         "nextMatchMeta": "{{day}}, {{time}} · {{venue}}",
         "rule": "Lidera quem vence mais. No empate, vale menos derrotas e depois o saldo de sets.",
-        "record": "{{wins}} vitórias, {{losses}} derrotas",
-        "recordDrawn": "{{wins}} vitórias, {{losses}} derrotas, {{draws}} empates",
+        "record": "{{wins}}, {{losses}}",
+        "recordDrawn": "{{wins}}, {{losses}}, {{draws}}",
+        "won_one": "{{count}} vitória",
+        "won_other": "{{count}} vitórias",
+        "lost_one": "{{count}} derrota",
+        "lost_other": "{{count}} derrotas",
+        "drawn_one": "{{count}} empate",
+        "drawn_other": "{{count}} empates",
         "noResultsTitle": "Todos começam do zero",
         "noResultsBody": "A primeira vitória confirmada assume a liderança.",
         "errorTitle": "A liga não carregou"
@@ -3256,8 +3262,6 @@
         "closedBody": "Nenhum resultado ranqueado foi obtido antes de a liga ser encerrada.",
         "notParticipant": "Você não tem linha nesta tabela."
       },
-      "unavailable": "Não foi possível carregar a classificação. A Liga em si não foi afetada.",
-      "retry": "Tentar de novo",
       "refreshing": "Atualizando a classificação…",
       "finalTitle": "Classificação final"
     },
@@ -3468,7 +3472,8 @@
     },
     "page": {
       "self": "{{name}} (você)",
-      "toQualify": "faltam {{count}} para concorrer",
+      "toQualify_one": "falta {{count}} para concorrer",
+      "toQualify_other": "faltam {{count}} para concorrer",
       "allStats": "Estatísticas",
       "fewerStats": "Ver menos",
       "showAll_one": "Ver {{count}} jogador",
@@ -3483,7 +3488,7 @@
       "everyoneZero": "Todos começam do zero",
       "matchesPlayed": "partidas de liga jogadas",
       "noResultsTitle": "Ainda sem resultados",
-      "noResultsBody": "Entre em uma partida competitiva ou crie uma. A tabela abre com o primeiro resultado.",
+      "noResultsBody": "Entre em uma partida ranqueada ou crie uma. A tabela abre com o primeiro resultado.",
       "noResultsReadOnly": "A tabela abre com o primeiro resultado.",
       "createMatch": "Criar partida",
       "findMatch": "Buscar partida",
@@ -3502,7 +3507,7 @@
       "upcomingPeriod": "Começa em {{start}} · termina em {{end}}",
       "upcomingOpen": "Começa em {{start}} · sem data de término",
       "notStartedTitle": "Ainda não começou",
-      "notStartedBody": "A tabela abre com a primeira partida competitiva confirmada."
+      "notStartedBody": "A tabela abre com a primeira partida ranqueada confirmada."
     },
     "about": {
       "title": "Sobre esta liga",

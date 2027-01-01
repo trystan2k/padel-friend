@@ -421,10 +421,23 @@ describe('live standings', () => {
     );
   });
 
+  it.each([
+    ['es', 'Caro (tú)falta 1 para optar'],
+    ['pt-BR', 'Caro (você)falta 1 para concorrer']
+  ] as const)('counts one match to qualify in the singular in %s', (locale, cell) => {
+    const standings = makeLiveStandings([ana, tiedLow(STANDING_USER_C, 'Caro')]);
+    render(
+      wrap(<Detail data={active()} standings={standings} viewerId={STANDING_USER_C} />, locale)
+    );
+    expect(screen.getByRole('rowheader', { name: /Caro/ }).textContent).toBe(cell);
+  });
+
   it('offers a retry for an unavailable reader, under one heading', async () => {
     render(wrap(<Detail data={active()} standingsError="LEAGUE_UNAVAILABLE" />));
-    expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const alert = screen.getByRole('alert');
+    expect(within(alert).getByRole('heading', { level: 2, name: "This didn't load" })).toBeTruthy();
+    expect(alert.textContent).toContain('Something went wrong');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     expect(title()).toBe('Autumn League');
@@ -676,7 +689,7 @@ describe('closing and final standings', () => {
     expect(screen.queryByRole('table')).toBeNull();
 
     mocks.invalidate.mockClear();
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     view.rerender(
       wrap(<Detail data={{ ...detail, league: closedDto }} standings={makeFinalStandings([ana])} />)
@@ -693,7 +706,7 @@ describe('closing and final standings', () => {
     mocks.invalidate.mockReset().mockRejectedValue(new Error('offline'));
     render(wrap(<Detail data={detail} standings={makeLiveStandings([ana])} />));
     await confirmClose();
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -1068,8 +1081,10 @@ describe('final version history', () => {
     mocks.listVersions.mockRejectedValueOnce(new Error('LEAGUE_UNAVAILABLE'));
     mocks.listVersions.mockResolvedValueOnce(versions);
     view(makeFinalStandings([ana], second), { versions: null });
-    expect(screen.getByRole('alert').textContent).toContain('Version history could not be loaded');
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Version history could not be loaded');
+    // The retry is the action of the notice, not a button loose under a line of text.
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(mocks.listVersions).toHaveBeenCalledTimes(1));
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
@@ -1125,6 +1140,19 @@ describe('audit trail', () => {
     expect(revised!.textContent).not.toContain('owner or Admin');
     expect(closedEvent!.textContent).toContain('League closed');
     expect(closedEvent!.textContent).toContain('by an owner or Admin');
+  });
+
+  it('writes the hour without a leading zero', async () => {
+    render(
+      element({
+        audit: {
+          ...result,
+          events: [{ ...result.events[0]!, occurred_at: '2030-12-25T17:38:00.000000Z' }]
+        }
+      })
+    );
+    await openTrail();
+    expect(screen.getByRole('listitem').textContent).toContain('Dec 25, 6:38 PM');
   });
 
   it('translates a system reason', async () => {

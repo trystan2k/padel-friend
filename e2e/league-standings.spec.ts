@@ -211,7 +211,9 @@ test(
     });
 
     // The viewer's row says so and what is still missing for the award.
-    await expect(primaryRow(page, a)).toContainText(fill(en.leagues.page.toQualify, { count: 1 }));
+    await expect(primaryRow(page, a)).toContainText(
+      fill(en.leagues.page.toQualify_one, { count: 1 })
+    );
     // Place, Matches, Wins, Draws, Losses, Sets won, Sets lost, Set difference, award.
     expect(await cells(page, a)).toEqual([
       '1',

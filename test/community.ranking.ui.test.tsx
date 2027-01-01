@@ -313,6 +313,17 @@ describe('ranking by league', () => {
     expect(screen.queryByRole('list', { name: 'Members by level' })).toBeNull();
   });
 
+  it.each([
+    ['es', '1 ganado, 1 perdido, 1 empatado'],
+    ['pt-BR', '1 vitória, 1 derrota, 1 empate'],
+    ['es', '2 ganados, 0 perdidos']
+  ] as const)('counts the %s record in "%s"', (locale, text) => {
+    const [wins, losses, draws = 0] = text.match(/\d+/g)!.map(Number);
+    const self = standing({ position: 2, wins, losses, draws, isSelf: true });
+    render(tree({ league: league({ self }) }, 'league', locale));
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
   it('says "level with" on equal wins and hides a missing next match', () => {
     mount({ league: league({ ahead: standing({ wins: 6 }) }) }, 'league');
     expect(screen.getByText('Level with Carlos')).toBeTruthy();

@@ -16,9 +16,9 @@ export const communityStyles = stylex.create({
   content: {
     display: 'grid',
     gap: 'var(--space-14)',
-    paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
-    paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    paddingBlockStart: 'var(--space-14)',
+    paddingInlineStart: 'max(var(--space-24), env(safe-area-inset-left))',
+    paddingInlineEnd: 'max(var(--space-24), env(safe-area-inset-right))',
+    paddingBlockStart: 'var(--space-24)',
     paddingBlockEnd: 'var(--space-20)'
   },
   heading: {

@@ -58,7 +58,6 @@ export function LeagueActivePage({
   headingRef,
   feedback,
   reloading,
-  retrying,
   onRetry
 }: {
   data: LeagueDetailResult;
@@ -74,8 +73,7 @@ export function LeagueActivePage({
   headingRef: Ref<HTMLHeadingElement>;
   feedback: LeagueFeedback;
   reloading: boolean;
-  retrying: boolean;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const headlineOf = useHeadline();
@@ -171,7 +169,6 @@ export function LeagueActivePage({
       {standings === null ? (
         <LeagueStandingsUnavailable
           message={t(`leagues.errors.${standingsError ?? 'LEAGUE_UNAVAILABLE'}`)}
-          busy={retrying}
           onRetry={onRetry}
         />
       ) : !table ? (
@@ -180,7 +177,6 @@ export function LeagueActivePage({
         ) : (
           <LeagueStandingsUnavailable
             message={t('leagues.errors.LEAGUE_UNAVAILABLE')}
-            busy={retrying}
             onRetry={onRetry}
           />
         )

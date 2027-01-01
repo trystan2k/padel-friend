@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { HeroCard } from '../../components/ui/HeroCard/HeroCard';
 import { styles } from './season-hero.styles';
@@ -46,6 +46,38 @@ function SeasonBar({ season }: { season: Season }) {
         <span>{season.start}</span>
       </div>
     );
+  return <SeasonRange season={season} />;
+}
+
+/** True while the texts of the row, each in its own span, are wider together than the row. */
+function useCrowded() {
+  const row = useRef<HTMLDivElement>(null);
+  const [crowded, setCrowded] = useState(false);
+  useLayoutEffect(() => {
+    const node = row.current;
+    if (!node) return undefined;
+    const measure = () => {
+      const gap = Number.parseFloat(getComputedStyle(node).columnGap) || 0;
+      const texts = [...node.children].map((item) => item.firstElementChild);
+      const needed = texts.reduce(
+        (sum, text) => sum + (text instanceof HTMLElement ? text.offsetWidth : 0),
+        gap * (texts.length - 1)
+      );
+      setCrowded(needed > node.clientWidth);
+    };
+    measure();
+    // A web font changes the widths without resizing the row.
+    void document.fonts?.ready.then(measure);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
+  return { row, crowded };
+}
+
+function SeasonRange({ season }: { season: Extract<Season, { end: string }> }) {
+  const { row, crowded } = useCrowded();
   const played = `${Number((Math.min(1, Math.max(0, season.progress)) * 100).toFixed(2))}%`;
   return (
     <div>
@@ -55,10 +87,18 @@ function SeasonBar({ season }: { season: Season }) {
           <span {...stylex.props(styles.played(played))} />
           <span {...stylex.props(styles.remaining)} />
         </div>
-        <div {...stylex.props(styles.ends)}>
-          <span {...stylex.props(styles.start)}>{season.start}</span>
-          {season.left && <span {...stylex.props(styles.left)}>{season.left}</span>}
-          <span {...stylex.props(styles.end)}>{season.end}</span>
+        <div ref={row} data-stacked={crowded || undefined} {...stylex.props(styles.ends)}>
+          <span>
+            <span>{season.start}</span>
+          </span>
+          {season.left && (
+            <span {...stylex.props(styles.left, crowded && styles.ownLine)}>
+              <span>{season.left}</span>
+            </span>
+          )}
+          <span {...stylex.props(styles.end)}>
+            <span>{season.end}</span>
+          </span>
         </div>
       </div>
     </div>

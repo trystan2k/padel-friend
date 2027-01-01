@@ -7,6 +7,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet/BottomSheet';
 import { Button } from '../../components/ui/Button/Button';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { Notice } from '../../components/ui/Notice/Notice';
 import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
 import type { LeagueDto, LeagueViewerContext } from './league-contracts';
 import { useShortDay } from './league-hero-text';
@@ -159,14 +160,23 @@ export function LeagueStandingsHistory({
   return (
     <>
       {versions === null ? (
-        <div {...stylex.props(styles.section)}>
-          <p role="alert" {...stylex.props(styles.error)}>
-            {t('leagues.history.unavailable')}
-          </p>
-          <Button variant="secondary" busy={recovered.retrying} onClick={recovered.retry}>
-            {t('leagues.history.retry')}
-          </Button>
-        </div>
+        <Notice
+          tone="warning"
+          role="alert"
+          actionAtEnd
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              busy={recovered.retrying}
+              onClick={recovered.retry}
+            >
+              {t('leagues.history.retry')}
+            </Button>
+          }
+        >
+          {t('leagues.history.unavailable')}
+        </Notice>
       ) : (
         latest > 1 && (
           <ListCard>

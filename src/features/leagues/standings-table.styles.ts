@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 // Frame iIFHk in a List card: 12px block and 16px end padding, 8px between columns of
-// 20 / fill / 28 / 58 / 36px.
+// 20 / fill / 28 / 58 / 36px. Below 360px the insets and gaps tighten, so names keep their words.
+const narrow = '@media (max-width: 359px)';
+
 export const styles = stylex.create({
   root: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
   // Scrolls only when even the numbers do not fit, such as at a very large text size.
@@ -17,15 +19,18 @@ export const styles = stylex.create({
   },
   cell: {
     paddingBlock: 'var(--space-12)',
-    paddingInlineStart: 'var(--space-8)',
+    paddingInlineStart: { default: 'var(--space-8)', [narrow]: 'var(--space-6)' },
     paddingInlineEnd: 0,
     fontWeight: 'var(--font-weight-regular)',
     textAlign: 'end',
     verticalAlign: 'middle',
     whiteSpace: 'nowrap'
   },
-  first: { paddingInlineStart: 'var(--space-16)', textAlign: 'start' },
-  last: { paddingInlineEnd: 'var(--space-16)' },
+  first: {
+    paddingInlineStart: { default: 'var(--space-16)', [narrow]: 'var(--space-12)' },
+    textAlign: 'start'
+  },
+  last: { paddingInlineEnd: { default: 'var(--space-16)', [narrow]: 'var(--space-12)' } },
   player: { width: '100%', textAlign: 'start', whiteSpace: 'normal', overflowWrap: 'anywhere' },
   head: {
     color: 'var(--color-muted)',

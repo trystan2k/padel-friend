@@ -93,8 +93,14 @@
         "nextMatch": "Next league match",
         "nextMatchMeta": "{{day}}, {{time}} · {{venue}}",
         "rule": "Most wins leads. Ties go to fewer losses, then set difference.",
-        "record": "{{wins}} won, {{losses}} lost",
-        "recordDrawn": "{{wins}} won, {{losses}} lost, {{draws}} drawn",
+        "record": "{{wins}}, {{losses}}",
+        "recordDrawn": "{{wins}}, {{losses}}, {{draws}}",
+        "won_one": "{{count}} won",
+        "won_other": "{{count}} won",
+        "lost_one": "{{count}} lost",
+        "lost_other": "{{count}} lost",
+        "drawn_one": "{{count}} drawn",
+        "drawn_other": "{{count}} drawn",
         "noResultsTitle": "Everyone starts at zero",
         "noResultsBody": "The first confirmed win takes the lead.",
         "errorTitle": "The league didn't load"
@@ -3256,8 +3262,6 @@
         "closedBody": "No ranked result was earned before this league closed.",
         "notParticipant": "You have no row in this table."
       },
-      "unavailable": "Standings could not be loaded. The League itself is unaffected.",
-      "retry": "Retry",
       "refreshing": "Updating standings…",
       "finalTitle": "Final standings"
     },
@@ -3468,7 +3472,8 @@
     },
     "page": {
       "self": "{{name}} (you)",
-      "toQualify": "{{count}} to qualify",
+      "toQualify_one": "{{count}} to qualify",
+      "toQualify_other": "{{count}} to qualify",
       "allStats": "All stats",
       "fewerStats": "Fewer stats",
       "showAll_one": "Show all {{count}} player",

@@ -105,6 +105,20 @@ describe('League detail route loader', () => {
     expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
   });
 
+  it.each(['2147483648', '1e20'])(
+    'treats version %s, above what the database holds, as unknown',
+    async (version) => {
+      arrange(makeLeagueDetail(closed));
+      const search = Route.options.validateSearch;
+      const deps = typeof search === 'function' ? search({ version }) : {};
+      const loaded = await loader()({ ...context, deps });
+      expect(mocks.standings).toHaveBeenCalledExactlyOnceWith({
+        data: { league_id: LEAGUE_ID, standings_version: null }
+      });
+      expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
+    }
+  );
+
   it('never trusts a URL search flag as access: only the server detail decides', async () => {
     arrange(makeFormerParticipantDetail({ status: 'active' }));
     mocks.standings.mockResolvedValue(makeLiveStandings([]));

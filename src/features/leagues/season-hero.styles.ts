@@ -39,8 +39,9 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  // Both dates take an equal share of the free space, so a wrapped end date stays at the end.
-  start: { flexGrow: 1 },
-  end: { flexGrow: 1, textAlign: 'end' },
-  left: { color: 'var(--color-on-hero)', fontWeight: 'var(--font-weight-bold)' }
+  // A date that still wraps, at a very large text size, stays at the end.
+  end: { marginInlineStart: 'auto', textAlign: 'end' },
+  left: { color: 'var(--color-on-hero)', fontWeight: 'var(--font-weight-bold)' },
+  // When the three do not fit: the dates keep the first line and this one takes the next.
+  ownLine: { order: 1, flexBasis: '100%', textAlign: 'center' }
 });

@@ -366,7 +366,12 @@ function LeagueHero({ league }: { league: HomeLeagueRank }) {
         body={t('communitySurface.ranking.league.noResultsBody')}
       />
     );
-  const record = { wins: self.wins, losses: self.losses, draws: self.draws };
+  // Each figure takes its own plural form.
+  const record = {
+    wins: t('communitySurface.ranking.league.won', { count: self.wins }),
+    losses: t('communitySurface.ranking.league.lost', { count: self.losses }),
+    draws: t('communitySurface.ranking.league.drawn', { count: self.draws })
+  };
   return (
     <RankHero
       figure={t('communitySurface.ranking.figure', { place: self.position })}

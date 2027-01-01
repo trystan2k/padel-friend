@@ -85,6 +85,8 @@ export function useLeagueCommands(loaded: LeagueDto) {
     feedback,
     reloading,
     clearFeedback: () => setFeedback(null),
+    /** For a command the page itself had to give up on. */
+    reject: (code: LeagueErrorCode) => setFeedback({ kind: 'error', code }),
     activate: () => run(() => activateLeague({ data: target() }), 'leagues.detail.activated'),
     end: () => run(() => closeLeague({ data: target() }), 'leagues.detail.closedDone'),
     /** Null once saved (or with nothing to save); otherwise the form shows the code. */

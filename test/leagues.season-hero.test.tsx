@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seasonProgress } from '../src/features/leagues/season-progress';
 import { SeasonHero } from '../src/features/leagues/SeasonHero';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const season = { startsOn: '2026-08-01', endsOn: '2026-08-10', timezone: 'Europe/Madrid' } as const;
 const at = (instant: string, range: Parameters<typeof seasonProgress>[0] = season) =>
@@ -62,6 +65,18 @@ describe('SeasonHero', () => {
     const { container } = render(<SeasonHero label="x" season={{ ...full, progress }} />);
     const played = container.querySelector<HTMLElement>('[aria-hidden="true"] span');
     expect(played?.getAttribute('style')).toContain(width);
+  });
+
+  it.each([
+    [400, null],
+    [240, 'true']
+  ])('in a %dpx row, puts the time left on its own line: %s', (width, stacked) => {
+    // jsdom lays nothing out: each text is 110px, in a row of `width`.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(110);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    render(<SeasonHero label="x" season={{ ...full, progress: 0.4 }} />);
+    const row = screen.getByText('12 weeks left').parentElement!.parentElement!;
+    expect(row.getAttribute('data-stacked')).toBe(stacked);
   });
 
   it('shows only the start without an end date, and no name row or figure unless given', () => {

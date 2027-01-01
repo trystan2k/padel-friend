@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../components/ui/Button/Button';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextButton } from '../../components/ui/TextLink/TextLink';
 import { formatSetDifference } from './league-numbers';
@@ -119,27 +119,13 @@ export function LeagueStandings({
 /** The standings reader failed or answered for another League state: say so, never guess. */
 export function LeagueStandingsUnavailable({
   message,
-  busy,
   onRetry
 }: {
   message: string;
-  busy: boolean;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
 }) {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="league-standings-heading" {...stylex.props(styles.section)}>
-      <h2 id="league-standings-heading" {...stylex.props(styles.sectionTitle)}>
-        {t('leagues.standings.title')}
-      </h2>
-      <p role="alert" {...stylex.props(styles.error)}>
-        {message}
-      </p>
-      <Button variant="secondary" busy={busy} onClick={onRetry}>
-        {t('leagues.standings.retry')}
-      </Button>
-    </section>
-  );
+  // Only a part of the page failed: announced, without taking focus from the League.
+  return <LoadError body={message} headingLevel={2} afterAction onRetry={onRetry} />;
 }
 
 /** A close just happened: the live table is gone, the final is still loading. */
