@@ -80026,6 +80026,9 @@
                                 },
                                 "wKWRc": {
                                   "content": "They no longer qualify"
+                                },
+                                "Fr2XR": {
+                                  "enabled": true
                                 }
                               }
                             },
@@ -83905,14 +83908,14 @@
                             },
                             "WSGnx": {
                               "variant": {
-                                "tone": "neutral"
+                                "tone": "warning"
                               }
                             },
-                            "WSGnx/xVpqM": {
-                              "icon": "circle-off"
+                            "WSGnx/Z4c6K": {
+                              "icon": "hourglass"
                             },
-                            "WSGnx/r4DTgK": {
-                              "content": "Unranked"
+                            "WSGnx/XGat6": {
+                              "content": "Needs 2 more"
                             },
                             "U9prD": {
                               "content": "09:00"
