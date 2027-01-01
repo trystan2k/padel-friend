@@ -30,6 +30,9 @@ const PUBLIC_COMMANDS = [
   'get_league_standings',
   // PAF-12 U3: member-safe version history and owner/Admin audit of final standings.
   'get_league_standings_audit',
+  // PAF-332: the caller's next match, waiting results and finishing places.
+  'get_league_viewer_context',
+  'get_my_league_positions',
   'list_league_standings_versions',
   'list_leagues',
   // PAF-11 U2: eligible League options for the create-match schedule.

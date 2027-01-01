@@ -5386,6 +5386,7 @@ export type Database = {
         Returns: Json
       }
       get_league_standings_audit: { Args: { p_league_id: string }; Returns: Json }
+      get_league_viewer_context: { Args: { p_league_id: string }; Returns: Json }
       get_level_review_access: { Args: Record<PropertyKey, never>; Returns: Json }
       get_level_review_adjustment_preview: {
         Args: {
@@ -5419,6 +5420,7 @@ export type Database = {
         }[]
       }
       get_my_deletion_request: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_league_positions: { Args: { p_community_id: string }; Returns: Json }
       get_my_level_review_request: { Args: { p_request_id: string }; Returns: Json }
       get_my_match_invitation: { Args: { p_match_event_id: string }; Returns: Json }
       get_my_match_notification_contexts: {

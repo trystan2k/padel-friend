@@ -5,3 +5,5 @@
 - PAF-330: shared components have no gallery route, so the visual check before any screen uses them needs a throwaway Vite harness at the repo root (deleted afterwards).
 - PAF-330: `vitest related` on shared UI files also selects DB integration suites (`matches.management.notifications.integration.test.ts` fails without a stack), which a session told not to touch the DB cannot tell apart up front.
 - PAF-331: `push.outbox.integration.test.ts` "overlapping claimants skip locked jobs" failed once in the full suite (claimed a second, leftover job) and passed in the rerun; it does not isolate itself from queued jobs of earlier files.
+- PAF-332: full `pnpm test:integration` failed 30 tests in 6 result-correction/replay/dispute files on stack B only: a repair job left retryable by an earlier file was claimed by the stack's cron scheduler (15:20) and held the single running slot until 15:27, so every claim answered `busy`. The 6 files passed 52/52 when rerun.
+- PAF-332: `pnpm exec vitest run <integration file>` skips every test without saying why (no test env); integration files need `pnpm test:integration <files>`.

@@ -846,6 +846,88 @@ describe('readHome', () => {
     expect(JSON.stringify(home.ranking)).not.toContain(B);
   });
 
+  it.each([
+    ['in the middle', USER, { ahead: 'Bo', behind: 'Dee', tied: 'Cy' }],
+    ['first', 'u1', { ahead: null, behind: 'Bo', tied: null }],
+    ['last', 'u5', { ahead: 'Cy', behind: null, tied: null }],
+    ['outside the table', 'u9', { ahead: null, behind: null, tied: null }]
+  ])(
+    'returns the season and the neighbours of a caller %s of the table',
+    async (_place, viewer, names) => {
+      const entries = [
+        ['u1', 'Ana', 1],
+        ['u2', 'Bo', 2],
+        [USER, 'Me', 3],
+        ['u4', 'Cy', 3],
+        ['u5', 'Dee', 5]
+      ].map(([user_id, display_name, position]) => ({
+        user_id: viewer !== USER && user_id === USER ? 'u3' : user_id,
+        display_name,
+        position,
+        matches: 4,
+        wins: 2,
+        losses: 1,
+        draws: 1,
+        sets_won: 5,
+        sets_lost: 3,
+        set_differential: 2
+      }));
+      const { client } = fakeClient({
+        rpc: {
+          list_leagues: () => ({
+            data: {
+              leagues: [
+                {
+                  id: EVENT_1,
+                  name: 'League',
+                  status: 'active',
+                  start_at: '2030-01-01',
+                  timezone: 'Europe/Madrid',
+                  start_date: '2030-01-01',
+                  end_date: '2030-03-01',
+                  end_mode: 'fixed_date'
+                }
+              ],
+              truncated: false
+            },
+            error: null
+          }),
+          get_league_standings: () => ({ data: { entries }, error: null })
+        }
+      });
+
+      const home = await readHome(client, viewer, { community_id: A });
+
+      const league =
+        home.ranking.status === 'ok' && home.ranking.value.league.status === 'ok'
+          ? home.ranking.value.league.value
+          : null;
+      const detail = league?.detail;
+      expect(detail).toMatchObject({
+        timezone: 'Europe/Madrid',
+        start_date: '2030-01-01',
+        end_date: '2030-03-01',
+        end_mode: 'fixed_date',
+        participants: 5
+      });
+      expect({
+        ahead: detail?.ahead?.display_name ?? null,
+        behind: detail?.behind?.display_name ?? null,
+        tied: detail?.tied?.display_name ?? null
+      }).toEqual(names);
+      const own: unknown = expect.objectContaining({
+        isSelf: true,
+        matches: 4,
+        draws: 1,
+        sets_won: 5,
+        sets_lost: 3,
+        set_differential: 2
+      });
+      expect(detail?.self ?? null).toEqual(viewer === 'u9' ? null : own);
+      expect(JSON.stringify(home.ranking)).not.toMatch(/user_id|u[1-5]"/);
+    }
+  );
+
   it('rejects the whole view when the session is invalid', async () => {
     const { client } = fakeClient({ memberships: { data: null, error: { code: 'PGRST301' } } });
     await expect(readHome(client, USER, { community_id: null })).rejects.toThrow('UNAUTHENTICATED');

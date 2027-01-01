@@ -13,7 +13,10 @@ import {
   type LeagueDetailCommunityDto,
   type LeagueDetailResult,
   type LeagueDto,
-  type LeagueListResult
+  type LeagueFinishingPosition,
+  type LeagueListResult,
+  type LeagueNextMatch,
+  type LeagueViewerContext
 } from './league-contracts';
 
 type ObjectValue = Record<string, unknown>;
@@ -210,6 +213,61 @@ export function decodeLeagueList(value: unknown): LeagueListResult {
     next_cursor: nullable(row.next_cursor, (cursor) => {
       const keys = exactObject(cursor, ['created_at', 'id']);
       return { created_at: instant(keys.created_at), id: uuid(keys.id) };
+    })
+  };
+}
+
+export function decodeLeagueFinishingPositions(value: unknown): LeagueFinishingPosition[] {
+  if (!Array.isArray(value)) return fail();
+  return value.map((item) => {
+    const row = exactObject(item, ['league_id', 'position']);
+    return { league_id: uuid(row.league_id), position: integer(row.position) };
+  });
+}
+
+const MATCH_TEAMS = ['team_a', 'team_b'] as const;
+const team = (value: unknown) => nullable(value, (item) => oneOf(item, MATCH_TEAMS));
+
+function decodeNextMatch(value: unknown): LeagueNextMatch {
+  const row = exactObject(value, [
+    'event_id',
+    'starts_at',
+    'timezone',
+    'venue_name',
+    'own_team',
+    'players'
+  ]);
+  if (!Array.isArray(row.players)) return fail();
+  return {
+    event_id: uuid(row.event_id),
+    starts_at: instant(row.starts_at),
+    timezone: text(row.timezone),
+    venue_name: text(row.venue_name),
+    own_team: team(row.own_team),
+    players: row.players.map((item) => {
+      const player = exactObject(item, ['player_id', 'display_name', 'team']);
+      return {
+        player_id: participantRef(player.player_id),
+        display_name: nullable(player.display_name, text),
+        team: team(player.team)
+      };
+    })
+  };
+}
+
+export function decodeLeagueViewerContext(value: unknown): LeagueViewerContext {
+  const row = exactObject(value, ['league_id', 'next_match', 'awaiting_results', 'own_positions']);
+  if (!Array.isArray(row.own_positions)) return fail();
+  return {
+    league_id: uuid(row.league_id),
+    next_match: nullable(row.next_match, decodeNextMatch),
+    awaiting_results: nullable(row.awaiting_results, count),
+    own_positions: row.own_positions.map((item) => {
+      const own = exactObject(item, ['standings_version', 'position']);
+      return {
+        standings_version: integer(own.standings_version),
+        position: integer(own.position)
+      };
     })
   };
 }

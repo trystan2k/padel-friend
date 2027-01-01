@@ -106,6 +106,39 @@ export type LeagueDetailResult = {
   league: LeagueDto;
 };
 
+/** The caller's place on the latest published version of one closed League. */
+export type LeagueFinishingPosition = { league_id: string; position: number };
+
+export type LeagueMatchTeam = 'team_a' | 'team_b';
+
+export type LeagueNextMatchPlayer = {
+  /** The same scoped id as the League standings. */
+  player_id: string;
+  display_name: string | null;
+  /** Null while the pairs of the group are not set. */
+  team: LeagueMatchTeam | null;
+};
+
+export type LeagueNextMatch = {
+  event_id: string;
+  starts_at: string;
+  timezone: string;
+  venue_name: string;
+  own_team: LeagueMatchTeam | null;
+  /** The others in the caller's group: partners only when `team` equals `own_team`. */
+  players: LeagueNextMatchPlayer[];
+};
+
+export type LeagueViewerContext = {
+  league_id: string;
+  /** Null when there is none, and always for a former participant. */
+  next_match: LeagueNextMatch | null;
+  /** Groups with a sent or disputed result; null unless the caller can manage the League. */
+  awaiting_results: number | null;
+  /** The caller's place on each published version, newest first. */
+  own_positions: { standings_version: number; position: number }[];
+};
+
 export type CreateLeagueInput = {
   request_id: string;
   community_id: string;
