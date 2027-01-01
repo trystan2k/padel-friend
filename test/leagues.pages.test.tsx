@@ -1093,8 +1093,8 @@ describe('League detail management', () => {
       )
     );
     expect(screen.queryByLabelText('League name')).toBeNull();
-    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContainEqual(
-      expect.stringContaining('This League changed in the meantime')
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain(
+      "This league has ended, so your changes weren't saved."
     );
     await waitFor(() => expect(document.activeElement).toBe(heading()));
   });

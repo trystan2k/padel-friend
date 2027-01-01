@@ -10,6 +10,8 @@ import { activateLeague, closeLeague, updateLeague } from './league.functions';
 export type LeagueFeedback =
   | { kind: 'success'; key: string }
   | { kind: 'error'; code: LeagueErrorCode }
+  /** Something the page did on its own, with no command behind it. */
+  | { kind: 'alert'; key: string }
   | null;
 
 /** The League may have moved under the command: read it again before anything else is tried. */
@@ -85,8 +87,8 @@ export function useLeagueCommands(loaded: LeagueDto) {
     feedback,
     reloading,
     clearFeedback: () => setFeedback(null),
-    /** For a command the page itself had to give up on. */
-    reject: (code: LeagueErrorCode) => setFeedback({ kind: 'error', code }),
+    /** For work the page itself had to give up on; `key` is the copy that says why. */
+    abandon: (key: string) => setFeedback({ kind: 'alert', key }),
     activate: () => run(() => activateLeague({ data: target() }), 'leagues.detail.activated'),
     end: () => run(() => closeLeague({ data: target() }), 'leagues.detail.closedDone'),
     /** Null once saved (or with nothing to save); otherwise the form shows the code. */

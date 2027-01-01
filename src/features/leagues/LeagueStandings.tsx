@@ -124,8 +124,17 @@ export function LeagueStandingsUnavailable({
   message: string;
   onRetry: () => Promise<unknown>;
 }) {
+  const { t } = useTranslation();
   // Only a part of the page failed: announced, without taking focus from the League.
-  return <LoadError body={message} headingLevel={2} afterAction onRetry={onRetry} />;
+  return (
+    <LoadError
+      title={t('leagues.standings.errorTitle')}
+      body={message}
+      headingLevel={2}
+      afterAction
+      onRetry={onRetry}
+    />
+  );
 }
 
 /** A close just happened: the live table is gone, the final is still loading. */

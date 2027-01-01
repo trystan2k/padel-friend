@@ -42,9 +42,9 @@ export function LeagueCommandFeedback({
       >
         {success ? t(feedback.key) : null}
       </output>
-      {feedback?.kind === 'error' && (
+      {feedback && feedback.kind !== 'success' && (
         <p role="alert" {...stylex.props(styles.errorText, xstyle)}>
-          {t(`leagues.errors.${feedback.code}`)}
+          {t(feedback.kind === 'error' ? `leagues.errors.${feedback.code}` : feedback.key)}
         </p>
       )}
     </>

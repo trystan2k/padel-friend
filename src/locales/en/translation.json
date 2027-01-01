@@ -3262,6 +3262,7 @@
         "closedBody": "No ranked result was earned before this league closed.",
         "notParticipant": "You have no row in this table."
       },
+      "errorTitle": "The standings didn't load",
       "refreshing": "Updating standings…",
       "finalTitle": "Final standings"
     },
@@ -3371,6 +3372,7 @@
       "saved": "Changes saved.",
       "activated": "League activated.",
       "closedDone": "League closed.",
+      "endedWhileEditing": "This league has ended, so your changes weren't saved.",
       "closeConfirm": {
         "title": "End {{name}} now?",
         "body": "The standings freeze today and can't be reopened. Matches played after this moment don't count. A match played before it and confirmed later still counts. Levels stay as they are.",

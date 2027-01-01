@@ -88,7 +88,7 @@ function SeasonRange({ season }: { season: Extract<Season, { end: string }> }) {
           <span {...stylex.props(styles.remaining)} />
         </div>
         <div ref={row} data-stacked={crowded || undefined} {...stylex.props(styles.ends)}>
-          <span>
+          <span {...stylex.props(styles.start)}>
             <span>{season.start}</span>
           </span>
           {season.left && (

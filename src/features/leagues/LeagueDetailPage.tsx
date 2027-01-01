@@ -52,15 +52,19 @@ export function LeagueDetailPage({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { league, busy, feedback, reloading, clearFeedback, reject, activate, end, save } =
+  const { league, busy, feedback, reloading, clearFeedback, abandon, activate, end, save } =
     useLeagueCommands(data.league);
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState<'manage' | 'end' | null>(null);
   const actions = leagueActions(league);
-  // The League closed underneath the editor: leave it and say why, on the page.
+  // The League closed, or the role changed, underneath the editor: leave it and say why.
   if (editing && !actions.edit) {
     setEditing(false);
-    reject('LEAGUE_VERSION_CONFLICT');
+    abandon(
+      league.status === 'closed'
+        ? 'leagues.detail.endedWhileEditing'
+        : 'leagues.errors.LEAGUE_FORBIDDEN'
+    );
   }
   // Whichever view is on screen hands its `h1` to this ref.
   const heading = useRef<HTMLHeadingElement>(null);

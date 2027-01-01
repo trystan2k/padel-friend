@@ -3262,6 +3262,7 @@
         "closedBody": "No hubo ningún resultado clasificatorio antes de que se cerrara la liga.",
         "notParticipant": "No tienes fila en esta tabla."
       },
+      "errorTitle": "La clasificación no se ha cargado",
       "refreshing": "Actualizando la clasificación…",
       "finalTitle": "Clasificación final"
     },
@@ -3371,6 +3372,7 @@
       "saved": "Cambios guardados.",
       "activated": "Liga activada.",
       "closedDone": "Liga cerrada.",
+      "endedWhileEditing": "Esta liga ha terminado, así que tus cambios no se han guardado.",
       "closeConfirm": {
         "title": "¿Terminar {{name}} ahora?",
         "body": "La clasificación se congela hoy y no se puede reabrir. Los partidos jugados después de este momento no cuentan. Un partido jugado antes y confirmado más tarde sigue contando. Los niveles no cambian.",

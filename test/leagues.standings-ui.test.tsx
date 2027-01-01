@@ -435,12 +435,21 @@ describe('live standings', () => {
   it('offers a retry for an unavailable reader, under one heading', async () => {
     render(wrap(<Detail data={active()} standingsError="LEAGUE_UNAVAILABLE" />));
     const alert = screen.getByRole('alert');
-    expect(within(alert).getByRole('heading', { level: 2, name: "This didn't load" })).toBeTruthy();
+    const name = "The standings didn't load";
+    expect(within(alert).getByRole('heading', { level: 2, name })).toBeTruthy();
     expect(alert.textContent).toContain('Something went wrong');
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
     expect(title()).toBe('Autumn League');
+  });
+
+  it.each([
+    ['es', 'La clasificación no se ha cargado'],
+    ['pt-BR', 'A classificação não carregou']
+  ] as const)('names what did not load in %s', (locale, name) => {
+    render(wrap(<Detail data={active()} standingsError="LEAGUE_UNAVAILABLE" />, locale));
+    expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy();
   });
 
   it('translates the Active League in every locale', () => {

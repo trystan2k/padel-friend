@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seasonProgress } from '../src/features/leagues/season-progress';
 import { SeasonHero } from '../src/features/leagues/SeasonHero';
@@ -77,6 +78,13 @@ describe('SeasonHero', () => {
     render(<SeasonHero label="x" season={{ ...full, progress: 0.4 }} />);
     const row = screen.getByText('12 weeks left').parentElement!.parentElement!;
     expect(row.getAttribute('data-stacked')).toBe(stacked);
+  });
+
+  it('centres the time left between two dates that share the free space', () => {
+    const source = readFileSync('src/features/leagues/season-hero.styles.ts', 'utf8');
+    expect(source).toMatch(/\n {2}start: \{ flexGrow: 1 \}/);
+    expect(source).toMatch(/\n {2}end: \{ flexGrow: 1, textAlign: 'end' \}/);
+    expect(source).not.toContain('marginInlineStart');
   });
 
   it('shows only the start without an end date, and no name row or figure unless given', () => {

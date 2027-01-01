@@ -3262,6 +3262,7 @@
         "closedBody": "Nenhum resultado ranqueado foi obtido antes de a liga ser encerrada.",
         "notParticipant": "Você não tem linha nesta tabela."
       },
+      "errorTitle": "A classificação não carregou",
       "refreshing": "Atualizando a classificação…",
       "finalTitle": "Classificação final"
     },
@@ -3371,6 +3372,7 @@
       "saved": "Alterações salvas.",
       "activated": "Liga ativada.",
       "closedDone": "Liga encerrada.",
+      "endedWhileEditing": "Esta liga terminou, então suas alterações não foram salvas.",
       "closeConfirm": {
         "title": "Encerrar {{name}} agora?",
         "body": "A classificação é congelada hoje e não pode ser reaberta. Partidas jogadas depois deste momento não contam. Uma partida jogada antes e confirmada depois ainda conta. Os níveis não mudam.",

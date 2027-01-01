@@ -15,3 +15,6 @@
 | C3 | nit | required | src/locales/en/translation.json | Unused key leagues.standings.unavailable | fixed | implementer | 1 | Code review |
 | O1 | minor | unrelated | design tokens (--border-width-md) | 1.5px border computes as 1px in Chromium, app-wide | observed | - | 1 | Pre-existing; found in PAF-338 |
 | U9 | minor | required | src/features/leagues/podium.styles.ts | Podium names break mid-word at 320px | fixed | implementer | 1 | Found during fix round; tests in leagues.podium |
+| D1 | major | required | src/features/leagues/season-hero.styles.ts:43 | Time left no longer centred when the season row fits | fixed | implementer | 2 | Delta UX review; tests in leagues.season-hero |
+| D2 | minor | required | src/features/leagues/LeagueStandings.tsx:128 | Standings load error does not name what failed | fixed | implementer | 2 | Delta UX review |
+| D3 | nit | required | src/features/leagues/LeagueDetailPage.tsx:63 | Closed-while-editing message wrong | fixed | implementer | 2 | Delta UX review |
