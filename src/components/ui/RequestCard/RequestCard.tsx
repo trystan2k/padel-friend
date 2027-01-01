@@ -104,7 +104,7 @@ export function RequestCard(props: RequestCardProps) {
               disabled={action.disabled ?? false}
               focusableWhenDisabled
               onClick={action.onClick}
-              xstyle={styles.compactAction}
+              xstyle={[styles.compactAction, styles.decline]}
             >
               {action.label}
             </Button>
@@ -130,7 +130,7 @@ export function RequestCard(props: RequestCardProps) {
       // Keeps focus on the pressed button while it waits.
       focusableWhenDisabled
       onClick={action.onClick}
-      xstyle={[styles.action, kind === 'approve' && styles.approve]}
+      xstyle={[styles.action, styles[kind]]}
     >
       <span {...stylex.props(saving === kind && styles.busyLabel)}>{action.label}</span>
       {saving === kind && (

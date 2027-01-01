@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
+import * as stylex from '@stylexjs/stylex';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestCard } from '../src/components/ui/RequestCard/RequestCard';
+import { styles } from '../src/components/ui/RequestCard/request-card.styles';
 import { StatusBadge } from '../src/components/ui/StatusBadge/StatusBadge';
 
 afterEach(cleanup);
@@ -168,5 +170,35 @@ describe('RequestCard', () => {
     expect(screen.getByRole('listitem')).toBe(item);
     fireEvent.click(button(/^Decline request from Mariana$/));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  // Frames MNJjn and a3fWM: Decline waits at full strength, where the shared Button would fade it.
+  it.each<[string, ComponentProps<typeof RequestCard>]>([
+    ['an open card', open({ disabled: true })],
+    ['a saving card', open({ saving: 'approve' })],
+    [
+      'a changed card',
+      {
+        state: 'unavailable',
+        avatarName: 'Mariana Costa',
+        title: "Mariana can't be added",
+        note: 'They no longer qualify',
+        headingLevel: 3,
+        pill: 'Changed',
+        action: {
+          label: 'Decline',
+          accessibleName: 'Decline request from Mariana',
+          disabled: true,
+          onClick: vi.fn<() => void>()
+        }
+      }
+    ]
+  ])('keeps a disabled Decline unfaded on %s, and still disabled', (_, props) => {
+    render(<RequestCard {...props} />);
+
+    const decline = button(/^Decline request from Mariana$/);
+    const unfaded = stylex.props(styles.decline).className!.split(' ');
+    expect([...decline.classList]).toEqual(expect.arrayContaining(unfaded));
+    expect(decline.getAttribute('aria-disabled')).toBe('true');
   });
 });

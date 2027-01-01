@@ -95,6 +95,15 @@ export const styles = stylex.create({
       visibility: 'hidden'
     }
   },
+  // Frames MNJjn, a3fWM: a Decline that waits mutes its label instead of fading like other buttons.
+  decline: {
+    color: {
+      default: 'var(--color-text)',
+      ':disabled': 'var(--color-muted)',
+      '[aria-disabled="true"]': 'var(--color-muted)'
+    },
+    opacity: { default: null, ':disabled': 1, '[aria-disabled="true"]': 1 }
+  },
   // Takes the room of Decline's outline, so the two stay equally wide.
   approve: {
     borderWidth: 'var(--border-width-md)',
