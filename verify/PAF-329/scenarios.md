@@ -55,3 +55,7 @@ No scenario is preview only.
 - PAF-431 fix (uncommitted app change): 02 is strict again (both error allowances removed). `local-10`: 13 passed, including a temporary spec (removed afterwards) that saw HTTP 200 on the league list, create and detail pages for the outsider. This replaces the note under `local-4` about 500 answers. Fix rounds: 2 of 3.
 
 - PAF-432 (uncommitted app change, owner: follow the frames): `local-11` 12 passed. Spec changes, each because the asserted item was removed: 01 "All 58 members" (was "ranked members"); 09 no "You finished" for a viewer on the podium (was "You finished 1st/2nd"), and "About this league" shows "closed manually" and no published line (was the published line). 12 listed frames match in light and dark.
+
+- Final local run `local-12`: clean tree, `8a458b94`, 12 passed. Preview run `preview-1`: same SHA, 12 passed.
+- Fix rounds, final count: 1 of 3 (owner's count: PAF-430, PAF-431 and PAF-432 are one round, closed by `local-12`; replaces the running counts above). Commits: `19f56a52`, `25fbf10d`, `5fe73bb7`.
+- Final design comparison: `preview-1` 390 light and dark against frames exported again; 29 frames, `NbiHo` not reached. No new difference. Layout: `local-12` 360 and 414 (light) and 320 (es, pt-BR).
