@@ -25,12 +25,7 @@ describe('match styles', () => {
     expect(shell).toMatch(/page: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
     expect(shell).toMatch(/title: \{[^}]*fontWeight: 'var\(--font-weight-bold\)'/);
     expect(shell).toMatch(/venue: \{[^}]*fontFamily: 'var\(--font-family-body\)'/);
-    for (const name of [
-      'match-edit',
-      'match-registration',
-      'match-management',
-      'match-invitation'
-    ]) {
+    for (const name of ['match-edit', 'match-registration', 'match-management']) {
       const source = readFileSync(`src/features/matches/${name}.styles.ts`, 'utf8');
       expect(source).toContain('var(--font-family-body)');
     }
@@ -69,7 +64,6 @@ describe('match styles', () => {
   it.each([
     'match-result',
     'match-management',
-    'match-invitation',
     'match-registration',
     'match-edit',
     'create-match',

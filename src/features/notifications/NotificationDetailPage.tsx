@@ -718,7 +718,11 @@ export function NotificationDetailPage({
         status={status}
         actions={
           <ButtonAnchor href={notificationMatchHref(target.kind, target.match_event_id)}>
-            {t('notifications.match.openEvent')}
+            {t(
+              target.kind === 'match_registration_requested'
+                ? 'matchRegistration.requests.title'
+                : 'notifications.match.openEvent'
+            )}
           </ButtonAnchor>
         }
       >

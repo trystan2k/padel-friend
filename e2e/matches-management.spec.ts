@@ -72,17 +72,20 @@ test('invite acceptance joins ordinary FIFO as Reserve', async () => {
   const page = await f.page(invitee);
   await f.notice(page, invitee, 'match_event_invitation', id);
   expect(await roster(id)).toHaveLength(6); // Two pending invites reserve nothing.
-  // Pending invitation and both response controls must be discoverable above
-  // the fold at the approved Fyhbv mobile viewport, before long match details.
-  await expect(page.getByRole('region', { name: invitation.title })).toBeInViewport({ ratio: 1 });
-  for (const name of [invitation.accept, invitation.decline]) {
+  // The invitation says what a yes gives, and both answers are above the fold (frame Fyhbv).
+  await expect(page.getByRole('region', { name: invitation.title })).toContainText(
+    invitation.place.onePlace
+  );
+  for (const name of [invitation.accept, invitation.declineShort]) {
     await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
   }
   await page.getByRole('button', { name: invitation.accept, exact: true }).click();
   // Post-mutation refetch UI flip; see the transfer race note below: refetch cadence is slower under full-suite load.
-  await expect(page.getByText(invitation.accepted, { exact: true })).toBeVisible({
-    timeout: 15_000
-  });
+  // The second group still waits for one player: nothing is confirmed yet.
+  await expect(page.getByRole('region', { name: invitation.title })).toContainText(
+    fill(invitation.filling_one, { count: 1 }),
+    { timeout: 15_000 }
+  );
   const rows = await roster(id);
   expect(rows.find((row) => row.user_id === invitee.id)).toMatchObject({
     accepted_order: '7',
@@ -97,29 +100,27 @@ test('invite acceptance joins ordinary FIFO as Reserve', async () => {
   await f.rpc(f.members[6]!, 'submit_match_registration', { p_match_event_id: id });
   await page.reload();
   await waitForHydratedPage(page);
-  await expect(
-    page.getByRole('heading', {
-      name: fill(en.matchRegistration.place.inGroupTitle, { group: 2 })
-    })
-  ).toBeVisible();
+  await expect(page.getByRole('region', { name: invitation.title })).toContainText(
+    invitation.confirmed
+  );
+  await expect(page.getByText(invitation.pill.in, { exact: true })).toBeVisible();
   expect((await roster(id)).filter((row) => row.participation_status === 'playing')).toHaveLength(
     8
   );
-  // Capacity is consumed by acceptance, not invitation. A full response must
-  // leave the last invite pending, with no phantom accepted ordinal/attempt.
+  // Capacity is consumed by acceptance, not invitation. A full match offers the last invitee no
+  // Accept and leaves the invitation pending, with no phantom accepted ordinal/attempt.
   const fullPage = await f.page(fullInvitee);
   await f.open(fullPage, id);
-  const before = await sql(
-    `select next_accepted_ordinal::text from public.match_event_registration_state where match_event_id='${id}'`
+  await expect(fullPage.getByRole('region', { name: invitation.title })).toContainText(
+    invitation.place.full
   );
-  await fullPage.getByRole('button', { name: invitation.accept, exact: true }).click();
-  await expect(fullPage.getByText(invitation.errors.full, { exact: true })).toBeVisible();
+  await expect(
+    fullPage.getByRole('button', { name: invitation.declineShort, exact: true })
+  ).toBeVisible();
+  await expect(fullPage.getByRole('button', { name: invitation.accept, exact: true })).toHaveCount(
+    0
+  );
   expect(await roster(id)).toHaveLength(8);
-  expect(
-    await sql(
-      `select next_accepted_ordinal::text from public.match_event_registration_state where match_event_id='${id}'`
-    )
-  ).toEqual(before);
   expect(
     await sql(
       `select status::text from public.match_event_invites where match_event_id='${id}' and invitee_user_id='${fullInvitee.id}'`
@@ -303,7 +304,7 @@ test('cancellation notification opens safe cancelled match', async () => {
     ).toBeVisible();
     for (const label of [
       invitation.accept,
-      invitation.decline,
+      invitation.declineShort,
       m.leave,
       m.edit.title,
       m.actions,

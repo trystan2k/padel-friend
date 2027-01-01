@@ -147,7 +147,6 @@ export const matchDetailShellStyles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-body)'
   },
-  positive: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
   positiveAccent: { color: 'var(--color-green-ink)' },
   bannerHeading: { display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }
 });

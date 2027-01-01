@@ -1,139 +1,233 @@
-import { Button } from '../../components/ui/Button/Button';
-import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { useInvitationResponse } from './use-invitation-response';
+import { Button } from '../../components/ui/Button/Button';
+import { FactList, type Fact } from '../../components/ui/FactList/FactList';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { refreshRoute } from '../../lib/refresh-route';
+import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
 import {
   MATCH_INVITATION_ERROR_COPY,
   type InvitationResult,
-  type MatchInvitation
+  type MatchInvitation,
+  type MatchInvitationStatus
 } from './match-invitation-model';
-import { matchDetailShellStyles as shell } from './match-detail-shell.styles';
-import { matchInvitationStyles as s } from './match-invitation.styles';
-import { MatchManagementUnavailable } from './MatchManagementUnavailable';
-import { MatchStatusBanner } from './MatchStatusBanner';
-import { refreshRoute } from '../../lib/refresh-route';
+import type { InvitationStage } from './match-invitation-stage';
+import { matchRegistrationStyles as s } from './match-registration.styles';
+import { FindAnotherMatch } from './match-join-bar';
+import { isSettledError, useInvitationResponse } from './use-invitation-response';
 
-export function MatchInvitationPanel({
-  eventId,
-  invitation,
-  timezone,
-  pendingApproval = false,
-  obstacle,
-  actionSlot
-}: {
-  /** Why accepting can't work right now, said before the player tries. */
-  obstacle?: 'full' | 'ranked_members_only';
-  eventId: string;
-  invitation: MatchInvitation;
-  timezone: string;
-  pendingApproval?: boolean;
-  /**
-   * Frame Fyhbv: the detail page's sticky action bar hosts Accept / Decline. An element renders the
-   * actions there through this same controller (null until the slot mounts); omitted, they stay in the card.
-   */
-  actionSlot?: HTMLElement | null;
-}) {
-  const { t, i18n } = useTranslation();
+/** The title of what the invitation tells, which takes focus after an answer. */
+export const INVITATION_STATUS_ID = 'match-invitation-status';
+
+/** The answer to the invitation on Match detail, over the hook My matches uses too. */
+export function useMatchInvitationAnswer(eventId: string, invitation: MatchInvitation | null) {
   const router = useRouter();
   const { busy, respond: send } = useInvitationResponse();
-  const [offline, setOffline] = useState(false);
-  const [result, setResult] = useState<InvitationResult | null>(null);
-  const current =
-    invitation.status === 'pending' && result && result.status !== 'error'
+  const [answer, setAnswer] = useState<{
+    invitationId: string;
+    result: InvitationResult | null;
+  } | null>(null);
+  /** Counts the answers the server gave, so the page can move to what they led to. */
+  const [settled, setSettled] = useState(0);
+  const mine = answer && answer.invitationId === invitation?.invitation_id ? answer : null;
+  const result = mine?.result ?? null;
+  // Until the page is read again. A yes needs the registration that only that read has.
+  const status: MatchInvitationStatus | null = !invitation
+    ? null
+    : invitation.status === 'pending' &&
+        (result?.status === 'declined' || result?.status === 'expired')
       ? result.status
       : invitation.effective_status;
-  const approval =
-    current === 'accepted' &&
-    (pendingApproval ||
-      (invitation.status === 'pending' &&
-        result?.status === 'accepted' &&
-        result.registration.lifecycle === 'pending'));
+
+  async function respond(response: 'accept' | 'decline') {
+    if (!invitation) return;
+    const invitationId = invitation.invitation_id;
+    const outcome = await send(
+      { event_id: eventId, invitation_id: invitationId, response },
+      async (next) => {
+        setAnswer({ invitationId, result: next });
+        // Also without an answer: it may have been stored.
+        await refreshRoute(router).catch(() => undefined);
+        setSettled((count) => count + 1);
+      }
+    );
+    // Offline, nothing was sent.
+    if (outcome === 'offline') setAnswer({ invitationId, result: null });
+  }
+
+  return { status, busy, settled, result, offline: mine !== null && result === null, respond };
+}
+
+type InvitationAnswer = ReturnType<typeof useMatchInvitationAnswer>;
+
+/** The first name, as the other sentences of the page name the organizer. */
+const firstName = (name: string | null) => name?.trim().split(/\s+/u)[0] || null;
+
+/** The title and text of what the invitation tells; `waiting` is told by the waiting screen. */
+export function useInvitationFact(
+  stage: InvitationStage | null,
+  inviter: string | null,
+  {
+    place,
+    deadline,
+    canJoin,
+    closed
+  }: {
+    /** What a yes would give, or why it can't be given. */
+    place: string;
+    deadline: string;
+    canJoin: boolean;
+    closed: boolean;
+  }
+): { title: string; meta?: string; icon: Fact['icon']; tone?: Fact['tone'] } | null {
+  const { t } = useTranslation();
+  const name = firstName(inviter);
+  const accepted = name
+    ? t('matches.invitations.acceptedBy', { name })
+    : t('matches.invitations.acceptedUnnamed');
+  switch (stage?.kind) {
+    case 'invited':
+      return {
+        title: name
+          ? t('matches.invitations.invitedBy', { name })
+          : t('matches.invitations.invitedUnnamed'),
+        meta: place,
+        icon: 'mail',
+        tone: 'green'
+      };
+    case 'in':
+      return {
+        title: accepted,
+        meta: t('matches.invitations.confirmed'),
+        icon: 'check',
+        tone: 'green'
+      };
+    case 'filling':
+      return {
+        title: accepted,
+        meta: t('matches.invitations.filling', { count: stage.missing }),
+        icon: 'check',
+        tone: 'green'
+      };
+    case 'declined':
+      return {
+        title: t('matches.invitations.youDeclined'),
+        meta: canJoin ? t('matches.invitations.canStillJoin', { deadline }) : undefined,
+        icon: 'mail-x'
+      };
+    case 'expired':
+      return {
+        title: t('matches.invitations.youExpired'),
+        meta: closed ? t('matches.invitations.closedBeforeAnswer') : undefined,
+        icon: 'hourglass'
+      };
+    case 'cancelled':
+      return { title: t('matches.invitations.cancelled'), icon: 'mail-x' };
+    default:
+      return null;
+  }
+}
+
+export function MatchInvitationFact({
+  fact
+}: {
+  fact: NonNullable<ReturnType<typeof useInvitationFact>>;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section aria-label={t('matches.invitations.title')}>
+      <FactList
+        facts={[
+          {
+            key: 'invitation',
+            ...fact,
+            title: (
+              <span id={INVITATION_STATUS_ID} tabIndex={-1}>
+                {fact.title}
+              </span>
+            )
+          }
+        ]}
+      />
+    </section>
+  );
+}
+
+/** Frame Fyhbv: Accept and Decline, or why there is no Accept. */
+export function MatchInvitationBar({
+  answer,
+  obstacle,
+  final,
+  deadline
+}: {
+  answer: InvitationAnswer;
+  /** Why accepting can't work now, said before the player tries. */
+  obstacle?: 'full' | 'ranked_members_only';
+  /** Only an invitation lets the caller in, so a decline can't be taken back. */
+  final: boolean;
+  deadline: string;
+}) {
+  const { t } = useTranslation();
+  const { busy, result, offline, respond } = answer;
   const errorKey =
-    current === 'pending' && result?.status === 'error'
+    result?.status === 'error'
       ? result.code === 'unavailable'
         ? 'pwa.offline.unconfirmed'
         : MATCH_INVITATION_ERROR_COPY[result.code]
       : null;
-  const unavailable =
-    result?.status === 'error' &&
-    (result.code === 'cancelled' ||
-      result.code === 'result_protected' ||
-      result.code === 'started' ||
-      result.code === 'closed' ||
-      result.code === 'forbidden')
-      ? result.code
+  // The server's yes, while the page could not be read again.
+  const accepted =
+    result?.status === 'accepted'
+      ? t(
+          `matches.invitations.${result.registration.lifecycle === 'pending' ? 'organizerDecides' : 'accepted'}`
+        )
       : null;
-  async function respond(response: 'accept' | 'decline') {
-    const outcome = await send(
-      { event_id: eventId, invitation_id: invitation.invitation_id, response },
-      async (next) => {
-        setOffline(false);
-        setResult(next);
-        // Also without an answer: it may have been stored.
-        await refreshRoute(router).catch(() => undefined);
-      }
-    );
-    if (outcome === 'offline') setOffline(true);
-  }
-  if (unavailable) {
-    if (unavailable !== 'forbidden') return <MatchStatusBanner variant={unavailable} />;
-    return <MatchManagementUnavailable reason={unavailable} />;
-  }
-  if (current === 'accepted' || current === 'declined' || current === 'expired')
-    return <MatchStatusBanner variant={current} pendingApproval={approval} />;
-  const actions = (
-    <>
-      <Button disabled={busy} onClick={() => void respond('accept')}>
-        {t('matches.invitations.accept')}
-      </Button>
-      <Button variant="secondary" disabled={busy} onClick={() => void respond('decline')}>
-        {t('matches.invitations.decline')}
-      </Button>
-    </>
-  );
+  const over = accepted !== null || (result?.status === 'error' && isSettledError(result.code));
+  const helper = over
+    ? undefined
+    : obstacle === 'full'
+      ? [
+          t('matches.invitations.acceptLater', { deadline }),
+          final && t('matches.invitations.declineFinal')
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : obstacle
+        ? final
+          ? t('matches.invitations.declineFinal')
+          : undefined
+        : t(`matches.invitations.${final ? 'holdNoneFinal' : 'holdNone'}`);
+  const message = offline ? t('pwa.offline.unsent') : errorKey ? t(errorKey) : accepted;
   return (
-    <section aria-labelledby="match-invitation-title" aria-busy={busy} {...stylex.props(s.panel)}>
-      <h2 id="match-invitation-title" {...stylex.props(s.title)}>
-        {t('matches.invitations.title')}
-      </h2>
-      <output aria-live="polite" aria-atomic="true" {...stylex.props(s.status)}>
-        <span {...stylex.props(s.copy)}>
-          {t(`matches.invitations.${approval ? 'pendingApproval' : current}`)}
-        </span>
-        {errorKey && <span {...stylex.props(s.copy)}>{t(errorKey)}</span>}
-        {current === 'pending' && !errorKey && obstacle && (
-          <span {...stylex.props(s.copy)}>{t(MATCH_INVITATION_ERROR_COPY[obstacle])}</span>
-        )}
-      </output>
-      {offline && <p role="alert">{t('pwa.offline.unsent')}</p>}
-      {current === 'pending' && (
+    <StickyActions data-match-action-bar="" helper={helper} xstyle={shell.actionBar}>
+      {over ? (
+        <FindAnotherMatch />
+      ) : (
         <>
-          <p {...stylex.props(s.hint)}>
-            {t('matches.invitations.expiresAt', {
-              deadline: new Intl.DateTimeFormat(i18n.language, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-                timeZone: timezone
-              }).format(new Date(invitation.expires_at))
-            })}
-          </p>
-          {actionSlot === undefined ? (
-            <div {...stylex.props(s.actions)}>{actions}</div>
-          ) : (
-            actionSlot &&
-            createPortal(
-              <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
-                {actions}
-              </StickyActions>,
-              actionSlot
-            )
+          {!obstacle && (
+            <Button disabled={busy} focusableWhenDisabled onClick={() => void respond('accept')}>
+              {t('matches.invitations.accept')}
+            </Button>
           )}
+          <Button
+            variant="secondary"
+            disabled={busy}
+            focusableWhenDisabled
+            onClick={() => void respond('decline')}
+          >
+            {t('matches.invitations.declineShort')}
+          </Button>
         </>
       )}
-    </section>
+      <output
+        role={offline || errorKey ? 'alert' : 'status'}
+        aria-live={offline || errorKey ? 'assertive' : 'polite'}
+        {...stylex.props(s.status)}
+      >
+        {message}
+      </output>
+    </StickyActions>
   );
 }

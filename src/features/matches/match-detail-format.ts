@@ -95,6 +95,21 @@ export function closingDay(
   return { day: hour >= EVENING_HOUR ? 'tonight' : 'today', time };
 }
 
+/** "Wed 14:00". A deadline within a week is named by its weekday, even today's. */
+export function weekdayDeadline(
+  asOf: string,
+  cutoff: string,
+  locale: string,
+  timeZone: string
+): string {
+  const closing = closingDay(asOf, cutoff, locale, timeZone);
+  const day =
+    closing.day === 'date'
+      ? closing.date
+      : new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone }).format(new Date(cutoff));
+  return `${day} ${closing.time}`;
+}
+
 /** The match's zone name, only for a player in another zone (null until the browser knows it). */
 export function otherZoneName(
   instant: string,

@@ -173,6 +173,32 @@ describe('match invitations integration', () => {
       recipients: [f.creator.id]
     });
   });
+  it.each([
+    ['community_open', null],
+    ['invite_only', 'MATCH_REGISTRATION_INVITE_ONLY']
+  ])('lets a player who declined a %s match join only while it is open', async (kind, refusal) => {
+    const e = await f.event({ invites: [invitee] });
+    if (kind === 'invite_only')
+      await withTriggersDisabled(
+        [matchEventImmutable],
+        `update public.match_events set visibility='invite_only' where id='${e.id}';`
+      );
+    expect((await respond(e, 'decline')).error).toBeNull();
+    expect((await respond(e)).error?.message).toBe('MATCH_INVITATION_ALREADY_RESOLVED');
+    const joined = await f.rpc(invitee, 'submit_match_registration', { p_match_event_id: e.id });
+    expect(joined.error?.message ?? null).toBe(refusal);
+  });
+  it('writes one time to an accepted invitation and the registration it created', async () => {
+    const e = await f.event({ invites: [invitee] });
+    expect((await respond(e)).error).toBeNull();
+    const rows = await sqlRows(
+      `select (r.requested_at = i.responded_at and r.accepted_at = i.responded_at) same
+       from public.match_event_invites i join public.match_event_registrations r
+         on r.match_event_id = i.match_event_id and r.user_id = i.invitee_user_id
+       where i.match_event_id='${e.id}'`
+    );
+    expect(rows[0]?.same).toBe(true);
+  });
   it('expiry persists once and notifies creator and invitee once', async () => {
     const e = await f.event({ invites: [invitee] });
     await f.setCutoff(e.id, "clock_timestamp()-interval '1 second'");

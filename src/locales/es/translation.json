@@ -2222,15 +2222,9 @@
     "invitations": {
       "title": "Tu invitación al partido",
       "accept": "Aceptar invitación",
-      "decline": "Rechazar invitación",
-      "pending": "Estás invitado. La invitación no reserva una plaza.",
       "accepted": "Invitación aceptada. Tu inscripción y posición actual en la cola aparecen abajo.",
-      "declined": "Rechazaste esta invitación.",
-      "expired": "Esta invitación ha caducado.",
       "cancelled": "Esta invitación fue cancelada.",
-      "expiresAt": "Responde antes de {{deadline}}.",
       "unread": "No hemos podido cargar tu invitación.",
-      "pendingApproval": "Invitación aceptada. Tu inscripción espera la aprobación del organizador.",
       "errors": {
         "rankedMembersOnly": "Los partidos clasificatorios solo están abiertos a miembros activos de la comunidad.",
         "expired": "Esta invitación ha caducado.",
@@ -2268,6 +2262,7 @@
       },
       "holdNone": "No se reserva plaza hasta que aceptes.",
       "holdNoneFinal": "No se reserva plaza hasta que aceptes. Aquí un rechazo es definitivo.",
+      "declineFinal": "Aquí un rechazo es definitivo.",
       "acceptLater": "Puedes aceptar si se libera una plaza antes del {{deadline}}.",
       "acceptedBy": "Aceptaste la invitación de {{name}}",
       "acceptedUnnamed": "Aceptaste la invitación",
@@ -2374,9 +2369,6 @@
         "invite_only": "Partido por invitación"
       },
       "statusTitles": {
-        "accepted": "Invitación aceptada",
-        "declined": "Invitación rechazada",
-        "expired": "Invitación caducada",
         "closed": "Inscripciones cerradas",
         "started": "Partido iniciado",
         "cancelled": "Partido cancelado",

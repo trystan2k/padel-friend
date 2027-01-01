@@ -16,7 +16,19 @@ import {
   MatchRegistrationPanel,
   registrationChoice
 } from './MatchRegistrationPanel';
-import { MatchInvitationPanel } from './MatchInvitationPanel';
+import {
+  INVITATION_STATUS_ID,
+  MatchInvitationBar,
+  MatchInvitationFact,
+  useInvitationFact,
+  useMatchInvitationAnswer
+} from './MatchInvitationPanel';
+import { invitationStage } from './match-invitation-stage';
+import { answerEffect } from './place-request-rules';
+import { invitationPlaceCopy } from './place-request-copy';
+import { MATCH_INVITATION_ERROR_COPY } from './match-invitation-model';
+import { weekdayDeadline } from './match-detail-format';
+import { accessibilityStyles } from '../../components/accessibility.styles';
 import { MatchPairsSection } from './MatchPairsSection';
 import { MatchOrganizerActions } from './MatchOrganizerActions';
 import {
@@ -106,7 +118,7 @@ export function MatchDetailPage({
   disputeSettled?: SettledDecision;
   selectedResultGroup?: number;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const editTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   // A result just sent from here is not on screen yet.
@@ -122,9 +134,70 @@ export function MatchDetailPage({
   const [feedback, setFeedback] = useState<{ id: string; copied: boolean; failed: boolean } | null>(
     null
   );
-  // The sticky action bar's mount point: the invitation controller renders Accept / Decline there (Fyhbv).
-  const [actionBarSlot, setActionBarSlot] = useState<HTMLElement | null>(null);
   const eventId = event?.event_id ?? '';
+  const answer = useMatchInvitationAnswer(eventId, invitation);
+  const stage =
+    event && invitation && answer.status
+      ? invitationStage({ invitation, status: answer.status, registration, event })
+      : null;
+  const effect = event ? answerEffect(event) : null;
+  // Why a yes can't work now; ranked membership matters only while there is room.
+  const obstacle =
+    !event || stage?.kind !== 'invited'
+      ? undefined
+      : matchRegistrationIsFull(event)
+        ? ('full' as const)
+        : event.caller_eligibility === 'ranked_members_only'
+          ? ('ranked_members_only' as const)
+          : undefined;
+  const deadline = event
+    ? weekdayDeadline(
+        event.as_of,
+        event.registration_cutoff_at,
+        i18n.resolvedLanguage ?? i18n.language,
+        event.timezone
+      )
+    : '';
+  const invitationPending = stage?.kind === 'invited';
+  const declined = stage?.kind === 'declined';
+  const again =
+    event && registration && event.status !== 'cancelled'
+      ? canRegisterAgain(
+          registration,
+          registrationChoice(event, registration, matchRegistrationAction(event, asOf), declined)
+        )
+      : false;
+  const action =
+    event && registration && event.status !== 'cancelled'
+      ? registrationChoice(event, registration, matchRegistrationAction(event, asOf), declined)
+      : null;
+  const invitationFact = useInvitationFact(stage, invitation?.inviter_name ?? null, {
+    place:
+      obstacle === 'ranked_members_only'
+        ? t(MATCH_INVITATION_ERROR_COPY.ranked_members_only)
+        : effect
+          ? invitationPlaceCopy(t, effect)
+          : '',
+    deadline,
+    canJoin: action === 'join' || action === 'request',
+    closed: event !== null && signUpClosed(event)
+  });
+  // After an answer the new status is said once, and takes the focus the buttons left.
+  const [spoken, setSpoken] = useState('');
+  const followed = useRef(0);
+  const factText = invitationFact
+    ? [invitationFact.title, invitationFact.meta].filter(Boolean).join('. ')
+    : null;
+  useEffect(() => {
+    if (answer.settled === followed.current || invitationPending) return;
+    followed.current = answer.settled;
+    const target =
+      document.getElementById(INVITATION_STATUS_ID) ??
+      document.getElementById('match-registration-heading') ??
+      document.getElementById('match-detail-heading');
+    target?.focus();
+    setSpoken(factText ?? target?.textContent ?? '');
+  }, [answer.settled, invitationPending, factText]);
   const communityJoin = useCommunityJoin(community, event?.community_name ?? '');
   const canonical =
     typeof window === 'undefined'
@@ -173,27 +246,19 @@ export function MatchDetailPage({
   const joined =
     registration?.state === 'accepted' || registration?.state === 'reconfirmation_required';
   const callerOrder = registration?.state === 'accepted' ? registration.accepted_order : null;
-  // Once started, only an invitation that ended without a place is still worth telling.
-  const invitationShown =
-    !cancelled &&
-    (!started ||
-      invitation?.effective_status === 'declined' ||
-      invitation?.effective_status === 'expired');
-  // An invited caller answers the invitation in the sticky bar, so no Join / request action competes with it.
-  const invitationPending = invitationShown && invitation?.effective_status === 'pending';
+  // The invitation's own page (frames Fyhbv, c27ucrt, c37x0cg, c4aviyi). A waiting player keeps
+  // the waiting screen, and a started or withdrawn one only its line.
+  const invitationPage =
+    !started && stage !== null && stage.kind !== 'waiting' && stage.kind !== 'cancelled';
+  const accepted = stage?.kind === 'in' || stage?.kind === 'filling';
   const levelFits =
     !event.restriction_enabled ||
     event.min_level === null ||
     event.max_level === null ||
     (callerLevel !== null && callerLevel >= event.min_level && callerLevel <= event.max_level);
-  const action =
-    registration && !cancelled
-      ? registrationChoice(event, registration, matchRegistrationAction(event, asOf))
-      : null;
   // A refused or closed management read blocks the button; "closed" is the panel's own state. A
   // started match refuses every command to every reader, and still owes them what became of them.
   const blocked = !started && unavailable !== null && unavailable !== 'closed';
-  const again = registration !== null && action !== null && canRegisterAgain(registration, action);
   const newcomer = (registration?.state === 'none' || again) && !invitationPending && !blocked;
   const canAct = newcomer && (action === 'join' || action === 'request');
   const forCommunity = newcomer && action === 'ranked_members_only';
@@ -225,7 +290,9 @@ export function MatchDetailPage({
   const organizerAway =
     isCreator &&
     (registration?.state === 'withdrawn' || registration?.state === 'removed_by_creator');
+  // The accepted frames keep Share in the top bar.
   const inBar =
+    !accepted &&
     placed &&
     !started &&
     registration.state === 'accepted' &&
@@ -270,7 +337,13 @@ export function MatchDetailPage({
   // The organizer's tools, after everything a player reads; setting pairs sits below the hero.
   const lowerPanels = (
     <>
-      {placed && <MatchChangeOfPlans event={event} registration={registration} />}
+      {placed && (
+        <MatchChangeOfPlans
+          event={event}
+          registration={registration}
+          body={accepted ? t('matches.invitations.leaveBody', { deadline }) : undefined}
+        />
+      )}
       {managementError && !cancelled && (
         <LoadError
           title={t('matches.management.errors.unavailable')}
@@ -310,12 +383,14 @@ export function MatchDetailPage({
   return (
     <main data-route-chrome="navigation" {...stylex.props(stylex.defaultMarker(), shell.page)}>
       <TopBar
-        title={t('matches.detail.barTitle')}
+        title={t(`matches.${invitationPending ? 'invitations' : 'detail'}.barTitle`)}
         // The page's only `h1` is the hero's start time and venue.
         titleAs="p"
         back={{ to: '/matches', label: t('matches.back') }}
         trailing={
-          inBar ? undefined : (
+          inBar ||
+          (invitationPage &&
+            (stage?.kind === 'invited' || stage?.kind === 'expired')) ? undefined : (
             <TopBarAction aria-label={t('matches.detail.share')} onClick={() => void share()}>
               {t('matches.detail.shareShort')}
             </TopBarAction>
@@ -350,8 +425,10 @@ export function MatchDetailPage({
           joined={joined}
           forecast={forecast}
           canAct={canAct}
+          // After a decline the place is drawn as free, not as the caller's (frame c37x0cg).
           showClaim={
-            canAct || (forCommunity && communityHoldsPlace(communityJoin.state, levelFits))
+            !declined &&
+            (canAct || (forCommunity && communityHoldsPlace(communityJoin.state, levelFits)))
           }
           pairsVisible={pairsVisible}
           communityName={
@@ -384,6 +461,14 @@ export function MatchDetailPage({
             ) : undefined
           }
           afterVenue={!requestsWaiting && requestsEntry}
+          invitation={invitationPage ? stage : null}
+          invitationFact={
+            invitationFact &&
+            stage?.kind !== 'waiting' && <MatchInvitationFact fact={invitationFact} />
+          }
+          waitingTitle={
+            stage?.kind === 'waiting' ? t('matches.invitations.organizerDecides') : undefined
+          }
         >
           {requestsWaiting && requestsEntry}
           {canManagePairs && pairs}
@@ -394,29 +479,12 @@ export function MatchDetailPage({
               registration={registration}
               isOrganizer={isCreator}
               canRegisterAgain={again}
+              toldByInvitation={accepted}
               paired={
                 hero !== null &&
                 hero.players.some((player) => player.accepted_order === callerOrder) &&
                 hero.players.every((player) => player.planned_team !== undefined)
               }
-            />
-          )}
-          {/* D3: the public-guest frames are reused for signed-in states only; this route stays under _protected. */}
-          {invitation && invitationShown && (
-            <MatchInvitationPanel
-              key={event.event_id}
-              eventId={event.event_id}
-              invitation={invitation}
-              timezone={event.timezone}
-              pendingApproval={registration?.state === 'pending'}
-              obstacle={
-                matchRegistrationIsFull(event)
-                  ? 'full'
-                  : event.caller_eligibility === 'ranked_members_only'
-                    ? 'ranked_members_only'
-                    : undefined
-              }
-              actionSlot={actionBarSlot}
             />
           )}
           {!cancelled && !started && !unavailable && (
@@ -444,6 +512,7 @@ export function MatchDetailPage({
             shareStatus={shareFeedback}
             invitationPending={invitationPending}
             invitationUnread={invitation === null}
+            invitationEnded={declined || stage?.kind === 'expired' ? stage?.kind : undefined}
             placement={{
               forecast,
               completes: forecast?.kind === 'group' && event.reserve_count === 3,
@@ -486,8 +555,18 @@ export function MatchDetailPage({
             <FindAnotherMatch />
           </StickyActions>
         )}
-        {invitationPending && <div ref={setActionBarSlot} {...stylex.props(shell.barSlot)} />}
+        {invitationPending && (
+          <MatchInvitationBar
+            answer={answer}
+            obstacle={obstacle}
+            final={event.visibility !== 'community_open'}
+            deadline={deadline}
+          />
+        )}
       </div>
+      <output aria-live="polite" {...stylex.props(accessibilityStyles.visuallyHidden)}>
+        {spoken}
+      </output>
     </main>
   );
 }

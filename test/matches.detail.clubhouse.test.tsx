@@ -559,8 +559,8 @@ describe('the started match', () => {
         inviter_name: null
       }
     });
-    expect(screen.queryByText(en.matches.invitations.pendingApproval)).toBeNull();
-    expect(screen.queryByText(en.matches.invitations.accepted)).toBeNull();
+    expect(screen.queryByText(en.matches.invitations.acceptedUnnamed)).toBeNull();
+    expect(screen.queryByRole('region', { name: en.matches.invitations.title })).toBeNull();
   });
 
   it('never reads a failed result read as "no result yet"', () => {
@@ -751,26 +751,29 @@ describe('a pending invitation', () => {
     [...document.querySelectorAll('[data-match-action-bar] button, [data-match-action-bar] a')].map(
       (node) => node.textContent
     );
-  const answer = [en.matches.invitations.accept, en.matches.invitations.decline];
+  const answer = [en.matches.invitations.accept, en.matches.invitations.declineShort];
+  const declineOnly = [en.matches.invitations.declineShort];
 
   it.each([
     [
       'the match is full',
       { ...invited, accepted_count: 8, registration_open: false },
       none,
-      en.matches.invitations.errors.full
+      en.matches.invitations.place.full,
+      declineOnly
     ],
     [
       'the match is for members only',
       { ...invited, caller_eligibility: 'ranked_members_only' as const },
       none,
-      en.matches.invitations.errors.rankedMembersOnly
+      en.matches.invitations.errors.rankedMembersOnly,
+      declineOnly
     ],
-    ['the player was removed and invited again', invited, gone, null]
-  ] as const)('owns the only bar when %s', (_case, extra, registration, note) => {
+    ['the player was removed and invited again', invited, gone, null, answer]
+  ] as const)('owns the only bar when %s', (_case, extra, registration, note, buttons) => {
     mount(detail(extra), registration, 'en', { invitation });
-    expect(barButtons()).toEqual(answer);
-    expect(screen.queryAllByText(note ?? en.matches.invitations.errors.full)).toHaveLength(
+    expect(barButtons()).toEqual(buttons);
+    expect(screen.queryAllByText(note ?? en.matches.invitations.place.full)).toHaveLength(
       note ? 1 : 0
     );
   });

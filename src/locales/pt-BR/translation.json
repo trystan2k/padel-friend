@@ -2222,15 +2222,9 @@
     "invitations": {
       "title": "Seu convite para a partida",
       "accept": "Aceitar convite",
-      "decline": "Recusar convite",
-      "pending": "Você foi convidado. O convite não reserva uma vaga.",
       "accepted": "Convite aceito. Sua inscrição e posição atual na fila aparecem abaixo.",
-      "declined": "Você recusou este convite.",
-      "expired": "Este convite expirou.",
       "cancelled": "Este convite foi cancelado.",
-      "expiresAt": "Responda antes de {{deadline}}.",
       "unread": "Não foi possível carregar seu convite.",
-      "pendingApproval": "Convite aceito. Sua inscrição aguarda aprovação do organizador.",
       "errors": {
         "rankedMembersOnly": "Partidas ranqueadas só estão abertas a membros ativos da comunidade.",
         "expired": "Este convite expirou.",
@@ -2268,6 +2262,7 @@
       },
       "holdNone": "Nenhuma vaga é reservada até você aceitar.",
       "holdNoneFinal": "Nenhuma vaga é reservada até você aceitar. Aqui a recusa é definitiva.",
+      "declineFinal": "Aqui a recusa é definitiva.",
       "acceptLater": "Você pode aceitar se abrir uma vaga antes de {{deadline}}.",
       "acceptedBy": "Você aceitou o convite de {{name}}",
       "acceptedUnnamed": "Você aceitou o convite",
@@ -2374,9 +2369,6 @@
         "invite_only": "Partida por convite"
       },
       "statusTitles": {
-        "accepted": "Convite aceito",
-        "declined": "Convite recusado",
-        "expired": "Convite expirado",
         "closed": "Inscrições encerradas",
         "started": "Partida iniciada",
         "cancelled": "Partida cancelada",

@@ -64,8 +64,16 @@ export function matchRegistrationIsFull(
 export function registrationChoice(
   event: MatchRegistrationEvent,
   registration: MyMatchRegistration,
-  action: MatchRegistrationAction
+  action: MatchRegistrationAction,
+  /** A declined invitation no longer lets the caller into an invite-only match. */
+  declined = false
 ): MatchRegistrationAction {
+  if (
+    declined &&
+    event.visibility !== 'community_open' &&
+    (action === 'join' || action === 'request' || action === 'ranked_members_only')
+  )
+    return 'invited';
   // An active member may be eligible by level but still needs an invite for an
   // invite-only event. An invited caller requiring approval cannot submit a
   // request to an invite-only event, so preserve the invitation-only state there too.
@@ -144,6 +152,7 @@ export function MatchRegistrationPanel({
   unavailable = null,
   invitationPending = false,
   invitationUnread = false,
+  invitationEnded,
   placement,
   community,
   onRetry,
@@ -158,6 +167,8 @@ export function MatchRegistrationPanel({
   invitationPending?: boolean;
   /** No invitation came back for this match: an invited caller has to read it again. */
   invitationUnread?: boolean;
+  /** How the caller's invitation ended without a place. */
+  invitationEnded?: 'declined' | 'expired';
   placement: JoinPlacement;
   community: CommunityJoin;
   onRetry: () => void | Promise<void>;
@@ -192,7 +203,12 @@ export function MatchRegistrationPanel({
   const registrationAction = controller.cutoffReached
     ? 'closed'
     : matchRegistrationAction(event, now);
-  const action = registrationChoice(event, registration, registrationAction);
+  const action = registrationChoice(
+    event,
+    registration,
+    registrationAction,
+    invitationEnded === 'declined'
+  );
   const matchButton = useRef<HTMLButtonElement>(null);
   const focused = useRef(false);
   // Joining the community is a step of its own: the match button that replaces it takes focus.
@@ -283,6 +299,7 @@ export function MatchRegistrationPanel({
           invitationUnread={
             invitationUnread && registration.state === 'none' && action === 'invited'
           }
+          invitationEnded={invitationEnded}
         />
       </>
     );

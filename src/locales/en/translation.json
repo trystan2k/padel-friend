@@ -2222,15 +2222,9 @@
     "invitations": {
       "title": "Your match invitation",
       "accept": "Accept invitation",
-      "decline": "Decline invitation",
-      "pending": "You are invited. Your invitation does not reserve a place.",
       "accepted": "Invitation accepted. Your current registration and queue position appear below.",
-      "declined": "You declined this invitation.",
-      "expired": "This invitation has expired.",
       "cancelled": "This invitation was cancelled.",
-      "expiresAt": "Respond before {{deadline}}.",
       "unread": "We couldn't load your invitation.",
-      "pendingApproval": "Invitation accepted. Your registration awaits organizer approval.",
       "errors": {
         "rankedMembersOnly": "Ranked matches are only open to active community members.",
         "expired": "This invitation has expired.",
@@ -2268,6 +2262,7 @@
       },
       "holdNone": "No place is held until you accept.",
       "holdNoneFinal": "No place is held until you accept. A decline is final here.",
+      "declineFinal": "A decline is final here.",
       "acceptLater": "You can accept if a place opens before {{deadline}}.",
       "acceptedBy": "You accepted {{name}}'s invitation",
       "acceptedUnnamed": "You accepted the invitation",
@@ -2374,9 +2369,6 @@
         "invite_only": "Invite-only match"
       },
       "statusTitles": {
-        "accepted": "Invitation accepted",
-        "declined": "Invitation declined",
-        "expired": "Invitation expired",
         "closed": "Registration closed",
         "started": "Match started",
         "cancelled": "Match cancelled",

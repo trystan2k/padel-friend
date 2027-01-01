@@ -34,7 +34,7 @@ type Copy = {
       share: string;
       viewCourtLocationFor: string;
     };
-    invitations: { title: string };
+    invitations: { title: string; invitedBy: string };
     teamMode: { PREDEFINED_TEAMS: string; POST_MATCH_TEAMS: string };
     type: { friendly: string; competitive: string };
   };
@@ -620,7 +620,9 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     await expect(inviteePage.getByRole('heading', { level: 1, name: venue })).toBeVisible();
     await expect(
       inviteePage.getByRole('region', { name: en.matches.invitations.title })
-    ).toBeVisible();
+    ).toContainText(
+      en.matches.invitations.invitedBy.replace('{{name}}', host.displayName.split(' ')[0]!)
+    );
 
     const invitationRows = await matchNotificationRows(invitee, 'match_event_invitation', eventId);
     await inviteePage.goto('/notifications');

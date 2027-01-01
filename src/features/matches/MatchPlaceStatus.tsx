@@ -8,7 +8,7 @@ import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { startTime } from '../home/home-format';
 import type { MatchEventDetail } from './match-contracts';
-import { closingDay, sentAgo } from './match-detail-format';
+import { closingDay, sentAgo, weekdayDeadline } from './match-detail-format';
 import {
   canFormGroup,
   movedUp,
@@ -48,7 +48,8 @@ export function MatchPlaceStatus({
   registration,
   isOrganizer,
   canRegisterAgain,
-  paired
+  paired,
+  toldByInvitation = false
 }: {
   event: MatchEventDetail;
   registration: MyMatchRegistration;
@@ -57,6 +58,8 @@ export function MatchPlaceStatus({
   canRegisterAgain: boolean;
   /** The hero already draws the caller's set pairs, so a plain place needs no card. */
   paired: boolean;
+  /** The invitation's line already says "You're in". */
+  toldByInvitation?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -145,7 +148,7 @@ export function MatchPlaceStatus({
             mark: seats,
             action: groupLink
           };
-        return paired
+        return paired || toldByInvitation
           ? null
           : {
               title: t('matchRegistration.place.inGroupTitle', { group: status.group }),
@@ -292,9 +295,12 @@ export function MatchPlaceStatus({
 export function MatchWaitingFacts({
   event,
   organizer,
-  requestedAt
+  requestedAt,
+  title
 }: {
   event: MatchEventDetail;
+  /** Instead of "Request sent". */
+  title?: string;
   /** The organizer's first name, when known. */
   organizer: string | undefined;
   requestedAt: string | null;
@@ -302,14 +308,6 @@ export function MatchWaitingFacts({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const cutoff = event.registration_cutoff_at;
-  const closing = closingDay(event.as_of, cutoff, locale, event.timezone);
-  // A deadline within a week is named by its weekday, even today's: the answer may be read later.
-  const day =
-    closing.day === 'date'
-      ? closing.date
-      : new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: event.timezone }).format(
-          new Date(cutoff)
-        );
   return (
     <FactList
       facts={[
@@ -319,9 +317,10 @@ export function MatchWaitingFacts({
           icon: 'send',
           title: (
             <span id={HEADING_ID} tabIndex={-1}>
-              {organizer
-                ? t('matchRegistration.waiting.sent', { name: organizer })
-                : t('matchRegistration.waiting.sentUnnamed')}
+              {title ??
+                (organizer
+                  ? t('matchRegistration.waiting.sent', { name: organizer })
+                  : t('matchRegistration.waiting.sentUnnamed'))}
             </span>
           ),
           meta: requestedAt
@@ -334,7 +333,9 @@ export function MatchWaitingFacts({
           key: 'answer',
           icon: 'bell',
           title: t('matchRegistration.waiting.hear'),
-          meta: t('matchRegistration.waiting.hearBy', { deadline: `${day} ${closing.time}` })
+          meta: t('matchRegistration.waiting.hearBy', {
+            deadline: weekdayDeadline(event.as_of, cutoff, locale, event.timezone)
+          })
         }
       ]}
     />
@@ -364,10 +365,13 @@ export function MatchOrganizerRole({ note }: { note?: string }) {
 /** "Change of plans?": how to leave a place, or why it can't be left any more. */
 export function MatchChangeOfPlans({
   event,
-  registration
+  registration,
+  body
 }: {
   event: MatchEventDetail;
   registration: MyMatchRegistration;
+  /** Instead of the sentence about the closing day, while leaving is possible. */
+  body?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -393,10 +397,11 @@ export function MatchChangeOfPlans({
       body={
         closed
           ? t('matchRegistration.place.plansClosed')
-          : t(`matchRegistration.place.plans_${closing.day}`, {
+          : (body ??
+            t(`matchRegistration.place.plans_${closing.day}`, {
               time: closing.time,
               date: closing.day === 'date' ? closing.date : undefined
-            })
+            }))
       }
       action={
         closed ? undefined : (
