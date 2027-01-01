@@ -49,7 +49,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Status intro | `HrGs7` | `StatusIntro` |
 | Match hero | `o6etVb` | `src/features/matches/MatchHero.tsx` (`PairedCourt.tsx` draws the court and balance line of set pairs) |
 | Stat strip | `OJlhR` | `StatStrip` |
-| Player row | `uP7tg` | `PlayerRow` (lists on match detail; `RosterRow` is only for the join request queue) |
+| Player row | `uP7tg` | `PlayerRow` (lists on match detail) |
 | Group row | `D94nY` | `src/features/matches/GroupRow.tsx` (inside a `ListCard`) |
 | Group card | `L40TsO` | `src/features/matches/GroupCard.tsx` |
 | Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |

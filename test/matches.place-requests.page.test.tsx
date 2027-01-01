@@ -307,6 +307,12 @@ describe('place requests page', () => {
     expect(screen.queryByRole('link', { name: 'See the players' })).toBeNull();
   });
 
+  it('marks a provisional player and names one without a name', () => {
+    mount(queue({ requests: [{ ...mariana, display_name: null, is_provisional: true }] }));
+    expect(screen.getByText(createI18n('en').t('player.provisional.badge'))).toBeTruthy();
+    expect(button('Approve request from Player')).toBeTruthy();
+  });
+
   it('approves in place, announces it once and moves to the next open card', async () => {
     const { user, reads } = mount();
     mocks.decide.mockResolvedValue({ status: 'approved', replayed: false, registration: {} });

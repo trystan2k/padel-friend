@@ -11,7 +11,11 @@ import { centerStyles as styles } from './notification-center.styles';
 import type { NotificationDto } from './notification-model';
 import { notificationPresentation } from './notification-presentation';
 import { notificationRowText } from './notification-row-text';
-import { notificationDisplayKind, notificationResultHref } from './notification-target';
+import {
+  notificationDisplayKind,
+  notificationMatchHref,
+  notificationResultHref
+} from './notification-target';
 import { fullTime, shortTime } from './notification-time';
 
 type NotificationInboxRowProps = {
@@ -50,7 +54,7 @@ export function NotificationInboxRow({
   const href = item.resultContext
     ? notificationResultHref(item.resultContext)
     : match
-      ? `/matches/${encodeURIComponent(match.match_event_id)}`
+      ? notificationMatchHref(item.kind, match.match_event_id)
       : null;
   const link =
     href === null ? (

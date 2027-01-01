@@ -5,7 +5,6 @@ import { validatePublishMatch } from '../src/features/matches/matches.validators
 import {
   callerBadgeTone,
   participationTone,
-  registrationActionTone,
   registrationSourceTone,
   registrationStateTone
 } from '../src/features/matches/match-status-tone';
@@ -40,15 +39,6 @@ describe('match contract fixtures', () => {
       pending: 'neutral',
       rejected: 'danger',
       expired: 'muted'
-    });
-    expect(registrationActionTone).toEqual({
-      join: 'positive',
-      request: 'neutral',
-      full: 'danger',
-      closed: 'muted',
-      invited: 'neutral',
-      ranked_members_only: 'muted',
-      none: 'muted'
     });
     expect(registrationSourceTone).toEqual({ creator: 'muted', member: 'muted', guest: 'guest' });
     expect(callerBadgeTone).toEqual({

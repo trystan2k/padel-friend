@@ -362,9 +362,16 @@ function placeTitle(page: Page, title: string, values: Record<string, number> = 
 }
 
 /** The organizer's Place requests page, by URL until the match gets its entry row. */
+/** Through the row on the match, which counts the one request waiting. */
 async function openRequests(page: Page, eventId: string): Promise<void> {
-  await page.goto(`/matches/${eventId}/requests`);
+  await page.goto(`/matches/${eventId}`);
   await waitForHydratedPage(page);
+  await page
+    .getByRole('link', {
+      name: fill(en.matchRegistration.requests.entry.count_one, { count: '1' })
+    })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/matches/${eventId}/requests$`));
 }
 
 function requestCard(page: Page, name: string): Locator {

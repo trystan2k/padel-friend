@@ -74,6 +74,8 @@ type MatchOverviewProps = {
   children?: ReactNode;
   /** The organizer who doesn't play, after the facts. */
   role?: ReactNode;
+  /** What matters less than the players and the place: after the venue. */
+  afterVenue?: ReactNode;
 };
 
 /** Everything a player reads before deciding: when, where, with whom and under which terms. */
@@ -93,7 +95,8 @@ export function MatchOverview({
   canManagePlayers,
   waiting = null,
   children,
-  role
+  role,
+  afterVenue
 }: MatchOverviewProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -528,6 +531,7 @@ export function MatchOverview({
           label: t('matches.detail.viewCourtLocationFor', { venue: event.venue_name })
         }}
       />
+      {afterVenue}
       {!started && !waiting && (
         <MatchDetailsCard
           event={event}

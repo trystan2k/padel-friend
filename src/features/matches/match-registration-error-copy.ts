@@ -1,7 +1,7 @@
 import type { MatchRegistrationErrorCode } from './match-registration-model';
 
 // PAF-5 review F28: a single exhaustive error-code -> translation-key map shared
-// by the registration panel and the creator request queue. The server codes are
+// by the registration panel and the other registration surfaces. The server codes are
 // snake_case (`pending_duplicate`) while the copy keys are camelCase
 // (`pendingDuplicate`), so interpolating the code into a key rendered the raw key
 // on screen and `event_not_found` had no copy at all. A total `Record` over the

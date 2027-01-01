@@ -2765,8 +2765,7 @@
       "reservePosition": "Reserva nº {{position}}"
     },
     "aria": {
-      "status": "Status da inscrição",
-      "queue": "Solicitações de entrada"
+      "status": "Status da inscrição"
     },
     "join": {
       "button": "Entrar na partida",
@@ -2789,33 +2788,8 @@
       "playerFallback": "Jogador"
     },
     "queue": {
-      "joinTitle": "Solicitações de participação",
-      "requests_one": "{{count}} solicitação",
-      "requests_other": "{{count}} solicitações",
-      "emptyCopy": "Nenhuma solicitação pendente. Quando você aprova um convidado, ele ocupa a próxima posição na ordem.",
-      "title": "Solicitações de entrada",
-      "subtitle_one": "{{event}} · {{count}} para revisar",
-      "subtitle_other": "{{event}} · {{count}} para revisar",
-      "sort": "Ordenar · mais recentes",
-      "count_one": "{{count}} solicitação",
-      "count_other": "{{count}} solicitações",
-      "fifoTitle": "A aprovação define a posição na fila",
-      "fifoCopy": "Quando você aprova um convidado, ele ocupa a próxima posição na ordem.",
-      "typeGuest": "Convidado público",
-      "typeOutOfRange": "Fora da faixa",
-      "typeUnrated": "Sem nível",
-      "contextGuest": "Não é membro da comunidade · Solicitada {{when}}",
-      "contextAboveRange": "Acima da sua faixa {{min}}–{{max}} · Solicitada {{when}}",
-      "contextBelowRange": "Abaixo da sua faixa {{min}}–{{max}} · Solicitada {{when}}",
-      "contextUnrated": "Sem nível definido · faixa {{min}}–{{max}} · Solicitada {{when}}",
-      "contextMember": "Membro da comunidade · Solicitada {{when}}",
       "approve": "Aprovar",
       "decline": "Recusar",
-      "empty": "Nenhuma solicitação pendente.",
-      "error": "Não foi possível carregar as solicitações.",
-      "loading": "Carregando solicitações…",
-      "retry": "Tentar novamente",
-      "requesterFallback": "Jogador convidado",
       "approveLabel": "Aprovar solicitação de {{name}}",
       "declineLabel": "Recusar solicitação de {{name}}"
     },
@@ -2823,8 +2797,6 @@
       "rankedMembersOnly": "Partidas ranqueadas só estão abertas a membros ativos da comunidade.",
       "accepted": "Você entrou na partida.",
       "pending": "Solicitação enviada ao organizador.",
-      "approved": "Solicitação aprovada.",
-      "rejected": "Solicitação recusada.",
       "offline": "Você está offline. Reconecte para continuar.",
       "error": "Algo deu errado. Tente novamente.",
       "full": "Esta partida está cheia. Sua solicitação não foi criada.",

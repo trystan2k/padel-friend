@@ -29,7 +29,6 @@ const stylesFor = [
   'TextLink/text-link.styles.ts',
   'StatusBadge/status-badge.styles.ts',
   'Card/card.styles.ts',
-  'RosterRow/roster-row.styles.ts',
   'Divider/divider.styles.ts',
   'AccountPrompt/account-prompt.styles.ts',
   'control.styles.ts'

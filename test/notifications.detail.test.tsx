@@ -478,6 +478,15 @@ describe('notification detail page', () => {
       'INVALID_NOTIFICATION_TARGET'
     );
   });
+  it('opens the place requests from a request, also an old one without its answer', async () => {
+    mountPage(
+      { ...availableMatch, kind: 'match_registration_requested' },
+      matchContext('Central Court')
+    );
+    expect(
+      (await screen.findByRole('link', { name: copy.match.openEvent })).getAttribute('href')
+    ).toBe(`/matches/${availableMatch.match_event_id}/requests`);
+  });
   it.each(['match_event_ownership_transferred', 'match_event_cancelled'] as const)(
     'renders %s with a safe event target and noninvitation heading',
     async (kind) => {

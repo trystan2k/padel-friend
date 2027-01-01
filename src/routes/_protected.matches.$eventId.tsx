@@ -297,8 +297,13 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
         callerLevel={data.callerLevel}
         isCreator={data.isCreator}
         management={data.eventManagement}
-        queue={data.queue}
-        queueError={data.queueFailed}
+        requests={
+          data.queue && {
+            open: data.queue.requests.length,
+            answered: data.queue.answered.length
+          }
+        }
+        requestsError={data.queueFailed}
         roster={data.roster}
         community={data.community}
         invitation={data.invitation}

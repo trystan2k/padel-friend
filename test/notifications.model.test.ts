@@ -6,6 +6,7 @@ import {
   decodeMatchNotificationContext,
   decodeNotificationTarget,
   decodeResultNotificationContext,
+  notificationMatchHref,
   notificationRepairDiagnosticsHref,
   notificationResultHref
 } from '../src/features/notifications/notification-target';
@@ -384,5 +385,15 @@ describe('teams, sets and levels on a result notification', () => {
       expect(() => decodeMatchNotificationContext({ ...answer, ...overrides })).toThrow(
         'INVALID_NOTIFICATION_MATCH_CONTEXT'
       );
+  });
+});
+
+describe('the link of a match notification', () => {
+  it('needs the kind and the match id only: a place request opens the requests', () => {
+    expect(notificationMatchHref('match_registration_requested', eventId)).toBe(
+      `/matches/${eventId}/requests`
+    );
+    for (const kind of ['match_registration_approved', null, undefined])
+      expect(notificationMatchHref(kind, eventId)).toBe(`/matches/${eventId}`);
   });
 });

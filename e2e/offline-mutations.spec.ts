@@ -29,6 +29,11 @@ test('offline join and approval show unsent state and reconnect never replays ei
     ).toBeNull();
     const host = await f.page(f.creator);
     await f.open(host, id);
+    await host
+      .getByRole('link', {
+        name: fill(en.matchRegistration.requests.entry.count_one, { count: '1' })
+      })
+      .click();
     const approve = host.getByRole('button', {
       name: fill(en.matchRegistration.queue.approveLabel, { name: f.guest.name })
     });
@@ -36,9 +41,7 @@ test('offline join and approval show unsent state and reconnect never replays ei
     await host.context().setOffline(true);
     await expect(approve).toBeDisabled();
     await expect(
-      host
-        .getByRole('region', { name: en.matchRegistration.queue.title })
-        .getByText(en.matchRegistration.feedback.offline, { exact: true })
+      host.getByText(en.matchRegistration.requests.offline, { exact: true })
     ).toBeVisible();
     await host.context().setOffline(false);
     await expect(approve).toBeEnabled();

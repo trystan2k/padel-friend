@@ -52,10 +52,9 @@ describe('large text layouts', () => {
     expect(styles).toContain("paddingBlockEnd: 'var(--space-8)'");
   });
   it('stacks Decline and Approve when a column gets too narrow for a word', () => {
-    const styles = read('features/matches/match-registration.styles.ts');
-    expect(rule(styles, 'actionsPair')).toContain(
-      "gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7em), 1fr))'"
-    );
+    const styles = read('components/ui/RequestCard/request-card.styles.ts');
+    expect(rule(styles, 'actions')).toContain("flexWrap: 'wrap'");
+    expect(rule(styles, 'action')).toContain("flex: '1 1 max-content'");
   });
   it('never cuts the court note on a match card or on Home', () => {
     const card = read('features/matches/match-card.styles.ts');

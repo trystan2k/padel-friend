@@ -25,15 +25,11 @@ import {
 } from './MatchManagementUnavailable';
 import type { ManagementParticipant, MatchEventManagement } from './match-management-model';
 import type { MatchInvitation } from './match-invitation-model';
-import { MatchRequestQueue } from './MatchRequestQueue';
+import { PlaceRequestsEntry, type PlaceRequestCounts } from './PlaceRequestsEntry';
 import { useAwaitingRead } from './awaiting-result-read';
 import { AwaitingReadNote } from './AwaitingReadNote';
 import type { MatchEventDetail } from './match-contracts';
-import type {
-  MatchRegistrationQueue,
-  MatchRosterEntry,
-  MyMatchRegistration
-} from './match-registration-model';
+import type { MatchRosterEntry, MyMatchRegistration } from './match-registration-model';
 import {
   canFormGroup,
   forecastPlace,
@@ -69,8 +65,8 @@ export function MatchDetailPage({
   registrationError = false,
   callerLevel = null,
   isCreator = false,
-  queue = null,
-  queueError = false,
+  requests = null,
+  requestsError = false,
   roster = null,
   invitation = null,
   community = null,
@@ -92,8 +88,9 @@ export function MatchDetailPage({
   registrationError?: boolean;
   callerLevel?: number | null;
   isCreator?: boolean;
-  queue?: MatchRegistrationQueue | null;
-  queueError?: boolean;
+  /** The organizer's place requests; null for everybody else. */
+  requests?: PlaceRequestCounts | null;
+  requestsError?: boolean;
   roster?: MatchRosterEntry[] | null;
   invitation?: MatchInvitation | null;
   /** Read only for a members-only match with registration open. */
@@ -258,6 +255,18 @@ export function MatchDetailPage({
       courtAbove={hero?.number}
     />
   );
+  // The way to the place requests: below the hero while some wait for an answer, further down
+  // afterwards. A match that never had one shows nothing.
+  const requestsShown =
+    isCreator &&
+    !cancelled &&
+    !started &&
+    (!unavailable || unavailable === 'closed') &&
+    (requestsError || (requests !== null && requests.open + requests.answered > 0));
+  const requestsWaiting = requests !== null && requests.open > 0 && !signUpClosed(event);
+  const requestsEntry = requestsShown && (
+    <PlaceRequestsEntry eventId={eventId} counts={requests} waiting={requestsWaiting} />
+  );
   // The organizer's tools, after everything a player reads; setting pairs sits below the hero.
   const lowerPanels = (
     <>
@@ -282,16 +291,6 @@ export function MatchDetailPage({
         <Button size="md" ref={editTrigger} onClick={() => setEditing(true)}>
           {t('matches.management.edit.title')}
         </Button>
-      )}
-      {isCreator && !cancelled && !unavailable && (
-        <MatchRequestQueue
-          eventId={eventId}
-          queue={queue}
-          minLevel={event.min_level}
-          maxLevel={event.max_level}
-          error={queueError}
-          onRetry={onRetry}
-        />
       )}
     </>
   );
@@ -384,7 +383,9 @@ export function MatchDetailPage({
               />
             ) : undefined
           }
+          afterVenue={!requestsWaiting && requestsEntry}
         >
+          {requestsWaiting && requestsEntry}
           {canManagePairs && pairs}
           {placed && (
             <MatchPlaceStatus

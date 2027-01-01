@@ -347,6 +347,11 @@ describe('notification inbox states', () => {
   it.each([
     ['match', { matchContext }, `/matches/${id(900)}`],
     [
+      'place request, even an old one',
+      { kind: 'match_registration_requested', category: 'matches' as const, matchContext },
+      `/matches/${id(900)}/requests`
+    ],
+    [
       'result',
       {
         category: 'results' as const,

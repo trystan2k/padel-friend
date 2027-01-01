@@ -2765,8 +2765,7 @@
       "reservePosition": "Reserve #{{position}}"
     },
     "aria": {
-      "status": "Registration status",
-      "queue": "Join requests"
+      "status": "Registration status"
     },
     "join": {
       "button": "Join match",
@@ -2789,33 +2788,8 @@
       "playerFallback": "Player"
     },
     "queue": {
-      "joinTitle": "Join requests",
-      "requests_one": "{{count}} request",
-      "requests_other": "{{count}} requests",
-      "emptyCopy": "No pending requests. When you approve a guest, they take the next place in order.",
-      "title": "Join requests",
-      "subtitle_one": "{{event}} · {{count}} to review",
-      "subtitle_other": "{{event}} · {{count}} to review",
-      "sort": "Sort · newest",
-      "count_one": "{{count}} request",
-      "count_other": "{{count}} requests",
-      "fifoTitle": "Approval sets the queue position",
-      "fifoCopy": "When you approve a guest, they take the next place in order.",
-      "typeGuest": "Public guest",
-      "typeOutOfRange": "Out of range",
-      "typeUnrated": "No level",
-      "contextGuest": "Not a community member · Requested {{when}}",
-      "contextAboveRange": "Above your {{min}}–{{max}} range · Requested {{when}}",
-      "contextBelowRange": "Below your {{min}}–{{max}} range · Requested {{when}}",
-      "contextUnrated": "No level set · range {{min}}–{{max}} · Requested {{when}}",
-      "contextMember": "Community member · Requested {{when}}",
       "approve": "Approve",
       "decline": "Decline",
-      "empty": "No pending requests.",
-      "error": "Could not load requests.",
-      "loading": "Loading requests…",
-      "retry": "Retry",
-      "requesterFallback": "Guest player",
       "approveLabel": "Approve request from {{name}}",
       "declineLabel": "Decline request from {{name}}"
     },
@@ -2823,8 +2797,6 @@
       "rankedMembersOnly": "Ranked matches are only open to active community members.",
       "accepted": "You've joined the match.",
       "pending": "Request sent to the organizer.",
-      "approved": "Request approved.",
-      "rejected": "Request declined.",
       "offline": "You are offline. Reconnect to continue.",
       "error": "Something went wrong. Try again.",
       "full": "This match is full. Your request was not created.",

@@ -892,6 +892,73 @@ describe('the organizer', () => {
   });
 });
 
+describe('place requests row', () => {
+  const organizer = (
+    requests: { open: number; answered: number } | null,
+    event: Partial<MatchEventDetail> = {},
+    props: Partial<Parameters<typeof MatchDetailPage>[0]> = {}
+  ) =>
+    mount(detail({ caller_eligibility: 'creator', ...event }), accepted(), 'en', {
+      isCreator: true,
+      requests,
+      ...props
+    });
+  const entry = en.matchRegistration.requests.entry;
+  const row = () => screen.queryByRole('link', { name: /place request/i });
+  const before = (first: Node, second: Node) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const venue = () => screen.getByRole('link', { name: /Court Central/ });
+
+  it.each([
+    [1, '1 place request'],
+    [3, '3 place requests']
+  ])('names the count of %i open requests, above the players', (open, name) => {
+    organizer({ open, answered: 1 });
+    const link = screen.getByRole('link', { name });
+    expect(link.getAttribute('href')).toBe(`/matches/${EVENT_ID}/requests`);
+    expect(screen.getByText(entry.waiting)).toBeTruthy();
+    expect(before(link, region(detailCopy.alsoPlaying))).toBe(true);
+    // Nothing is answered here any more.
+    expect(screen.queryByRole('button', { name: /^(Approve|Decline)/ })).toBeNull();
+  });
+
+  it('stays as a plain row further down once all are answered, and follows a newer read', () => {
+    const view = organizer({ open: 0, answered: 2 });
+    const link = screen.getByRole('link', { name: en.matchRegistration.requests.title });
+    expect(screen.getByText(entry.allAnswered)).toBeTruthy();
+    expect(before(venue(), link)).toBe(true);
+    view.unmount();
+    organizer({ open: 2, answered: 0 });
+    expect(screen.getByRole('link', { name: '2 place requests' })).toBeTruthy();
+  });
+
+  it('asks for no answer after registration closed', () => {
+    organizer(
+      { open: 2, answered: 0 },
+      { registration_cutoff_at: '2020-01-01T00:00:00.000Z', registration_open: false }
+    );
+    expect(screen.getByRole('link', { name: en.matchRegistration.requests.title })).toBeTruthy();
+    expect(screen.queryByText(entry.waiting)).toBeNull();
+    expect(screen.queryByText(entry.allAnswered)).toBeNull();
+  });
+
+  it('stays when the requests could not be read, so the page can offer a retry', () => {
+    organizer(null, {}, { requestsError: true });
+    expect(screen.getByRole('link', { name: en.matchRegistration.requests.title })).toBeTruthy();
+    expect(screen.queryByText(entry.allAnswered)).toBeNull();
+  });
+
+  it.each([
+    ['never had a request', { open: 0, answered: 0 }, {}, {}],
+    ['was cancelled', { open: 1, answered: 0 }, { status: 'cancelled' as const }, {}],
+    ['has started', { open: 1, answered: 0 }, { is_past: true }, {}],
+    ['is read by a player', { open: 1, answered: 1 }, {}, { isCreator: false }]
+  ])('shows nothing when the match %s', (_name, requests, event, props) => {
+    organizer(requests, event, props);
+    expect(row()).toBeNull();
+  });
+});
+
 describe('a closed match', () => {
   it('states that it is closed once above the bar', () => {
     mount(
