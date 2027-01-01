@@ -14234,6 +14234,22 @@
                                   ]
                                 },
                                 {
+                                  "id": "dFfWe",
+                                  "type": "ref",
+                                  "ref": "pScvz",
+                                  "variant": {
+                                    "tone": "error"
+                                  },
+                                  "name": "Save error",
+                                  "enabled": false,
+                                  "width": "fill_container(0)",
+                                  "descendants": {
+                                    "Z57np": {
+                                      "content": "Could not save. Try again."
+                                    }
+                                  }
+                                },
+                                {
                                   "type": "frame",
                                   "id": "Hf92F",
                                   "name": "Request actions",
@@ -85270,6 +85286,290 @@
                               "content": "Leave match"
                             }
                           }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "R1Nks",
+              "name": "Row 9 — When saving fails",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "oq6t1",
+                  "name": "Place requests — save failed",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "N3iF67",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Place requests"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sI6Sh",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-32",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "cttG4",
+                          "type": "ref",
+                          "ref": "kiJQa",
+                          "name": "Page intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "jOnrw": {
+                              "content": "3 requests for 2 places"
+                            },
+                            "VEu9q": {
+                              "content": "Whoever you approve first gets in."
+                            }
+                          }
+                        },
+                        {
+                          "id": "bJSk3",
+                          "type": "ref",
+                          "ref": "o6etVb",
+                          "name": "Match hero",
+                          "width": "fill_container",
+                          "descendants": {
+                            "IxnE2": {
+                              "content": "Sat 28 Sep, 09:00"
+                            },
+                            "WSGnx": {
+                              "variant": {
+                                "tone": "neutral"
+                              }
+                            },
+                            "WSGnx/xVpqM": {
+                              "icon": "circle-off"
+                            },
+                            "WSGnx/r4DTgK": {
+                              "content": "Unranked"
+                            },
+                            "U9prD": {
+                              "enabled": false
+                            },
+                            "v0mF6": {
+                              "content": "Padel Arena Central"
+                            },
+                            "WtMAm": {
+                              "content": "Registration closes tonight, 22:30"
+                            },
+                            "I18Mc0": {
+                              "content": "Group 1"
+                            },
+                            "kV69X": {
+                              "content": "2 places left"
+                            },
+                            "P08ci/I1lRm": {
+                              "variant": {
+                                "tone": "self",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/I1lRm/vo2yA": {
+                              "content": "TR"
+                            },
+                            "P08ci/fCYV1": {
+                              "fill": "$onHero",
+                              "content": "You · 3.82"
+                            },
+                            "P08ci/L8Hur": {
+                              "variant": {
+                                "tone": "court",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/L8Hur/EoKgz": {
+                              "content": "AM"
+                            },
+                            "P08ci/OFwCd": {
+                              "fill": "$heroCopy",
+                              "content": "Ana · 3.78"
+                            },
+                            "P08ci/ymOoW": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/EcGXp": {
+                              "fill": "$onHero",
+                              "content": "Mariana?"
+                            },
+                            "P08ci/mMoCr": {
+                              "variant": {
+                                "tone": "open",
+                                "size": "md"
+                              }
+                            },
+                            "P08ci/M2sAV9": {
+                              "fill": "$heroCopy",
+                              "content": "Free"
+                            },
+                            "bi17B": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Y7aPIe",
+                          "name": "Oldest first",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "YscuF",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Oldest first"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "V7onR",
+                              "type": "ref",
+                              "ref": "F77Yo",
+                              "name": "Request · Mariana Costa",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "open"
+                              },
+                              "descendants": {
+                                "n0wfGz/DtvZC": {
+                                  "content": "MC"
+                                },
+                                "EAhWL": {
+                                  "content": "Mariana Costa"
+                                },
+                                "xkZkx": {
+                                  "content": "Member · asked 25 min ago"
+                                },
+                                "PHMEl": {
+                                  "content": "3.60"
+                                },
+                                "KyDJr": {
+                                  "content": "With Mariana, the group averages 3.73"
+                                },
+                                "dFfWe": {
+                                  "enabled": true
+                                }
+                              }
+                            },
+                            {
+                              "id": "m5iAqj",
+                              "type": "ref",
+                              "ref": "F77Yo",
+                              "name": "Request · Rafa Gómez",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "open"
+                              },
+                              "descendants": {
+                                "n0wfGz/DtvZC": {
+                                  "content": "RG"
+                                },
+                                "EAhWL": {
+                                  "content": "Rafa Gómez"
+                                },
+                                "xkZkx": {
+                                  "content": "Member · asked 18 min ago"
+                                },
+                                "PHMEl": {
+                                  "content": "4.10"
+                                },
+                                "P5Gwgk": {
+                                  "enabled": true
+                                },
+                                "t3QLt": {
+                                  "variant": {
+                                    "tone": "warning"
+                                  }
+                                },
+                                "t3QLt/Z4c6K": {
+                                  "icon": "triangle-alert"
+                                },
+                                "t3QLt/XGat6": {
+                                  "content": "Above your 3.0–4.0"
+                                },
+                                "KyDJr": {
+                                  "content": "With Rafa, the group averages 3.90"
+                                }
+                              }
+                            },
+                            {
+                              "id": "iBCAu",
+                              "type": "ref",
+                              "ref": "F77Yo",
+                              "name": "Request · Beatriz Romero",
+                              "width": "fill_container",
+                              "variant": {
+                                "state": "open"
+                              },
+                              "descendants": {
+                                "n0wfGz/DtvZC": {
+                                  "content": "BR"
+                                },
+                                "EAhWL": {
+                                  "content": "Beatriz Romero"
+                                },
+                                "xkZkx": {
+                                  "content": "Asked 6 min ago"
+                                },
+                                "PHMEl": {
+                                  "content": "3.50"
+                                },
+                                "P5Gwgk": {
+                                  "enabled": true
+                                },
+                                "t3QLt/xVpqM": {
+                                  "icon": "user-round"
+                                },
+                                "t3QLt/r4DTgK": {
+                                  "content": "Guest"
+                                },
+                                "KyDJr": {
+                                  "content": "With Beatriz, the group averages 3.70"
+                                }
+                              }
+                            }
+                          ]
                         }
                       ]
                     }
