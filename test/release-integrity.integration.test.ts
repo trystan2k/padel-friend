@@ -77,14 +77,18 @@ describe.skipIf(!environment.env)('release integrity', { timeout: 900_000 }, () 
     );
   });
   afterAll(async () => {
-    if (kit) await realignStatisticsProjection();
-    if (jobId)
-      await fixtureSql(`delete from public.operational_alerts where reference = '${jobId}';`);
-    if (kit)
-      await fixtureSql(
-        `delete from public.operational_job_events where reference in (select id from public.result_repair_jobs where community_id='${kit.communityId}') or reference in (select p.id from public.match_event_result_proposals p join public.match_events e on e.id=p.match_event_id where e.community_id='${kit.communityId}'); delete from public.operational_alerts where reference in(select n.id::text from public.notifications n where recipient_user_id=any(array[${kit.players.map((p) => `'${p.id}'`).join(',')}]::uuid[])) or reference='configuration';`
-      );
-    await kit?.cleanup();
+    // A failing realignment must not leave this suite's rows behind for later files.
+    try {
+      if (kit) await realignStatisticsProjection();
+    } finally {
+      if (jobId)
+        await fixtureSql(`delete from public.operational_alerts where reference = '${jobId}';`);
+      if (kit)
+        await fixtureSql(
+          `delete from public.operational_job_events where reference in (select id from public.result_repair_jobs where community_id='${kit.communityId}') or reference in (select p.id from public.match_event_result_proposals p join public.match_events e on e.id=p.match_event_id where e.community_id='${kit.communityId}'); delete from public.operational_alerts where reference in(select n.id::text from public.notifications n where recipient_user_id=any(array[${kit.players.map((p) => `'${p.id}'`).join(',')}]::uuid[])) or reference='configuration';`
+        );
+      await kit?.cleanup();
+    }
   });
 
   it('restores the representative source twice with identical invariants', () => {

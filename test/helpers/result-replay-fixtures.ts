@@ -195,7 +195,7 @@ const SEAM = 'public.result_repair_publish_derived(uuid, bigint)';
  * of a later file fails with STATISTICS_STALE_REVISION.
  */
 export async function realignStatisticsProjection(): Promise<void> {
-  await fixtureSql('select public.statistics_publish();');
+  await fixtureSql('select public.statistics_publish(); select public.statistics_rank_refresh();');
 }
 
 /**
