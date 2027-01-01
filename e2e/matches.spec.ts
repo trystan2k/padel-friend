@@ -622,7 +622,7 @@ test('invite_only stays invisible until an explicit invitation and never auto-re
     await expect(invitation).toContainText(
       en.matches.invitations.invitedBy.replace('{{name}}', host.displayName.split(' ')[0]!)
     );
-    // Seen without scrolling, above the bar with the answers.
+    // Inside the viewport without scrolling; this does not tell whether the bar covers it.
     await expect(invitation).toBeInViewport({ ratio: 1 });
 
     const invitationRows = await matchNotificationRows(invitee, 'match_event_invitation', eventId);

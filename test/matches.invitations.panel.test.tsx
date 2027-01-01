@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import * as stylex from '@stylexjs/stylex';
 import { controlStyles } from '../src/components/ui/control.styles';
+import { styles as statStyles } from '../src/components/ui/StatStrip/stat-strip.styles';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -289,6 +290,13 @@ describe('an invitation to answer', () => {
     mount({ event: match({ registration_cutoff_at: '2030-01-31T14:00:00.000Z' }) });
     const value = screen.getByText(en.matches.detail.facts.closes).nextElementSibling!;
     expect(value.textContent).toBe('Jan\u00a031 2:00\u00a0PM');
+  });
+
+  it.each(['EUR', 'BRL'] as const)('never breaks inside a price (%s)', (currency) => {
+    const i18n = mount({ event: match({ price_minor: 12550, currency }) }, 'pt-BR');
+    const value = screen.getByText(i18n.t('matches.detail.facts.perPlayer')).nextElementSibling!;
+    const unbroken = stylex.props(statStyles.unbroken).className!.split(' ');
+    expect([...value.classList]).toEqual(expect.arrayContaining(unbroken));
   });
 
   it('reads as expired once registration has closed', () => {

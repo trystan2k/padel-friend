@@ -53,11 +53,12 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)',
     lineHeight: 'var(--font-line-height-snug)'
   },
-  // On a narrow phone the value may break again, at its ordinary spaces only.
+  // Breaks at ordinary spaces only, and only on a card too narrow for three facts on one line
+  // each (a 360px phone). A non-breaking space, as inside a price or a date, never breaks.
   unbroken: {
     // Without this the column could shrink to a single character and split a word.
     overflowWrap: 'normal',
-    whiteSpace: { default: 'nowrap', '@container (max-width: 21em)': 'normal' }
+    whiteSpace: { default: 'nowrap', '@container (max-width: 24em)': 'normal' }
   },
   label: {
     color: 'var(--color-muted)',

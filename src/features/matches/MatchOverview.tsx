@@ -357,6 +357,7 @@ export function MatchOverview({
       ? [
           {
             value: money(values.price),
+            unbroken: true,
             label: t('matches.detail.facts.perPlayer')
           }
         ]

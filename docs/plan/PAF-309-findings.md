@@ -2,19 +2,23 @@
 
 | id | severity | scope | location | title | status | owner | iteration | disposition evidence |
 | -- | -- | -- | -- | -- | -- | -- | -- | -- |
-| C1 | minor | required | MatchInvitationPanel.tsx:208 | Invitation implies accepting secures a place when approval is needed | open | implementer | 1 | Epic AC: never promise a place |
-| C2 | minor | required | use-match-registration.ts:283 | Fast device clock closes requests early | open | implementer | 1 | PAF-314: server time decides |
-| C3 | minor | required | PlaceRequestsPage.tsx:193 | False "was not declined" and "is in" messages | open | implementer | 1 | Introduced |
-| C4 | nit | required | use-match-registration.ts:352 | Unused queue retry and lastAction | open | implementer | 1 | Introduced |
-| C5 | nit | required | e2e/matches-registration.spec.ts:364 | Stale comment | open | implementer | 1 | Introduced |
-| U1 | major | required | PlaceRequestsPage.tsx:524 | "Add to reserve" name lacks visible label (WCAG 2.5.3) | open | implementer | 1 | Introduced |
-| U2 | minor | related | MatchOverview.tsx:376 | Wrapped closing date hides invitation line behind bar | open | implementer | 1 | Introduced |
-| U3 | minor | related | MatchInvitationPanel.tsx:182 | Accepting announces two messages | open | implementer | 1 | Introduced |
-| U4 | minor | required | MatchInvitationPanel.tsx:147 | Focused status titles lack token focus ring | open | implementer | 1 | Introduced |
-| U5 | minor | required | PlaceRequestsPage.tsx:508 | Wrong icon for "No level yet" | open | implementer | 1 | Frame kjW3V |
-| U6 | minor | required | MatchOverview.tsx:190 | Accepted hero says "4/4 playing", frame says "Full" | open | implementer | 1 | Frame c27ucrt, user decision 4 |
-| U7 | minor | related | PlaceRequestsStates.tsx:74 | Unavailable screen can take focus back | open | implementer | 1 | Page newly depends on it |
-| U8 | minor | required | RequestCard.tsx:164 | Card error notice has no frame | open | user | 1 | Approval asked |
-| U9 | nit | required | locales translation.json | Unused invitations.pill.reserve key | open | implementer | 1 | Same as C4 second half |
-| U10 | minor | optional | status-badge.styles.ts:22 | Dark hero pills lose shape | observed | designer | 1 | Text 9.16:1 passes AA; tokens match frame |
-| U11 | nit | unrelated | provisional-badge.styles.ts:4 | Badge icon 10px, Pencil 14px | observed | - | 1 | Pre-existing |
+| C1 | minor | required | MatchInvitationPanel.tsx | Invitation implies accepting secures a place when approval is needed | fixed | implementer | 1 | Panel test; UX re-review passed |
+| C2 | minor | required | use-match-registration.ts | Fast device clock closes requests early | fixed | implementer | 1 | Skewed-clock controller test |
+| C3 | minor | required | PlaceRequestsPage.tsx | False "was not declined" and "is in" messages | fixed | implementer | 1 | Page tests |
+| C4 | nit | required | use-match-registration.ts | Unused queue retry and lastAction | fixed | implementer | 1 | Removed |
+| C5 | nit | required | e2e/matches-registration.spec.ts | Stale comment | fixed | implementer | 1 | Removed |
+| C6 | minor | related | MatchRegistrationPanel.tsx, MatchDetailPage.tsx | Player panel closing time used device clock | fixed | implementer | 1 | Skewed-clock panel test |
+| U1 | major | required | PlaceRequestsPage.tsx | "Add to reserve" name lacks visible label (WCAG 2.5.3) | fixed | implementer | 1 | Page test per language; re-review |
+| U2 | minor | related | StatStrip | Wrapped closing date hides invitation line behind bar | fixed | implementer | 1 | Panel test; re-review accepted remaining overlap |
+| U3 | minor | related | MatchInvitationPanel.tsx | Accepting announces two messages | fixed | implementer | 1 | Panel test; re-review |
+| U4 | minor | required | MatchInvitationPanel.tsx | Focused status titles lack token focus ring | fixed | implementer | 1 | Tests; re-review |
+| U5 | minor | required | PlaceRequestsPage.tsx | Wrong icon for "No level yet" | fixed | implementer | 1 | Page test; re-review |
+| U6 | minor | required | MatchOverview.tsx | Accepted hero says "4/4 playing", frame says "Full" | fixed | implementer | 1 | Panel test; re-review |
+| U7 | minor | related | MatchManagementUnavailable.tsx | Unavailable screen can take focus back | fixed | implementer | 1 | Unit test |
+| U8 | minor | required | RequestCard.tsx | Card error notice has no frame | fixed | user | 1 | User approved; frame oq6t1; re-review |
+| U9 | nit | required | locales | Unused invitations.pill.reserve key | fixed | implementer | 1 | Removed |
+| U10 | minor | optional | status-badge.styles.ts | Dark hero pills lose shape | observed | designer | 1 | Text 9.16:1 passes AA; tokens match frame |
+| U11 | nit | unrelated | provisional-badge.styles.ts | Badge icon 10px, Pencil 14px | observed | - | 1 | Pre-existing |
+| D1 | minor | required | stat-strip.styles.ts | Price splits mid-number at 360px | fixed | implementer | 2 | Panel test pt-BR EUR/BRL; screenshots |
+| D2 | nit | required | e2e/matches.spec.ts | Comment overstates viewport check | fixed | implementer | 2 | Comment corrected |
+| D3 | minor | optional | MatchInvitationPanel.tsx | Long approval text or long names put the invitation line under the bar at 390px | observed | designer | 2 | Page scrolls; bar states the condition |
