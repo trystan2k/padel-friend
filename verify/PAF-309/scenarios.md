@@ -46,3 +46,4 @@ No scenario is preview only.
 - local-6: 10 passed, 1 failed. 03: app defect. After the refused approval, focus ends on the page heading, not on the changed card.
 - local-7: 10 passed, 1 failed (same app defect). The focus check in 03 is now soft, so the remaining steps run and pass; the scenario still fails. Not fixed.
 - Fix round 1 (owner's decision): the focus defect of 03 and three design differences (accepted leave text, disabled Decline on request cards, organizer's match detail). The "Decline" button on the changed card stays.
+- local-8: 11 passed, 0 failed, after fix round 1. `run.json` records dirty only because `docs/design/padel-friend-clubhouse.pen` was being edited at the same time.
