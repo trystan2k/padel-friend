@@ -214,12 +214,14 @@ export const Route = createFileRoute('/_protected/matches/$eventId')({
       loadCallerLevel(reads),
       isCreator
         ? loadMatchRequestQueue(params.eventId, reads)
-        : // Unread management leaves the organizer unknown: the requests page offers a retry.
+        : // Unread management skips the queue. The requests page offers its organizer a retry, as
+          // the event read names them; anybody else is told nothing about requests.
           Promise.resolve({
             queue: null,
             queueFailed:
-              capabilities === null ||
-              (capabilities.status === 'error' && capabilities.code === 'unavailable')
+              detail.event?.caller_eligibility === 'creator' &&
+              (capabilities === null ||
+                (capabilities.status === 'error' && capabilities.code === 'unavailable'))
           }),
       loadMatchRoster(params.eventId, detail.event, reads),
       reads.read(

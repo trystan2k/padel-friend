@@ -645,6 +645,8 @@ describe('place requests states', () => {
     await user.click(button(approveMariana));
     expect(screen.getByText('This match is unavailable.')).toBeTruthy();
     expect(screen.queryByText('Mariana Costa')).toBeNull();
+    // Nothing to retry, so no button that would do nothing.
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('says on the card that an answer was not saved, after reading again', async () => {

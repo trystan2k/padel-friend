@@ -136,10 +136,13 @@ describe('match detail registration route loaders', () => {
     expect(await load({ status: 'error', code: 'forbidden' })).not.toContain('eventManagement');
   });
   it('marks the queue unread when who organizes could not be read', async () => {
-    mocks.getMatchEvent.mockResolvedValue({
-      status: 'ok',
-      event: { event_id: EVENT_ID, caller_badge: 'creator' }
-    });
+    // The event read says who organizes too: `creator` is whoever holds the match now.
+    const readBy = (caller_eligibility: string) =>
+      mocks.getMatchEvent.mockResolvedValue({
+        status: 'ok',
+        event: { event_id: EVENT_ID, caller_eligibility }
+      });
+    readBy('creator');
     mocks.getMyMatchRegistration.mockResolvedValue({
       status: 'ok',
       registration: { state: 'none' }
@@ -152,6 +155,18 @@ describe('match detail registration route loaders', () => {
       queueFailed: true
     });
     mocks.getManagement.mockResolvedValueOnce({ status: 'ok', value: makeMatchManagement() });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+    // Somebody the event read shows is not the organizer has no queue to retry.
+    readBy('member');
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+    // Nor has anybody when there is no match to see.
+    mocks.getMatchEvent.mockResolvedValue({ status: 'not_found' });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
     expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
       queueFailed: false
     });

@@ -23,3 +23,6 @@
 | D2 | nit | required | e2e/matches.spec.ts | Comment overstates viewport check | fixed | implementer | 2 | Comment corrected |
 | D3 | minor | optional | MatchInvitationPanel.tsx | Long approval text or long names put the invitation line under the bar at 390px | observed | designer | 2 | Page scrolls; bar states the condition |
 | A1 | minor | required | MatchDetailPage.tsx | Differences from Pencil: organizer bar/tools kept (PAF-358 unbuilt); approval-required invitation variant; "Also playing"/reserve kept on invitation; invitation line under bar at 390px with long text | observed | user | 2 | Approved by user with PR approval, frames fRHJZ, YpxUC, Fyhbv, c27ucrt |
+| R1 | minor | required | _protected.matches.$eventId.requests.tsx | Non-organizer with unreadable management read saw a looping load error | fixed | implementer | 3 | Route test fails before, passes after (oc-review) |
+| R2 | minor | optional | PlaceRequestsPage.tsx:557 | Reported dead Retry after forbidden | dismissed | - | 3 | MatchUnavailable draws Retry only with loadError true; assertion added |
+| R3 | nit | optional | PlaceRequestsPage.tsx:279 | Summary fallback after unusual approval outcome | dismissed | - | 3 | not_playing only after cutoff (page shows closed); position and participation come from one roster row |
