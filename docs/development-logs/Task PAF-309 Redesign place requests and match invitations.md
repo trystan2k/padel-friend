@@ -53,6 +53,12 @@ Give the organizer a page that says what each yes does and keeps the answers, an
 - Independent code review and UX review; one UX delta re-review. See `docs/plan/PAF-309-findings.md`.
 - Final `pnpm complete-check`: see the PR description.
 
+## Feature verification
+
+- `/verify-feature PAF-309`: 11 scenarios, local and preview (`c87ec0d6`), all passed; OK with gaps.
+- One fix round: PAF-426 (focus after a refused approval), PAF-427 (leave wording), PAF-428 (disabled Decline), PAF-429 (organizer Match detail).
+- Accepted by the user: Decline on the changed card; "Needs 2 more", the "You are in Group 1" card, "All players" and the Details card on organizer Match detail.
+
 ## Risks and follow-ups
 
 - Spanish and Brazilian Portuguese copy needs a read by a speaker.

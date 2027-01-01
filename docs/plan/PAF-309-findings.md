@@ -33,3 +33,4 @@
 | A2 | nit | optional | RequestCard.tsx | Changed card keeps "Decline" (feature verification; frame lscRN updated) | observed | user | 4 | Owner accepted |
 | A3 | nit | optional | MatchOverview.tsx | Organizer with a short group keeps the "Needs N more" pill (frame fRHJZ updated) | observed | user | 4 | Owner accepted |
 | A4 | minor | optional | MatchDetailPage.tsx | Organizer keeps the "You're in Group 1" card and the "All players" row, not drawn in fRHJZ and YpxUC | observed | user | 4 | Owner accepted |
+| A5 | minor | required | MatchDetailPage.tsx | Organizer detail keeps the Details card, not drawn in fRHJZ/YpxUC | observed | user | 4 | Accepted by user after verification |
