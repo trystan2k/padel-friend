@@ -68,7 +68,8 @@ describe('admin server-function extraction (production build)', () => {
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const match = compiled.match(
         new RegExp(
-          `\\b${escaped}_createServerFn_handler = createServerRpc\\(\\{[\\s\\S]*?id: "([a-f0-9]{64})"`
+          // `[^}]` keeps the match inside this call's object: never another endpoint's ID.
+          `\\b${escaped}_createServerFn_handler = createServerRpc\\(\\{[^}]*?id: "([a-f0-9]{64})"`
         )
       );
       expect(match, `${name} must have a compiler-generated transport ID`).not.toBeNull();

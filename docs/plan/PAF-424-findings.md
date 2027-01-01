@@ -29,3 +29,7 @@ Reviews of `bc24c901`, then of the fix round `311d9530`.
 | O5 | oc-review | minor | optional | Raw selects in `ui/` are outside `no-raw-control` | dismissed: `ui/` is where the rule puts native controls |
 | O6 | oc-review | minor | required | PR description cites an older `complete-check` commit | fixed: description updated |
 | O7 | oc-review | minor | optional | Commit list typo and unnamed follow-ups in the dev log | no typo (8-character hash); commits now named |
+| O8 | oc-review | minor | required | Admin extraction test regex could match another endpoint's ID | fixed: match stays inside the call's object |
+| O9 | oc-review | nit | optional | Artifact test walks the whole bundle AST | observed |
+| O10 | oc-review | nit | optional | `cloudflare:workers` alias is exact-match only | dismissed: the only such import, and failing loudly is safer |
+| I2 | CI | minor | unrelated | `matches-visual` Available listing failed once just after 00:00 UTC on 1 January, passed on rerun | observed |
