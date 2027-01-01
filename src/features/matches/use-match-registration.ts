@@ -5,6 +5,7 @@ import type { MatchRegistrationErrorCode, MyMatchRegistration } from './match-re
 import type { MatchRegistrationDecision } from './match-registration.validators';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { refreshRoute } from '../../lib/refresh-route';
+import { onRouteRead } from '../../lib/authoritative-refresh';
 import { useUpdateGuard } from '../pwa/update-guard';
 
 // PAF-5.5 mutation controller for the registration surface.
@@ -238,6 +239,11 @@ export function useMatchRegistration({
   };
 }
 
+// Matches with an answer that may or may not be saved. Kept outside the component, so leaving the
+// page does not lift the block; only a successful read does. Written from client events alone.
+const unconfirmedAnswers = new Set<string>();
+onRouteRead(() => unconfirmedAnswers.clear());
+
 export function useMatchRequestQueue({
   eventId,
   cutoffAt = null
@@ -273,11 +279,25 @@ export function useMatchRequestQueue({
 
   // New requests, and answers given elsewhere, show on return to the page.
   const { refreshNow } = useRouteRefresh({ scope: `requests:${eventId}` });
-  useCutoffRefresh(cutoffAt, refreshNow);
+  // Closed from this moment even if the read fails: no request may keep looking answerable.
+  const [cutoffReached, setCutoffReached] = useState(false);
+  const markCutoff = useCallback(() => setCutoffReached(true), []);
+  useCutoffRefresh(cutoffAt, refreshNow, markCutoff);
+
+  // Answering waits for a read that succeeds. A failed one shows the shared notice with its retry.
+  const [unconfirmed, setUnconfirmed] = useState(() => unconfirmedAnswers.has(eventId));
+  useEffect(() => onRouteRead(() => setUnconfirmed(false)), []);
+  useEffect(() => {
+    if (unconfirmedAnswers.has(eventId)) refreshNow();
+  }, [eventId, refreshNow]);
+  const markUnconfirmed = useCallback(() => {
+    unconfirmedAnswers.add(eventId);
+    setUnconfirmed(true);
+  }, [eventId]);
 
   const decideAction = useCallback(
     async (attemptId: string, decision: MatchRegistrationDecision) => {
-      if (pendingRef.current) return null;
+      if (pendingRef.current || unconfirmedAnswers.has(eventId)) return null;
       if (!onlineRef.current || !isOnlineNow()) {
         setFeedback({ eventId, value: { kind: 'offline' } });
         return null;
@@ -295,6 +315,8 @@ export function useMatchRequestQueue({
         else if (result.status === 'rejected')
           setFeedback({ eventId, value: { kind: 'rejected', replayed: result.replayed } });
         else setFeedback({ eventId, value: { kind: 'error', code: result.code } });
+        // Before the read, which lifts it when it succeeds.
+        if (result.status === 'error' && result.code === 'unavailable') markUnconfirmed();
         if (
           result.status !== 'error' ||
           result.code === 'unavailable' ||
@@ -305,6 +327,7 @@ export function useMatchRequestQueue({
       } catch {
         if (mounted.current)
           setFeedback({ eventId, value: { kind: 'error', code: 'unavailable' } });
+        markUnconfirmed();
         await invalidate();
         return { status: 'error', code: 'unavailable' } as const;
       } finally {
@@ -315,7 +338,7 @@ export function useMatchRequestQueue({
         }
       }
     },
-    [eventId, invalidate, onlineRef]
+    [eventId, invalidate, markUnconfirmed, onlineRef]
   );
 
   const decide = useCallback(
@@ -337,6 +360,8 @@ export function useMatchRequestQueue({
     pending,
     decidingAttemptId,
     online,
+    unconfirmed,
+    cutoffReached,
     feedback: feedback && feedback.eventId === eventId ? feedback.value : null,
     decide,
     retry,

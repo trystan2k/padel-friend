@@ -11,7 +11,6 @@ import { RequestCard } from '../../components/ui/RequestCard/RequestCard';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
-import { TopBar } from '../../components/ui/TopBar/TopBar';
 import { capitalizeFirst } from '../../lib/capitalize-first';
 import { useNewSeed } from '../../lib/page-reread';
 import { dateTimeLabel, startTime } from '../home/home-format';
@@ -34,6 +33,8 @@ import type {
 } from './match-registration-model';
 import type { MatchRegistrationDecision } from './match-registration.validators';
 import { MatchHero } from './MatchHero';
+import { MatchUnavailable } from './MatchReadFailure';
+import type { ManagementErrorCode } from './match-management-model';
 import { matchOverviewStyles as s } from './match-overview.styles';
 import {
   fitCopy,
@@ -53,6 +54,7 @@ import {
   requestsSummary,
   type LastAnswer
 } from './place-request-rules';
+import { PlaceRequestsShell, PlaceRequestsUnavailable } from './PlaceRequestsStates';
 import { useMatchRequestQueue } from './use-match-registration';
 import { usePlayerZone } from './use-player-zone';
 
@@ -73,6 +75,11 @@ const GONE: ReadonlySet<MatchRegistrationErrorCode> = new Set([
   'closed',
   'not_found'
 ]);
+
+/** Refusals that end answering on this match: its unavailable screen takes over. */
+function endingReason(code: MatchRegistrationErrorCode | null): ManagementErrorCode | null {
+  return code === 'started' || code === 'cancelled' || code === 'result_protected' ? code : null;
+}
 
 type Entry =
   | { open: true; request: MatchRegistrationRequest }
@@ -96,14 +103,23 @@ type PlaceRequestsPageProps = {
   /** Null when it could not be read. */
   roster: MatchRosterEntry[] | null;
   registration?: MyMatchRegistration | null;
+  /** Why the match takes no more answers. */
+  unavailable?: ManagementErrorCode | null;
+  /** The page replaced its failed first load: say so and move focus to it. */
+  retried?: boolean;
 };
 
-/** The organizer's place requests (frames CLn9x, e5UXQ, wB4gm, qbPkf and Z6Kzho). */
+/**
+ * The organizer's place requests (frames CLn9x, e5UXQ, wB4gm, qbPkf and Z6Kzho; states lscRN,
+ * bpomw, XtMcX, a3fWM, f8w2vu and GASRL).
+ */
 export function PlaceRequestsPage({
   event,
   queue: latest,
   roster,
-  registration = null
+  registration = null,
+  unavailable = null,
+  retried = false
 }: PlaceRequestsPageProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -122,10 +138,15 @@ export function PlaceRequestsPage({
   const [queue, setQueue] = useState(latest);
   if (queue !== latest && !sheet.open && !controller.pending) setQueue(latest);
 
+  // The last answer sent; `changed` when the request stopped qualifying before it arrived.
   const [last, setLast] = useState<{
     attemptId: string;
-    decision: MatchRegistrationDecision;
+    decision: MatchRegistrationDecision | 'changed';
   } | null>(null);
+  const [tried, setTried] = useState<string | null>(null);
+  const [sheetClosed, setSheetClosed] = useState(false);
+  const [loadedNotice, setLoadedNotice] = useState('');
+  const [arrivedClosed] = useState(() => signUpClosed(event));
   const heading = useRef<HTMLHeadingElement>(null);
   const cards = useRef(new Map<string, HTMLHeadingElement>());
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -153,7 +174,11 @@ export function PlaceRequestsPage({
     return name ?? t('matchRegistration.roster.playerFallback');
   }
 
-  const list = entries(queue);
+  const changedId = last?.decision === 'changed' ? last.attemptId : null;
+  const openRequests = queue.requests.map((request) =>
+    request.attempt_id === changedId ? { ...request, eligible: false } : request
+  );
+  const list = entries({ ...queue, requests: openRequests });
   const short = shortNames(
     list.map((entry) => entry.request),
     t('matchRegistration.roster.playerFallback')
@@ -161,7 +186,14 @@ export function PlaceRequestsPage({
   /** The name in sentences; buttons and open cards take the full one. */
   const firstNames = new Map(list.map((entry, i) => [entry.request.attempt_id, short[i]!]));
 
-  const closed = signUpClosed(event);
+  const feedback = controller.feedback;
+  const code = feedback?.kind === 'error' ? feedback.code : null;
+  const closed = signUpClosed(event) || controller.cutoffReached || code === 'closed';
+  // Nothing is left to confirm once registration has closed: the sheet goes and says why.
+  if (closed && sheet.open && !controller.pending) {
+    setSheet({ open: false, request: sheet.request });
+    setSheetClosed(true);
+  }
   const effect = answerEffect(queue);
   const level = (value: number) => formatDisplayLevel(value, locale);
   const bound = new Intl.NumberFormat(locale, {
@@ -172,35 +204,65 @@ export function PlaceRequestsPage({
   const answered = last && queue.answered.find((entry) => entry.attempt_id === last.attemptId);
   const answeredName = answered ? firstNames.get(answered.attempt_id)! : '';
   const outcome = answered ? answerOutcome(answered, queue) : null;
+  const changedName = changedId && firstNames.get(changedId);
   const answeredCopy = outcome && outcomeCopy(t, outcome, answeredName);
+  const changed = changedId
+    ? {
+        kind: 'changed' as const,
+        name: changedName || t('matchRegistration.roster.playerFallback')
+      }
+    : null;
   const summaryLast: LastAnswer | null =
     last?.decision !== 'approve' || !outcome
-      ? null
+      ? changed
       : outcome.kind === 'reserve' && outcome.position !== null
         ? { kind: 'approved_reserve', name: answeredName, position: outcome.position }
         : { kind: 'approved', name: answeredName };
   const summary = requestsSummary({
     counts: queue,
-    open: queue.requests,
+    open: openRequests,
     answered: queue.answered,
     closed,
     last: summaryLast
   });
 
-  const feedback = controller.feedback;
-  const failure =
-    feedback?.kind === 'error'
-      ? t(placeAnswerErrorKey(feedback.code))
+  const errorText = (failed?: MatchRegistrationErrorCode) => t(placeAnswerErrorKey(failed));
+  const sheetError = !sheet.open
+    ? null
+    : code
+      ? errorText(code)
       : feedback?.kind === 'offline'
         ? t('matchRegistration.requests.offline')
         : null;
-  const declineFailed = sheet.open && failure !== null;
-  const approveFailure = !sheet.open && last === null ? failure : null;
 
-  // A refused request can leave its card, and focus with it.
+  // A failed approval is said where it can be acted on: on its card while the request is still open,
+  // above the list once the card no longer can. States that already say it add nothing.
+  const triedOpen = openRequests.find((request) => request.attempt_id === tried);
+  const triedListed = list.some((entry) => entry.request.attempt_id === tried);
+  let cardError: string | null = null;
+  let pageError: string | null = null;
+  // Said once the read that follows the answer is done, with the buttons free again.
+  if (code && !controller.pending && !sheet.open && !closed && code !== 'requester_ineligible') {
+    if (code === 'already_resolved' || code === 'not_found') pageError = errorText(code);
+    else if (code === 'full') {
+      if (effect.kind !== 'full') cardError = errorText(code);
+    } else if (triedOpen) cardError = errorText(code);
+    else if (!triedListed) pageError = errorText('not_found');
+  }
+
+  // A refused request can leave its card or its buttons, and focus with them.
   useEffect(() => {
-    if (approveFailure && document.activeElement === document.body) heading.current?.focus();
-  }, [approveFailure, queue]);
+    const moved = code !== null || (closed && !arrivedClosed);
+    if (moved && document.activeElement === document.body) heading.current?.focus();
+  }, [code, closed, arrivedClosed, queue]);
+
+  // Said a turn after the page appears: a live region is only spoken when it changes.
+  useEffect(() => {
+    if (!retried) return undefined;
+    heading.current?.focus();
+    const turn = setTimeout(() => setLoadedNotice(t('matchRegistration.requests.loaded')));
+    return () => clearTimeout(turn);
+  }, [retried, t]);
 
   /** The next open card's heading, else the first one still open, else the page heading. */
   function nextFocus(attemptId: string): HTMLElement | null {
@@ -211,9 +273,15 @@ export function PlaceRequestsPage({
 
   async function approve(request: MatchRegistrationRequest) {
     setLast(null);
+    setSheetClosed(false);
+    setTried(request.attempt_id);
     controller.clearFeedback();
     const target = nextFocus(request.attempt_id);
     const result = await controller.decide(request.attempt_id, 'approve');
+    if (result?.status === 'error' && result.code === 'requester_ineligible') {
+      setLast({ attemptId: request.attempt_id, decision: 'changed' });
+      cards.current.get(request.attempt_id)?.focus();
+    }
     if (result?.status !== 'approved') return;
     setLast({ attemptId: request.attempt_id, decision: 'approve' });
     target?.focus();
@@ -223,6 +291,7 @@ export function PlaceRequestsPage({
     const request = sheet.request;
     if (!request) return;
     setLast(null);
+    setTried(request.attempt_id);
     const result = await controller.decide(request.attempt_id, 'reject');
     if (result?.status !== 'rejected') return;
     setLast({ attemptId: request.attempt_id, decision: 'reject' });
@@ -232,6 +301,7 @@ export function PlaceRequestsPage({
   }
 
   function askDecline(request: MatchRegistrationRequest, button: HTMLElement) {
+    setSheetClosed(false);
     controller.clearFeedback();
     returnFocus.current = button;
     fallbackFocus.current = heading.current;
@@ -249,13 +319,23 @@ export function PlaceRequestsPage({
           closed,
           callerOrder: organizerOrder
         });
-  const claimant = closed ? null : claimRequest(queue.requests, effect);
+  const claimant = closed ? null : claimRequest(openRequests, effect);
   // The group still filling; an empty one with nobody to claim it shows the last complete group.
   const hero =
     groups &&
     (groups.filling && (groups.filling.players.length > 0 || claimant)
       ? groups.filling
       : (groups.complete.at(-1) ?? heroGroup(groups, organizerOrder)));
+
+  function closeSheet() {
+    // A refusal stays on the page once the sheet is gone, and so does an answer to a request that
+    // has since left the list: neither may vanish without a word.
+    const stillOpen = latest.requests.some(
+      (request) => request.attempt_id === sheet.request?.attempt_id
+    );
+    if (stillOpen && !(code && GONE.has(code))) controller.clearFeedback();
+    setSheet({ open: false, request: sheet.request });
+  }
 
   function court() {
     if (!hero) return undefined;
@@ -307,7 +387,9 @@ export function PlaceRequestsPage({
       .join(' · ');
   }
 
-  const pill = competitionPill(t, event);
+  const pill = closed
+    ? { tone: 'neutral' as const, icon: 'lock' as const, text: t('matches.detail.pill.closed') }
+    : competitionPill(t, event);
   const average = hero?.complete && event.event_type !== 'friendly' ? groupAverage(hero) : null;
 
   function note(request: MatchRegistrationRequest) {
@@ -321,7 +403,7 @@ export function PlaceRequestsPage({
     return t(`matchRegistration.requests.card.${key}`, { when });
   }
 
-  const busy = controller.pending || !controller.online || closed;
+  const busy = controller.pending || !controller.online || controller.unconfirmed;
 
   function card(entry: Entry) {
     const { request } = entry;
@@ -344,6 +426,10 @@ export function PlaceRequestsPage({
     if (!entry.open) {
       const result = answerOutcome(entry.request, queue);
       const copy = outcomeCopy(t, result, first);
+      const decided = entry.request.decided_at;
+      const when = closed
+        ? t('matchRegistration.requests.card.at', { time: startTime(decided, locale, zone) })
+        : sentAgo(locale, decided, event.as_of, t('matchRegistration.requests.card.justNow'));
       return (
         <RequestCard
           key={id}
@@ -352,15 +438,7 @@ export function PlaceRequestsPage({
           title={copy.title}
           note={
             result.kind === 'in_group'
-              ? t('matchRegistration.requests.card.noteWhen', {
-                  note: copy.note,
-                  when: sentAgo(
-                    locale,
-                    entry.request.decided_at,
-                    event.as_of,
-                    t('matchRegistration.requests.card.justNow')
-                  )
-                })
+              ? t('matchRegistration.requests.card.noteWhen', { note: copy.note, when })
               : copy.note
           }
           pill={copy.pill}
@@ -368,6 +446,20 @@ export function PlaceRequestsPage({
       );
     }
     const open = entry.request;
+    // The server may not have expired it yet, so nobody is said to have been told.
+    if (closed) {
+      const copy = outcomeCopy(t, { kind: 'ended' }, first);
+      return (
+        <RequestCard
+          key={id}
+          {...common}
+          state={copy.state}
+          title={copy.title}
+          note={copy.note}
+          pill={copy.pill}
+        />
+      );
+    }
     if (!open.eligible) {
       const copy = outcomeCopy(t, { kind: 'ineligible' }, first);
       return (
@@ -436,25 +528,71 @@ export function PlaceRequestsPage({
         })}
         {...(controller.decidingAttemptId === id && !sheet.open && { saving: 'approve' as const })}
         disabled={busy}
+        {...(cardError && tried === id && { error: cardError })}
       />
     );
   }
 
   const allAnswered = queue.requests.length === 0;
 
+  const ending = event.status === 'cancelled' ? 'cancelled' : (unavailable ?? endingReason(code));
+  if (ending) return <PlaceRequestsUnavailable eventId={event.event_id} reason={ending} />;
+  // The match moved to somebody else: nothing about its requests is theirs to see.
+  if (code === 'forbidden') return <MatchUnavailable loadError={false} onRetry={() => {}} />;
+
+  const limit = queue.maximum_registrations;
+  const notices = (
+    <>
+      {!controller.online && (
+        <Notice tone="warning" render={<output />}>
+          {t('matchRegistration.requests.offline')}
+        </Notice>
+      )}
+      {effect.kind === 'full' && !closed && !allAnswered && (
+        <Notice tone="neutral">
+          {t('matchRegistration.requests.limit', { count: limit ?? effect.limit })}
+        </Notice>
+      )}
+      {sheetClosed && (
+        <Notice tone="neutral" role="alert">
+          {t('matchRegistration.requests.sheetClosed')}
+        </Notice>
+      )}
+      {pageError && (
+        <Notice tone="error" role="alert">
+          {pageError}
+        </Notice>
+      )}
+    </>
+  );
+
+  const hasFooter = summary !== null && (closed || allAnswered);
+  const matchHero = (
+    <MatchHero
+      date={`${capitalizeFirst(matchDate(event.starts_at, locale, zone), locale)}, ${startTime(event.starts_at, locale, zone)}`}
+      pill={
+        <StatusBadge tone={pill.tone} icon={pill.icon}>
+          {pill.text}
+        </StatusBadge>
+      }
+      venue={event.venue_name}
+      details={closingLine()}
+      group={court()}
+      insight={
+        average === null
+          ? undefined
+          : {
+              icon: 'scale',
+              text: t('matches.detail.insight.groupAverage', { average: level(average) })
+            }
+      }
+    />
+  );
+
   return (
-    <main data-route-chrome="navigation" {...stylex.props(shell.page)}>
-      <TopBar
-        title={t('matchRegistration.requests.title')}
-        titleAs="p"
-        back={{
-          to: '/matches/$eventId',
-          params: { eventId: event.event_id },
-          label: t('matches.players.back')
-        }}
-      />
-      <div {...stylex.props(shell.groups)}>
-        {summary === null ? (
+    <PlaceRequestsShell eventId={event.event_id}>
+      {summary === null ? (
+        <>
           <EmptyState
             icon="user-check"
             headingLevel={1}
@@ -462,79 +600,63 @@ export function PlaceRequestsPage({
             title={t('matchRegistration.requests.empty.title')}
             body={t('matchRegistration.requests.empty.body')}
           />
-        ) : (
-          <>
-            <PageHeading
-              headingRef={heading}
-              title={summaryTitleCopy(t, summary.title)}
-              body={summaryTextCopy(t, summary.text)}
+          {notices}
+          {matchHero}
+        </>
+      ) : (
+        <>
+          <PageHeading
+            headingRef={heading}
+            title={summaryTitleCopy(t, summary.title)}
+            body={summaryTextCopy(t, summary.text)}
+          />
+          {notices}
+          {matchHero}
+          <section aria-labelledby={listId} {...stylex.props(s.section)}>
+            <SectionHeader
+              id={listId}
+              level={2}
+              title={t(
+                `matchRegistration.requests.${closed ? 'listClosed' : allAnswered ? 'listAnswers' : 'listOpen'}`
+              )}
             />
-            {approveFailure && (
-              <Notice tone="error" role="alert">
-                {approveFailure}
-              </Notice>
-            )}
-            <MatchHero
-              date={`${capitalizeFirst(matchDate(event.starts_at, locale, zone), locale)}, ${startTime(event.starts_at, locale, zone)}`}
-              pill={
-                <StatusBadge tone={pill.tone} icon={pill.icon}>
-                  {pill.text}
-                </StatusBadge>
-              }
-              venue={event.venue_name}
-              details={closingLine()}
-              group={court()}
-              insight={
-                average === null
-                  ? undefined
-                  : {
-                      icon: 'scale',
-                      text: t('matches.detail.insight.groupAverage', { average: level(average) })
-                    }
-              }
-            />
-            <section aria-labelledby={listId} {...stylex.props(s.section)}>
-              <SectionHeader
-                id={listId}
-                level={2}
-                title={t(
-                  `matchRegistration.requests.${closed ? 'listClosed' : allAnswered ? 'listAnswers' : 'listOpen'}`
-                )}
-              />
-              <ul aria-labelledby={listId} {...stylex.props(LIST_STYLE.list)}>
-                {list.map(card)}
-              </ul>
-            </section>
-          </>
-        )}
-        <output {...stylex.props(accessibilityStyles.visuallyHidden)}>
-          {answeredCopy && `${answeredCopy.title}. ${answeredCopy.note}`}
-        </output>
-        <output {...stylex.props(accessibilityStyles.visuallyHidden)}>{arrival}</output>
-        {summary !== null && allAnswered && !closed && (
-          <StickyActions data-match-action-bar="" xstyle={shell.actionBar}>
-            <ButtonLink to="/matches/$eventId/players" params={{ eventId: event.event_id }}>
-              {t('matchRegistration.requests.seePlayers')}
-            </ButtonLink>
-          </StickyActions>
-        )}
-      </div>
+            <ul aria-labelledby={listId} {...stylex.props(LIST_STYLE.list)}>
+              {list.map(card)}
+            </ul>
+          </section>
+        </>
+      )}
+      <output {...stylex.props(accessibilityStyles.visuallyHidden)}>
+        {answeredCopy && `${answeredCopy.title}. ${answeredCopy.note}`}
+        {changed && t('matchRegistration.requests.text.changed', { name: changed.name })}
+      </output>
+      <output {...stylex.props(accessibilityStyles.visuallyHidden)}>{arrival}</output>
+      <output {...stylex.props(accessibilityStyles.visuallyHidden)}>{loadedNotice}</output>
+      {hasFooter && (
+        <StickyActions
+          data-match-action-bar=""
+          xstyle={shell.actionBar}
+          {...(closed && { helper: t('matches.detail.groupsFinal') })}
+        >
+          <ButtonLink to="/matches/$eventId/players" params={{ eventId: event.event_id }}>
+            {t('matchRegistration.requests.seePlayers')}
+          </ButtonLink>
+        </StickyActions>
+      )}
       <DeclineRequestSheet
         open={sheet.open}
         onOpenChange={(open) => {
-          if (open) return;
-          controller.clearFeedback();
-          setSheet({ open: false, request: sheet.request });
+          if (!open) closeSheet();
         }}
         name={sheet.request?.display_name ?? null}
         cutoff={dateTimeLabel(cutoff, locale, zone, playerZone !== null && playerZone !== zone)}
         busy={controller.pending}
-        error={declineFailed ? failure : null}
-        canDecline={controller.online && !(feedback?.kind === 'error' && GONE.has(feedback.code))}
+        error={sheetError}
+        canDecline={controller.online && !controller.unconfirmed && !(code && GONE.has(code))}
         onDecline={() => void decline()}
         returnFocus={returnFocus}
         fallbackFocus={fallbackFocus}
       />
-    </main>
+    </PlaceRequestsShell>
   );
 }

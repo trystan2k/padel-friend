@@ -83,6 +83,11 @@ describe('RequestCard', () => {
     expect(screen.queryByText('level')).toBeNull();
   });
 
+  it('announces why the last answer failed, above the actions', () => {
+    render(<RequestCard {...open({ error: 'Could not save. Try again.' })} />);
+    expect(screen.getByRole('alert').textContent).toContain('Could not save. Try again.');
+  });
+
   it('offers Decline alone', () => {
     const { approve: _approve, ...props } = open();
     render(<RequestCard {...props} />);

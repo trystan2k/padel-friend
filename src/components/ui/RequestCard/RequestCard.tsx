@@ -6,6 +6,7 @@ import { Button } from '../Button/Button';
 import { Card } from '../Card/Card';
 import { controlStyles } from '../control.styles';
 import { Icon, type IconName } from '../Icon/Icon';
+import { Notice } from '../Notice/Notice';
 import { StatusBadge, type StatusBadgeTone } from '../StatusBadge/StatusBadge';
 import { styles } from './request-card.styles';
 
@@ -49,6 +50,8 @@ type RequestCardProps = {
       /** The answer being saved. Both buttons wait for it. */
       saving?: 'decline' | 'approve';
       disabled?: boolean;
+      /** Why the last answer failed; announced. */
+      error?: string;
     }
   | {
       state: keyof typeof pills;
@@ -114,7 +117,7 @@ export function RequestCard(props: RequestCardProps) {
     );
   }
 
-  const { level, fit, decline, approve, saving, disabled = false } = props;
+  const { level, fit, decline, approve, saving, disabled = false, error } = props;
   const flags = Children.toArray(props.flags);
   const button = (kind: 'decline' | 'approve', action: RequestAction, peer?: string) => (
     <Button
@@ -162,6 +165,11 @@ export function RequestCard(props: RequestCardProps) {
           </span>
           {fit.text}
         </p>
+      )}
+      {error && (
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
       )}
       <div {...stylex.props(styles.actions)}>
         {button('decline', decline, approve?.label)}

@@ -135,6 +135,27 @@ describe('match detail registration route loaders', () => {
     );
     expect(await load({ status: 'error', code: 'forbidden' })).not.toContain('eventManagement');
   });
+  it('marks the queue unread when who organizes could not be read', async () => {
+    mocks.getMatchEvent.mockResolvedValue({
+      status: 'ok',
+      event: { event_id: EVENT_ID, caller_badge: 'creator' }
+    });
+    mocks.getMyMatchRegistration.mockResolvedValue({
+      status: 'ok',
+      registration: { state: 'none' }
+    });
+    mocks.listMatchEventRegistrations.mockResolvedValue({ status: 'empty' });
+    mocks.getMyMatchInvitation.mockResolvedValue({ status: 'empty' });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'error', code: 'unavailable' });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queue: null,
+      queueFailed: true
+    });
+    mocks.getManagement.mockResolvedValueOnce({ status: 'ok', value: makeMatchManagement() });
+    expect(await routeLoader()({ params: { eventId: EVENT_ID } })).toMatchObject({
+      queueFailed: false
+    });
+  });
   it('loads the caller registration DTO without nesting the flat event projection', async () => {
     const registration: MyMatchRegistration = {
       state: 'pending',

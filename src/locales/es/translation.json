@@ -2966,8 +2966,7 @@
       },
       "loadError": {
         "title": "No se cargaron las solicitudes",
-        "body": "Nadie ha perdido su turno. Revisa tu conexión e inténtalo de nuevo.",
-        "retry": "Reintentar"
+        "body": "Nadie ha perdido su turno. Revisa tu conexión e inténtalo de nuevo."
       },
       "empty": {
         "title": "No hay solicitudes de plaza",

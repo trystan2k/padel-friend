@@ -17,7 +17,8 @@ import { makeMatchDetail } from './helpers/match-fixtures';
 const mocks = vi.hoisted(() => ({
   decide: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   invalidate: vi.fn<() => Promise<void>>(),
-  loaderData: vi.fn<() => unknown>()
+  loaderData: vi.fn<() => unknown>(),
+  routerState: vi.fn<() => unknown>()
 }));
 
 vi.mock('../src/features/matches/match-registration.functions', () => ({
@@ -29,7 +30,12 @@ vi.mock('../src/features/matches/match-registration.functions', () => ({
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: mocks.invalidate }),
-  getRouteApi: () => ({ useLoaderData: mocks.loaderData }),
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select(mocks.routerState()),
+  getRouteApi: () => ({
+    useLoaderData: mocks.loaderData,
+    useParams: () => ({ eventId: '00000000-0000-4000-8000-000000000001' })
+  }),
   Link: ({
     children,
     to,
@@ -43,6 +49,9 @@ vi.mock('@tanstack/react-router', async (original) => ({
 }));
 
 import { PlaceRequestsPage } from '../src/features/matches/PlaceRequestsPage';
+import { RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { reportRouteRead } from '../src/lib/authoritative-refresh';
+import { PlaceRequestsPending } from '../src/features/matches/PlaceRequestsStates';
 import { Route } from '../src/routes/_protected.matches.$eventId.requests';
 
 const EVENT_ID = '00000000-0000-4000-8000-000000000001';
@@ -151,6 +160,8 @@ const afterMariana = () =>
     answered: [answered(mariana)]
   });
 
+type PageProps = Partial<import('react').ComponentProps<typeof PlaceRequestsPage>>;
+
 function tree(value: MatchRegistrationQueue, locale: Locale = 'en') {
   return (
     <I18nextProvider i18n={createI18n(locale)}>
@@ -161,14 +172,20 @@ function tree(value: MatchRegistrationQueue, locale: Locale = 'en') {
 
 const i18n = createI18n('en');
 
-function mount(value = queue()) {
-  const view = render(tree(value));
-  const show = (next: MatchRegistrationQueue) =>
-    view.rerender(
-      <I18nextProvider i18n={i18n}>
-        <PlaceRequestsPage event={event} queue={next} roster={roster} registration={organizer} />
-      </I18nextProvider>
-    );
+function mount(value = queue(), props: PageProps = {}) {
+  const page = (next: MatchRegistrationQueue) => (
+    <I18nextProvider i18n={i18n}>
+      <PlaceRequestsPage
+        event={event}
+        queue={next}
+        roster={roster}
+        registration={organizer}
+        {...props}
+      />
+    </I18nextProvider>
+  );
+  const view = render(page(value));
+  const show = (next: MatchRegistrationQueue) => view.rerender(page(next));
   /** The command's own read hands the page `next`. */
   const reads = (next: MatchRegistrationQueue) =>
     mocks.invalidate.mockImplementation(async () => show(next));
@@ -183,7 +200,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.invalidate.mockResolvedValue(undefined);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // A successful read also lifts any block left by an unknown outcome.
+  reportRouteRead(true);
+});
 
 describe('place requests route', () => {
   function open(data: Record<string, unknown>) {
@@ -208,6 +229,58 @@ describe('place requests route', () => {
   it('opens for the organizer', () => {
     open({});
     expect(screen.getByRole('list', { name: 'Oldest first' })).toBeTruthy();
+  });
+
+  it('says the first read failed, then announces that the requests loaded', async () => {
+    const data = {
+      event,
+      failed: false,
+      isCreator: true,
+      queue: null as MatchRegistrationQueue | null,
+      queueFailed: true,
+      roster,
+      registration: organizer
+    };
+    mocks.loaderData.mockImplementation(() => data);
+    const Component = Route.options.component!;
+    const view = () => (
+      <I18nextProvider i18n={i18n}>
+        <Component />
+      </I18nextProvider>
+    );
+    const { rerender } = render(view());
+    expect(screen.getByRole('heading', { level: 1, name: "Requests didn't load" })).toBeTruthy();
+    expect(
+      screen.getByText('Nobody has lost their turn. Check your connection and try again.')
+    ).toBeTruthy();
+    mocks.invalidate.mockImplementation(async () => {
+      Object.assign(data, { queue: queue(), queueFailed: false });
+      rerender(view());
+    });
+    await userEvent.setup().click(button('Try again'));
+    await waitFor(() => expect(live()).toContain('Requests loaded.'));
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 1, name: '3 requests for 2 places' })
+    );
+  });
+
+  it.each([
+    ['cancelled', 'This match was cancelled.'],
+    ['started', 'This match has started.']
+  ])('takes no answers once the match is %s', (phase, text) => {
+    open({
+      eventManagement: {
+        status: phase === 'cancelled' ? 'cancelled' : 'open',
+        phase,
+        results_protected: false,
+        actions: {}
+      }
+    });
+    expect(screen.getByText(new RegExp(text))).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Back to match' }).getAttribute('href')).toBe(
+      `/matches/${EVENT_ID}`
+    );
+    expect(screen.queryByRole('button', { name: /^(Approve|Decline)/ })).toBeNull();
   });
 
   it.each([
@@ -371,5 +444,246 @@ describe('place requests page', () => {
   it('renders on the server in the match zone for every locale', () => {
     for (const locale of ['en', 'es', 'pt-BR'] as const)
       expect(renderToString(tree(queue(), locale))).toMatch(/22:30|10:30/);
+  });
+});
+
+describe('place requests states', () => {
+  const approveMariana = 'Approve request from Mariana Costa';
+  const refused = (code: string) => mocks.decide.mockResolvedValue({ status: 'error', code });
+  const h1 = (name: string) => screen.getByRole('heading', { level: 1, name });
+  const alerts = () => screen.queryAllByRole('alert').map((node) => node.textContent);
+  const answers = () => screen.queryAllByRole('button', { name: /^(Approve|Decline|Add )/ });
+  const setOnline = (value: boolean) => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+    window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+  };
+  afterEach(() => setOnline(true));
+
+  it('says a request changed and keeps the others open', async () => {
+    const { user, reads } = mount();
+    refused('requester_ineligible');
+    reads(queue({ requests: [{ ...mariana, eligible: false }, rafa, beatriz] }));
+    await user.click(button(approveMariana));
+    expect(titles()).toEqual(["Mariana can't be added", 'Rafa Gómez', 'Beatriz Romero']);
+    // Under the title, and once for assistive technology.
+    const said = "Mariana's request changed before your answer.";
+    expect(screen.getAllByText(said)).toHaveLength(2);
+    expect(live()).toContain(said);
+    expect(screen.getByText('Changed')).toBeTruthy();
+    expect(button('Approve request from Rafa Gómez')).toBeTruthy();
+    expect(alerts()).toEqual([]);
+  });
+
+  it('says a request already has an answer and shows it', async () => {
+    const { user, reads } = mount();
+    refused('already_resolved');
+    reads(afterMariana());
+    await user.click(button(approveMariana));
+    expect(alerts()).toEqual(['!This request was already answered.']);
+    expect(titles()).toContain('Mariana is in');
+  });
+
+  it('says a request is gone', async () => {
+    const { user, reads } = mount();
+    refused('not_found');
+    reads(queue({ requests: [rafa, beatriz] }));
+    await user.click(button(approveMariana));
+    expect(alerts()).toEqual(['!This request is no longer available.']);
+    expect(titles()).toEqual(['Rafa Gómez', 'Beatriz Romero']);
+  });
+
+  it('turns to the closed state when registration closed before the answer', async () => {
+    const { user } = mount();
+    refused('closed');
+    await user.click(button(approveMariana));
+    expect(h1('Registration closed')).toBeTruthy();
+    expect(screen.getByText('3 requests ended without an answer.')).toBeTruthy();
+    expect(titles()).toEqual([
+      'Mariana got no answer',
+      'Rafa got no answer',
+      'Beatriz got no answer'
+    ]);
+    // The expiry has not run, so nobody is said to have been told.
+    expect(screen.queryByText('They have been told')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Requests' })).toBeTruthy();
+    expect(screen.getByText('Groups are final.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the players' })).toBeTruthy();
+    expect(answers()).toEqual([]);
+  });
+
+  it('shows the expired requests and the earlier answers after closing', () => {
+    mount(
+      queue({
+        requests: [],
+        answered: [
+          answered(mariana, { participation: 'playing', group_number: 1 }),
+          answered(beatriz, { outcome: 'expired', participation: null })
+        ]
+      }),
+      { event: { ...event, as_of: event.registration_cutoff_at } }
+    );
+    expect(h1('Registration closed')).toBeTruthy();
+    expect(screen.getByText('1 request ended without an answer.')).toBeTruthy();
+    expect(screen.getByText('Beatriz got no answer')).toBeTruthy();
+    expect(screen.getByText('They have been told')).toBeTruthy();
+    expect(screen.getByText(/^Group 1 · at /)).toBeTruthy();
+  });
+
+  it('closes at the closing time, with the decline sheet open', async () => {
+    const closing = new Date(Date.now() + 400).toISOString();
+    const { user } = mount(queue({ registration_cutoff_at: closing }));
+    await user.click(button('Decline request from Rafa Gómez'));
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 2000 });
+    expect(alerts()).toEqual(['iRegistration closed, so the request was not declined.']);
+    expect(h1('Registration closed')).toBeTruthy();
+    expect(answers()).toEqual([]);
+    expect(mocks.decide).not.toHaveBeenCalled();
+  });
+
+  it('keeps the request pending and offers only Decline once the limit is reached', async () => {
+    const { user, reads } = mount();
+    refused('full');
+    reads(queue({ accepted_count: 4, reserve_count: 4 }));
+    await user.click(button(approveMariana));
+    expect(h1('The match is full')).toBeTruthy();
+    expect(
+      screen.getByText('This match has reached its 4-player limit. You can still decline.')
+    ).toBeTruthy();
+    expect(screen.getByText("Mariana can't be approved while the match is full")).toBeTruthy();
+    expect(titles()).toContain('Mariana Costa');
+    expect(screen.queryByRole('button', { name: /^Approve/ })).toBeNull();
+    expect(button('Decline request from Mariana Costa')).toBeTruthy();
+    expect(alerts()).toEqual([]);
+  });
+
+  it.each(['started', 'cancelled', 'result_protected'])(
+    'shows the unavailable screen when the answer says %s',
+    async (code) => {
+      const { user } = mount();
+      refused(code);
+      await user.click(button(approveMariana));
+      expect(screen.getByRole('heading', { name: 'Match changes locked' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Back to match' })).toBeTruthy();
+      expect(screen.queryByText('Mariana Costa')).toBeNull();
+    }
+  );
+
+  it('shows "not available" to somebody who no longer organizes', async () => {
+    const { user } = mount();
+    refused('forbidden');
+    await user.click(button(approveMariana));
+    expect(screen.getByText('This match is unavailable.')).toBeTruthy();
+    expect(screen.queryByText('Mariana Costa')).toBeNull();
+  });
+
+  it('says on the card that an answer was not saved, after reading again', async () => {
+    const { user } = mount();
+    refused('unavailable');
+    await user.click(button(approveMariana));
+    const card = screen.getByRole('heading', { name: 'Mariana Costa' }).closest('li')!;
+    expect(within(card).getByRole('alert').textContent).toContain('Could not save. Try again.');
+    expect(mocks.invalidate).toHaveBeenCalled();
+    expect(button(approveMariana).getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('blocks answering after an unknown outcome until a read succeeds', async () => {
+    const user = userEvent.setup();
+    const view = () => (
+      <RefreshStatusProvider>
+        <I18nextProvider i18n={i18n}>
+          <PlaceRequestsPage event={event} queue={queue()} roster={roster} />
+        </I18nextProvider>
+      </RefreshStatusProvider>
+    );
+    const { unmount } = render(view());
+    mocks.decide.mockRejectedValue(new Error('network'));
+    mocks.invalidate.mockRejectedValue(new Error('network'));
+    await user.click(button(approveMariana));
+    const blocked = () => {
+      expect(titles()).toHaveLength(3);
+      for (const node of answers()) expect(node.getAttribute('aria-disabled')).toBe('true');
+    };
+    blocked();
+    await user.click(button(approveMariana));
+    expect(mocks.decide).toHaveBeenCalledTimes(1);
+
+    // Leaving and coming back does not lift it: the page reads again, and that fails too.
+    unmount();
+    render(view());
+    await waitFor(() => expect(button('Try again')).toBeTruthy());
+    blocked();
+
+    mocks.invalidate.mockResolvedValue(undefined);
+    await user.click(button('Try again'));
+    await waitFor(() =>
+      expect(button(approveMariana).getAttribute('aria-disabled')).not.toBe('true')
+    );
+  });
+
+  it('shows the saved answer when only the response was lost', async () => {
+    const { user, reads } = mount();
+    mocks.decide.mockRejectedValue(new Error('network'));
+    reads(afterMariana());
+    await user.click(button(approveMariana));
+    expect(titles()).toContain('Mariana is in');
+    expect(alerts()).toEqual([]);
+  });
+
+  it('keeps loaded requests readable offline, with answers disabled', async () => {
+    const { user } = mount();
+    act(() => setOnline(false));
+    expect(screen.getByText("You're offline. Reconnect to answer.")).toBeTruthy();
+    expect(titles()).toHaveLength(3);
+    for (const node of answers()) expect(node.getAttribute('aria-disabled')).toBe('true');
+    await user.click(button(approveMariana));
+    expect(mocks.decide).not.toHaveBeenCalled();
+  });
+
+  it('explains what shows up here when there never was a request', () => {
+    mount(queue({ requests: [] }));
+    expect(h1('No place requests')).toBeTruthy();
+    expect(
+      screen.getByText('Requests from guests and players outside the level range show up here.')
+    ).toBeTruthy();
+    // The court stays below it.
+    expect(screen.getByText('Padel Arena Central')).toBeTruthy();
+  });
+});
+
+describe('place requests loading', () => {
+  function pending(from: string | undefined) {
+    mocks.routerState.mockReturnValue({
+      isLoading: true,
+      location: { pathname: `/matches/${EVENT_ID}/requests` },
+      resolvedLocation: from === undefined ? undefined : { pathname: from }
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <PlaceRequestsPending>previous page</PlaceRequestsPending>
+      </I18nextProvider>
+    );
+  }
+
+  it('draws placeholders with a text status after the usual delay', () => {
+    vi.useFakeTimers();
+    pending('/notifications');
+    expect(screen.getByText('previous page')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('status').textContent).toBe('Loading requests…');
+    expect(screen.queryByText('previous page')).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('leaves the match on screen when coming from it', () => {
+    vi.useFakeTimers();
+    pending(`/matches/${EVENT_ID}`);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('previous page')).toBeTruthy();
+    vi.useRealTimers();
   });
 });

@@ -591,6 +591,10 @@ describe('match registration cutoff integration', () => {
         decide(actors.creator!, 'before', actors.g2!.id, 'approve'),
         'MATCH_MANAGEMENT_CLOSED'
       );
+      await expectDomainError(
+        decide(actors.creator!, 'before', actors.g2!.id, 'reject'),
+        'MATCH_MANAGEMENT_CLOSED'
+      );
 
       // Deadline guard precedes replay; no late promotion or new timestamp.
       const replay = await decide(actors.creator!, 'before', actors.g1!.id, 'approve');

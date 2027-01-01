@@ -2966,8 +2966,7 @@
       },
       "loadError": {
         "title": "Os pedidos não carregaram",
-        "body": "Ninguém perdeu a vez. Verifique sua conexão e tente novamente.",
-        "retry": "Tentar novamente"
+        "body": "Ninguém perdeu a vez. Verifique sua conexão e tente novamente."
       },
       "empty": {
         "title": "Nenhum pedido de vaga",

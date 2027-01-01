@@ -2966,8 +2966,7 @@
       },
       "loadError": {
         "title": "Requests didn't load",
-        "body": "Nobody has lost their turn. Check your connection and try again.",
-        "retry": "Try again"
+        "body": "Nobody has lost their turn. Check your connection and try again."
       },
       "empty": {
         "title": "No place requests",
