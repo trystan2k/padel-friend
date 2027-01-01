@@ -887,7 +887,7 @@ describe('League detail management', () => {
     mocks.updateLeague.mockResolvedValue(makeManualLeagueDto({ version: 2 }));
     render(wrap(<Detail data={makeLeagueDetail()} />));
     await user.click(screen.getByRole('button', { name: 'Edit League' }));
-    await user.click(screen.getByRole('radio', { name: /Manual/ }));
+    await user.click(screen.getByRole('radio', { name: 'When I end it' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(mocks.updateLeague).toHaveBeenCalledWith({
       data: {
@@ -902,15 +902,58 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail({ period_locked: true })} />));
     await user.click(screen.getByRole('button', { name: 'Edit League' }));
-    expect(screen.getByLabelText('Start date').hasAttribute('disabled')).toBe(true);
-    expect(screen.getByLabelText(/End date/).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(true);
     expect(
-      screen.getByRole('radio', { name: /Fixed end date/ }).hasAttribute('disabled') ||
-        screen.getByRole('radio', { name: /Fixed end date/ }).getAttribute('aria-disabled') ===
-          'true'
+      screen.getByRole('radio', { name: 'On a date' }).hasAttribute('disabled') ||
+        screen.getByRole('radio', { name: 'On a date' }).getAttribute('aria-disabled') === 'true'
     ).toBe(true);
     expect(screen.getByLabelText('League name').hasAttribute('disabled')).toBe(false);
-    expect(screen.getByText(/Dates can no longer change/)).toBeTruthy();
+    const group = screen.getByRole('radiogroup', { name: 'How it ends' });
+    const described = group
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual([
+      'Locked',
+      'Dates can no longer change because this league is closed or already used by matches.'
+    ]);
+  });
+
+  it('locks only the start date of an Active League and says why', async () => {
+    const user = userEvent.setup();
+    render(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            status: 'active',
+            start_date: '2020-01-01',
+            end_date: '2030-12-20'
+          })}
+        />
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(false);
+    expect(
+      screen.getByText("The start date can't change after the league has started.")
+    ).toBeTruthy();
+  });
+
+  it('replaces the page while editing and returns focus to "Edit League"', async () => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail()} />));
+    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    const heading = screen.getByRole('heading', { level: 1, name: 'Edit league' });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.queryByRole('button', { name: 'Edit League' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit League' }));
+    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await user.click(screen.getByRole('button', { name: 'Back to the league' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeTruthy();
+    expect(mocks.updateLeague).not.toHaveBeenCalled();
   });
 
   it('shows who closed it and why for a closed League, translated', () => {

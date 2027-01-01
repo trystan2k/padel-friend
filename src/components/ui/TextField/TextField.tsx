@@ -9,6 +9,12 @@ import { styles } from './text-field.styles';
 
 export type TextFieldProps = Omit<ComponentProps<typeof Field.Control>, 'children' | 'size'> & {
   label: ReactNode;
+  /** At the end of the label line, such as "Optional". It describes the field, not names it. */
+  labelNote?: string;
+  /** Decorative glyph after the value; taps go through to the control. */
+  trailingIcon?: ReactNode;
+  /** A value that can't change: disabled and muted, without the faded look. */
+  locked?: boolean;
   /** Keeps the label for assistive technology only, e.g. on search fields. */
   hideLabel?: boolean;
   /** Decorative glyph before the value. */
@@ -29,6 +35,10 @@ export function TextField({
   leadingIcon,
   leadingIconSize = 'md',
   trailingAction,
+  labelNote,
+  trailingIcon,
+  locked = false,
+  disabled,
   helper,
   error,
   id,
@@ -43,7 +53,14 @@ export function TextField({
   const controlId = id ?? generatedId;
   const helperId = `${controlId}-helper`;
   const errorId = `${controlId}-error`;
-  const description = [describedBy, helper ? helperId : undefined, error ? errorId : undefined]
+  const noteId = `${controlId}-note`;
+  const controlDisabled = disabled || locked;
+  const description = [
+    labelNote ? noteId : undefined,
+    describedBy,
+    helper ? helperId : undefined,
+    error ? errorId : undefined
+  ]
     .filter(Boolean)
     .join(' ');
   const invalid = Boolean(error) || Boolean(callerInvalid && callerInvalid !== 'false');
@@ -58,6 +75,7 @@ export function TextField({
     Boolean(leadingIcon) && styles.inputAfterIcon,
     Boolean(leadingIcon) && leadingIconSize === 'lg' && styles.inputAfterLargeIcon,
     Boolean(trailingAction) && styles.inputBeforeAction,
+    locked && styles.inputLocked,
     xstyle
   );
   const mergedClassName =
@@ -75,6 +93,7 @@ export function TextField({
       {...stylexProps}
       {...controlProps}
       id={controlId}
+      disabled={controlDisabled}
       aria-invalid={error ? true : callerInvalid}
       aria-describedby={description || undefined}
       className={mergedClassName}
@@ -82,18 +101,32 @@ export function TextField({
     />
   );
 
+  const fieldLabel = (
+    <Field.Label
+      htmlFor={controlId}
+      {...stylex.props(fieldLabelStyles.label, styles.label, hideLabel && styles.hiddenLabel)}
+    >
+      {label}
+    </Field.Label>
+  );
+
   return (
     <Field.Root invalid={invalid} {...stylex.props(styles.root)}>
-      <Field.Label
-        htmlFor={controlId}
-        {...stylex.props(fieldLabelStyles.label, hideLabel && styles.hiddenLabel)}
-      >
-        {label}
-      </Field.Label>
+      {labelNote ? (
+        <div {...stylex.props(styles.labelRow)}>
+          {fieldLabel}
+          <span id={noteId} {...stylex.props(styles.labelNote)}>
+            {labelNote}
+          </span>
+        </div>
+      ) : (
+        fieldLabel
+      )}
       <div
         {...stylex.props(
           controlStyles.field,
           styles.control,
+          locked && styles.controlLocked,
           controlStyles.size,
           controlStyles.focusRingWithin,
           invalid && controlStyles.fieldInvalid
@@ -111,12 +144,17 @@ export function TextField({
           </span>
         )}
         {control}
+        {trailingIcon && (
+          <span aria-hidden="true" {...stylex.props(styles.trailingGlyph)}>
+            <span {...stylex.props(styles.trailingIcon)}>{trailingIcon}</span>
+          </span>
+        )}
         {trailingAction && (
           <Button
             type="button"
             aria-label={trailingAction.label}
             aria-pressed={trailingAction.pressed}
-            disabled={controlProps.disabled}
+            disabled={controlDisabled}
             onClick={trailingAction.onClick}
             {...stylex.props(styles.trailingAction, controlStyles.focusRing)}
           >

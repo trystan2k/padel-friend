@@ -11,3 +11,5 @@
 - PAF-333: there is no fixture for levels, rank movement or League records, so the visual check needs ad-hoc SQL against several check constraints (`highest_not_below_current`, `global_player_ratings_v1_state`).
 - PAF-334: plan step 5 did not mention `app-shell.ts`, which hid the bottom bar on the Leagues index; only a screenshot showed it.
 - PAF-334: seeding a closed League for the visual check needs `create_request_id`, `create_input` and a `league_standings_snapshots` row (no row, no finishing place), and `sql()` takes one statement per call.
+- PAF-335: a League only becomes `period_locked` in the fixtures when `publish` gets `competition: 'ranked'`; with `leagueId` alone it silently publishes an unranked Match without the League.
+- PAF-335: `src/styles.css` and the tokens set no `color-scheme`, so native controls (date picker glyph and popup) stay light in the dark theme; the date fields draw their own glyph, the popup is unchanged.

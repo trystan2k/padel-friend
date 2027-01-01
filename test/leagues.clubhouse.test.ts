@@ -24,7 +24,7 @@ describe('league Clubhouse implementation', () => {
       copy.form.submit,
       copy.form.endModeLegend,
       copy.form.mode.manual,
-      copy.form.conflict.title,
+      copy.form.active.title.replace('{{name}}', 'Autumn'),
       copy.history.correctionBanner,
       copy.former.title,
       copy.detail.close,
@@ -34,7 +34,6 @@ describe('league Clubhouse implementation', () => {
       expect(sentenceCase(value)).toBe(true);
       expect(value).not.toBe(value.toUpperCase());
     }
-    expect(copy.form.conflict.body).toContain('{{name}}');
-    expect(copy.form.conflict.review).toContain('{{name}}');
+    expect(copy.form.active.title).toContain('{{name}}');
   });
 });

@@ -19,6 +19,30 @@ export const styles = stylex.create({
     minWidth: 0,
     opacity: { default: 1, [stylex.when.descendant(':disabled')]: 0.6 }
   },
+  labelRow: { display: 'flex', alignItems: 'baseline', gap: 'var(--space-12)', minWidth: 0 },
+  label: { flexGrow: 1, minWidth: 0 },
+  labelNote: {
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-13)',
+    fontWeight: 'var(--font-weight-semibold)',
+    lineHeight: 'var(--font-line-height-comfortable)'
+  },
+  controlLocked: { opacity: 1 },
+  inputLocked: { color: 'var(--color-muted)', opacity: 1 },
+  // The slot of the trailing action, without a button.
+  trailingGlyph: {
+    display: 'flex',
+    flexShrink: 0,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 'calc(var(--space-40) + var(--space-4))',
+    height: 'calc(var(--space-40) + var(--space-4))',
+    marginInlineStart: 'calc(-1 * (var(--space-40) + var(--space-4)))',
+    marginInlineEnd: 'var(--space-4)',
+    color: 'var(--color-muted)',
+    pointerEvents: 'none'
+  },
   input: {
     boxSizing: 'border-box',
     flex: 1,

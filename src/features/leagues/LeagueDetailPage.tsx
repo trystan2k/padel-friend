@@ -1,7 +1,7 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import * as stylex from '@stylexjs/stylex';
 import { useRouter } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -36,6 +36,7 @@ import {
 } from './LeagueStandings';
 import { LeagueStandingsHistory } from './LeagueStandingsHistory';
 import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
+import { styles as formStyles } from './league-form.styles';
 import { styles } from './league.styles';
 import { refreshRoute } from '../../lib/refresh-route';
 
@@ -100,6 +101,15 @@ export function LeagueDetailPage({
   const closeTrigger = useRef<HTMLButtonElement>(null);
   const keepOpen = useRef<HTMLButtonElement>(null);
   const period = useLeaguePeriodText(league);
+  // The editor replaces the page: focus follows it in, and back to its button on the way out.
+  const editHeading = useRef<HTMLHeadingElement>(null);
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (editing) editHeading.current?.focus();
+    else if (wasEditing.current) editTrigger.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
   useRefreshWhenVisible(
     () => refreshRoute(router),
     league.status === 'active',
@@ -180,6 +190,31 @@ export function LeagueDetailPage({
       return code;
     }
   };
+
+  if (editing && canEdit)
+    return (
+      <main data-route-chrome="navigation" {...stylex.props(formStyles.page)}>
+        <TopBar
+          headingRef={editHeading}
+          title={t('leagues.form.editTitle')}
+          backAction={{
+            label: t('leagues.form.backToLeague'),
+            onClick: () => setEditing(false)
+          }}
+        />
+        <LeagueForm
+          initialValues={leagueFormValuesFromLeague(league)}
+          today={todayInZone(league.timezone)}
+          originalStartDate={league.start_date}
+          periodLocked={league.period_locked}
+          startLocked={league.status === 'active'}
+          submitLabel={t('leagues.detail.save')}
+          submittingLabel={t('leagues.detail.saving')}
+          onCancel={() => setEditing(false)}
+          onSubmit={save}
+        />
+      </main>
+    );
 
   return (
     <main data-route-chrome="navigation" {...stylex.props(styles.page)}>
@@ -330,7 +365,7 @@ export function LeagueDetailPage({
           </TextLink>
         )}
 
-        {(canActivate || canClose || canEdit) && !editing && (
+        {(canActivate || canClose || canEdit) && (
           <div {...stylex.props(styles.actions)}>
             {canActivate && (
               <Button
@@ -359,7 +394,12 @@ export function LeagueDetailPage({
               </Button>
             )}
             {canEdit && (
-              <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+              <Button
+                ref={editTrigger}
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setEditing(true)}
+              >
                 {t('leagues.detail.edit')}
               </Button>
             )}
@@ -367,27 +407,6 @@ export function LeagueDetailPage({
         )}
         {canActivate && league.blocked_reason === 'active_league_exists' && (
           <p {...stylex.props(styles.muted)}>{t('leagues.detail.activateHint')}</p>
-        )}
-
-        {editing && (
-          <section aria-labelledby="league-edit-heading" {...stylex.props(styles.content)}>
-            <h2 id="league-edit-heading" {...stylex.props(styles.sectionTitle)}>
-              {t('leagues.detail.edit')}
-            </h2>
-            <LeagueForm
-              initialValues={leagueFormValuesFromLeague(league)}
-              today={todayInZone(league.timezone)}
-              originalStartDate={league.start_date}
-              periodLocked={league.period_locked}
-              startLocked={league.status === 'active'}
-              submitLabel={t('leagues.detail.save')}
-              submittingLabel={t('leagues.detail.saving')}
-              onSubmit={save}
-            />
-            <Button variant="secondary" disabled={busy} onClick={() => setEditing(false)}>
-              {t('leagues.detail.cancelEdit')}
-            </Button>
-          </section>
         )}
       </div>
 

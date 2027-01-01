@@ -97,12 +97,9 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
 
   const page = await f.page(member);
   await openCreate(page);
-  const note = page.getByRole('note');
-  await expect(note).toContainText(fill(l.form.conflict.title, { name: 'Current League' }));
-  await expect(note).toContainText(fill(l.form.conflict.body, { name: 'Current League' }));
   await expect(
-    note.getByRole('link', { name: fill(l.form.conflict.review, { name: 'Current League' }) })
-  ).toBeVisible();
+    page.getByRole('link', { name: fill(l.form.active.title, { name: 'Current League' }) })
+  ).toHaveAccessibleDescription(l.form.active.untilEnded);
 
   // A second League starting now cannot activate while the first remains Active: it is
   // created Upcoming and the blocked reason is visible in the list and on its detail.

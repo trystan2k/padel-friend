@@ -5,7 +5,16 @@ import { styles } from './text-area-field.styles';
 
 type TextAreaFieldProps = Pick<
   TextFieldProps,
-  'label' | 'error' | 'id' | 'disabled' | 'required' | 'maxLength' | 'aria-describedby' | 'xstyle'
+  | 'label'
+  | 'labelNote'
+  | 'placeholder'
+  | 'error'
+  | 'id'
+  | 'disabled'
+  | 'required'
+  | 'maxLength'
+  | 'aria-describedby'
+  | 'xstyle'
 > & {
   value: string;
   onValueChange: (value: string) => void;

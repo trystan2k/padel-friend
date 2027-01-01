@@ -53,7 +53,7 @@ export type LeagueFormInput = {
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isCalendarDate = (value: string) => {
+export const isCalendarDate = (value: string) => {
   const instant = DATE.test(value) ? Date.parse(`${value}T00:00:00Z`) : Number.NaN;
   return Number.isFinite(instant) && new Date(instant).toISOString().startsWith(value);
 };

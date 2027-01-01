@@ -1,10 +1,13 @@
-import { Field } from '@base-ui/react/field';
-import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
-import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import { FieldLabel } from '../../components/ui/FieldLabel/FieldLabel';
+import { Notice } from '../../components/ui/Notice/Notice';
+import { SegmentedControl } from '../../components/ui/SegmentedControl/SegmentedControl';
+import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
+import { DateField } from '../../components/ui/TextField/DateField';
+import { TextAreaField } from '../../components/ui/TextField/TextAreaField';
 import { TextField } from '../../components/ui/TextField/TextField';
 import {
   LEAGUE_DESCRIPTION_MAX,
@@ -15,7 +18,6 @@ import {
 } from './league-contracts';
 import {
   LEAGUE_FORM_FIELD_ORDER,
-  formatLeagueDay,
   leagueFormFieldForError,
   validateLeagueForm,
   type LeagueFormErrors,
@@ -23,7 +25,9 @@ import {
   type LeagueFormInput,
   type LeagueFormValues
 } from './league-form';
-import { styles } from './league.styles';
+import { useSeasonDays } from './league-hero-text';
+import { styles } from './league-form.styles';
+import { seasonLength, takesAn } from './season-length';
 
 export type LeagueFormProps = {
   initialValues: LeagueFormValues;
@@ -37,11 +41,31 @@ export type LeagueFormProps = {
   periodLocked?: boolean;
   /** Only the start date is frozen (an Active League has already started). */
   startLocked?: boolean;
+  /** Under the fields, above the fixed actions. */
+  footer?: ReactNode;
+  /** Adds "Cancel" under the submit button. */
+  onCancel?: () => void;
   /** Returns the server rejection, or null on success. */
   onSubmit: (input: LeagueFormInput) => Promise<LeagueErrorCode | null>;
 };
 
 const fieldId = (base: string, field: LeagueFormField) => `${base}-${field}`;
+
+/** Long enough that a date being typed is not read out digit by digit. */
+const ANNOUNCE_AFTER_MS = 1000;
+
+/** The text once it stops changing; nothing for the text the page opened with. */
+function useSettledText(text: string) {
+  const [settled, setSettled] = useState('');
+  const initial = useRef(text);
+  useEffect(() => {
+    if (text === initial.current) return undefined;
+    initial.current = '';
+    const timer = setTimeout(() => setSettled(text), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return settled;
+}
 
 export function LeagueForm({
   initialValues,
@@ -51,19 +75,24 @@ export function LeagueForm({
   originalStartDate,
   periodLocked = false,
   startLocked = false,
+  footer,
+  onCancel,
   onSubmit
 }: LeagueFormProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const daysOf = useSeasonDays();
   const base = useId();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<LeagueFormErrors>({});
   const [formError, setFormError] = useState<LeagueErrorCode | null>(null);
   const [busy, setBusy] = useState(false);
+  // State lags behind a second tap in the same frame.
+  const submitting = useRef(false);
   const [focusRequest, setFocusRequest] = useState<{
     field: LeagueFormField;
     nonce: number;
   } | null>(null);
-  const formErrorRef = useRef<HTMLParagraphElement>(null);
+  const formErrorRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -89,7 +118,7 @@ export function LeagueForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     const result = validateLeagueForm(values, today, originalStartDate);
     setErrors(result.errors);
     setFormError(null);
@@ -97,6 +126,7 @@ export function LeagueForm({
       focusFirstInvalid(result.errors);
       return;
     }
+    submitting.current = true;
     setBusy(true);
     try {
       const code = await onSubmit(result.input);
@@ -108,27 +138,49 @@ export function LeagueForm({
         focusFirstInvalid(found);
       } else setFormError(code);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
-  const errorText = (field: LeagueFormField) =>
-    errors[field] ? t(`leagues.form.errors.${errors[field]}`) : undefined;
-  const dateLocale = i18n.language;
-  const summary =
-    values.startDate && (values.endMode === 'manual' || values.endDate)
-      ? values.endMode === 'manual'
-        ? t('leagues.form.summaryManual', { start: formatLeagueDay(values.startDate, dateLocale) })
-        : t('leagues.form.summaryFixed', {
-            start: formatLeagueDay(values.startDate, dateLocale),
-            end: formatLeagueDay(values.endDate, dateLocale)
-          })
+  const shortDay = (day: string) => daysOf(today, day)[0]!;
+  const errorText = (field: LeagueFormField) => {
+    const key = errors[field];
+    if (!key) return undefined;
+    // "After {{date}}" names the start day; without one the start field has its own error.
+    return t(`leagues.form.errors.${key}`, {
+      date: values.startDate ? shortDay(values.startDate) : ''
+    });
+  };
+
+  const fixed = values.endMode === 'fixed_date';
+  const live = validateLeagueForm(values, today, originalStartDate).errors;
+  // A locked period is a stored one: nothing left to fix.
+  const datesHold = periodLocked || (!live.startDate && (!fixed || !live.endDate));
+  const length = fixed && datesHold ? seasonLength(values.startDate, values.endDate) : null;
+  const season = length
+    ? t(`leagues.form.season.${length.unit}`, {
+        count: length.count,
+        context: takesAn(length.count) ? 'an' : undefined
+      })
+    : !fixed && datesHold && values.startDate
+      ? t('leagues.form.season.open', { date: shortDay(values.startDate) })
+      : '';
+  const announcement = useSettledText(season);
+
+  const lockReason = periodLocked
+    ? t('leagues.form.periodLocked')
+    : startLocked
+      ? t('leagues.form.startLocked')
       : null;
-  const descriptionId = fieldId(base, 'description');
+  const endModeLabelId = `${base}-end-mode`;
+  const lockedNoteId = `${base}-end-mode-note`;
+  const lockReasonId = `${base}-lock-reason`;
+  const endModeDescription = periodLocked ? `${lockedNoteId} ${lockReasonId}` : undefined;
 
   return (
-    <form noValidate onSubmit={submit} {...stylex.props(styles.content)}>
-      <div {...stylex.props(styles.flatCard)}>
+    <form noValidate onSubmit={submit} {...stylex.props(styles.form)}>
+      <div {...stylex.props(styles.content)}>
         <TextField
           id={fieldId(base, 'name')}
           label={t('leagues.form.nameLabel')}
@@ -140,88 +192,81 @@ export function LeagueForm({
           error={errorText('name')}
           onChange={(event) => update('name', event.target.value)}
         />
-        <Field.Root invalid={Boolean(errors.description)} {...stylex.props(styles.fieldset)}>
-          <Field.Label htmlFor={descriptionId} {...stylex.props(styles.legend)}>
-            {t('leagues.form.descriptionLabel')}
-          </Field.Label>
-          <Field.Control
-            render={
-              <textarea
-                id={descriptionId}
-                rows={3}
-                value={values.description}
-                aria-invalid={errors.description ? true : undefined}
-                aria-describedby={errors.description ? `${descriptionId}-error` : undefined}
-                maxLength={LEAGUE_DESCRIPTION_MAX * 2}
-                onChange={(event) => update('description', event.target.value)}
-                {...stylex.props(styles.textarea)}
-              />
-            }
-          />
-          {errors.description && (
-            <Field.Error
-              id={`${descriptionId}-error`}
-              match
-              role="alert"
-              {...stylex.props(styles.errorText)}
-            >
-              {errorText('description')}
-            </Field.Error>
-          )}
-        </Field.Root>
-      </div>
+        <TextAreaField
+          id={fieldId(base, 'description')}
+          tall
+          label={t('leagues.form.descriptionLabel')}
+          labelNote={t('leagues.form.optional')}
+          placeholder={t('leagues.form.descriptionPlaceholder')}
+          value={values.description}
+          maxLength={LEAGUE_DESCRIPTION_MAX * 2}
+          error={errorText('description')}
+          onValueChange={(value) => update('description', value)}
+        />
 
-      <div {...stylex.props(styles.flatCard)}>
-        <fieldset {...stylex.props(styles.fieldset)} disabled={periodLocked}>
-          <legend {...stylex.props(styles.legend)}>{t('leagues.form.endModeLegend')}</legend>
-          <RadioGroup
+        <div {...stylex.props(styles.group)}>
+          {periodLocked ? (
+            <FieldLabel id={endModeLabelId} note={t('leagues.form.locked')} noteId={lockedNoteId}>
+              {t('leagues.form.endModeLegend')}
+            </FieldLabel>
+          ) : (
+            <FieldLabel id={endModeLabelId}>{t('leagues.form.endModeLegend')}</FieldLabel>
+          )}
+          <SegmentedControl
             name="end_mode"
             value={values.endMode}
             disabled={periodLocked}
-            aria-label={t('leagues.form.endModeLegend')}
+            aria-labelledby={endModeLabelId}
+            aria-describedby={endModeDescription}
+            options={(['fixed_date', 'manual'] as const).map((mode) => ({
+              value: mode,
+              label: t(`leagues.form.mode.${mode}`),
+              disabled: periodLocked
+            }))}
             onValueChange={(value) => update('endMode', value)}
-            {...stylex.props(styles.modeGroup)}
-          >
-            {(['fixed_date', 'manual'] as const).map((mode) => (
-              <OptionCard
-                key={mode}
-                value={mode}
-                title={t(`leagues.form.mode.${mode}`)}
-                meta={t(`leagues.form.mode.${mode}Help`)}
-              />
-            ))}
-          </RadioGroup>
-          <TextField
-            id={fieldId(base, 'startDate')}
-            type="date"
-            label={t('leagues.form.startDateLabel')}
-            value={values.startDate}
-            min={originalStartDate && originalStartDate < today ? undefined : today}
-            disabled={periodLocked || startLocked}
-            required
-            error={errorText('startDate')}
-            onChange={(event) => update('startDate', event.target.value)}
           />
-          {values.endMode === 'fixed_date' && (
-            <TextField
-              id={fieldId(base, 'endDate')}
-              type="date"
-              label={t('leagues.form.endDateLabel')}
-              helper={t('leagues.form.endDateHelp')}
-              value={values.endDate}
-              min={values.startDate || today}
-              disabled={periodLocked}
-              required
-              error={errorText('endDate')}
-              onChange={(event) => update('endDate', event.target.value)}
-            />
-          )}
-          {summary && <p {...stylex.props(styles.summary)}>{summary}</p>}
-          {periodLocked && <p {...stylex.props(styles.muted)}>{t('leagues.form.periodLocked')}</p>}
-        </fieldset>
-      </div>
+        </div>
 
-      <div {...stylex.props(styles.flatCard)}>
+        <div {...stylex.props(styles.group)}>
+          <div {...stylex.props(styles.dates)}>
+            <div {...stylex.props(styles.date)}>
+              <DateField
+                id={fieldId(base, 'startDate')}
+                label={t('leagues.form.startDateLabel')}
+                value={values.startDate}
+                min={originalStartDate && originalStartDate < today ? undefined : today}
+                locked={periodLocked || startLocked}
+                required
+                aria-describedby={lockReason ? lockReasonId : undefined}
+                error={errorText('startDate')}
+                onChange={(event) => update('startDate', event.target.value)}
+              />
+            </div>
+            {fixed && (
+              <div {...stylex.props(styles.date)}>
+                <DateField
+                  id={fieldId(base, 'endDate')}
+                  label={t('leagues.form.endDateLabel')}
+                  value={values.endDate}
+                  min={values.startDate || today}
+                  locked={periodLocked}
+                  required
+                  aria-describedby={periodLocked ? lockReasonId : undefined}
+                  error={errorText('endDate')}
+                  onChange={(event) => update('endDate', event.target.value)}
+                />
+              </div>
+            )}
+          </div>
+          {season && <p {...stylex.props(styles.caption)}>{season}</p>}
+          <output {...stylex.props(styles.visuallyHidden)}>{announcement}</output>
+          {lockReason && (
+            <p id={lockReasonId} {...stylex.props(styles.lockReason)}>
+              {lockReason}
+            </p>
+          )}
+        </div>
+
         <TextField
           id={fieldId(base, 'minimumMatches')}
           type="number"
@@ -235,16 +280,25 @@ export function LeagueForm({
           error={errorText('minimumMatches')}
           onChange={(event) => update('minimumMatches', event.target.value)}
         />
+
+        {footer}
+        {formError && (
+          <Notice ref={formErrorRef} tone="error" role="alert" tabIndex={-1}>
+            {t(`leagues.errors.${formError}`)}
+          </Notice>
+        )}
       </div>
 
-      {formError && (
-        <p ref={formErrorRef} role="alert" tabIndex={-1} {...stylex.props(styles.errorText)}>
-          {t(`leagues.errors.${formError}`)}
-        </p>
-      )}
-      <Button type="submit" busy={busy}>
-        {busy ? submittingLabel : submitLabel}
-      </Button>
+      <StickyActions>
+        <Button type="submit" busy={busy}>
+          {busy ? submittingLabel : submitLabel}
+        </Button>
+        {onCancel && (
+          <Button variant="ghost" size="md" disabled={busy} onClick={onCancel}>
+            {t('leagues.detail.cancelEdit')}
+          </Button>
+        )}
+      </StickyActions>
     </form>
   );
 }
