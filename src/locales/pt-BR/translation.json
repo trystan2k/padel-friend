@@ -3153,22 +3153,26 @@
       "manual": "A partir de {{start}} · sem data final"
     },
     "list": {
-      "navTitle": "Comunidade",
-      "backToCommunity": "Voltar para a comunidade",
       "create": "Criar liga",
       "creationDisabled": "A criação de Ligas está desativada para membros nesta comunidade. Peça a um Admin para criar uma.",
-      "empty": "Ainda não há Ligas.",
-      "emptyHint": "Crie uma Liga para reunir um período de partidas ranqueadas.",
       "truncated": "Mostrando {{shown}} de {{total}} Ligas.",
       "more": "Mostrar mais Ligas",
       "loading": "Carregando mais Ligas…",
       "complete": "Todas as {{total}} Ligas estão sendo exibidas. Recarregue para ver as mais recentes.",
       "moreError": "Não foi possível carregar mais Ligas. Tente novamente.",
-      "sections": {
-        "active": "Ligas ativas",
-        "upcoming": "Próximas ligas",
-        "closed": "Ligas encerradas"
-      }
+      "openStandings": "Ver classificação",
+      "upNext": "A seguir",
+      "finished": "Encerradas",
+      "period": "{{start}} – {{end}}",
+      "starts": "Começa em {{date}}",
+      "finishedMeta": "{{period}} · {{place}}",
+      "finishedPlace_ordinal_one": "Você terminou em {{count}}º",
+      "finishedPlace_ordinal_two": "Você terminou em {{count}}º",
+      "finishedPlace_ordinal_few": "Você terminou em {{count}}º",
+      "finishedPlace_ordinal_other": "Você terminou em {{count}}º",
+      "emptyTitle": "Crie a primeira liga",
+      "emptyBody": "Escolha as datas. Todas as partidas ranqueadas da sua comunidade nesse período contam.",
+      "emptyAdmin": "Um Admin pode criar a primeira liga."
     },
     "form": {
       "title": "Nova liga",
@@ -3248,8 +3252,6 @@
       "eligibilityRule_one": "O prêmio final exige pelo menos 1 partida. Quem está abaixo continua na tabela.",
       "eligibilityRule_other": "O prêmio final exige pelo menos {{count}} partidas. Quem está abaixo continua na tabela.",
       "empty": {
-        "noActive": "Nenhuma Liga Ativa",
-        "noActiveBody": "A classificação aparece aqui quando uma Liga estiver Ativa.",
         "noEligibleResults": "Ainda não há resultados Ranqueados elegíveis. Todos começam em zero.",
         "closedTitle": "Sem resultados nesta Liga",
         "closedBody": "Nenhum resultado Ranqueado foi obtido antes do encerramento desta Liga.",
@@ -3380,6 +3382,36 @@
       "LEAGUE_UNCONFIRMED": "Não foi possível confirmar esta alteração. Recarregamos a Liga; confira antes de tentar novamente.",
       "INVALID_LEAGUE_INPUT": "Esses dados não são válidos.",
       "INVALID_LEAGUE_RESPONSE": "Algo deu errado. Tente novamente."
+    },
+    "season": {
+      "started": "Começou em {{date}}",
+      "lastDay": "Último dia",
+      "daysLeft_one": "Falta {{count}} dia",
+      "daysLeft_other": "Faltam {{count}} dias",
+      "weeksLeft_one": "Falta {{count}} semana",
+      "weeksLeft_other": "Faltam {{count}} semanas",
+      "summary": "Temporada de {{start}} a {{end}}. {{left}}."
+    },
+    "headline": {
+      "figure": "#{{place}}",
+      "ofPlayers_one": "de {{count}} jogador",
+      "ofPlayers_other": "de {{count}} jogadores",
+      "players_one": "jogador",
+      "players_other": "jogadores",
+      "unnamed": "quem está à frente",
+      "firstMatch": "Jogue sua primeira partida da liga",
+      "noResults": "A primeira vitória confirmada assume a liderança.",
+      "leads_one": "Você lidera por {{count}} vitória",
+      "leads_other": "Você lidera por {{count}} vitórias",
+      "leadsTie": "Você lidera no desempate",
+      "sharesLead": "Você divide o primeiro lugar",
+      "beatToLead": "Vença {{name}} e você lidera",
+      "beatToLeadStraight": "Vença {{name}} por 2–0 e você lidera",
+      "beatToPass": "Vença {{name}} e você passa à frente",
+      "beatToPassStraight": "Vença {{name}} por 2–0 e você passa à frente",
+      "behind_one": "A {{count}} vitória de {{name}}",
+      "behind_other": "A {{count}} vitórias de {{name}}",
+      "level": "Mesmas vitórias que {{name}}"
     }
   },
   "statistics": {

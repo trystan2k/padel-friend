@@ -39,5 +39,8 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
+  // Both dates take an equal share of the free space, so a wrapped end date stays at the end.
+  start: { flexGrow: 1 },
+  end: { flexGrow: 1, textAlign: 'end' },
   left: { color: 'var(--color-on-hero)', fontWeight: 'var(--font-weight-bold)' }
 });

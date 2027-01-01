@@ -38,6 +38,7 @@ describe('resolveAppShell visibility', () => {
     '/dashboard',
     '/me',
     '/matches',
+    `/community/${community}/leagues`, // Fj5bc, a Community tab
     '/matches/my',
     '/matches/past',
     `/community/${community}`,
@@ -61,7 +62,6 @@ describe('resolveAppShell visibility', () => {
     '/notifications/preferences', // y8ErQ
     '/players/p1', // RN0yw
     `/community/${community}/statistics`, // o9iaC1
-    `/community/${community}/leagues`, // Fj5bc
     // Nested and wizard screens elsewhere
     `/community/${community}/leagues/create`,
     `/community/${community}/leagues/l1`,

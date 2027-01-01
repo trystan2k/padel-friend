@@ -57,11 +57,9 @@ describe('D1 group C copy', () => {
   it.each(locales)('has the new keys, sentence-case, in %s', (_locale, copy) => {
     for (const value of [
       copy.privacy.backHome,
-      copy.leagues.list.navTitle,
-      copy.leagues.list.backToCommunity,
       copy.leagues.list.create,
-      copy.leagues.list.sections.active,
-      copy.leagues.list.sections.closed,
+      copy.leagues.list.upNext,
+      copy.leagues.list.finished,
       copy.profile.navTitle,
       copy.profile.cancel,
       copy.profile.backToProfile,
@@ -82,8 +80,8 @@ describe('D1 group C copy', () => {
 
   it('reads the frame copy in en', () => {
     expect(en.leagues.list.create).toBe('Create league');
-    expect(en.leagues.list.sections.active).toBe('Active leagues');
-    expect(en.leagues.list.sections.closed).toBe('Closed leagues');
+    expect(en.leagues.list.upNext).toBe('Up next');
+    expect(en.leagues.list.finished).toBe('Finished');
     expect(en.profile.edit).toBe('Edit profile');
     expect(en.profile.save).toBe('Save changes');
     expect(en.rating.progress.scopeCaption).toBe('All time · Level after rated games');

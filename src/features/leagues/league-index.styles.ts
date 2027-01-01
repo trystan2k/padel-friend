@@ -1,114 +1,29 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frame Fj5bc before its Ranking Section redraw (league index): 56px top bar with the 48px back target and a centered 17/700
-// title, 28/800 heading, 52px Create league action, 18/800 section titles and 20px hairline cards
-// (18/800 name, status chip, chevron, 14px dates). Tokens only; every target is at least 44px.
-const touchTarget = 'calc(var(--space-40) + var(--space-4))';
-const focusRing = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-2)'
-} as const;
-
+// Frames Fj5bc and ACbEE under the Community head: 24px around and between the parts, 32px at the
+// end, 12px from a heading to its card.
 export const leagueIndex = stylex.create({
-  page: {
-    boxSizing: 'border-box',
+  content: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-14)',
-    width: '100%',
-    maxWidth: 'calc(var(--space-40) * 12)',
-    marginInline: 'auto',
-    padding: '0 var(--space-20) var(--space-20)',
-    backgroundColor: 'var(--color-bg)',
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)'
+    gap: 'var(--space-24)',
+    paddingBlockStart: 'var(--space-24)',
+    paddingBlockEnd: 'var(--space-32)',
+    paddingInlineStart: 'max(var(--space-24), env(safe-area-inset-left, 0px))',
+    paddingInlineEnd: 'max(var(--space-24), env(safe-area-inset-right, 0px))'
   },
-  // The shared top bar spans the page gutters and hands 10px back to the 14px page rhythm.
-  topBar: {
-    marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockEnd: 'calc(-1 * var(--space-10))'
-  },
-  heading: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
-  title: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-28)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-line-height-snug)',
-    overflowWrap: 'anywhere'
-  },
-  context: {
-    margin: 0,
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-16)',
-    lineHeight: 'var(--font-line-height-comfortable)',
-    overflowWrap: 'anywhere'
-  },
-  section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)', minWidth: 0 },
-  sectionTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  list: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-8)',
-    margin: 0,
-    padding: 0,
-    listStyle: 'none'
-  },
-  card: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-4)',
-    minHeight: touchTarget,
-    padding: 'var(--space-16)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    overflowWrap: 'anywhere',
-    ':focus-visible': focusRing
-  },
-  cardHeader: { display: 'flex', alignItems: 'center', gap: 'var(--space-6)', minWidth: 0 },
-  name: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    lineHeight: 'var(--font-line-height-comfortable)'
-  },
-  chip: { borderRadius: 'var(--radius-full)', flexShrink: 0 },
-  chipDot: {
-    width: 'var(--space-8)',
-    height: 'var(--space-8)',
-    marginInlineEnd: 'var(--space-6)',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'currentColor'
-  },
-  chevron: {
-    width: 'var(--space-16)',
-    height: 'var(--space-16)',
-    flexShrink: 0,
-    color: 'var(--color-muted)'
-  },
-  period: {
+  section: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)', minWidth: 0 },
+  // Its own line under the dates.
+  blocked: { display: 'block', color: 'var(--color-amber)' },
+  text: {
     margin: 0,
     color: 'var(--color-muted)',
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   },
-  blocked: {
+  error: {
     margin: 0,
-    color: 'var(--color-amber)',
+    color: 'var(--color-red)',
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-comfortable)'
   }

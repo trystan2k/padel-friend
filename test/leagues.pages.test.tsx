@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  Link: ({ children, to, params, ...rest }: any) => (
+  Link: ({ children, to, params, search: _search, activeOptions: _options, ...rest }: any) => (
     <a
       href={String(to)
         .replace('$communityId', params?.communityId ?? '')
@@ -28,8 +28,11 @@ vi.mock('@tanstack/react-router', async (original) => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ invalidate: mocks.invalidate, navigate: mocks.navigate })
+  useRouter: () => ({ invalidate: mocks.invalidate, navigate: mocks.navigate }),
+  useNavigate: () => mocks.navigate,
+  useParams: () => ({ communityId: '11111111-1111-4111-8111-111111111111' })
 }));
+vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => undefined }));
 vi.mock('../src/features/leagues/league.functions', () => ({
   updateLeague: mocks.updateLeague,
   activateLeague: mocks.activateLeague,
@@ -40,7 +43,12 @@ vi.mock('../src/features/leagues/league.functions', () => ({
 
 import { LeagueDetailPage } from '../src/features/leagues/LeagueDetailPage';
 import { LeagueEntries } from '../src/features/leagues/LeagueEntries';
-import { LeagueListPage } from '../src/features/leagues/LeagueListPage';
+import {
+  LeagueListPage,
+  LeaguesTabError,
+  LeaguesTabPending
+} from '../src/features/leagues/LeagueListPage';
+import type { LeaguesTabData } from '../src/features/leagues/leagues-tab';
 import {
   LEAGUE_COMMUNITY_ID,
   makeFormerParticipantDetail,
@@ -50,7 +58,10 @@ import {
   makeLeagueList,
   makeLiveStandings,
   makeManualLeagueDto,
-  makeStandingEntry
+  makeStandingEntry,
+  STANDING_USER_A,
+  STANDING_USER_B,
+  STANDING_USER_C
 } from './helpers/league-dto-fixtures';
 
 /** The detail page with an empty, matching standings read unless a test passes its own. */
@@ -88,82 +99,253 @@ const wrap = (node: React.ReactNode, locale: 'en' | 'pt-BR' | 'es' = 'en') => (
   <I18nextProvider i18n={createI18n(locale)}>{node}</I18nextProvider>
 );
 
+/** The Leagues tab around one page of the list; nothing else read unless a test passes it. */
+function List({
+  data,
+  ...tab
+}: { data: LeagueListResult } & Partial<Omit<LeaguesTabData, 'list'>>) {
+  return (
+    <LeagueListPage
+      data={{
+        list: data,
+        communities: null,
+        unread: 0,
+        positions: [],
+        standings: null,
+        viewer: null,
+        viewerId: null,
+        asOf: '2030-10-16T12:00:00.000Z',
+        ...tab
+      }}
+    />
+  );
+}
+
+const ACTIVE_ID = 'a1111111-1111-4111-8111-111111111111';
+const CLOSED_ID = 'c1111111-1111-4111-8111-111111111111';
+const activeLeague = (overrides: Partial<LeagueDto> = {}) =>
+  makeLeagueDto({ id: ACTIVE_ID, name: 'Autumn League', status: 'active', ...overrides });
+const closedLeague = (overrides: Partial<LeagueDto> = {}) =>
+  makeLeagueDto({
+    id: CLOSED_ID,
+    name: 'Old Cup',
+    status: 'closed',
+    closed_at: '2030-07-31T20:00:00.000000Z',
+    closed_reason: 'fixed_end_reached',
+    start_date: '2030-05-01',
+    end_date: '2030-07-31',
+    ...overrides
+  });
+/** Carlos leads with 3 wins, the viewer is second with 2. */
+const table = (self: Parameters<typeof makeStandingEntry>[0] = {}) =>
+  makeLiveStandings(
+    [
+      makeStandingEntry({
+        user_id: STANDING_USER_A,
+        display_name: 'Carlos Díaz',
+        wins: 3,
+        losses: 0
+      }),
+      makeStandingEntry({ user_id: STANDING_USER_B, position: 2, ...self })
+    ],
+    { league_id: ACTIVE_ID }
+  );
+const hero = () =>
+  screen.getByRole('heading', { name: 'Autumn League' }).closest('div')!.parentElement!;
+
 describe('League list and entries', () => {
+  beforeEach(() => {
+    mocks.listMore.mockReset();
+  });
   afterEach(cleanup);
 
-  it('guides toward an Active League when only other Leagues exist', () => {
+  it('shows the place, the sentence and the season of the active League', () => {
     render(
       wrap(
-        <LeagueListPage
-          data={makeLeagueList([makeLeagueDto({ status: 'closed', name: 'Old Cup' })])}
+        <List
+          data={makeLeagueList([activeLeague()])}
+          standings={table()}
+          viewerId={STANDING_USER_B}
         />
       )
     );
-    expect(screen.getByText('No Active League')).toBeTruthy();
-    cleanup();
-    render(
-      wrap(<LeagueListPage data={makeLeagueList([makeManualLeagueDto({ status: 'active' })])} />)
+    const text = hero().textContent;
+    expect(text).toContain('Active');
+    expect(text).toContain('#2of 2 players1 win behind Carlos');
+    expect(text).toContain('Season from Oct 1 to Dec 20. 9 weeks left.');
+    expect(screen.getByRole('link', { name: 'Open standings' }).getAttribute('href')).toBe(
+      `/community/${LEAGUE_COMMUNITY_ID}/leagues/${ACTIVE_ID}`
     );
-    expect(screen.queryByText('No Active League')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Leagues' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('main').getAttribute('data-route-chrome')).toBe('navigation');
   });
 
-  it('groups Leagues by status and shows why a due Upcoming League is waiting', () => {
+  it.each([
+    ['has not played', { matches: 0, wins: 0, losses: 0 }, 'Play your first league match'],
+    ['is not in the table', { user_id: STANDING_USER_C }, '2playersYou have no row in this table.']
+  ])('says so when the viewer %s', (_case, self, expected) => {
     render(
       wrap(
-        <LeagueListPage
+        <List
+          data={makeLeagueList([activeLeague()])}
+          standings={table(self)}
+          viewerId={STANDING_USER_B}
+        />
+      )
+    );
+    expect(hero().textContent).toContain(expected);
+    expect(hero().textContent).not.toContain('#');
+  });
+
+  it('keeps name, season and the list when the table could not be read', () => {
+    render(
+      wrap(
+        <List data={makeLeagueList([activeLeague(), closedLeague()])} viewerId={STANDING_USER_B} />
+      )
+    );
+    expect(hero().textContent).toContain('Oct 1');
+    expect(hero().textContent).not.toContain('#');
+    expect(hero().textContent).not.toContain('player');
+    expect(screen.getByRole('link', { name: 'Open standings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Old Cup' })).toBeTruthy();
+  });
+
+  it('shows only the start of an open-ended season, and the year across two years', () => {
+    render(wrap(<List data={makeLeagueList([activeLeague({ end_date: null, end_at: null })])} />));
+    expect(hero().textContent).toContain('Started Oct 1');
+    expect(hero().textContent).not.toContain('left');
+    cleanup();
+    render(wrap(<List data={makeLeagueList([activeLeague({ end_date: '2031-02-01' })])} />));
+    expect(hero().textContent).toContain('from Oct 1, 2030 to Feb 1, 2031');
+  });
+
+  it('shows the active League once, however many pages repeat it', async () => {
+    const older = closedLeague();
+    render(
+      wrap(
+        <List
+          data={makeLeagueList(
+            [activeLeague()],
+            {},
+            { total: 2, truncated: true, next_cursor: pageCursor }
+          )}
+        />
+      )
+    );
+    mocks.listMore.mockResolvedValueOnce(makeLeagueList([activeLeague(), older], {}, { total: 2 }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show more Leagues' }));
+    await screen.findByRole('link', { name: 'Old Cup' });
+    expect(screen.getAllByRole('heading', { name: 'Autumn League' })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Autumn League' })).toBeNull();
+  });
+
+  it('lists Up next and Finished, with why a League waits and where the viewer finished', () => {
+    render(
+      wrap(
+        <List
           data={makeLeagueList([
-            makeManualLeagueDto({
-              id: 'a1111111-1111-4111-8111-111111111111',
-              name: 'Summer Ladder',
-              status: 'active'
-            }),
             makeLeagueDto({
               id: 'b1111111-1111-4111-8111-111111111111',
-              name: 'Autumn League',
+              name: 'Winter League',
               blocked_reason: 'active_league_exists'
             }),
             makeLeagueDto({
-              id: 'c1111111-1111-4111-8111-111111111111',
-              name: 'Old Cup',
-              status: 'closed',
-              closed_at: '2030-02-01T00:00:00.000000Z',
-              closed_reason: 'fixed_end_reached'
+              id: 'b2222222-1111-4111-8111-111111111111',
+              name: 'Spring League',
+              start_date: '2030-11-01',
+              end_date: null,
+              end_at: null,
+              end_mode: 'manual',
+              blocked_reason: 'explicit_activation_required'
+            }),
+            closedLeague(),
+            closedLeague({
+              id: 'c2222222-1111-4111-8111-111111111111',
+              name: 'Unplayed Cup',
+              end_date: null,
+              closed_at: '2030-04-30T20:00:00.000000Z',
+              start_date: '2030-02-01'
             })
           ])}
+          positions={[{ league_id: CLOSED_ID, position: 3 }]}
         />
       )
     );
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(['Active leagues', 'Upcoming leagues', 'Closed leagues']);
-    const upcoming = screen.getByRole('link', { name: /Autumn League/ });
-    expect(upcoming.getAttribute('href')).toBe(
-      `/community/${LEAGUE_COMMUNITY_ID}/leagues/b1111111-1111-4111-8111-111111111111`
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    ).toEqual(['Up next', 'Finished']);
+    const describedBy = (name: string) =>
+      document.getElementById(screen.getByRole('link', { name }).getAttribute('aria-describedby')!)!
+        .textContent;
+    expect(describedBy('Winter League')).toBe(
+      'Oct 1 – Dec 20Waiting: this community already has an Active League.'
     );
-    expect(
-      within(upcoming).getByText('Waiting: this community already has an Active League.')
-    ).toBeTruthy();
-    expect(within(upcoming).getByText('Oct 01, 2030 → Dec 20, 2030')).toBeTruthy();
-    expect(
-      within(screen.getByRole('link', { name: /Summer Ladder/ })).getByText(
-        'From Oct 01, 2030 · no end date'
+    expect(describedBy('Spring League')).toBe(
+      'Starts Nov 1Ready to start: an owner or Admin must activate it.'
+    );
+    expect(describedBy('Old Cup')).toBe('May 1 – Jul 31 · You finished 3rd');
+    expect(describedBy('Unplayed Cup')).toBe('Feb 1 – Apr 30');
+  });
+
+  it.each([
+    [1, 'en', 'You finished 1st'],
+    [2, 'en', 'You finished 2nd'],
+    [11, 'en', 'You finished 11th'],
+    [3, 'es', 'Quedaste en 3.º puesto'],
+    [3, 'pt-BR', 'Você terminou em 3º']
+  ] as const)('writes place %i as an ordinal in %s', (position, locale, expected) => {
+    render(
+      wrap(
+        <List
+          data={makeLeagueList([closedLeague()])}
+          positions={[{ league_id: CLOSED_ID, position }]}
+        />,
+        locale
       )
-    ).toBeTruthy();
+    );
+    expect(screen.getByRole('main').textContent).toContain(expected);
+  });
+
+  it('offers the first League from an empty community, and no button to others', () => {
+    render(wrap(<List data={makeLeagueList([])} />));
+    expect(screen.getByRole('heading', { name: 'Start the first league' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Create league' })).toHaveLength(1);
+    cleanup();
+    render(wrap(<List data={makeLeagueList([], { can_create: false })} />));
+    expect(screen.getByText('An admin can start the first league.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
+    cleanup();
+    render(
+      wrap(<List data={makeLeagueList([activeLeague(), closedLeague()], { can_create: false })} />)
+    );
+    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
+    expect(screen.getByText(/League creation is turned off for members/)).toBeTruthy();
+  });
+
+  it('starts with Finished and keeps the create button without an open League', () => {
+    render(wrap(<List data={makeLeagueList([closedLeague()])} />));
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    ).toEqual(['Finished']);
     expect(screen.getByRole('link', { name: 'Create league' }).getAttribute('href')).toBe(
       `/community/${LEAGUE_COMMUNITY_ID}/leagues/create`
     );
   });
 
-  it('offers creation only when allowed and explains an empty community', () => {
-    render(
-      wrap(
-        <LeagueListPage data={makeLeagueList([], { can_create: false, creation_enabled: false })} />
-      )
-    );
-    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
-    expect(screen.getByText(/League creation is turned off for members/)).toBeTruthy();
-    expect(screen.getByText('No Leagues yet.')).toBeTruthy();
+  it('keeps the Community head while loading and after a failed read', async () => {
+    render(wrap(<LeaguesTabPending />));
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByText('Loading Leagues…')).toBeTruthy();
+    cleanup();
+    const reset = vi.fn<() => void>();
+    render(wrap(<LeaguesTabError error={new Error('LEAGUE_UNAVAILABLE')} reset={reset} />));
+    expect(screen.getByRole('link', { name: 'Leagues' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    cleanup();
+    render(wrap(<LeaguesTabError error={new Error('LEAGUE_FORBIDDEN')} reset={reset} />));
+    expect(screen.queryByRole('link', { name: 'Leagues' })).toBeNull();
   });
 
   it('orders Upcoming by start and Closed by most recent close, whatever order the server sends', () => {
@@ -179,7 +361,7 @@ describe('League list and entries', () => {
       });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([
             closed(
               'c1111111-1111-4111-8111-111111111111',
@@ -220,19 +402,19 @@ describe('League list and entries', () => {
       {},
       { total: 201, truncated: true, next_cursor: pageCursor }
     );
-    render(wrap(<LeagueListPage data={cut} />));
+    render(wrap(<List data={cut} />));
     expect(screen.getByRole('status').textContent).toBe('Showing 1 of 201 Leagues.');
     expect(screen.getByRole('button', { name: 'Show more Leagues' })).toBeTruthy();
     cleanup();
-    render(wrap(<LeagueListPage data={makeLeagueList(leagues)} />));
+    render(wrap(<List data={makeLeagueList(leagues)} />));
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
     cleanup();
-    render(wrap(<LeagueListPage data={cut} />, 'pt-BR'));
+    render(wrap(<List data={cut} />, 'pt-BR'));
     expect(screen.getByRole('status').textContent).toBe('Mostrando 1 de 201 Ligas.');
     expect(screen.getByRole('button', { name: 'Mostrar mais Ligas' })).toBeTruthy();
     cleanup();
-    render(wrap(<LeagueListPage data={cut} />, 'es'));
+    render(wrap(<List data={cut} />, 'es'));
     expect(screen.getByRole('button', { name: 'Mostrar más Ligas' })).toBeTruthy();
   });
 
@@ -244,7 +426,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -278,7 +460,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -312,7 +494,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList(
             [active],
             {},
@@ -352,7 +534,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([shown], {}, { total: 4, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -374,7 +556,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -408,7 +590,7 @@ describe('League list and entries', () => {
       });
       render(
         wrap(
-          <LeagueListPage
+          <List
             data={makeLeagueList(
               [shown],
               {},
@@ -445,7 +627,7 @@ describe('League list and entries', () => {
   it('keeps focus on the button when loading more fails', async () => {
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList(
             [makeLeagueDto()],
             {},
@@ -476,7 +658,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([late], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )

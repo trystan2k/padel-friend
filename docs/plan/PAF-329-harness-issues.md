@@ -9,3 +9,5 @@
 - PAF-332: `pnpm exec vitest run <integration file>` skips every test without saying why (no test env); integration files need `pnpm test:integration <files>`.
 - PAF-333: a player without a level cannot be produced with data for the `Q65VP` visual check (deleting the rating row makes the protected app fail with `INCOMPLETE_PLAYER_STATE`); it took a temporary SQL wrapper around `get_community_skill_ranking` that nulls `self`.
 - PAF-333: there is no fixture for levels, rank movement or League records, so the visual check needs ad-hoc SQL against several check constraints (`highest_not_below_current`, `global_player_ratings_v1_state`).
+- PAF-334: plan step 5 did not mention `app-shell.ts`, which hid the bottom bar on the Leagues index; only a screenshot showed it.
+- PAF-334: seeding a closed League for the visual check needs `create_request_id`, `create_input` and a `league_standings_snapshots` row (no row, no finishing place), and `sql()` takes one statement per call.

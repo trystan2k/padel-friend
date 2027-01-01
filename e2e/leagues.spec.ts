@@ -53,8 +53,8 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
   await page
     .getByRole('link', { name: fill(l.entries.link, { community: 'League Club' }) })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: l.title })).toBeVisible();
-  await expect(page.getByText(l.list.empty, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'League Club' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.list.emptyTitle })).toBeVisible();
 
   await page.getByRole('link', { name: l.list.create, exact: true }).click();
   await waitForHydratedPage(page);
@@ -82,7 +82,7 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
 
   await page.goto(listUrl());
   await waitForHydratedPage(page);
-  const upcoming = page.getByRole('region', { name: l.list.sections.upcoming });
+  const upcoming = page.getByRole('region', { name: l.list.upNext });
   await expect(upcoming.getByRole('link', { name: /Autumn League/ })).toBeVisible();
 });
 
@@ -121,14 +121,12 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   ).toEqual([{ name: 'Current League' }]);
   const waiting = page.url().split('/').pop()!;
 
-  // List sections: Active first, then Upcoming with the blocked reason.
+  // The active League first, then Up next with the blocked reason.
   await page.goto(listUrl());
   await waitForHydratedPage(page);
   const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
-  expect(headings.indexOf(l.list.sections.active)).toBeLessThan(
-    headings.indexOf(l.list.sections.upcoming)
-  );
-  const upcoming = page.getByRole('region', { name: l.list.sections.upcoming });
+  expect(headings.indexOf('Current League')).toBeLessThan(headings.indexOf(l.list.upNext));
+  const upcoming = page.getByRole('region', { name: l.list.upNext });
   await expect(upcoming.getByText(l.blocked.active_league_exists, { exact: true })).toBeVisible();
 
   // Closing the Active League frees the slot; the waiting one is NOT auto-promoted.

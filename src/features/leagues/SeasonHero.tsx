@@ -29,7 +29,8 @@ type SeasonHeroProps = {
   badge?: ReactNode;
   /** "#2"; left out while the viewer has no place, and then `label` says so. */
   figure?: string;
-  label: string;
+  /** Left out when the place could not be read. */
+  label?: string;
   detail?: string;
   season?: Season;
   /** A secondary `ButtonLink`. */
@@ -55,9 +56,9 @@ function SeasonBar({ season }: { season: Season }) {
           <span {...stylex.props(styles.remaining)} />
         </div>
         <div {...stylex.props(styles.ends)}>
-          <span>{season.start}</span>
+          <span {...stylex.props(styles.start)}>{season.start}</span>
           {season.left && <span {...stylex.props(styles.left)}>{season.left}</span>}
-          <span>{season.end}</span>
+          <span {...stylex.props(styles.end)}>{season.end}</span>
         </div>
       </div>
     </div>

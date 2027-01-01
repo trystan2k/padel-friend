@@ -15,6 +15,7 @@ import { RankHero, type RankStop } from '../../components/ui/RankHero/RankHero';
 import { RankRow } from '../../components/ui/RankRow/RankRow';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextButton } from '../../components/ui/TextLink/TextLink';
+import { firstName } from '../../lib/first-name';
 import { useLoadMore } from '../../lib/use-load-more';
 import { relativeStart, startTime } from '../home/home-format';
 import type { HomeLeagueRank, HomeLeagueStanding } from '../home/home-contracts';
@@ -32,9 +33,6 @@ const rankLinkId = (playerId: string) => `rank-link-${playerId}`;
 
 /** A level can change between two pages: the order stays the ranking's own. */
 const byLevel = (rows: CommunityRankingRow[]) => rows.sort((a, b) => b.level - a.level);
-
-/** The line has room for a first name only. */
-const firstName = (name: string) => name.trim().split(/\s+/u)[0] ?? name;
 
 /** The gap in the hundredths that are shown, so the sentence and the two levels agree. */
 const hundredths = (higher: number, lower: number) =>

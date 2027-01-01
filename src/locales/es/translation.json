@@ -3153,22 +3153,26 @@
       "manual": "Desde {{start}} · sin fecha de fin"
     },
     "list": {
-      "navTitle": "Comunidad",
-      "backToCommunity": "Volver a la comunidad",
       "create": "Crear liga",
       "creationDisabled": "La creación de Ligas está desactivada para los miembros de esta comunidad. Pide a un Admin que cree una.",
-      "empty": "Aún no hay Ligas.",
-      "emptyHint": "Crea una Liga para agrupar un periodo de partidos clasificatorios.",
       "truncated": "Mostrando {{shown}} de {{total}} Ligas.",
       "more": "Mostrar más Ligas",
       "loading": "Cargando más Ligas…",
       "complete": "Se muestran las {{total}} Ligas. Recarga para ver las más recientes.",
       "moreError": "No se pudieron cargar más Ligas. Inténtalo de nuevo.",
-      "sections": {
-        "active": "Ligas activas",
-        "upcoming": "Próximas ligas",
-        "closed": "Ligas cerradas"
-      }
+      "openStandings": "Ver clasificación",
+      "upNext": "A continuación",
+      "finished": "Terminadas",
+      "period": "{{start}} – {{end}}",
+      "starts": "Empieza el {{date}}",
+      "finishedMeta": "{{period}} · {{place}}",
+      "finishedPlace_ordinal_one": "Quedaste en {{count}}.º puesto",
+      "finishedPlace_ordinal_two": "Quedaste en {{count}}.º puesto",
+      "finishedPlace_ordinal_few": "Quedaste en {{count}}.º puesto",
+      "finishedPlace_ordinal_other": "Quedaste en {{count}}.º puesto",
+      "emptyTitle": "Crea la primera liga",
+      "emptyBody": "Elige las fechas. Cuentan todos los partidos clasificatorios que tu comunidad juegue en ellas.",
+      "emptyAdmin": "Un Admin puede crear la primera liga."
     },
     "form": {
       "title": "Nueva liga",
@@ -3248,8 +3252,6 @@
       "eligibilityRule_one": "El premio final exige al menos 1 partido. Quien queda por debajo sigue en la tabla.",
       "eligibilityRule_other": "El premio final exige al menos {{count}} partidos. Quien queda por debajo sigue en la tabla.",
       "empty": {
-        "noActive": "Ninguna Liga Activa",
-        "noActiveBody": "La clasificación aparece aquí cuando una Liga esté Activa.",
         "noEligibleResults": "Aún no hay resultados Clasificatorios elegibles. Todos empiezan en cero.",
         "closedTitle": "Sin resultados en esta Liga",
         "closedBody": "No se obtuvo ningún resultado Clasificatorio antes de que esta Liga cerrara.",
@@ -3380,6 +3382,36 @@
       "LEAGUE_UNCONFIRMED": "No pudimos confirmar este cambio. Recargamos la Liga; revísala antes de intentarlo de nuevo.",
       "INVALID_LEAGUE_INPUT": "Esos datos no son válidos.",
       "INVALID_LEAGUE_RESPONSE": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "season": {
+      "started": "Empezó el {{date}}",
+      "lastDay": "Último día",
+      "daysLeft_one": "Queda {{count}} día",
+      "daysLeft_other": "Quedan {{count}} días",
+      "weeksLeft_one": "Queda {{count}} semana",
+      "weeksLeft_other": "Quedan {{count}} semanas",
+      "summary": "Temporada del {{start}} al {{end}}. {{left}}."
+    },
+    "headline": {
+      "figure": "#{{place}}",
+      "ofPlayers_one": "de {{count}} jugador",
+      "ofPlayers_other": "de {{count}} jugadores",
+      "players_one": "jugador",
+      "players_other": "jugadores",
+      "unnamed": "quien va delante",
+      "firstMatch": "Juega tu primer partido de liga",
+      "noResults": "La primera victoria confirmada toma el liderato.",
+      "leads_one": "Lideras por {{count}} victoria",
+      "leads_other": "Lideras por {{count}} victorias",
+      "leadsTie": "Lideras por desempate",
+      "sharesLead": "Compartes el primer puesto",
+      "beatToLead": "Gana a {{name}} y serás líder",
+      "beatToLeadStraight": "Gana 2–0 a {{name}} y serás líder",
+      "beatToPass": "Gana a {{name}} y pasarás delante",
+      "beatToPassStraight": "Gana 2–0 a {{name}} y pasarás delante",
+      "behind_one": "A {{count}} victoria de {{name}}",
+      "behind_other": "A {{count}} victorias de {{name}}",
+      "level": "Mismas victorias que {{name}}"
     }
   },
   "statistics": {

@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 const sentenceCase = (copy: string) => copy === copy.charAt(0).toUpperCase() + copy.slice(1);
 
 describe('league Clubhouse implementation', () => {
-  it('builds the league index from its own Clubhouse styles and the shared top bar', () => {
+  it('builds the Leagues tab under the shared Community head', () => {
     const source = readFileSync(
       new URL('../src/features/leagues/LeagueListPage.tsx', import.meta.url),
       'utf8'
     );
     expect(source).toContain("from './league-index.styles'");
-    expect(source).toContain('<TopBar');
+    expect(source).toContain('<CommunityHead');
+    expect(source).not.toContain('<TopBar');
     expect(source).not.toContain('styles.itemLink');
   });
 

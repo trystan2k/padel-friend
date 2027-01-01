@@ -16,9 +16,12 @@ function isSuppressed(segments: string[]): boolean {
     case 'matches':
       return second !== undefined && !detailSections.has(second);
     // Admin frames draw no app bar; the admin section navigation is its one bar (never two).
-    // Statistics (o9iaC1) and the league index (Fj5bc) draw a top bar and no tab bar.
+    // Statistics (o9iaC1) and the screens under the Leagues tab draw a top bar and no tab bar; the
+    // tab itself (Fj5bc) keeps it.
     case 'community':
-      return third === 'admin' || third === 'statistics' || third === 'leagues';
+      return (
+        third === 'admin' || third === 'statistics' || (third === 'leagues' && segments.length > 3)
+      );
     // Index, preferences (y8ErQ) and detail frames all carry a top bar instead of the tab bar (cAqsQ).
     case 'notifications':
     // Level reviews (A9f626) and the player statistics index (RN0yw) are nested screens too.

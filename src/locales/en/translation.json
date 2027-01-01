@@ -3153,22 +3153,26 @@
       "manual": "From {{start}} · no end date"
     },
     "list": {
-      "navTitle": "Community",
-      "backToCommunity": "Back to community",
       "create": "Create league",
       "creationDisabled": "League creation is turned off for members in this community. Ask an Admin to create one.",
-      "empty": "No Leagues yet.",
-      "emptyHint": "Create a League to group a period of ranked matches.",
       "truncated": "Showing {{shown}} of {{total}} Leagues.",
       "more": "Show more Leagues",
       "loading": "Loading more Leagues…",
       "complete": "All {{total}} Leagues are shown. Reload to check for newer ones.",
       "moreError": "More Leagues could not be loaded. Try again.",
-      "sections": {
-        "active": "Active leagues",
-        "upcoming": "Upcoming leagues",
-        "closed": "Closed leagues"
-      }
+      "openStandings": "Open standings",
+      "upNext": "Up next",
+      "finished": "Finished",
+      "period": "{{start}} – {{end}}",
+      "starts": "Starts {{date}}",
+      "finishedMeta": "{{period}} · {{place}}",
+      "finishedPlace_ordinal_one": "You finished {{count}}st",
+      "finishedPlace_ordinal_two": "You finished {{count}}nd",
+      "finishedPlace_ordinal_few": "You finished {{count}}rd",
+      "finishedPlace_ordinal_other": "You finished {{count}}th",
+      "emptyTitle": "Start the first league",
+      "emptyBody": "Pick the dates. Every ranked match your community plays in them counts.",
+      "emptyAdmin": "An admin can start the first league."
     },
     "form": {
       "title": "New league",
@@ -3248,8 +3252,6 @@
       "eligibilityRule_one": "The final award needs at least 1 match. Players below it stay in the table.",
       "eligibilityRule_other": "The final award needs at least {{count}} matches. Players below it stay in the table.",
       "empty": {
-        "noActive": "No Active League",
-        "noActiveBody": "Standings appear here once a League is Active.",
         "noEligibleResults": "No eligible Ranked results yet. Everyone starts at zero.",
         "closedTitle": "No results in this League",
         "closedBody": "No Ranked result was earned before this League closed.",
@@ -3380,6 +3382,36 @@
       "LEAGUE_UNCONFIRMED": "We couldn't confirm this change. We reloaded the League; check it before trying again.",
       "INVALID_LEAGUE_INPUT": "Those details aren't valid.",
       "INVALID_LEAGUE_RESPONSE": "Something went wrong. Try again."
+    },
+    "season": {
+      "started": "Started {{date}}",
+      "lastDay": "Last day",
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "weeksLeft_one": "{{count}} week left",
+      "weeksLeft_other": "{{count}} weeks left",
+      "summary": "Season from {{start}} to {{end}}. {{left}}."
+    },
+    "headline": {
+      "figure": "#{{place}}",
+      "ofPlayers_one": "of {{count}} player",
+      "ofPlayers_other": "of {{count}} players",
+      "players_one": "player",
+      "players_other": "players",
+      "unnamed": "the player ahead",
+      "firstMatch": "Play your first league match",
+      "noResults": "The first confirmed win takes the lead.",
+      "leads_one": "You lead by {{count}} win",
+      "leads_other": "You lead by {{count}} wins",
+      "leadsTie": "You lead on tiebreaks",
+      "sharesLead": "You share first place",
+      "beatToLead": "Beat {{name}} and you lead",
+      "beatToLeadStraight": "Beat {{name}} 2–0 and you lead",
+      "beatToPass": "Beat {{name}} and you move ahead",
+      "beatToPassStraight": "Beat {{name}} 2–0 and you move ahead",
+      "behind_one": "{{count}} win behind {{name}}",
+      "behind_other": "{{count}} wins behind {{name}}",
+      "level": "Level on wins with {{name}}"
     }
   },
   "statistics": {
