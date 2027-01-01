@@ -1,64 +1,25 @@
 import * as stylex from '@stylexjs/stylex';
 
-const tap = 'calc(var(--space-40) + var(--space-8))';
-const focus = {
-  outline: 'var(--border-width-lg) solid var(--color-green)',
-  outlineOffset: 'var(--space-2)'
-};
-
 export const communityStyles = stylex.create({
   page: {
     boxSizing: 'border-box',
+    display: 'flex',
+    flexDirection: 'column',
     width: '100%',
     maxWidth: 'calc(var(--space-40) * 16)',
     marginInline: 'auto',
-    paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
-    paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
-    // Matches Home, so the switcher sits level with the floating controls and the tabs clear them.
-    paddingBlockStart: 'max(var(--space-18), env(safe-area-inset-top))',
-    paddingBlockEnd: 'var(--space-20)',
-    display: 'grid',
-    gap: 'var(--space-14)',
     color: 'var(--color-text)',
+    fontFamily: 'var(--font-family-body)',
     overflowWrap: 'anywhere'
   },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-8)'
-  },
-  headerGroup: { minWidth: 0 },
-  srOnly: {
-    position: 'absolute',
-    width: 'var(--space-1)',
-    height: 'var(--space-1)',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)'
-  },
-  headerTitle: {
-    minWidth: 0,
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    lineHeight: 1.2
-  },
-  link: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 'calc(var(--space-40) + var(--space-4))',
-    minHeight: tap,
-    paddingInline: 'var(--space-4)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-14)',
-    fontWeight: 'var(--font-weight-semibold)',
-    borderRadius: 'var(--radius-12)',
-    textDecoration: 'none',
-    textAlign: 'center',
-    ':focus-visible': focus,
-    ':hover': { textDecoration: 'underline' }
+  // Under the shared head: the overview and the states without a community.
+  content: {
+    display: 'grid',
+    gap: 'var(--space-14)',
+    paddingInlineStart: 'max(var(--space-20), env(safe-area-inset-left))',
+    paddingInlineEnd: 'max(var(--space-20), env(safe-area-inset-right))',
+    paddingBlockStart: 'var(--space-14)',
+    paddingBlockEnd: 'var(--space-20)'
   },
   heading: {
     margin: 0,
@@ -89,33 +50,6 @@ export const communityStyles = stylex.create({
     margin: 0,
     fontFamily: 'var(--font-family-body)',
     fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  list: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 'var(--space-4)' },
-  row: {
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-    gap: 'var(--space-8)',
-    alignItems: 'center',
-    minHeight: 'calc(var(--space-40) + var(--space-20))',
-    paddingBlock: 'var(--space-6)',
-    paddingInline: 'var(--space-12)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface)'
-  },
-  self: { backgroundColor: 'var(--color-green-soft)' },
-  // y4Zeg self row: position, initials avatar, identity, level.
-  selfAvatarRow: { gridTemplateColumns: 'auto auto minmax(0, 1fr) auto' },
-  selfAvatar: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 'calc(var(--space-40) + var(--space-4))',
-    height: 'calc(var(--space-40) + var(--space-4))',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-lime)',
-    color: 'var(--color-green-deep)',
-    fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-extrabold)'
   },
   // Ex7RD: two equal actions that wrap when a translation needs the room.

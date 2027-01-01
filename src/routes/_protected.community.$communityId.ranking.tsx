@@ -1,12 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { CommunitySurface, CommunitySurfaceError } from '../features/community/CommunitySurface';
+import {
+  CommunityPending,
+  CommunitySurface,
+  CommunitySurfaceError
+} from '../features/community/CommunitySurface';
 import { loadCommunitySurface, parseRankingSearch } from '../features/community/community-surface';
-import { LoadingProfile } from '../features/player/ProfileStates';
 
 export const Route = createFileRoute('/_protected/community/$communityId/ranking')({
   validateSearch: parseRankingSearch,
   loader: ({ params }) => loadCommunitySurface(params.communityId, 'ranking'),
-  pendingComponent: LoadingProfile,
+  pendingComponent: () => <CommunityPending view="ranking" />,
   errorComponent: CommunitySurfaceError,
   component: () => (
     <CommunitySurface

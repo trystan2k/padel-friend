@@ -1,23 +1,20 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { Link, useLocation, useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { RefreshStatusSlot } from '../../components/RefreshStatusProvider';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
 import { controlStyles } from '../../components/ui/control.styles';
 import { Notice } from '../../components/ui/Notice/Notice';
-import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
-import { rootStyles } from '../../root.styles';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
-import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { IconButtonLink } from '../../components/ui/IconButton/IconButtonLink';
 import { ActivitySection } from '../home/HomeSections';
 import { LeagueEntries } from '../leagues/LeagueEntries';
 import { ProfileError } from '../player/ProfileStates';
 import { CommunityAdminEntries } from './CommunityAdmin';
+import { CommunityHead } from './CommunityHead';
 import { CommunityInbox } from './CommunityInbox';
 import { CommunityRanking } from './CommunityRanking';
 import { InvitationDiscoverability } from './InvitationDiscoverability';
@@ -211,109 +208,71 @@ export function CommunitySurface({
   ranking?: RankingKind;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const router = useRouter();
   const communityId = data.status === 'ready' ? data.selected.id : null;
-  const params = communityId ? { communityId } : null;
-  const communities = 'communities' in data ? (data.communities ?? []) : [];
+  const admin =
+    'adminCommunities' in data && data.adminCommunities.some(({ id }) => id === communityId);
   useRouteRefresh({ scope: `community:${communityId ?? 'none'}:${view}` });
 
   return (
-    <main data-community-view={view} {...stylex.props(s.page)}>
-      <header {...stylex.props(s.header, rootStyles.pageHeader)}>
-        <div {...stylex.props(s.headerGroup)}>
-          <h1 {...stylex.props(s.headerTitle, data.status === 'ready' && s.srOnly)}>
-            {data.status === 'ready' ? data.selected.name : t('appShell.nav.community')}
-          </h1>
-          {communities.length > 0 && (
-            <CommunitySwitcher
-              compact
-              label={t('home.switcherLabel')}
-              communities={communities}
-              value={communityId}
-              onSelect={(id) => {
-                if (view === 'ranking')
-                  void navigate({
-                    to: '/community/$communityId/ranking',
-                    params: { communityId: id },
-                    search: { by: ranking === 'league' ? 'league' : undefined }
-                  });
-                else void navigate({ to: '/community/$communityId', params: { communityId: id } });
-              }}
-            />
-          )}
-        </div>
-        {params &&
-          'adminCommunities' in data &&
-          data.adminCommunities.some(({ id }) => id === params.communityId) && (
+    <main data-community-view={view} data-route-chrome="navigation" {...stylex.props(s.page)}>
+      <CommunityHead
+        view={view}
+        communityId={communityId}
+        name={data.status === 'ready' ? data.selected.name : undefined}
+        communities={'communities' in data ? data.communities : undefined}
+        unread={data.unread}
+        by={ranking === 'league' ? 'league' : undefined}
+        action={
+          // Only the overview has the gear; the frames of the other tabs have none.
+          view === 'overview' &&
+          communityId !== null &&
+          admin && (
             <IconButtonLink
               to="/community/$communityId/admin/settings"
-              params={params}
+              params={{ communityId }}
               label={t('communitySurface.settings')}
               icon={<Icon name="settings" />}
+              size="sm"
             />
+          )
+        }
+      />
+      {'view' in data && data.view === 'ranking' ? (
+        <CommunityRanking data={data} kind={ranking} />
+      ) : (
+        <div {...stylex.props(s.content)}>
+          {data.status === 'error' && (
+            <Card xstyle={s.card}>
+              <p role="alert" {...stylex.props(s.body)}>
+                {t('home.communitiesError')}
+              </p>
+              <Button variant="secondary" onClick={() => void router.invalidate()}>
+                {t('home.retry')}
+              </Button>
+            </Card>
           )}
-      </header>
-      <RefreshStatusSlot placement="flush" />
-      {params && (
-        <SegmentedNav
-          label={t('communitySurface.navigation')}
-          items={[
-            {
-              key: 'overview',
-              label: t('communitySurface.overview'),
-              current: view === 'overview',
-              render: (
-                <Link
-                  to="/community/$communityId"
-                  params={params}
-                  activeOptions={{ exact: true }}
-                />
-              )
-            },
-            {
-              key: 'ranking',
-              label: t('home.ranking.title'),
-              current: view === 'ranking',
-              render: (
-                <Link
-                  to="/community/$communityId/ranking"
-                  params={params}
-                  activeOptions={{ exact: true }}
-                />
-              )
-            },
-            {
-              key: 'leagues',
-              label: t('communitySurface.leagues'),
-              current: false,
-              render: <Link to="/community/$communityId/leagues" params={params} />
-            }
-          ]}
-        />
+          {data.status === 'denied' && (
+            <Card xstyle={s.card}>
+              <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
+              <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
+            </Card>
+          )}
+          {'view' in data && data.view === 'overview' && <CommunityOverview data={data} />}
+        </div>
       )}
-      {data.status === 'error' && (
-        <Card xstyle={s.card}>
-          <p role="alert" {...stylex.props(s.body)}>
-            {t('home.communitiesError')}
-          </p>
-          <Button variant="secondary" onClick={() => void router.invalidate()}>
-            {t('home.retry')}
-          </Button>
-        </Card>
-      )}
-      {data.status === 'denied' && (
-        <Card xstyle={s.card}>
-          <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
-          <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
-        </Card>
-      )}
-      {'view' in data &&
-        (data.view === 'overview' ? (
-          <CommunityOverview data={data} />
-        ) : (
-          <CommunityRanking data={data} kind={ranking} />
-        ))}
+    </main>
+  );
+}
+
+/** While a tab loads the head and its tabs stay; only the content waits. */
+export function CommunityPending({ view }: { view: CommunityView }) {
+  const { t } = useTranslation();
+  const { communityId = null } = useParams({ strict: false });
+  return (
+    <main data-community-view={view} data-route-chrome="navigation" {...stylex.props(s.page)}>
+      <CommunityHead view={view} communityId={communityId} unread={null} />
+      <output {...stylex.props(s.content, s.body)}>{t('profile.loading')}</output>
     </main>
   );
 }

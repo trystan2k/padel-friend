@@ -1,14 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import { Card } from '../../components/ui/Card/Card';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
-import { useHoldPageReread } from '../../lib/page-reread';
+import { useLoadMore } from '../../lib/use-load-more';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { leagueIndex as c } from './league-index.styles';
 import { LeagueStatusBadge, useLeaguePeriodText } from './LeagueSummary';
@@ -80,70 +79,31 @@ function LeagueListItem({ league }: { league: LeagueDto }) {
 export function LeagueListPage({ data }: { data: LeagueListResult }) {
   const { t } = useTranslation();
   const { community } = data;
-  // Continuation pages belong to the loader result they continue; a refreshed loader starts over.
-  const [more, setMore] = useState<{
-    base: LeagueListResult;
-    leagues: LeagueDto[];
-    last: LeagueListResult;
-  } | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreFailed, setMoreFailed] = useState(false);
-  const focusAfterLoad = useRef<{ league: string } | { status: true } | null>(null);
-  const statusRef = useRef<HTMLOutputElement>(null);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const continued = more && more.base === data ? more : null;
-  useHoldPageReread(continued !== null);
-  // One entry per League across the first page and every continuation page (a League can appear
-  // on two pages when it moves between them); the latest copy of a row wins.
-  const byId = new Map<string, LeagueDto>();
-  for (const league of [...data.leagues, ...(continued?.leagues ?? [])])
-    byId.set(league.id, league);
-  const leagues = [...byId.values()];
-  const { truncated, next_cursor: nextCursor } = continued?.last ?? data;
+  const {
+    items: leagues,
+    last,
+    loading: loadingMore,
+    failed: moreFailed,
+    showMore,
+    statusRef,
+    buttonRef: moreButtonRef
+  } = useLoadMore({
+    base: data,
+    itemsOf: (page: LeagueListResult) => page.leagues,
+    idOf: (league) => league.id,
+    nextPage: ({ truncated, next_cursor: cursor }) =>
+      truncated && cursor
+        ? () => listMoreLeagues({ data: { community_id: community.id, cursor } })
+        : null,
+    order: displayOrder,
+    linkId: leagueLinkId
+  });
+  const { truncated } = last;
   // The list is a snapshot of the instant it was loaded: its total is the first page's. A League
   // created since sorts ahead of every cursor, so a later page's own total would overstate it.
   const total = data.total;
   // The partial-list status stays through the final page so completion is announced.
   const partialListing = data.truncated;
-  useEffect(() => {
-    const target = focusAfterLoad.current;
-    if (!target) return;
-    focusAfterLoad.current = null;
-    if ('league' in target) document.getElementById(leagueLinkId(target.league))?.focus();
-    else statusRef.current?.focus();
-  });
-  const showMore = async () => {
-    if (loadingMore || !nextCursor) return;
-    setLoadingMore(true);
-    setMoreFailed(false);
-    try {
-      const page = await listMoreLeagues({
-        data: { community_id: community.id, cursor: nextCursor }
-      });
-      // Focus only follows the response if the player is still on the button that asked for it;
-      // anyone who moved on while it was pending stays exactly where they are.
-      const ownsFocus =
-        moreButtonRef.current !== null && document.activeElement === moreButtonRef.current;
-      const accumulated = [...(continued?.leagues ?? []), ...page.leagues];
-      const merged = new Map(byId);
-      for (const league of page.leagues) merged.set(league.id, league);
-      // Keyboard users continue from the first newly loaded League in RENDERED order. With
-      // nothing new and no button left, they land on the completion status instead.
-      const fresh = displayOrder([...merged.values()]).find((league) => !byId.has(league.id));
-      focusAfterLoad.current = !ownsFocus
-        ? null
-        : fresh
-          ? { league: fresh.id }
-          : page.truncated
-            ? null
-            : { status: true };
-      setMore({ base: data, leagues: accumulated, last: page });
-    } catch {
-      setMoreFailed(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
   return (
     <main data-route-chrome="navigation" {...stylex.props(c.page)}>
       <TopBar

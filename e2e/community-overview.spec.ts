@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitForHydratedPage } from './auth-helpers';
-import { copies, day, leagueFixtures } from './leagues-fixtures';
+import { copies, day, fill, leagueFixtures, sql } from './leagues-fixtures';
 
 const club = 'Northside Padel Club';
 const en = copies.en;
@@ -21,7 +21,7 @@ async function probe(page: Page, selectors: string[]) {
           issues.push(ordered[i]! + ' overlaps or precedes the previous region');
       }
       const links = document.querySelectorAll(
-        '[data-community-view] nav a, [data-community-view] header a, [data-community-view] [role="combobox"]'
+        '[data-community-view] nav a, [data-community-view] h1 [role="combobox"]'
       );
       for (const link of links) {
         const bounds = link.getBoundingClientRect();
@@ -118,7 +118,7 @@ test.describe('Community overview and ranking', () => {
       await expect(page.locator('[data-rank-row]')).toHaveCount(0);
       await expectSelectedInk(page, sections, en.communitySurface.overview);
       await probe(page, [
-        '[data-community-view] header',
+        '[data-community-view] h1',
         '[data-community-view] nav',
         '[data-community-summary]',
         'section[aria-labelledby="community-upcoming"]'
@@ -126,6 +126,35 @@ test.describe('Community overview and ranking', () => {
       await expect(page).toHaveScreenshot('overview-light.png', screenshotOptions);
     }
   );
+
+  test('a member opens the ranking and sees their place', { tag: '@visual' }, async () => {
+    test.setTimeout(90_000);
+    const ranking = en.communitySurface.ranking;
+    // Fixed, distinct levels: equal ones would be listed by random ids.
+    await sql(
+      `update public.global_player_ratings set highest_display_level = 7, ` +
+        `display_level = case when user_id = '${f.creator.id}' then 3.96 else 3.82 end where user_id in ('${f.creator.id}', '${f.members[0]!.id}')`
+    );
+    const page = await f.page(f.members[0]!);
+    await page.goto(path());
+    await waitForHydratedPage(page);
+    await page.getByRole('link', { name: en.home.ranking.title, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path()}/ranking$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(club);
+    await expect(page.getByText(fill(ranking.ofMembers_other, { count: 2 }))).toBeVisible();
+    await expect(
+      page.getByText(fill(ranking.gap.toCatch, { gap: '0.14', name: 'Club' }))
+    ).toBeVisible();
+    const rows = page.getByRole('list', { name: ranking.members }).getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText(
+      fill(en.communitySurface.selfName, { name: 'Thiago Ribeiro' })
+    );
+    await expect(page).toHaveScreenshot('ranking-light.png', screenshotOptions);
+    await page.getByRole('radio', { name: 'Club league' }).click();
+    await expect(page).toHaveURL(/\?by=league$/);
+    await expect(page.getByRole('link', { name: ranking.league.standings })).toBeVisible();
+  });
 
   test('admins see the real join-request count and a link to Requests; members never read it', async () => {
     test.setTimeout(90_000);

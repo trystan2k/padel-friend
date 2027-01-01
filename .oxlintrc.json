@@ -27,7 +27,6 @@
           "error",
           {
             "baseline": {
-              "src/features/community/community-surface.styles.ts": 1,
               "src/features/player/me.styles.ts": 2
             }
           }

@@ -25,8 +25,12 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => '/community/c1',
+  useParams: () => ({ communityId: 'c1' }),
   useNavigate: () => vi.fn<() => void>(),
   useRouter: () => ({ invalidate: vi.fn<() => void>() })
+}));
+vi.mock('../src/features/notifications/NotificationBadge', () => ({
+  NotificationBadge: () => null
 }));
 vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => {} }));
 vi.mock('../src/features/home/HomeSections', () => ({ ActivitySection: () => null }));
@@ -37,12 +41,12 @@ vi.mock('../src/features/community/InvitationDiscoverability', () => ({
   InvitationDiscoverability: () => null
 }));
 
-import { CommunitySurface } from '../src/features/community/CommunitySurface';
+import { CommunityPending, CommunitySurface } from '../src/features/community/CommunitySurface';
 import type { CommunitySurfaceData } from '../src/features/community/community-surface';
 
 afterEach(cleanup);
 
-function mount(total = 3, matches?: unknown) {
+function mount(total = 3, matches?: unknown, overrides: Record<string, unknown> = {}) {
   // Only the fields the overview reads.
   const data: unknown = {
     view: 'overview',
@@ -76,7 +80,9 @@ function mount(total = 3, matches?: unknown) {
       }
     },
     inbox: { items: [], error: false },
-    activity: { status: 'empty' }
+    activity: { status: 'empty' },
+    unread: 0,
+    ...overrides
   };
   return render(
     <I18nextProvider i18n={createI18n('en')}>
@@ -85,6 +91,48 @@ function mount(total = 3, matches?: unknown) {
     </I18nextProvider>
   );
 }
+
+describe('community head', () => {
+  const clubs = [
+    { id: 'c1', name: 'Northside Padel' },
+    { id: 'c2', name: 'Southside' }
+  ];
+
+  it('has one heading, the community name, which is also the switcher', () => {
+    mount(0, undefined, { communities: clubs });
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]!.getAttribute('aria-label')).toBe('Northside Padel');
+    expect(within(headings[0]!).getByRole('combobox')).toBeTruthy();
+    const tabs = screen.getByRole('navigation', { name: 'Community sections' });
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual(['Overview', 'Ranking', 'Leagues']);
+  });
+
+  it('keeps the settings of an admin on the overview', () => {
+    mount(0, undefined, { adminCommunities: [clubs[0]] });
+    expect(screen.getByRole('link', { name: 'Community settings' }).getAttribute('href')).toBe(
+      '/community/c1/admin/settings'
+    );
+    cleanup();
+    mount(0);
+    expect(screen.queryByRole('link', { name: 'Community settings' })).toBeNull();
+  });
+
+  it('keeps the head and tabs while a tab loads', () => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <CommunityPending view="ranking" />
+      </I18nextProvider>
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Ranking' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('status')).toBeTruthy();
+  });
+});
 
 describe('community overview against frame Ex7RD', () => {
   it('pairs Create match, with a plus icon, and Invite players as equal buttons', () => {
