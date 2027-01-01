@@ -38,7 +38,9 @@ export function LeaguePageFrame({
       <div {...stylex.props(styles.content)}>
         <PageHeading headingRef={headingRef} title={heading} body={body} />
         <LeagueCommandFeedback feedback={feedback} />
-        {data.access_mode === 'former_participant' && <FormerParticipantNotice />}
+        {data.access_mode === 'former_participant' && (
+          <FormerParticipantNotice community={data.community.name} />
+        )}
         {children}
       </div>
     </main>

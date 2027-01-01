@@ -15,7 +15,7 @@ import type {
 } from './league-standings-contracts';
 import { useRefreshWhenVisible } from './league-standings-refresh';
 import { LeagueActivePage } from './LeagueActivePage';
-import { LeagueClosedPage } from './LeagueClosedPage';
+import { LeagueFinalPage } from './LeagueFinalPage';
 import { LeagueForm } from './LeagueForm';
 import { LeagueUpcomingPage } from './LeagueUpcomingPage';
 import { leagueActions, ManageLeague } from './ManageLeague';
@@ -25,6 +25,7 @@ export function LeagueDetailPage({
   data,
   standings,
   standingsError,
+  unknownVersion = false,
   versions,
   audit,
   auditFailed,
@@ -36,13 +37,15 @@ export function LeagueDetailPage({
   /** Null when the standings reader failed (see `standingsError`): the page stays usable. */
   standings: LeagueStandingsResult | null;
   standingsError: LeagueErrorCode | null;
+  /** The address asked for a version that does not exist; the current one was read. */
+  unknownVersion?: boolean;
   /** Null when the version history reader was unavailable. */
   versions: LeagueStandingsVersionsResult | null;
   /** Owner/Admin only; null for everyone else or when unavailable. */
   audit: LeagueStandingsAuditResult | null;
   /** True when an owner/Admin's audit read failed, so it is retryable rather than "not allowed". */
   auditFailed: boolean;
-  /** Next match and waiting results of an Active League; null when unread or not needed. */
+  /** Next match, waiting results and own places; null when unread or not needed. */
   viewer: LeagueViewerContext | null;
   viewerId: string | null;
   asOf: string;
@@ -141,12 +144,15 @@ export function LeagueDetailPage({
   return (
     <>
       {league.status === 'closed' ? (
-        <LeagueClosedPage
+        <LeagueFinalPage
           {...shared}
           {...live}
+          unknownVersion={unknownVersion}
           versions={versions}
           audit={audit}
           auditFailed={auditFailed}
+          viewer={viewer}
+          asOf={asOf}
         />
       ) : league.status === 'active' ? (
         <LeagueActivePage {...shared} {...live} viewer={viewer} asOf={asOf} action={action} />

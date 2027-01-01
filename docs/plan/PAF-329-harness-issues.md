@@ -16,3 +16,4 @@
 - PAF-336: no League state without the viewer's row can be produced with data for the F9 visual check (every active member is in the live table); it took a temporary SQL wrapper around `league_standings_entries`.
 - PAF-336: the Read tool can show a stale image when a screenshot is overwritten at the same path; list file times or clear the folder before reading.
 - PAF-336: the design map does not settle d6ANDN (heading "Laura leads by 2 wins", hero "8 weeks so far") against the PAF-332 heading rule and F9; the implementer had to choose.
+- PAF-337: the check constraint `league_standings_snapshots_correction_provenance` and real match confirmations make a corrected or former-participant League impractical to seed for screenshots; the visual check used a throwaway spec that dropped the constraint and stubbed `league_actor_has_participation` (stack A reset afterwards).

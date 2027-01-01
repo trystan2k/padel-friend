@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useTranslation } from 'react-i18next';
+import { formatSetDifference } from './league-numbers';
 import type { LeagueStandingEntry, LeagueStandingsResult } from './league-standings-contracts';
 import { styles } from './league-standings.styles';
 
@@ -71,7 +72,6 @@ export function LeagueFullStandings({
   const { t, i18n } = useTranslation();
   const awardText = useAwardText(standings);
   const number = new Intl.NumberFormat(i18n.language);
-  const signed = new Intl.NumberFormat(i18n.language, { signDisplay: 'exceptZero' });
   const { entries } = standings;
   return (
     <section
@@ -115,7 +115,7 @@ export function LeagueFullStandings({
                 {STATS.map(([key]) => (
                   <td key={key} {...stylex.props(styles.cell)}>
                     {key === 'set_differential'
-                      ? signed.format(entry[key])
+                      ? formatSetDifference(i18n.language, entry[key])
                       : number.format(entry[key])}
                   </td>
                 ))}

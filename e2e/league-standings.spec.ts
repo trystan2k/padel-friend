@@ -102,12 +102,9 @@ const row = (page: Page, name: string) =>
 
 /** The full statistics are behind one control; open it once per page. */
 async function openAllStats(page: Page) {
-  // Active League: "All stats" beside the heading. Closed League: a disclosure under the table.
+  // "All stats" sits beside the heading of the table.
   if (!(await region(page).isVisible()))
-    await page
-      .getByText(en.leagues.page.allStats, { exact: true })
-      .or(page.getByText(s.allStats, { exact: true }))
-      .click();
+    await page.getByRole('button', { name: en.leagues.page.allStats }).click();
   await expect(region(page)).toBeVisible();
 }
 
@@ -206,7 +203,7 @@ test(
     await expect(primaryRow(page, a)).toContainText('1–0–0');
     await expect(primaryRow(page, a)).toContainText('+2');
     await expect(primaryRow(page, b)).toContainText('0–1–0');
-    await expect(primaryRow(page, b)).toContainText('-2');
+    await expect(primaryRow(page, b)).toContainText('\u22122');
     // The one visual smoke of a League page. Tied rows have no fixed order and the start date
     // moves with the day, so both are masked.
     await expect(page).toHaveScreenshot('league-light.png', {
@@ -235,7 +232,7 @@ test(
       '1',
       '0',
       '2',
-      '-2',
+      '\u22122',
       en.leagues.award.remaining_one
     ]);
     // Winners share place 1; the two zero-record members share 3; losers share 5 (competition
@@ -301,9 +298,12 @@ test('only the owner or an Admin closes; closing shows the archived final table'
   await manage.click();
   await endRow.click();
   await sheet.getByRole('button', { name: en.leagues.detail.closeConfirm.confirm }).click();
-  await expect(page.getByText(s.final, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: s.finalTitle, exact: true })).toBeVisible();
   await expect(page.getByText(en.leagues.detail.closedDone)).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  // Nobody played the two matches the award asks for.
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText(fill(en.leagues.final.noWinner, { league: 'Standings League' }));
+  await expect(title).toBeFocused();
   await expect(manage).toHaveCount(0);
 
   // The archived table is the stored version 1, not today's counters under a final label.
@@ -312,8 +312,8 @@ test('only the owner or an Admin closes; closing shows the archived final table'
        from public.league_standings_snapshots where league_id='${leagueId}'`
   );
   expect(snapshot).toMatchObject({ standings_version: 1, cause: 'closed', entries: 4 });
-  const select = page.getByRole('combobox', { name: h.selectVersion });
-  await expect(select).toHaveValue('1');
+  // A single version has no row about versions.
+  await expect(page.getByRole('button', { name: h.first })).toHaveCount(0);
   expect(await cells(page, players()[0]!.name)).toEqual([
     '1',
     '1',
@@ -325,9 +325,8 @@ test('only the owner or an Admin closes; closing shows the archived final table'
     '+2',
     en.leagues.award.finalIneligible
   ]);
-  await expect(page.getByText(h.cause.closed)).toBeVisible();
   // Owner audit trail lists the close.
-  await expect(page.getByRole('heading', { name: h.auditTitle })).toBeVisible();
+  await page.getByRole('button', { name: h.auditTitle }).click();
   await expect(
     page.getByRole('listitem').filter({ hasText: en.leagues.history.audit.closed })
   ).toBeVisible();

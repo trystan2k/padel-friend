@@ -2,13 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 
 export const styles = stylex.create({
   card: { gap: 'var(--space-10)', minWidth: 0, overflowWrap: 'anywhere' },
-  formerNotice: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    minWidth: 0,
-    overflowWrap: 'anywhere'
-  },
   page: {
     boxSizing: 'border-box',
     display: 'flex',
@@ -39,15 +32,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     overflowWrap: 'anywhere'
   },
-  // The shared top bar bleeds out of the page gutter; its context line centers under the title.
-  barFrame: {
-    marginInline: 'calc(-1 * var(--space-20))',
-    marginBlockEnd: 'calc(var(--space-4) - var(--space-14))'
-  },
-  contextCenter: {
-    paddingInlineStart: 0,
-    textAlign: 'center'
-  },
   content: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)', minWidth: 0 },
   sectionTitle: {
     margin: 0,
@@ -55,42 +39,7 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-15)',
     fontWeight: 'var(--font-weight-bold)'
   },
-  muted: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
-  formerGlyph: {
-    boxSizing: 'border-box',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    width: 'var(--space-40)',
-    height: 'var(--space-40)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-surface-2)',
-    color: 'var(--color-text)'
-  },
-  formerIcon: {
-    width: 'var(--space-18)',
-    height: 'var(--space-18)'
-  },
-  formerCopy: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-3)',
-    flex: '1 1 calc(var(--space-40) * 3)',
-    minWidth: 0
-  },
-  formerTitle: {
-    margin: 0,
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
   text: { margin: 0, fontSize: 'var(--font-size-15)', overflowWrap: 'anywhere' },
-  strongText: {
-    margin: 0,
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-extrabold)',
-    overflowWrap: 'anywhere'
-  },
   errorText: {
     margin: 0,
     color: 'var(--color-red)',
@@ -132,37 +81,5 @@ export const styles = stylex.create({
     borderBlockStartWidth: 'var(--border-width-sm)',
     borderBlockStartStyle: 'solid',
     borderBlockStartColor: 'var(--color-hairline)'
-  },
-  itemHeader: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-6)'
-  },
-  itemName: {
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-16)',
-    fontWeight: 'var(--font-weight-bold)',
-    minWidth: 0
-  },
-  blocked: { color: 'var(--color-amber)', fontSize: 'var(--font-size-14)', margin: 0 },
-  details: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)',
-    columnGap: 'var(--space-10)',
-    rowGap: 'var(--space-4)',
-    margin: 0,
-    fontSize: 'var(--font-size-14)'
-  },
-  counterStats: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-8) var(--space-14)',
-    margin: 0,
-    fontSize: 'var(--font-size-14)'
-  },
-  counterStat: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
-  detailLabel: { color: 'var(--color-muted)', margin: 0 },
-  detailValue: { margin: 0, overflowWrap: 'anywhere' }
+  }
 });

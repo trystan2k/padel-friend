@@ -51,6 +51,6 @@ export const styles = stylex.create({
     alignSelf: 'center',
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 'calc(var(--space-40) * 4)'
+    flexBasis: 'calc(var(--space-40) * 3)'
   }
 });

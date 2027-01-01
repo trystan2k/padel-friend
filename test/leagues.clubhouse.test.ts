@@ -25,8 +25,8 @@ describe('league Clubhouse implementation', () => {
       copy.form.endModeLegend,
       copy.form.mode.manual,
       copy.form.active.title.replace('{{name}}', 'Autumn'),
-      copy.history.correctionBanner,
-      copy.former.title,
+      copy.history.olderVersion,
+      copy.former.notice,
       copy.detail.close,
       copy.detail.closeConfirm.confirm,
       copy.detail.closeConfirm.cancel

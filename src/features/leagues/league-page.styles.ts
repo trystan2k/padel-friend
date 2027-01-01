@@ -29,6 +29,26 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     lineHeight: 'var(--font-line-height-body)'
   },
+  sectionTitle: {
+    margin: 0,
+    fontSize: 'var(--font-size-18)',
+    fontWeight: 'var(--font-weight-bold)',
+    lineHeight: 'var(--font-line-height-tight)'
+  },
+  error: {
+    margin: 0,
+    color: 'var(--color-red)',
+    fontSize: 'var(--font-size-14)',
+    fontWeight: 'var(--font-weight-semibold)'
+  },
+  options: { display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' },
+  focusable: {
+    borderRadius: 'var(--radius-18)',
+    ':focus-visible': {
+      outline: 'var(--border-width-lg) solid var(--color-green)',
+      outlineOffset: 'var(--space-2)'
+    }
+  },
   about: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' },
   description: {
     margin: 0,

@@ -1,13 +1,10 @@
-import * as stylex from '@stylexjs/stylex';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
-import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
-import { TextButton } from '../../components/ui/TextLink/TextLink';
 import { AboutLeague } from './AboutLeague';
 import type {
   LeagueDetailResult,
@@ -18,113 +15,16 @@ import type {
 } from './league-contracts';
 import { leagueHeadline } from './league-headline';
 import { useHeadline, useMatchTime, useSeason, useSeasonSoFar } from './league-hero-text';
-import { styles } from './league-page.styles';
-import type { LeagueStandingEntry, LeagueStandingsResult } from './league-standings-contracts';
-import { isSharedPlace, LeagueFullStandings } from './LeagueFullStandings';
+import type { LeagueStandingsResult } from './league-standings-contracts';
 import { LeaguePageFrame } from './LeaguePageFrame';
-import { LeagueStandingsRefreshing, LeagueStandingsUnavailable } from './LeagueStandings';
+import { LeagueStatsRow } from './LeaguePageParts';
+import {
+  LeagueStandings,
+  LeagueStandingsRefreshing,
+  LeagueStandingsUnavailable
+} from './LeagueStandings';
 import { SeasonHero } from './SeasonHero';
-import { StandingsTable, type StandingsTableRow } from './StandingsTable';
 import type { LeagueFeedback } from './use-league-commands';
-
-const SHOWN_ROWS = 6;
-
-function useRows(entries: LeagueStandingEntry[], viewerId: string | null): StandingsTableRow[] {
-  const { t, i18n } = useTranslation();
-  const number = new Intl.NumberFormat(i18n.language);
-  const signed = new Intl.NumberFormat(i18n.language, { signDisplay: 'exceptZero' });
-  const counted = (key: 'wins' | 'losses' | 'draws', count: number) =>
-    t(`leagues.standings.${key}Spoken`, { count, formattedCount: number.format(count) });
-  return entries.map((entry) => {
-    const self = entry.user_id === viewerId;
-    const name = entry.display_name;
-    return {
-      id: entry.user_id,
-      place: number.format(entry.position),
-      sharedLabel: isSharedPlace(entries, entry)
-        ? t('leagues.standings.sharedPosition', { position: entry.position })
-        : undefined,
-      name: self ? t('leagues.page.self', { name: name ?? t('player.formerPlayer') }) : name,
-      tag: entry.is_provisional ? t('player.provisional.badge') : undefined,
-      note: entry.award_eligible
-        ? undefined
-        : t('leagues.page.toQualify', { count: entry.matches_remaining }),
-      self,
-      played: number.format(entry.matches),
-      record: `${number.format(entry.wins)}–${number.format(entry.losses)}–${number.format(entry.draws)}`,
-      recordLabel: t('leagues.standings.recordSpoken', {
-        wins: counted('wins', entry.wins),
-        losses: counted('losses', entry.losses),
-        draws: counted('draws', entry.draws)
-      }),
-      sets: signed.format(entry.set_differential)
-    };
-  });
-}
-
-/** The table, with every statistic behind "All stats". */
-function Standings({
-  standings,
-  viewerId
-}: {
-  standings: LeagueStandingsResult;
-  viewerId: string | null;
-}) {
-  const { t } = useTranslation();
-  const [all, setAll] = useState(false);
-  const fullId = useId();
-  const rows = useRows(standings.entries, viewerId);
-  const minimum = standings.minimum_matches_for_final_award;
-  return (
-    <section aria-labelledby="league-standings-heading" {...stylex.props(styles.section)}>
-      <SectionHeader
-        level={2}
-        id="league-standings-heading"
-        title={t('leagues.standings.title')}
-        link={
-          <TextButton aria-expanded={all} aria-controls={fullId} onClick={() => setAll(!all)}>
-            {t(all ? 'leagues.page.fewerStats' : 'leagues.page.allStats')}
-          </TextButton>
-        }
-      />
-      <div id={fullId}>
-        {all ? (
-          <LeagueFullStandings standings={standings} viewerId={viewerId} />
-        ) : (
-          <StandingsTable
-            aria-labelledby="league-standings-heading"
-            rows={rows}
-            limit={{
-              rows: SHOWN_ROWS,
-              showAllLabel: t('leagues.page.showAll', { count: rows.length })
-            }}
-            labels={{
-              place: { short: '#', full: t('leagues.standings.position') },
-              player: t('leagues.standings.player'),
-              played: {
-                short: t('leagues.page.playedShort'),
-                full: t('leagues.counters.matches')
-              },
-              record: {
-                short: t('leagues.standings.record'),
-                full: t('leagues.standings.recordLabel')
-              },
-              sets: {
-                short: t('leagues.page.setsShort'),
-                full: t('leagues.counters.setDifferential')
-              },
-              formerPlayer: t('player.formerPlayer')
-            }}
-          />
-        )}
-      </div>
-      <p {...stylex.props(styles.rule)}>
-        {t('leagues.page.rule')}
-        {minimum > 1 && ` ${t('leagues.page.qualify', { count: minimum })}`}
-      </p>
-    </section>
-  );
-}
 
 function NextMatchRow({ match, asOf }: { match: LeagueNextMatch; asOf: string }) {
   const { t } = useTranslation();
@@ -202,13 +102,14 @@ export function LeagueActivePage({
       ? leagueHeadline({ entries, userId: viewerId!, nextMatch: null })
       : headline;
   const words = headline && headlineOf(headline, own?.position, entries.length);
-  const heading = noResults
-    ? t('leagues.page.everyoneZero')
-    : !words || headline.kind === 'not_in_league'
-      ? league.name
-      : headline.kind === 'first_match'
-        ? words.label
-        : words.detail!;
+  const heading =
+    noResults && !former
+      ? t('leagues.page.everyoneZero')
+      : former || !words || headline.kind === 'not_in_league'
+        ? league.name
+        : headline.kind === 'first_match'
+          ? words.label
+          : words.detail!;
 
   const subtitle = () => {
     if (!table) return undefined;
@@ -308,24 +209,9 @@ export function LeagueActivePage({
           }
         />
       ) : (
-        <Standings standings={table} viewerId={viewerId} />
+        <LeagueStandings standings={table} viewerId={viewerId} />
       )}
-      {!former && (
-        <ListCard>
-          <ListRow
-            icon="chart-column"
-            title={t('leagues.page.statsTitle')}
-            meta={t('leagues.page.statsMeta')}
-            render={
-              <Link
-                to="/community/$communityId/statistics"
-                params={{ communityId: community.id }}
-                search={{ leagueId: league.id }}
-              />
-            }
-          />
-        </ListCard>
-      )}
+      {!former && <LeagueStatsRow communityId={community.id} leagueId={league.id} />}
       <AboutLeague league={league} community={community} asOf={asOf} />
     </LeaguePageFrame>
   );

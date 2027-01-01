@@ -12,6 +12,8 @@ import {
   listLeagueStandingsVersions
 } from '../features/leagues/league.functions';
 
+const UNKNOWN_VERSION = ['LEAGUE_STANDINGS_VERSION_NOT_FOUND', 'LEAGUE_STANDINGS_VERSION_INVALID'];
+
 export const Route = createFileRoute('/_protected/community/$communityId/leagues/$leagueId')({
   /** `version` selects one published final of a closed League; anything else means the latest. */
   validateSearch: (search: Record<string, unknown>): { version?: number } => {
@@ -25,9 +27,17 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
     // Standings, history and audit are supplementary: an unavailable reader must not hide the
     // League itself; the page shows a translated unavailable state with a retry instead.
     const reads = trackReads();
-    const standings = await getLeagueStandings({
-      data: { league_id: params.leagueId, standings_version: deps.version ?? null }
-    }).then(
+    const readStandings = (version: number | null) =>
+      getLeagueStandings({ data: { league_id: params.leagueId, standings_version: version } });
+    // A version the address made up shows the current table, and says so.
+    let unknownVersion = false;
+    const requested = readStandings(deps.version ?? null).catch((error: unknown) => {
+      if (deps.version === undefined || !UNKNOWN_VERSION.includes(leagueErrorCode(error)))
+        throw error;
+      unknownVersion = true;
+      return readStandings(null);
+    });
+    const standings = await requested.then(
       (value) => ({ value, error: null }),
       (error: unknown) => {
         reads.caught(error, 'standings', 'standingsError');
@@ -35,7 +45,6 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       }
     );
     const closed = league.status === 'closed';
-    const active = league.status === 'active';
     const [versions, audit, self, viewer] = await Promise.all([
       closed
         ? reads.read(
@@ -58,8 +67,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
           )
         : { value: null, failed: false },
       reads.read(getLeagueViewer(), null, 'viewerId'),
-      // The next match and the results still waiting: only an Active League shows them.
-      active
+      // The next match and waiting results of an Active League, own places of a closed one.
+      closed || league.status === 'active'
         ? reads.read(
             getLeagueViewerContext({ data: { league_id: params.leagueId } }),
             null,
@@ -74,6 +83,7 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       detail,
       standings: standings.value,
       standingsError: standings.error,
+      unknownVersion,
       versions,
       audit: audit.value,
       auditFailed: audit.failed,
@@ -90,6 +100,7 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       detail,
       standings,
       standingsError,
+      unknownVersion,
       versions,
       audit,
       auditFailed,
@@ -102,6 +113,7 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
         data={detail}
         standings={standings}
         standingsError={standingsError}
+        unknownVersion={unknownVersion}
         versions={versions}
         audit={audit}
         auditFailed={auditFailed}

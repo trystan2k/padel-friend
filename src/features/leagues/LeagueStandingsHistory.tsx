@@ -1,63 +1,56 @@
+import { Button as BaseButton } from '@base-ui/react/button';
+import { RadioGroup } from '@base-ui/react/radio-group';
 import * as stylex from '@stylexjs/stylex';
-import { Notice } from '../../components/ui/Notice/Notice';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '../../components/ui/BottomSheet/BottomSheet';
 import { Button } from '../../components/ui/Button/Button';
-import { Card } from '../../components/ui/Card/Card';
-import type { LeagueDto } from './league-contracts';
-import { formatLeagueInstant } from './league-form';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { OptionCard } from '../../components/ui/OptionCard/OptionCard';
+import type { LeagueDto, LeagueViewerContext } from './league-contracts';
+import { useShortDay } from './league-hero-text';
 import type {
   LeagueFinalStandings,
-  LeagueStandingsAuditResult,
   LeagueStandingsVersionSummary,
   LeagueStandingsVersionsResult
 } from './league-standings-contracts';
-import { getLeagueStandingsAudit, listLeagueStandingsVersions } from './league.functions';
-import { styles as leagueStyles } from './league.styles';
-import { styles } from './league-standings.styles';
+import { listLeagueStandingsVersions } from './league.functions';
+import { styles } from './league-page.styles';
+import { useRetriedRead } from './use-retried-read';
 
-/** What the loader handed down; recovered data is only valid while all of it is unchanged. */
-type Generation = {
-  leagueId: string;
-  standings: LeagueFinalStandings;
-  loadedVersions: LeagueStandingsVersionsResult | null;
-  loadedAudit: LeagueStandingsAuditResult | null;
-  auditFailed: boolean;
-};
-type Recovered = Generation & {
-  versions: LeagueStandingsVersionsResult | null;
-  audit: LeagueStandingsAuditResult | null;
-};
-const sameGeneration = (a: Generation, b: Generation) =>
-  a.leagueId === b.leagueId &&
-  a.standings === b.standings &&
-  a.loadedVersions === b.loadedVersions &&
-  a.loadedAudit === b.loadedAudit &&
-  a.auditFailed === b.auditFailed;
+type Version = Pick<LeagueStandingsVersionSummary, 'standings_version' | 'cause' | 'generated_at'> &
+  Partial<Pick<LeagueStandingsVersionSummary, 'basis' | 'confirmation'>>;
 
 /**
- * Inspect every published final of a closed League: pick a version, see why it exists (including
- * a first result confirmed after the close) and, for owner/Admin, the lifecycle audit trail.
+ * Frames xbIxj and zy3BE: one row about the table on screen, opening every published version of a
+ * closed League.
  */
 export function LeagueStandingsHistory({
   league,
   standings,
-  versions: loadedVersions,
-  audit: loadedAudit,
-  auditFailed,
-  onSelect
+  versions: loaded,
+  ownPositions,
+  asOf,
+  onSelect,
+  headingRef
 }: {
   league: LeagueDto;
   standings: LeagueFinalStandings;
   /** Null when the history reader was unavailable; the shown version stays usable. */
   versions: LeagueStandingsVersionsResult | null;
-  audit: LeagueStandingsAuditResult | null;
-  /** The owner/Admin audit read failed: retryable, as opposed to a viewer who may not see it. */
-  auditFailed: boolean;
+  /** The viewer's place on each version; empty when unread or they have none. */
+  ownPositions: LeagueViewerContext['own_positions'];
+  asOf: string;
   /** `null` selects the latest version. */
   onSelect: (version: number | null) => void;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const dayOf = useShortDay();
+  const day = (iso: string) => dayOf(iso, league.timezone, asOf);
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState(standings.standings_version);
   // Continuation pages belong to the first page they continue; a reloaded history starts over.
   const [more, setMore] = useState<{
     base: LeagueStandingsVersionsResult;
@@ -66,29 +59,15 @@ export function LeagueStandingsHistory({
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Retries read only the failed part, so the snapshot on screen is never discarded or reloaded.
-  // Recovered data is valid only for the League and loader generation it was fetched for.
-  const generation: Generation = {
-    leagueId: league.id,
-    standings,
-    loadedVersions,
-    loadedAudit,
-    auditFailed
-  };
-  const latestGeneration = useRef(generation);
-  useEffect(() => {
-    latestGeneration.current = generation;
-  });
-  const [recovered, setRecovered] = useState<Recovered | null>(null);
-  const [retrying, setRetrying] = useState<'versions' | 'audit' | null>(null);
-  const focusAfterRetry = useRef<'versions' | 'audit' | null>(null);
+  const row = useRef<HTMLButtonElement>(null);
   const completion = useRef<HTMLOutputElement>(null);
-  const historyHeading = useRef<HTMLHeadingElement>(null);
-  const versionSelect = useRef<HTMLSelectElement>(null);
-  const auditHeading = useRef<HTMLHeadingElement>(null);
-  const current = recovered && sameGeneration(recovered, generation) ? recovered : null;
-  const versions = loadedVersions ?? current?.versions ?? null;
-  const audit = loadedAudit ?? current?.audit ?? null;
+  const recovered = useRetriedRead(
+    [league.id, standings, loaded],
+    () => listLeagueStandingsVersions({ data: { league_id: league.id, before_version: null } }),
+    // With a single version there is no row to go to.
+    () => (row.current ? row : headingRef)
+  );
+  const versions = loaded ?? recovered.value;
   const continued = versions && more?.base === versions ? more : null;
   // The completion belongs to the first page it continues; a replaced base page starts over.
   const loadedAll = continued !== null && continued.next === null;
@@ -96,32 +75,15 @@ export function LeagueStandingsHistory({
   useEffect(() => {
     if (loadedAll) completion.current?.focus();
   }, [loadedAll]);
-  // The focused retry button unmounts on success: hand focus to the recovered content.
-  useEffect(() => {
-    const part = focusAfterRetry.current;
-    if (!part) return;
-    focusAfterRetry.current = null;
-    (part === 'versions'
-      ? versionSelect.current
-      : (auditHeading.current ?? historyHeading.current)
-    )?.focus();
-  });
-  const items = [...(versions?.versions ?? []), ...(continued?.items ?? [])];
+
+  const shown = standings.standings_version;
+  const latest = standings.latest_standings_version;
+  const items: Version[] = [...(versions?.versions ?? []), ...(continued?.items ?? [])];
+  const summary = items.find((item) => item.standings_version === shown);
+  // An older selection can lie beyond the pages read so far.
+  if (!summary) items.push(standings);
+  items.sort((a, b) => b.standings_version - a.standings_version);
   const next = continued ? continued.next : (versions?.next_before_version ?? null);
-  const selected = items.find((item) => item.standings_version === standings.standings_version);
-  const when = (iso: string) => formatLeagueInstant(iso, i18n.language, league.timezone);
-  // A corrected result publishes a new version that supersedes the previous one; both stay readable.
-  const corrected = selected?.cause === 'result_amendment' || selected?.cause === 'result_void';
-  const prior = corrected
-    ? items
-        .map((item) => item.standings_version)
-        .filter((version) => version < standings.standings_version)
-        .sort((a, b) => b - a)[0]
-    : undefined;
-  const label = (version: number) =>
-    version === standings.latest_standings_version
-      ? `${t('leagues.history.versionLabel', { version })} · ${t('leagues.history.latest')}`
-      : t('leagues.history.versionLabel', { version });
 
   const loadMore = async () => {
     if (!versions || next === null || loading) return;
@@ -143,220 +105,154 @@ export function LeagueStandingsHistory({
     }
   };
 
-  const retry = async (part: 'versions' | 'audit') => {
-    if (retrying) return;
-    setRetrying(part);
-    const requested = generation;
-    try {
-      const result =
-        part === 'versions'
-          ? {
-              versions: await listLeagueStandingsVersions({
-                data: { league_id: league.id, before_version: null }
-              })
-            }
-          : { audit: await getLeagueStandingsAudit({ data: { league_id: league.id } }) };
-      // A completion that outlived its League or loader generation neither recovers nor moves focus.
-      if (!sameGeneration(latestGeneration.current, requested)) return;
-      focusAfterRetry.current = part;
-      setRecovered((previous) => ({
-        versions: null,
-        audit: null,
-        ...(previous && sameGeneration(previous, requested) ? previous : null),
-        ...requested,
-        ...result
-      }));
-    } catch {
-      // The unavailable state stays on screen with its retry.
-    } finally {
-      setRetrying(null);
-    }
+  const nameOf = (version: number) =>
+    version === latest
+      ? t('leagues.history.current')
+      : version === 1
+        ? t('leagues.history.first')
+        : t('leagues.history.versionLabel', { version });
+  /** "3 Aug · a result was corrected." */
+  const causeOf = (item: Version) =>
+    item.confirmation
+      ? t('leagues.history.meta.latePlayed', { played: day(item.confirmation.played_at) })
+      : t(`leagues.history.meta.${item.cause}`);
+  const placeOn = (version: number) =>
+    ownPositions.find((own) => own.standings_version === version)?.position;
+  const optionMeta = (item: Version) => {
+    const line = t('leagues.history.option', {
+      date: day(item.generated_at),
+      cause: causeOf(item)
+    });
+    const place = placeOn(item.standings_version);
+    if (place === undefined) return line;
+    const key = item.standings_version === latest ? 'youAre' : 'youWere';
+    return `${line} ${t(`leagues.history.${key}`, { count: place, ordinal: true })}`;
   };
 
-  const olderSelected = standings.standings_version < standings.latest_standings_version;
-  const options = [...items.map((item) => item.standings_version)];
-  if (!options.includes(standings.standings_version)) options.push(standings.standings_version);
+  /** The row about the table on screen: the first one, or what changed it. */
+  const about = () => {
+    const { cause, generated_at } = standings;
+    const date = day(generated_at);
+    if (shown === 1)
+      return {
+        title: t('leagues.history.first'),
+        meta: `${date} · ${causeOf(summary ?? standings)}`
+      };
+    const result = cause === 'result_amendment' || cause === 'result_void';
+    const title = t(
+      `leagues.history.${result ? 'correctedOn' : cause === 'late_first_confirmation' ? 'updatedOn' : 'recalculatedOn'}`,
+      { date }
+    );
+    const [before, now] = [placeOn(shown - 1), placeOn(shown)];
+    if (before === undefined || now === undefined || before === now)
+      return { title, meta: t(`leagues.history.cause.${cause}`) };
+    const by = cause === 'result_amendment' || cause === 'late_first_confirmation';
+    return {
+      title,
+      meta: t(`leagues.history.moved${now < before ? 'Up' : 'Down'}${by ? 'Result' : 'Table'}`, {
+        count: now,
+        ordinal: true
+      })
+    };
+  };
 
   return (
-    <section aria-labelledby="league-history-heading" {...stylex.props(leagueStyles.content)}>
-      <h2
-        id="league-history-heading"
-        ref={historyHeading}
-        tabIndex={-1}
-        {...stylex.props(leagueStyles.sectionTitle)}
-      >
-        {t('leagues.history.title')}
-      </h2>
-      {versions === null && (
-        <>
-          <p role="alert" {...stylex.props(leagueStyles.errorText)}>
+    <>
+      {versions === null ? (
+        <div {...stylex.props(styles.section)}>
+          <p role="alert" {...stylex.props(styles.error)}>
             {t('leagues.history.unavailable')}
           </p>
-          <Button
-            variant="secondary"
-            busy={retrying === 'versions'}
-            onClick={() => void retry('versions')}
-          >
+          <Button variant="secondary" busy={recovered.retrying} onClick={recovered.retry}>
             {t('leagues.history.retry')}
           </Button>
-        </>
+        </div>
+      ) : (
+        latest > 1 && (
+          <ListCard>
+            <ListRow
+              icon="history"
+              tone="amber"
+              {...about()}
+              render={
+                <BaseButton
+                  ref={row}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setChoice(shown);
+                    setOpen(true);
+                  }}
+                />
+              }
+            />
+          </ListCard>
+        )
       )}
-      <div {...stylex.props(styles.field)}>
-        <label htmlFor="league-version-select" {...stylex.props(styles.fieldLabel)}>
-          {t('leagues.history.selectVersion')}
-        </label>
-        <select
-          id="league-version-select"
-          ref={versionSelect}
-          value={standings.standings_version}
-          onChange={(event) => {
-            const version = Number(event.target.value);
-            onSelect(version === standings.latest_standings_version ? null : version);
-          }}
-          {...stylex.props(styles.select)}
-        >
-          {options.map((version) => {
-            const item = items.find((entry) => entry.standings_version === version);
-            return (
-              <option key={version} value={version}>
-                {label(version)}
-                {item ? ` · ${when(item.generated_at)}` : ''}
-              </option>
-            );
-          })}
-        </select>
-      </div>
-      {next !== null && (
-        <Button variant="secondary" busy={loading} onClick={() => void loadMore()}>
-          {t('leagues.history.loadMore')}
-        </Button>
+      {summary?.basis === 'reconstructed' && (
+        <p {...stylex.props(styles.rule)}>{t('leagues.history.backfilled')}</p>
       )}
-      {loadedAll && next === null && (
-        <output ref={completion} tabIndex={-1} {...stylex.props(leagueStyles.muted)}>
-          {t('leagues.history.allLoaded')}
-        </output>
-      )}
-      {failed && (
-        <p role="alert" {...stylex.props(leagueStyles.errorText)}>
-          {t('leagues.history.unavailable')}
-        </p>
-      )}
-
-      <Card xstyle={leagueStyles.card}>
-        <p {...stylex.props(leagueStyles.strongText)}>{label(standings.standings_version)}</p>
-        <p {...stylex.props(leagueStyles.muted)}>
-          {t('leagues.history.generatedAt', { date: when(standings.generated_at) })}
-        </p>
-        {selected && (
-          <p {...stylex.props(leagueStyles.muted)}>
-            {t('leagues.history.periodCutoff', { date: when(selected.effective_end_at) })}
-          </p>
-        )}
-        {corrected && (
-          <Notice tone="warning" data-standings-correction={selected?.cause}>
-            {t('leagues.history.correctionBanner')}
-          </Notice>
-        )}
-        {selected?.cause === 'late_first_confirmation' && selected.confirmation ? (
+      <BottomSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={
+          latest === 2
+            ? t('leagues.history.sheetTitleTwo')
+            : t('leagues.history.sheetTitle', { count: latest })
+        }
+        description={t('leagues.history.sheetBody')}
+        returnFocus={row}
+        fallbackFocus={headingRef}
+        actions={
           <>
-            <p {...stylex.props(leagueStyles.strongText)}>
-              {t('leagues.history.lateFirstConfirmation')}
-            </p>
-            <p {...stylex.props(leagueStyles.text)}>
-              {t('leagues.history.lateConfirmationDetail', {
-                played: when(selected.confirmation.played_at),
-                confirmed: when(selected.confirmation.confirmed_at)
-              })}
-            </p>
-          </>
-        ) : (
-          <p {...stylex.props(leagueStyles.text)}>
-            {t(`leagues.history.cause.${selected?.cause ?? standings.cause}`)}
-          </p>
-        )}
-        {prior !== undefined && (
-          <div {...stylex.props(styles.linkRow)}>
-            <p {...stylex.props(leagueStyles.muted)}>
-              {t('leagues.history.supersedes', { version: prior })}
-            </p>
-            <Button variant="secondary" onClick={() => onSelect(prior)}>
-              {t('leagues.history.viewPrior', { version: prior })}
+            <Button
+              onClick={() => {
+                setOpen(false);
+                if (choice !== shown) onSelect(choice === latest ? null : choice);
+              }}
+            >
+              {choice === latest
+                ? t('leagues.history.showCurrent')
+                : choice === 1
+                  ? t('leagues.history.showFirst')
+                  : t('leagues.history.showVersion', { version: choice })}
             </Button>
-          </div>
-        )}
-        {(selected?.basis ?? 'published') === 'reconstructed' && (
-          <p {...stylex.props(leagueStyles.muted)}>{t('leagues.history.backfilled')}</p>
-        )}
-        {olderSelected && (
-          <>
-            <p {...stylex.props(leagueStyles.blocked)}>
-              {t('leagues.history.olderVersion')} {t('leagues.history.revisionAvailable')}
-            </p>
-            <div {...stylex.props(styles.linkRow)}>
-              <Button variant="secondary" onClick={() => onSelect(null)}>
-                {t('leagues.history.viewLatest')}
-              </Button>
-            </div>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              {t('leagues.history.close')}
+            </Button>
           </>
-        )}
-      </Card>
-
-      {auditFailed && !audit && (
-        <section aria-labelledby="league-audit-heading" {...stylex.props(leagueStyles.content)}>
-          <h3 id="league-audit-heading" {...stylex.props(leagueStyles.sectionTitle)}>
-            {t('leagues.history.auditTitle')}
-          </h3>
-          <p role="alert" {...stylex.props(leagueStyles.errorText)}>
-            {t('leagues.history.auditUnavailable')}
-          </p>
-          <Button
-            variant="secondary"
-            busy={retrying === 'audit'}
-            onClick={() => void retry('audit')}
-          >
-            {t('leagues.history.retry')}
+        }
+      >
+        <RadioGroup
+          aria-label={t('leagues.history.sheetTitle', { count: latest })}
+          value={String(choice)}
+          onValueChange={(value) => setChoice(Number(value))}
+          {...stylex.props(styles.options)}
+        >
+          {items.map((item) => (
+            <OptionCard
+              key={item.standings_version}
+              value={String(item.standings_version)}
+              title={nameOf(item.standings_version)}
+              meta={optionMeta(item)}
+            />
+          ))}
+        </RadioGroup>
+        {next !== null && (
+          <Button variant="secondary" size="md" busy={loading} onClick={() => void loadMore()}>
+            {t('leagues.history.loadMore')}
           </Button>
-        </section>
-      )}
-      {audit && audit.events.length > 0 && (
-        <section aria-labelledby="league-audit-heading" {...stylex.props(leagueStyles.content)}>
-          <h3
-            id="league-audit-heading"
-            ref={auditHeading}
-            tabIndex={-1}
-            {...stylex.props(leagueStyles.sectionTitle)}
-          >
-            {t('leagues.history.auditTitle')}
-          </h3>
-          <ul {...stylex.props(styles.auditList)}>
-            {audit.events.map((event, index) => {
-              const version = event.details.standings_version;
-              // Only owner/Admin can close; a human-caused revision is a member's confirmation.
-              const reason = event.system_reason
-                ? t(`leagues.history.audit.reason.${event.system_reason}`, { defaultValue: '' })
-                : t(
-                    event.action === 'closed'
-                      ? 'leagues.history.audit.byManager'
-                      : 'leagues.history.audit.byMember'
-                  );
-              return (
-                <li key={`${event.occurred_at}-${index}`} {...stylex.props(styles.auditItem)}>
-                  {[
-                    t(`leagues.history.audit.${event.action}`),
-                    when(event.occurred_at),
-                    reason,
-                    typeof version === 'number'
-                      ? t('leagues.history.audit.version', { version })
-                      : ''
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-    </section>
+        )}
+        {loadedAll && (
+          <output ref={completion} tabIndex={-1} {...stylex.props(styles.rule)}>
+            {t('leagues.history.allLoaded')}
+          </output>
+        )}
+        {failed && (
+          <p role="alert" {...stylex.props(styles.error)}>
+            {t('leagues.history.unavailable')}
+          </p>
+        )}
+      </BottomSheet>
+    </>
   );
 }

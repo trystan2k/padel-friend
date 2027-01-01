@@ -15,3 +15,18 @@ export function finalResult<T extends Row>(entries: readonly T[]) {
     runnerUp: qualified.find((entry) => entry.position !== best)
   };
 }
+
+/**
+ * Who stands on the podium: qualified players only, numbered 1-2-3 among themselves, so a player
+ * below the minimum leaves no gap. Players sharing a table place share the block. The table keeps
+ * its own places.
+ */
+export function podiumPlaces<T extends Row>(entries: readonly T[]) {
+  const qualified = entries.filter((entry) => entry.award_eligible);
+  return qualified.flatMap((entry) => {
+    // Competition numbering: two first places leave no second.
+    const better = qualified.filter((other) => other.position < entry.position).length;
+    const place = ([1, 2, 3] as const)[better];
+    return place ? [{ entry, place }] : [];
+  });
+}

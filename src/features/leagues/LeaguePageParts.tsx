@@ -1,8 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
-import { Card } from '../../components/ui/Card/Card';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { Notice } from '../../components/ui/Notice/Notice';
 import type { LeagueDetailResult } from './league-contracts';
 import { styles } from './league.styles';
 import type { LeagueFeedback } from './use-league-commands';
@@ -48,30 +51,37 @@ export function LeagueCommandFeedback({
   );
 }
 
-export function FormerParticipantNotice() {
+export function FormerParticipantNotice({ community }: { community: string }) {
   const { t } = useTranslation();
   return (
-    <Card xstyle={styles.formerNotice} data-testid="former-participant-notice">
-      <span {...stylex.props(styles.formerGlyph)}>
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          data-testid="former-participant-icon"
-          {...stylex.props(styles.formerIcon)}
-        >
-          <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-      </span>
-      <div {...stylex.props(styles.formerCopy)}>
-        <h2 {...stylex.props(styles.formerTitle)}>{t('leagues.former.title')}</h2>
-        <p {...stylex.props(styles.muted)}>{t('leagues.former.body')}</p>
-      </div>
-    </Card>
+    <Notice tone="neutral" data-testid="former-participant-notice">
+      {t('leagues.former.notice', { community })}
+    </Notice>
+  );
+}
+
+export function LeagueStatsRow({
+  communityId,
+  leagueId
+}: {
+  communityId: string;
+  leagueId: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <ListCard>
+      <ListRow
+        icon="chart-column"
+        title={t('leagues.page.statsTitle')}
+        meta={t('leagues.page.statsMeta')}
+        render={
+          <Link
+            to="/community/$communityId/statistics"
+            params={{ communityId }}
+            search={{ leagueId }}
+          />
+        }
+      />
+    </ListCard>
   );
 }

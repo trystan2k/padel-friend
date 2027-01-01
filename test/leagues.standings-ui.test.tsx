@@ -41,6 +41,8 @@ vi.mock('../src/features/leagues/league.functions', () => ({
 }));
 
 import { LeagueDetailPage } from '../src/features/leagues/LeagueDetailPage';
+import { LEAGUE_STANDINGS_CAUSES } from '../src/features/leagues/league-standings-contracts';
+import { LeagueAudit } from '../src/features/leagues/LeagueAudit';
 import { LeagueStandingsHistory } from '../src/features/leagues/LeagueStandingsHistory';
 import { useRefreshWhenVisible } from '../src/features/leagues/league-standings-refresh';
 import {
@@ -177,8 +179,8 @@ describe('live standings', () => {
     ).toEqual(['#Place', 'Player', 'PMatches', 'W–L–DWins, losses, draws', 'SetsSet difference']);
     expect(compactRows()).toEqual([
       ['1', 'Ana', '3', '2–1–02 wins, 1 loss, 0 draws', '+2'],
-      ['2', 'Bia (you)', '3', '1–2–01 win, 2 losses, 0 draws', '-2'],
-      ['3', 'Caro1 to qualify', '1', '0–1–00 wins, 1 loss, 0 draws', '-2']
+      ['2', 'Bia (you)', '3', '1–2–01 win, 2 losses, 0 draws', '\u22122'],
+      ['3', 'Caro1 to qualify', '1', '0–1–00 wins, 1 loss, 0 draws', '\u22122']
     ]);
     expect(within(primary).getAllByRole('row')[2]!.getAttribute('aria-current')).toBe('true');
     expect(
@@ -719,27 +721,201 @@ describe('closing and final standings', () => {
     render(
       wrap(<Detail data={closed()} standings={makeFinalStandings([ana])} viewerId={ana.user_id} />)
     );
-    expect(screen.getByText('Final')).toBeTruthy();
-    expect(screen.getByText('You reached the minimum for the final award.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Previous Leagues' })).toBeTruthy();
+    expect(title()).toBe('Ana won Autumn League');
+    expect(screen.getByRole('heading', { name: 'Final standings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'League statistics' })).toBeTruthy();
     cleanup();
 
     render(wrap(<Detail data={closed()} standings={makeFinalStandings([])} />));
-    expect(screen.getByText('No results in this League')).toBeTruthy();
+    expect(title()).toBe('Autumn League ended without results');
+    expect(screen.getByText('No results in this league')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
     cleanup();
 
     // The League says closed but the standings are still live: never show it as final.
     render(wrap(<Detail data={closed()} standings={makeLiveStandings([ana])} />));
+    expect(title()).toBe('Autumn League');
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByRole('alert')).toBeTruthy();
   });
 
-  it('turns an unknown version into a safe translated error with a way back to latest', async () => {
-    render(wrap(<Detail data={closed()} standingsError="LEAGUE_STANDINGS_VERSION_NOT_FOUND" />));
-    expect(screen.getByRole('alert').textContent).toBe("That standings version doesn't exist.");
+  it('says that a version in the address does not exist, over the current table', () => {
+    render(wrap(<Detail data={closed()} standings={makeFinalStandings([ana])} unknownVersion />));
+    const notice = screen.getByText(
+      "That version of the table doesn't exist. This is the current one."
+    );
+    expect(notice.closest('output')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Final standings' })).toBeTruthy();
+  });
+});
+
+const player = (
+  id: string,
+  name: string | null,
+  position: number,
+  overrides: Parameters<typeof makeStandingEntry>[0] = {}
+) =>
+  makeStandingEntry({
+    user_id: id,
+    display_name: name,
+    position,
+    wins: 10 - position,
+    ...overrides
+  });
+const short = { award_eligible: false, matches_remaining: 1 };
+const podiumOf = () => {
+  const list = screen
+    .queryAllByRole('list')
+    .find((item) => item.tagName === 'OL' && item.textContent.includes('place'));
+  return list
+    ? within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    : null;
+};
+
+describe('final standings of one version', () => {
+  const view = (
+    entries: ReturnType<typeof makeStandingEntry>[],
+    viewerId: string | null = null,
+    locale: Locale = 'en',
+    data = closed()
+  ) =>
+    render(
+      wrap(
+        <Detail data={data} standings={makeFinalStandings(entries)} viewerId={viewerId} />,
+        locale
+      )
+    );
+
+  it("names the winner, the viewer's own result first, and three on the podium", () => {
+    view(
+      [
+        player('a', 'Sofía Torres', 1),
+        player('b', 'Carlos Díaz', 2),
+        player('me', 'Thiago Reis', 3, { set_differential: -1 }),
+        player('d', 'Marta Pérez', 4, short)
+      ],
+      'me'
+    );
+    expect(title()).toBe('Sofía won Autumn League');
+    expect(screen.getByText('You finished 3rd. Oct 1 – Dec 20 · 4 players')).toBeTruthy();
+    expect(podiumOf()).toEqual([
+      '1st placeSTSofía9 wins1',
+      '2nd placeCDCarlos8 wins2',
+      '3rd placeTRYou7 wins3'
+    ]);
+    const table = screen.getByRole('table', { name: 'Final standings' });
+    expect(table.textContent).toContain("Marta PérezDidn't qualify");
+    // A real minus sign, not a hyphen.
+    expect(table.textContent).toContain('\u22121');
+    expect(screen.getByText(/The award needed 2 matches\./)).toBeTruthy();
+  });
+
+  it('never calls a player below the minimum the winner, and closes up the podium', () => {
+    view([player('a', 'Ana', 1, short), player('b', 'Bia', 2), player('c', 'Caro', 3)]);
+    expect(title()).toBe('Bia won Autumn League');
+    expect(podiumOf()).toEqual(['1st placeBBia8 wins1', '2nd placeCCaro7 wins2']);
+    // The table keeps its own places.
+    expect(screen.getByRole('table').textContent).toMatch(/^.*1AnaDidn't qualify.*2Bia/);
+  });
+
+  it('gives shared places the same number and names everyone', () => {
+    view([player('a', 'Sofía', 1), player('b', 'Miguel', 1), player('c', 'Caro', 3)]);
+    expect(title()).toBe('Sofía and Miguel won Autumn League');
+    expect(podiumOf()?.map((text) => text.slice(0, 9))).toEqual([
+      '1st place',
+      '1st place',
+      '3rd place'
+    ]);
+  });
+
+  it('leaves the podium out when four share first place', () => {
+    view(['Ana', 'Bia', 'Caro', 'Dani'].map((name) => player(name, name, 1)));
+    expect(title()).toBe('Ana, Bia, Caro, and Dani won Autumn League');
+    expect(podiumOf()).toBeNull();
+  });
+
+  it.each([1, 2])('draws a podium for %i players', (count) => {
+    view([player('a', 'Ana', 1), player('b', 'Bia', 2)].slice(0, count));
+    expect(podiumOf()).toHaveLength(count);
+  });
+
+  it('has no winner and no podium when nobody qualified', () => {
+    view([player('a', 'Ana', 1, short), player('b', 'Bia', 2, short)]);
+    expect(title()).toBe('Autumn League ended without a winner');
+    expect(podiumOf()).toBeNull();
+    expect(screen.getByText(/You have no row in this table/)).toBeTruthy();
+  });
+
+  it('has no results when nobody played', () => {
+    view([player('a', 'Ana', 1, { matches: 0, wins: 0, ...short })]);
+    expect(title()).toBe('Autumn League ended without results');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it.each([
+    ['en', 'Former player won Autumn League'],
+    ['pt-BR', 'Ex-jogador venceu a Autumn League'],
+    ['es', 'Antiguo jugador ganó Autumn League']
+  ] as const)('names an erased winner in %s', (locale, expected) => {
+    view([player('a', null, 1)], null, locale);
+    const name = createI18n(locale).t('player.formerPlayer');
+    expect(title()).toBe(expected.replace(/^(Former player|Ex-jogador|Antiguo jugador)/, name));
+  });
+
+  it('keeps the facts of the League under "About this league"', async () => {
+    view([ana], null, 'en', closed({ description: 'Ranked only.' }));
+    await userEvent.click(screen.getByRole('button', { name: 'About this league' }));
+    const about = screen.getByRole('main').textContent;
+    for (const fact of [
+      'Ranked only.',
+      'Alex Rivera',
+      'Pádel & Amigos',
+      'Europe/Madrid',
+      'end date reached',
+      'This table was published on'
+    ])
+      expect(about).toContain(fact);
+  });
+
+  it.each([
+    ['member', true],
+    ['former_participant', false]
+  ] as const)("gives a %s the community's own parts: %s", (access, sees) => {
+    const data = closed({ can_manage: false });
+    render(
+      wrap(
+        <Detail
+          data={{ ...data, access_mode: access }}
+          standings={makeFinalStandings([ana, bia])}
+          viewerId={bia.user_id}
+        />
+      )
+    );
+    expect(Boolean(screen.queryByRole('link', { name: 'League statistics' }))).toBe(sees);
+    expect(podiumOf() !== null).toBe(sees);
+    expect(title()).toBe(sees ? 'Ana won Autumn League' : 'You finished 2nd');
+    expect(screen.queryByText('Audit trail')).toBeNull();
+    expect(screen.queryByText(/no longer a member of Pádel & Amigos/) === null).toBe(sees);
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs.includes('/matches/past')).toBe(!sees);
+    expect(hrefs).toHaveLength(sees ? 2 : 1);
+  });
+
+  it('keeps heading, podium and table on an older version, with one way back', async () => {
+    const standings = makeFinalStandings([player('a', 'Bia', 1)], {
+      standings_version: 1,
+      latest_standings_version: 2
+    });
+    render(wrap(<Detail data={closed()} standings={standings} />));
+    expect(title()).toBe('Bia won Autumn League');
+    expect(podiumOf()).toEqual(['1st placeBBia9 wins1']);
+    expect(screen.getByText('You are viewing an older final version.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'View latest version' }));
     const search = mocks.navigate.mock.calls[0]?.[0].search;
-    expect(search?.({ version: 9 })).toEqual({ version: undefined });
+    expect(search?.({ version: 1 })).toEqual({ version: undefined });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 });
 
@@ -763,100 +939,101 @@ describe('final version history', () => {
     ],
     next_before_version: null
   };
-  const view = (
-    standings: ReturnType<typeof makeFinalStandings>,
-    props: Partial<ComponentProps<typeof LeagueStandingsHistory>> = {}
-  ) =>
-    render(
-      wrap(
-        <LeagueStandingsHistory
-          league={league}
-          standings={standings}
-          versions={versions}
-          audit={null}
-          auditFailed={false}
-          onSelect={vi.fn<(version: number | null) => void>()}
-          {...props}
-        />
-      )
+  const second = {
+    standings_version: 2,
+    latest_standings_version: 2,
+    cause: 'late_first_confirmation' as const
+  };
+  type Props = ComponentProps<typeof LeagueStandingsHistory>;
+  const element = (standings: ReturnType<typeof makeFinalStandings>, props: Partial<Props> = {}) =>
+    wrap(
+      <LeagueStandingsHistory
+        league={league}
+        standings={standings}
+        versions={versions}
+        ownPositions={[]}
+        asOf="2030-12-30T12:00:00.000Z"
+        onSelect={vi.fn<(version: number | null) => void>()}
+        headingRef={{ current: null }}
+        {...props}
+      />
     );
+  const view = (standings: ReturnType<typeof makeFinalStandings>, props: Partial<Props> = {}) =>
+    render(element(standings, props));
+  const row = (name: string | RegExp) => screen.getByRole('button', { name });
+  const options = () =>
+    within(screen.getByRole('dialog'))
+      .getAllByRole('radio')
+      .map((radio) => radio.textContent);
 
-  it('explains a late first confirmation truthfully, never as a score correction', () => {
-    view(
-      makeFinalStandings([ana], {
-        standings_version: 2,
-        latest_standings_version: 2,
-        cause: 'late_first_confirmation'
-      })
-    );
-    expect(screen.getByText('First result confirmed after close')).toBeTruthy();
-    const detail = screen.getByText(/was confirmed for the first time/);
-    expect(detail.textContent).toContain('Earlier versions stay available');
-    expect(screen.queryByText(/correct/i)).toBeNull();
-    expect(screen.getByText(/Only matches played up to/)).toBeTruthy();
-    expect(screen.queryByText('View latest version')).toBeNull();
+  it('has no row about a table with a single version', () => {
+    view(makeFinalStandings([ana]));
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('lists versions, keeps an older selection and announces the newer one', async () => {
+  it('says what changed the table and when, and how the viewer moved', () => {
+    view(makeFinalStandings([ana], { ...second, cause: 'result_amendment' }), {
+      ownPositions: [
+        { standings_version: 2, position: 3 },
+        { standings_version: 1, position: 4 }
+      ]
+    });
+    const about = row('Corrected on Dec 21');
+    expect(about.textContent).toContain('The new result moved you up to 3rd');
+    expect(about.getAttribute('aria-haspopup')).toBe('dialog');
+  });
+
+  it.each([
+    ['late_first_confirmation', 'Updated on Dec 21', 'A result was confirmed late'],
+    ['result_amendment', 'Corrected on Dec 21', 'A result was corrected'],
+    ['result_void', 'Corrected on Dec 21', 'A result was removed'],
+    ['repair', 'Recalculated on Dec 21', 'The table was recalculated'],
+    ['reconstruction', 'Recalculated on Dec 21', 'The table was recalculated']
+  ] as const)('has its own text for %s', (cause, heading, meta) => {
+    view(makeFinalStandings([ana], { ...second, cause }));
+    expect(row(heading).textContent).toContain(meta);
+  });
+
+  it.each(['en', 'pt-BR', 'es'] as const)('translates every cause in %s', (locale) => {
+    const { t } = createI18n(locale);
+    for (const cause of LEAGUE_STANDINGS_CAUSES)
+      for (const key of [`leagues.history.cause.${cause}`, `leagues.history.meta.${cause}`])
+        expect(t(key)).not.toBe(key);
+  });
+
+  it('lists every version newest first and shows the chosen one only on request', async () => {
+    const onSelect = vi.fn<(version: number | null) => void>();
+    view(makeFinalStandings([ana], second), {
+      onSelect,
+      ownPositions: [
+        { standings_version: 2, position: 3 },
+        { standings_version: 1, position: 4 }
+      ]
+    });
+    await userEvent.click(row(/Updated on/));
+    expect(await screen.findByRole('dialog', { name: 'Two versions of the table' })).toBeTruthy();
+    expect(options()).toEqual([
+      'Current tableDec 25 · a result played on Dec 19 was confirmed late. You are 3rd.',
+      'First final tableDec 21 · when the league closed. You were 4th.'
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'First final table' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Show first final table' }));
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+
+  it('goes back to the latest from an older selection', async () => {
     const onSelect = vi.fn<(version: number | null) => void>();
     view(makeFinalStandings([ana], { standings_version: 1, latest_standings_version: 2 }), {
       onSelect
     });
-    const select = screen.getByRole('combobox', { name: 'Final version' });
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent)
-    ).toEqual([
-      expect.stringMatching(/^Version 2 · latest · /),
-      expect.stringMatching(/^Version 1 · /)
-    ]);
-    expect(select).toHaveProperty('value', '1');
-    expect(screen.getByText(/older final version/)).toBeTruthy();
-    expect(screen.getByText(/newer final version is available/)).toBeTruthy();
-    await userEvent.selectOptions(select, '2');
-    expect(onSelect).toHaveBeenLastCalledWith(null);
-    await userEvent.click(screen.getByRole('button', { name: 'View latest version' }));
-    expect(onSelect).toHaveBeenLastCalledWith(null);
+    await userEvent.click(row('First final table'));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Current table' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show current table' }));
+    expect(onSelect).toHaveBeenCalledWith(null);
   });
 
-  it('selects an older version by number', async () => {
-    const onSelect = vi.fn<(version: number | null) => void>();
-    view(makeFinalStandings([ana], { standings_version: 2, latest_standings_version: 2 }), {
-      onSelect
-    });
-    await userEvent.selectOptions(screen.getByRole('combobox'), '1');
-    expect(onSelect).toHaveBeenCalledWith(1);
-  });
-
-  it('loads earlier versions page by page and survives a failed page', async () => {
-    const first = { ...versions, versions: [versions.versions[0]!], next_before_version: 2 };
-    mocks.listVersions.mockRejectedValueOnce(new Error('LEAGUE_UNAVAILABLE'));
-    mocks.listVersions.mockResolvedValueOnce({
-      ...versions,
-      versions: [versions.versions[1]!],
-      next_before_version: null
-    });
-    view(makeFinalStandings([ana], { standings_version: 2, latest_standings_version: 2 }), {
-      versions: first
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'Show earlier versions' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded');
-    await userEvent.click(screen.getByRole('button', { name: 'Show earlier versions' }));
-    await waitFor(() =>
-      expect(screen.getByRole('combobox').querySelectorAll('option')).toHaveLength(2)
-    );
-    expect(mocks.listVersions).toHaveBeenLastCalledWith({
-      data: { league_id: league.id, before_version: 2 }
-    });
-    expect(screen.queryByRole('button', { name: 'Show earlier versions' })).toBeNull();
-  });
-
-  it('degrades when the history is unavailable and marks reconstructed finals', () => {
-    view(makeFinalStandings([ana]), { versions: null });
-    expect(screen.getByRole('alert').textContent).toContain('Version history could not be loaded');
-    expect(screen.getByRole('combobox').querySelectorAll('option')).toHaveLength(1);
-    cleanup();
+  it('marks a table that was rebuilt afterwards', () => {
     view(makeFinalStandings([ana], { cause: 'reconstruction' }), {
       versions: {
         ...versions,
@@ -866,261 +1043,154 @@ describe('final version history', () => {
     expect(screen.getByText(/not published at the time/)).toBeTruthy();
   });
 
-  it('shows the audit trail with translated reasons to owner/Admin', () => {
-    view(makeFinalStandings([ana]), {
-      audit: {
-        league_id: league.id,
-        events: [
-          {
-            action: 'standings_revised',
-            actor_id: null,
-            system_reason: 'late_first_confirmation',
-            occurred_at: '2030-12-25T10:00:00.000000Z',
-            details: { standings_version: 2 }
-          },
-          {
-            action: 'closed',
-            actor_id: STANDING_USER_A,
-            system_reason: null,
-            occurred_at: '2030-12-21T10:00:00.000000Z',
-            details: { standings_version: 1 }
-          }
-        ]
-      }
-    });
-    const items = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(items[0]!.textContent).toContain('Standings revised');
-    expect(items[0]!.textContent).toContain('first result confirmed after close (automatic)');
-    expect(items[0]!.textContent).toContain('version 2');
-    expect(items[1]!.textContent).toContain('by an owner or Admin');
-  });
-  it('does not attribute a participant confirmation to an owner or Admin', () => {
-    view(makeFinalStandings([ana]), {
-      audit: {
-        league_id: league.id,
-        events: [
-          {
-            action: 'standings_revised',
-            actor_id: STANDING_USER_B,
-            system_reason: null,
-            occurred_at: '2030-12-25T10:00:00.000000Z',
-            details: { standings_version: 2 }
-          }
-        ]
-      }
-    });
-    const [item] = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(item!.textContent).toContain('after a result confirmed by a member');
-    expect(item!.textContent).not.toContain('owner or Admin');
-  });
+  const first = { ...versions, versions: [versions.versions[0]!], next_before_version: 2 };
+  const rest = { ...versions, versions: [versions.versions[1]!], next_before_version: null };
 
-  it('moves focus to the completion status when the last page removes the load button', async () => {
-    const first = { ...versions, versions: [versions.versions[0]!], next_before_version: 2 };
-    mocks.listVersions.mockResolvedValueOnce({
-      ...versions,
-      versions: [versions.versions[1]!],
-      next_before_version: null
-    });
-    view(makeFinalStandings([ana], { standings_version: 2, latest_standings_version: 2 }), {
-      versions: first
-    });
-    const button = screen.getByRole('button', { name: 'Show earlier versions' });
-    button.focus();
-    await userEvent.click(button);
+  it('loads earlier versions page by page, survives a failed page and moves focus', async () => {
+    mocks.listVersions.mockRejectedValueOnce(new Error('LEAGUE_UNAVAILABLE'));
+    mocks.listVersions.mockResolvedValueOnce(rest);
+    view(makeFinalStandings([ana], second), { versions: first });
+    await userEvent.click(row(/Updated on/));
+    await userEvent.click(await screen.findByRole('button', { name: 'Show earlier versions' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded');
+    await userEvent.click(screen.getByRole('button', { name: 'Show earlier versions' }));
     const status = await screen.findByRole('status');
     expect(status.textContent).toBe('All earlier versions are loaded.');
-    expect(document.activeElement).toBe(status);
+    await waitFor(() => expect(document.activeElement).toBe(status));
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(mocks.listVersions).toHaveBeenLastCalledWith({
+      data: { league_id: league.id, before_version: 2 }
+    });
     expect(screen.queryByRole('button', { name: 'Show earlier versions' })).toBeNull();
   });
 
-  it('retries an unavailable history without discarding the displayed snapshot', async () => {
-    mocks.listVersions.mockResolvedValueOnce(versions);
-    view(makeFinalStandings([ana], { standings_version: 2, latest_standings_version: 2 }), {
-      versions: null
-    });
-    expect(screen.getByRole('alert').textContent).toContain('Version history could not be loaded');
-    expect(screen.getByText(/Published Dec/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() =>
-      expect(screen.getByRole('combobox').querySelectorAll('option')).toHaveLength(2)
-    );
-    expect(mocks.listVersions).toHaveBeenCalledWith({
-      data: { league_id: league.id, before_version: null }
-    });
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText(/Published Dec/)).toBeTruthy();
-  });
-
-  it('keeps the unavailable history retryable when the retry fails too', async () => {
+  it('retries an unavailable history and moves focus to its row', async () => {
     mocks.listVersions.mockRejectedValueOnce(new Error('LEAGUE_UNAVAILABLE'));
-    view(makeFinalStandings([ana]), { versions: null });
+    mocks.listVersions.mockResolvedValueOnce(versions);
+    view(makeFinalStandings([ana], second), { versions: null });
+    expect(screen.getByRole('alert').textContent).toContain('Version history could not be loaded');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(mocks.listVersions).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('alert').textContent).toContain('Version history could not be loaded');
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
-  });
-
-  it('shows a retryable audit error to a manager and recovers on retry', async () => {
-    mocks.getAudit.mockResolvedValueOnce({
-      league_id: league.id,
-      events: [
-        {
-          action: 'closed',
-          actor_id: STANDING_USER_A,
-          system_reason: null,
-          occurred_at: '2030-12-21T10:00:00.000000Z',
-          details: { standings_version: 1 }
-        }
-      ]
-    });
-    view(makeFinalStandings([ana]), { auditFailed: true });
-    expect(screen.getByRole('alert').textContent).toContain('audit trail could not be loaded');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    const items = await screen.findAllByRole('listitem');
-    expect(items[0]!.textContent).toContain('by an owner or Admin');
-    expect(screen.queryByText(/audit trail could not be loaded/)).toBeNull();
-    expect(mocks.getAudit).toHaveBeenCalledWith({ data: { league_id: league.id } });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(document.activeElement).toBe(row(/Updated on/));
+    expect(mocks.listVersions).toHaveBeenLastCalledWith({
+      data: { league_id: league.id, before_version: null }
+    });
+  });
+});
+
+describe('audit trail', () => {
+  const league = makeLeagueDto({ status: 'closed', can_manage: true });
+  const result = {
+    league_id: league.id,
+    events: [
+      {
+        action: 'standings_revised' as const,
+        actor_id: STANDING_USER_B,
+        system_reason: null,
+        occurred_at: '2030-12-25T10:00:00.000000Z',
+        details: { standings_version: 2 }
+      },
+      {
+        action: 'closed' as const,
+        actor_id: STANDING_USER_A,
+        system_reason: null,
+        occurred_at: '2030-12-21T10:00:00.000000Z',
+        details: { standings_version: 1 }
+      }
+    ]
+  };
+  type Props = ComponentProps<typeof LeagueAudit>;
+  const element = (props: Partial<Props> = {}) =>
+    wrap(
+      <LeagueAudit
+        league={league}
+        standings={makeFinalStandings([ana])}
+        audit={null}
+        failed={false}
+        asOf="2030-12-30T12:00:00.000Z"
+        {...props}
+      />
+    );
+  const openTrail = () => userEvent.click(screen.getByRole('button', { name: 'Audit trail' }));
+  const retry = () => userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  it('is closed until asked for and tells who did what', async () => {
+    render(element({ audit: result }));
+    expect(screen.queryByRole('listitem')).toBeNull();
+    await openTrail();
+    const [revised, closedEvent] = screen.getAllByRole('listitem');
+    expect(revised!.textContent).toContain('after a result confirmed by a member · version 2');
+    expect(revised!.textContent).not.toContain('owner or Admin');
+    expect(closedEvent!.textContent).toContain('League closed');
+    expect(closedEvent!.textContent).toContain('by an owner or Admin');
   });
 
-  it('shows no audit section to a viewer who may not see it', () => {
-    view(makeFinalStandings([ana]), { audit: null, auditFailed: false });
+  it('translates a system reason', async () => {
+    render(
+      element({
+        audit: {
+          ...result,
+          events: [{ ...result.events[0]!, system_reason: 'late_first_confirmation' }]
+        }
+      })
+    );
+    await openTrail();
+    expect(screen.getByRole('listitem').textContent).toContain(
+      'first result confirmed after close (automatic)'
+    );
+  });
+
+  it('is not there for a viewer who may not see it, nor when it is empty', () => {
+    render(element());
+    expect(screen.queryByText('Audit trail')).toBeNull();
+    cleanup();
+    render(element({ audit: { league_id: league.id, events: [] } }));
     expect(screen.queryByText('Audit trail')).toBeNull();
   });
 
-  describe('recovered state and focus', () => {
-    const auditResult = {
-      league_id: league.id,
-      events: [
-        {
-          action: 'closed' as const,
-          actor_id: STANDING_USER_A,
-          system_reason: null,
-          occurred_at: '2030-12-21T10:00:00.000000Z',
-          details: { standings_version: 1 }
-        }
-      ]
-    };
-    const element = (
-      standings: ReturnType<typeof makeFinalStandings>,
-      props: Partial<ComponentProps<typeof LeagueStandingsHistory>> = {}
-    ) =>
-      wrap(
-        <LeagueStandingsHistory
-          league={league}
-          standings={standings}
-          versions={versions}
-          audit={null}
-          auditFailed={false}
-          onSelect={vi.fn<(version: number | null) => void>()}
-          {...props}
-        />
-      );
+  it('retries a failed read and moves focus to the trail', async () => {
+    mocks.getAudit.mockRejectedValueOnce(new Error('LEAGUE_UNAVAILABLE'));
+    mocks.getAudit.mockResolvedValueOnce(result);
+    render(element({ failed: true }));
+    await openTrail();
+    expect(screen.getByRole('alert').textContent).toContain('audit trail could not be loaded');
+    await retry();
+    await waitFor(() => expect(mocks.getAudit).toHaveBeenCalledTimes(1));
+    await retry();
+    const items = await screen.findAllByRole('listitem');
+    expect(document.activeElement).toContain(items[0]!);
+    expect(mocks.getAudit).toHaveBeenLastCalledWith({ data: { league_id: league.id } });
+  });
 
-    it('does not carry a recovered audit into another League or hide its later failure', async () => {
-      mocks.getAudit.mockResolvedValueOnce(auditResult);
-      const standings = makeFinalStandings([ana]);
-      const rendered = render(element(standings, { auditFailed: true }));
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      await screen.findAllByRole('listitem');
+  it('does not carry a recovered trail into a newer loader result', async () => {
+    mocks.getAudit.mockResolvedValueOnce(result);
+    const rendered = render(element({ failed: true }));
+    await openTrail();
+    await retry();
+    await screen.findAllByRole('listitem');
+    rendered.rerender(element({ failed: true, league: { ...league, id: 'other-league' } }));
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(screen.getByRole('alert').textContent).toContain('audit trail could not be loaded');
+  });
 
-      const other = { ...league, id: 'other-league' };
-      rendered.rerender(element(makeFinalStandings([ana]), { league: other, auditFailed: true }));
-      expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-      expect(screen.getByRole('alert').textContent).toContain('audit trail could not be loaded');
-    });
-
-    it('re-raises the audit alert when a newer loader result fails after a recovery', async () => {
-      mocks.getAudit.mockResolvedValueOnce(auditResult);
-      const rendered = render(element(makeFinalStandings([ana]), { auditFailed: true }));
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      await screen.findAllByRole('listitem');
-      rendered.rerender(element(makeFinalStandings([ana]), { auditFailed: true }));
-      expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-      expect(screen.getByRole('alert').textContent).toContain('audit trail could not be loaded');
-    });
-
-    it('resets the completion state when the first page is replaced', async () => {
-      const first = { ...versions, versions: [versions.versions[0]!], next_before_version: 2 };
-      mocks.listVersions.mockResolvedValueOnce({
-        ...versions,
-        versions: [versions.versions[1]!],
-        next_before_version: null
-      });
-      const standings = makeFinalStandings([ana], {
-        standings_version: 2,
-        latest_standings_version: 2
-      });
-      const rendered = render(element(standings, { versions: first }));
-      await userEvent.click(screen.getByRole('button', { name: 'Show earlier versions' }));
-      expect((await screen.findByRole('status')).textContent).toBe(
-        'All earlier versions are loaded.'
-      );
-      rendered.rerender(element(standings, { versions: { ...first } }));
-      expect(screen.queryByRole('status')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Show earlier versions' })).toBeTruthy();
-    });
-
-    it('moves focus to the version selector after a successful history retry', async () => {
-      mocks.listVersions.mockResolvedValueOnce(versions);
-      view(makeFinalStandings([ana], { standings_version: 2, latest_standings_version: 2 }), {
-        versions: null
-      });
-      const button = screen.getByRole('button', { name: 'Try again' });
-      button.focus();
-      await userEvent.click(button);
-      await waitFor(() =>
-        expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Final version' }))
-      );
-    });
-
-    it('ignores a delayed retry that completes after the League changed', async () => {
-      let finish: (value: typeof auditResult) => void = () => {};
-      mocks.getAudit.mockReturnValueOnce(
-        new Promise<typeof auditResult>((resolve) => {
-          finish = resolve;
-        })
-      );
-      const standings = makeFinalStandings([ana]);
-      const rendered = render(element(standings, { auditFailed: true }));
-      const button = screen.getByRole('button', { name: 'Try again' });
-      button.focus();
-      await userEvent.click(button);
-
-      const other = { ...league, id: 'other-league' };
-      rendered.rerender(element(makeFinalStandings([ana]), { league: other, auditFailed: true }));
-      const selector = screen.getByRole('combobox', { name: 'Final version' });
-      selector.focus();
-      finish(auditResult);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy());
-
-      expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-      expect(document.activeElement).toBe(selector);
-    });
-
-    it('still transfers focus when a delayed retry completes in the same generation', async () => {
-      let finish: (value: typeof auditResult) => void = () => {};
-      mocks.getAudit.mockReturnValueOnce(
-        new Promise<typeof auditResult>((resolve) => {
-          finish = resolve;
-        })
-      );
-      const standings = makeFinalStandings([ana]);
-      render(element(standings, { auditFailed: true }));
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      finish(auditResult);
-      await screen.findAllByRole('listitem');
-      const heading = screen.getByRole('heading', { name: 'Audit trail' });
-      await waitFor(() => expect(document.activeElement).toBe(heading));
-    });
-
-    it('moves focus to the audit heading after a successful audit retry', async () => {
-      mocks.getAudit.mockResolvedValueOnce(auditResult);
-      view(makeFinalStandings([ana]), { auditFailed: true });
-      const button = screen.getByRole('button', { name: 'Try again' });
-      button.focus();
-      await userEvent.click(button);
-      const heading = await screen.findByRole('heading', { name: 'Audit trail' });
-      await waitFor(() => expect(document.activeElement).toBe(heading));
-    });
+  it('ignores a delayed retry that completes after the League changed', async () => {
+    let finish: (value: typeof result) => void = () => {};
+    mocks.getAudit.mockReturnValueOnce(
+      new Promise<typeof result>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const rendered = render(element({ failed: true }));
+    await openTrail();
+    await retry();
+    rendered.rerender(element({ failed: true, league: { ...league, id: 'other-league' } }));
+    const trigger = screen.getByRole('button', { name: 'Audit trail' });
+    trigger.focus();
+    finish(result);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy());
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(document.activeElement).toBe(trigger);
   });
 });

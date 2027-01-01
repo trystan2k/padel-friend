@@ -29,6 +29,32 @@ export function useSeasonDays() {
   };
 }
 
+/** "3 Aug" for an instant on the League's calendar, with the year when it is not this one. */
+export function useShortDay() {
+  const daysOf = useSeasonDays();
+  return (iso: string, timeZone: CommunityTimezone, asOf: string) =>
+    daysOf(todayInZone(timeZone, new Date(asOf)), todayInZone(timeZone, new Date(iso)))[0]!;
+}
+
+/** "3 Aug, 10:12", with the year when it is not this one. */
+export function useShortInstant() {
+  const { i18n } = useTranslation();
+  return (iso: string, timeZone: CommunityTimezone, asOf: string) => {
+    const instant = new Date(iso);
+    const year =
+      todayInZone(timeZone, instant).slice(0, 4) !==
+      todayInZone(timeZone, new Date(asOf)).slice(0, 4);
+    return new Intl.DateTimeFormat(i18n.language, {
+      day: 'numeric',
+      month: 'short',
+      ...(year && { year: 'numeric' }),
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone
+    }).format(instant);
+  };
+}
+
 /** The season bar of `SeasonHero` for an active League. */
 export function useSeason() {
   const { t } = useTranslation();

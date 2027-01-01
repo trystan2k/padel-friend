@@ -1175,11 +1175,12 @@ describe('League detail management', () => {
         'es'
       )
     );
-    expect(screen.getByText('Cerrada', { selector: 'dt' })).toBeTruthy();
+    expect(screen.getByText('Terminó', { selector: 'dt' })).toBeTruthy();
     expect(screen.getByText(/fecha de fin alcanzada/)).toBeTruthy();
-    // No management action on a closed League: only the history reader's retry remains.
+    // No management action on a closed League: the history retry and the facts remain.
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Reintentar'
+      'Reintentar',
+      'Sobre esta liga'
     ]);
   });
 });
@@ -1189,13 +1190,10 @@ describe('League detail for a former participant', () => {
 
   it('shows the read-only notice and returns to the match history', () => {
     render(wrap(<Detail data={makeFormerParticipantDetail({ status: 'active' })} />));
-    expect(screen.getByRole('heading', { name: 'Read-only league' })).toBeTruthy();
-    expect(screen.getByText(/community actions are hidden/)).toBeTruthy();
-    const notice = screen.getByTestId('former-participant-notice');
-    const icon = screen.getByTestId('former-participant-icon');
-    expect(notice.contains(icon)).toBe(true);
-    expect(icon.getAttribute('aria-hidden')).toBe('true');
-    expect(notice.contains(screen.getByRole('heading', { name: 'Read-only league' }))).toBe(true);
+    expect(screen.getByTestId('former-participant-notice').textContent).toContain(
+      'You’re no longer a member of Pádel & Amigos. You can still see the leagues you played in.'
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Autumn League');
     const back = screen.getByRole('link', { name: 'Back to match history' });
     expect(back.getAttribute('href')).toBe('/matches/past');
     expect(screen.queryByRole('link', { name: 'Back to Leagues' })).toBeNull();
@@ -1221,7 +1219,6 @@ describe('League detail for a former participant', () => {
 
   it('keeps the member experience unchanged for an ordinary non-manager member', () => {
     render(wrap(<Detail data={makeLeagueDetail({ status: 'active', can_manage: false })} />));
-    expect(screen.queryByRole('heading', { name: 'Read-only league' })).toBeNull();
     expect(screen.queryByTestId('former-participant-notice')).toBeNull();
     const back = screen.getByRole('link', { name: 'Back to Leagues' });
     expect(back.getAttribute('href')).toBe(`/community/${LEAGUE_COMMUNITY_ID}/leagues`);
@@ -1241,11 +1238,11 @@ describe('League detail for a former participant', () => {
   });
 
   it.each([
-    ['pt-BR', 'Liga somente leitura', 'Voltar ao histórico de partidas'],
-    ['es', 'Liga de solo lectura', 'Volver al historial de partidos']
-  ] as const)('translates the notice and back link in %s', (locale, title, back) => {
+    ['pt-BR', 'Você não é mais membro de Pádel & Amigos.', 'Voltar ao histórico de partidas'],
+    ['es', 'Ya no eres miembro de Pádel & Amigos.', 'Volver al historial de partidos']
+  ] as const)('translates the notice and back link in %s', (locale, notice, back) => {
     render(wrap(<Detail data={makeFormerParticipantDetail({ status: 'active' })} />, locale));
-    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByTestId('former-participant-notice').textContent).toContain(notice);
     expect(screen.getByRole('link', { name: back }).getAttribute('href')).toBe('/matches/past');
   });
 });

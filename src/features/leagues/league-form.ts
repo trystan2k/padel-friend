@@ -171,19 +171,3 @@ export function formatLeagueDay(date: string, locale: string): string {
     timeZone: 'UTC'
   }).format(new Date(`${date}T00:00:00Z`));
 }
-
-export function formatLeagueInstant(
-  iso: string,
-  locale: string,
-  timeZone: CommunityTimezone
-): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-    timeZoneName: 'short'
-  }).format(new Date(iso));
-}

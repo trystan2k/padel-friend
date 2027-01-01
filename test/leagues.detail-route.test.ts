@@ -84,14 +84,25 @@ describe('League detail route loader', () => {
     });
   });
 
-  it('reads the next match and waiting results for an Active League only', async () => {
-    arrange(makeLeagueDetail({ status: 'active' }));
-    mocks.standings.mockResolvedValue(makeLiveStandings([]));
-    await loader()(context);
-    expect(mocks.context).toHaveBeenCalledWith({ data: { league_id: LEAGUE_ID } });
-    arrange(makeLeagueDetail(closed));
+  it('reads the viewer context of an Active or a closed League, never of an Upcoming one', async () => {
+    for (const status of ['active', 'closed'] as const) {
+      arrange(makeLeagueDetail({ status }));
+      await loader()(context);
+      expect(mocks.context).toHaveBeenCalledWith({ data: { league_id: LEAGUE_ID } });
+    }
+    arrange(makeLeagueDetail({ status: 'upcoming' }));
     await loader()(context);
     expect(mocks.context).not.toHaveBeenCalled();
+  });
+
+  it('shows the current table for a version that does not exist, and says so', async () => {
+    arrange(makeLeagueDetail(closed));
+    mocks.standings.mockRejectedValueOnce(new Error('LEAGUE_STANDINGS_VERSION_NOT_FOUND'));
+    const loaded = await loader()({ ...context, deps: { version: 9 } });
+    expect(mocks.standings).toHaveBeenLastCalledWith({
+      data: { league_id: LEAGUE_ID, standings_version: null }
+    });
+    expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
   });
 
   it('never trusts a URL search flag as access: only the server detail decides', async () => {

@@ -44,7 +44,6 @@
               "src/features/auth/ConfirmEmail.tsx": 1,
               "src/features/community/CommunityAdminViews.tsx": 5,
               "src/features/community/InvitationDiscoverability.tsx": 1,
-              "src/features/leagues/LeagueStandingsHistory.tsx": 1,
               "src/features/level-reviews/PlatformLevelReviewQueue.tsx": 1,
               "src/features/matches/AddMatchPlayerDialog.tsx": 1,
               "src/features/matches/MatchCancelDialog.tsx": 1,
