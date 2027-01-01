@@ -47,3 +47,5 @@ No scenario is preview only.
 - local-7: 10 passed, 1 failed (same app defect). The focus check in 03 is now soft, so the remaining steps run and pass; the scenario still fails. Not fixed.
 - Fix round 1 (owner's decision): the focus defect of 03 and three design differences (accepted leave text, disabled Decline on request cards, organizer's match detail). The "Decline" button on the changed card stays.
 - local-8: 11 passed, 0 failed, after fix round 1. `run.json` records dirty only because `docs/design/padel-friend-clubhouse.pen` was being edited at the same time.
+- preview-1: 11 passed, 0 failed, on the deployed c87ec0d6.
+- local-9: 11 passed, 0 failed, clean tree, c87ec0d6. Design compared on the preview-1 screenshots at 390px, light and dark, against re-exported frames. Result: OK with gaps (`jmwa5` loading and some `Za6r4` cards not covered). Owner accepted: "Decline" on the changed card, "Needs 2 more" for the organizer, and the organizer's "You're in Group 1" card and "All players" row.

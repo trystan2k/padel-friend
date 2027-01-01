@@ -30,3 +30,6 @@
 | V2 | nit | required | MatchDetailPage.tsx | Leave text after accepting into a playing group differs from frame c27ucrt; filling group keeps frame CUYgo | fixed | implementer | 4 | Invitation panel test for both states |
 | V3 | minor | required | RequestCard.tsx | Disabled Decline faded, frames MNJjn and a3fWM draw it unfaded | fixed | implementer | 4 | Request card test; visual check |
 | V4 | minor | required | MatchOverview.tsx | Organizer with a place: facts strip, average line and "Full" differ from frames fRHJZ and YpxUC | fixed | implementer | 4 | Match detail tests, other players unchanged; visual check |
+| A2 | nit | optional | RequestCard.tsx | Changed card keeps "Decline" (feature verification; frame lscRN updated) | observed | user | 4 | Owner accepted |
+| A3 | nit | optional | MatchOverview.tsx | Organizer with a short group keeps the "Needs N more" pill (frame fRHJZ updated) | observed | user | 4 | Owner accepted |
+| A4 | minor | optional | MatchDetailPage.tsx | Organizer keeps the "You're in Group 1" card and the "All players" row, not drawn in fRHJZ and YpxUC | observed | user | 4 | Owner accepted |
