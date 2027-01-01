@@ -8,6 +8,7 @@ import {
   getLeagueStandings,
   getLeagueStandingsAudit,
   getLeagueViewer,
+  getLeagueViewerContext,
   listLeagueStandingsVersions
 } from '../features/leagues/league.functions';
 
@@ -34,7 +35,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       }
     );
     const closed = league.status === 'closed';
-    const [versions, audit, viewer] = await Promise.all([
+    const active = league.status === 'active';
+    const [versions, audit, self, viewer] = await Promise.all([
       closed
         ? reads.read(
             listLeagueStandingsVersions({
@@ -55,8 +57,19 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
             }
           )
         : { value: null, failed: false },
-      reads.read(getLeagueViewer(), null, 'viewerId')
+      reads.read(getLeagueViewer(), null, 'viewerId'),
+      // The next match and the results still waiting: only an Active League shows them.
+      active
+        ? reads.read(
+            getLeagueViewerContext({ data: { league_id: params.leagueId } }),
+            null,
+            'viewer'
+          )
+        : null
     ]);
+    // The sentence on top needs the table and who is reading it: both are kept or replaced together.
+    reads.tie(['standings'], ['viewerId']);
+    reads.tie(['viewerId'], ['standings']);
     return reads.done({
       detail,
       standings: standings.value,
@@ -64,14 +77,26 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
       versions,
       audit: audit.value,
       auditFailed: audit.failed,
-      viewerId: viewer?.user_id ?? null
+      viewerId: self?.user_id ?? null,
+      viewer,
+      // The server's instant on first load, so the browser draws the same season.
+      asOf: new Date().toISOString()
     });
   },
   pendingComponent: LeagueLoading,
   errorComponent: LeagueRouteError,
   component: () => {
-    const { detail, standings, standingsError, versions, audit, auditFailed, viewerId } =
-      Route.useLoaderData();
+    const {
+      detail,
+      standings,
+      standingsError,
+      versions,
+      audit,
+      auditFailed,
+      viewerId,
+      viewer,
+      asOf
+    } = Route.useLoaderData();
     return (
       <LeagueDetailPage
         data={detail}
@@ -81,6 +106,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/leagues
         audit={audit}
         auditFailed={auditFailed}
         viewerId={viewerId}
+        viewer={viewer}
+        asOf={asOf}
       />
     );
   }

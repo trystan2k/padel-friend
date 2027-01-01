@@ -12,14 +12,16 @@ const mocks = vi.hoisted(() => ({
   standings: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   versions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   audit: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  viewer: vi.fn<(...args: unknown[]) => Promise<unknown>>()
+  viewer: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  context: vi.fn<(...args: unknown[]) => Promise<unknown>>()
 }));
 vi.mock('../src/features/leagues/league.functions', () => ({
   getLeague: mocks.getLeague,
   getLeagueStandings: mocks.standings,
   listLeagueStandingsVersions: mocks.versions,
   getLeagueStandingsAudit: mocks.audit,
-  getLeagueViewer: mocks.viewer
+  getLeagueViewer: mocks.viewer,
+  getLeagueViewerContext: mocks.context
 }));
 import { Route } from '../src/routes/_protected.community.$communityId.leagues.$leagueId';
 
@@ -52,6 +54,7 @@ describe('League detail route loader', () => {
     mocks.versions.mockResolvedValue({ versions: [] });
     mocks.audit.mockResolvedValue({ events: [] });
     mocks.viewer.mockResolvedValue({ user_id: 'u' });
+    mocks.context.mockResolvedValue({ next_match: null, awaiting_results: null });
   }
 
   it('loads detail, standings and versions for a former participant without requesting the audit', async () => {
@@ -79,6 +82,16 @@ describe('League detail route loader', () => {
     expect(mocks.standings).toHaveBeenCalledWith({
       data: { league_id: LEAGUE_ID, standings_version: 2 }
     });
+  });
+
+  it('reads the next match and waiting results for an Active League only', async () => {
+    arrange(makeLeagueDetail({ status: 'active' }));
+    mocks.standings.mockResolvedValue(makeLiveStandings([]));
+    await loader()(context);
+    expect(mocks.context).toHaveBeenCalledWith({ data: { league_id: LEAGUE_ID } });
+    arrange(makeLeagueDetail(closed));
+    await loader()(context);
+    expect(mocks.context).not.toHaveBeenCalled();
   });
 
   it('never trusts a URL search flag as access: only the server detail decides', async () => {

@@ -58,6 +58,73 @@ export function useSeason() {
   };
 }
 
+const DAY = 86_400_000;
+
+/**
+ * For an Active League: the day it started ("Fri 2 Aug") and, without an end date, how long it has
+ * run as the figure of `SeasonHero`.
+ */
+export function useSeasonSoFar() {
+  const { t, i18n } = useTranslation();
+  return (period: Period, now: Date) => {
+    const today = todayInZone(period.timezone, now);
+    const start = new Date(`${period.start_date}T00:00:00Z`);
+    const days = Math.max(1, (Date.parse(`${today}T00:00:00Z`) - start.getTime()) / DAY + 1);
+    const weeks = days >= 14;
+    const count = weeks ? Math.floor(days / 7) : days;
+    return {
+      started: new Intl.DateTimeFormat(i18n.language, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        ...(period.start_date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+        timeZone: 'UTC'
+      }).format(start),
+      hero: {
+        figure: String(count),
+        label: t(weeks ? 'leagues.season.weeksSoFar' : 'leagues.season.daysSoFar', { count }),
+        detail: t('leagues.season.noEnd')
+      }
+    };
+  };
+}
+
+/** "Today at 19:00" in a sentence, "Today, 19:00" in a row, on the calendar of the match. */
+export function useMatchTime() {
+  const { t, i18n } = useTranslation();
+  return (match: { starts_at: string; timezone: string }, now: Date, style: 'sentence' | 'row') => {
+    const { timezone: timeZone } = match;
+    const dayOf = (instant: Date) =>
+      Date.parse(
+        new Intl.DateTimeFormat('en-CA', {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(instant)
+      );
+    const start = new Date(match.starts_at);
+    const ahead = (dayOf(start) - dayOf(now)) / DAY;
+    const day =
+      ahead === 0
+        ? t('leagues.page.today')
+        : ahead === 1
+          ? t('leagues.page.tomorrow')
+          : new Intl.DateTimeFormat(i18n.language, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              timeZone
+            }).format(start);
+    const time = new Intl.DateTimeFormat(i18n.language, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone
+    }).format(start);
+    return t(style === 'row' ? 'leagues.page.rowTime' : 'leagues.page.sentenceTime', { day, time });
+  };
+}
+
 /** The figure, label and detail of `SeasonHero` for the viewer of a live table. */
 export function useHeadline() {
   const { t } = useTranslation();

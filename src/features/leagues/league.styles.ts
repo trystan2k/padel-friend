@@ -164,44 +164,5 @@ export const styles = stylex.create({
   },
   counterStat: { display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 },
   detailLabel: { color: 'var(--color-muted)', margin: 0 },
-  detailValue: { margin: 0, overflowWrap: 'anywhere' },
-  dialogBackdrop: {
-    position: 'fixed',
-    zIndex: 20,
-    inset: 0,
-    backgroundColor: 'var(--color-scrim)'
-  },
-  dialogViewport: {
-    position: 'fixed',
-    zIndex: 21,
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 'var(--space-20)',
-    overflowY: 'auto'
-  },
-  dialog: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-12)',
-    width: 'min(100%, calc(var(--space-40) * 9))',
-    padding: 'calc(var(--space-12) * 2)',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-20)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    overflowWrap: 'anywhere'
-  },
-  dialogTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-22)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
-  dialogBody: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-16)' },
-  dialogActions: { display: 'flex', flexDirection: 'column', gap: 'var(--space-12)' }
+  detailValue: { margin: 0, overflowWrap: 'anywhere' }
 });

@@ -3145,8 +3145,8 @@
       "closed": "Encerrada"
     },
     "blocked": {
-      "active_league_exists": "Aguardando: esta comunidade já tem uma Liga ativa.",
-      "explicit_activation_required": "Pronta para começar: o responsável ou um Admin precisa ativá-la."
+      "active_league_exists": "Aguardando: esta comunidade já tem uma liga ativa.",
+      "explicit_activation_required": "Pronta para começar: o dono ou um administrador precisa ativar."
     },
     "period": {
       "fixed": "{{start}} → {{end}}",
@@ -3258,13 +3258,11 @@
       "drawsSpoken_zero": "{{formattedCount}} empates",
       "drawsSpoken_other": "{{formattedCount}} empates",
       "award": "Prêmio final",
-      "live": "Ao vivo",
       "final": "Final",
       "rankingRule": "Ordem: mais vitórias, depois menos derrotas, depois saldo de sets, depois sets ganhos. Linhas iguais dividem a posição. O nível de habilidade nunca é usado.",
       "eligibilityRule_one": "O prêmio final exige pelo menos 1 partida. Quem está abaixo continua na tabela.",
       "eligibilityRule_other": "O prêmio final exige pelo menos {{count}} partidas. Quem está abaixo continua na tabela.",
       "empty": {
-        "noEligibleResults": "Ainda não há resultados Ranqueados elegíveis. Todos começam em zero.",
         "closedTitle": "Sem resultados nesta Liga",
         "closedBody": "Nenhum resultado Ranqueado foi obtido antes do encerramento desta Liga.",
         "notParticipant": "Você não tem linha nesta tabela."
@@ -3280,9 +3278,6 @@
       "finalEligible": "Elegível",
       "finalIneligible": "Não elegível",
       "callout": {
-        "eligible": "Você atingiu o mínimo para o prêmio final.",
-        "remaining_one": "Mais uma partida para ser elegível ao prêmio.",
-        "remaining_other": "Mais {{count}} partidas para ser elegível ao prêmio.",
         "finalEligible": "Você atingiu o mínimo para o prêmio final.",
         "finalIneligible": "Você não atingiu o mínimo para o prêmio final."
       }
@@ -3343,10 +3338,10 @@
         "fixed_end_reached": "data final alcançada",
         "expired_before_activation": "terminou antes de começar"
       },
-      "activate": "Ativar Liga",
-      "activateHint": "Outra Liga está ativa. Encerre-a ou aguarde o fim dela e depois ative esta.",
+      "activate": "Ativar liga",
+      "activateHint": "Há outra liga ativa. Encerre-a ou espere terminar e então ative esta.",
       "close": "Encerrar liga",
-      "edit": "Editar Liga",
+      "edit": "Editar liga",
       "save": "Salvar alterações",
       "saving": "Salvando…",
       "cancelEdit": "Cancelar",
@@ -3355,10 +3350,32 @@
       "closedDone": "Liga encerrada.",
       "closeConfirm": {
         "title": "Encerrar {{name}} agora?",
-        "body": "A Liga termina agora e não pode ser reaberta. Partidas jogadas depois deste momento nunca contam. Uma partida jogada antes dele e confirmada pela primeira vez mais tarde ainda conta e gera uma nova versão final; as finais anteriores continuam disponíveis. Isso fica registrado no histórico.",
-        "cancel": "Manter",
-        "confirm": "Encerrar liga"
-      }
+        "body": "A classificação é congelada hoje e não pode ser reaberta. Partidas jogadas depois deste momento não contam. Uma partida jogada antes e confirmada depois ainda conta. Os níveis não mudam.",
+        "cancel": "Manter a liga",
+        "confirm": "Encerrar liga",
+        "noWinner": "Ninguém tem partidas suficientes para vencer ainda.",
+        "winner": "{{name}} vence a liga",
+        "shared": "{{names}} dividem o primeiro lugar",
+        "wins_one": "{{count}} vitória",
+        "wins_other": "{{count}} vitórias",
+        "winsEach_one": "{{count}} vitória cada",
+        "winsEach_other": "{{count}} vitórias cada",
+        "ahead_one": "{{count}} vitória, à frente de {{name}} com {{other}}",
+        "ahead_other": "{{count}} vitórias, à frente de {{name}} com {{other}}",
+        "tiebreak_one": "{{count}} vitória, à frente de {{name}} no desempate",
+        "tiebreak_other": "{{count}} vitórias, à frente de {{name}} no desempate",
+        "waiting_one": "{{count}} resultado aguardando revisão",
+        "waiting_other": "{{count}} resultados aguardando revisão",
+        "waitingMeta_one": "Ainda conta se foi jogado antes de você encerrar a liga.",
+        "waitingMeta_other": "Ainda contam se foram jogados antes de você encerrar a liga."
+      },
+      "manage": "Gerenciar",
+      "manageTitle": "Gerenciar liga",
+      "manageContext": "{{name}} · {{status}}",
+      "closeSheet": "Fechar",
+      "editMeta": "Nome, descrição e prêmio",
+      "editMetaDates": "Nome, descrição, datas e prêmio",
+      "closeMeta": "Congela a tabela. Não dá para reabrir."
     },
     "errors": {
       "UNAUTHENTICATED": "Entre para continuar.",
@@ -3402,7 +3419,12 @@
       "daysLeft_other": "Faltam {{count}} dias",
       "weeksLeft_one": "Falta {{count}} semana",
       "weeksLeft_other": "Faltam {{count}} semanas",
-      "summary": "Temporada de {{start}} a {{end}}. {{left}}."
+      "summary": "Temporada de {{start}} a {{end}}. {{left}}.",
+      "weeksSoFar_one": "semana até agora",
+      "weeksSoFar_other": "semanas até agora",
+      "daysSoFar_one": "dia até agora",
+      "daysSoFar_other": "dias até agora",
+      "noEnd": "Sem data de término"
     },
     "headline": {
       "figure": "#{{place}}",
@@ -3424,6 +3446,51 @@
       "behind_one": "A {{count}} vitória de {{name}}",
       "behind_other": "A {{count}} vitórias de {{name}}",
       "level": "Mesmas vitórias que {{name}}"
+    },
+    "page": {
+      "self": "{{name}} (você)",
+      "toQualify": "faltam {{count}} para concorrer",
+      "allStats": "Estatísticas",
+      "fewerStats": "Ver menos",
+      "showAll_one": "Ver {{count}} jogador",
+      "showAll_other": "Ver todos os {{count}} jogadores",
+      "playedShort": "J",
+      "setsShort": "Sets",
+      "rule": "Lidera quem mais vence; depois, quem menos perde e o saldo de sets.",
+      "qualify_one": "Jogue {{count}} partida para concorrer ao prêmio.",
+      "qualify_other": "Jogue {{count}} partidas para concorrer ao prêmio.",
+      "qualifyHero_one": "Jogue {{count}} para concorrer ao prêmio",
+      "qualifyHero_other": "Jogue {{count}} para concorrer ao prêmio",
+      "everyoneZero": "Todos começam do zero",
+      "matchesPlayed": "partidas de liga jogadas",
+      "noResultsTitle": "Ainda sem resultados",
+      "noResultsBody": "Entre em uma partida competitiva ou crie uma. A tabela abre com o primeiro resultado.",
+      "noResultsReadOnly": "A tabela abre com o primeiro resultado.",
+      "createMatch": "Criar partida",
+      "findMatch": "Buscar partida",
+      "nextMatch": "Próxima partida da liga",
+      "today": "Hoje",
+      "tomorrow": "Amanhã",
+      "rowTime": "{{day}}, {{time}}",
+      "sentenceTime": "{{day}} às {{time}}",
+      "matchSentence": "{{when}}.",
+      "started": "Começou em {{date}}",
+      "playersStarted_one": "{{count}} jogador, começou em {{date}}",
+      "playersStarted_other": "{{count}} jogadores, começou em {{date}}",
+      "startedNoRow": "{{start}}. {{noRow}}",
+      "statsTitle": "Estatísticas da liga",
+      "statsMeta": "Partidas, sets e duplas",
+      "upcomingPeriod": "Começa em {{start}} · termina em {{end}}",
+      "upcomingOpen": "Começa em {{start}} · sem data de término",
+      "notStartedTitle": "Ainda não começou",
+      "notStartedBody": "A tabela abre com a primeira partida competitiva confirmada."
+    },
+    "about": {
+      "title": "Sobre esta liga",
+      "community": "Comunidade",
+      "dates": "Datas",
+      "minimum": "Partidas para o prêmio",
+      "tieRule": "Quem continuar empatado é separado por sets vencidos e, se não, divide a posição. O nível de jogo nunca é usado."
     }
   },
   "statistics": {

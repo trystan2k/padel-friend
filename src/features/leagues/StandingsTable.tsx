@@ -163,7 +163,7 @@ export function StandingsTable({
           </tbody>
         </table>
       </Card>
-      {cut < rows.length && limit && (
+      {shown.length < rows.length && limit && (
         <Button variant="secondary" size="md" onClick={() => setAll(true)}>
           {limit.showAllLabel}
         </Button>

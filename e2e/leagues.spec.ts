@@ -66,7 +66,8 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
 
   await expect(page).toHaveURL(/\/leagues\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeVisible();
-  await expect(page.getByText(l.status.upcoming, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.page.notStartedTitle })).toBeVisible();
+  await page.getByRole('button', { name: l.about.title }).click();
   await expect(page.getByText(l.detail.owner, { exact: true })).toBeVisible();
   const [row] = await sql(
     `select owner_id::text, end_mode::text, status::text, minimum_matches_for_final_award::text as minimum,
@@ -108,8 +109,9 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   await page.getByLabel(l.form.endDateLabel, { exact: true }).fill(day(20));
   await submitCreate(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Waiting League' })).toBeVisible();
-  await expect(page.getByText(l.status.upcoming, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.page.notStartedTitle })).toBeVisible();
   await expect(page.getByText(l.blocked.active_league_exists, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
   await expect(page.getByText(l.detail.activateHint, { exact: true })).toBeVisible();
   expect(
     await sql(
@@ -129,7 +131,8 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   // Closing the Active League frees the slot; the waiting one is NOT auto-promoted.
   await page.goto(`${listUrl()}/${activeId}`);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: l.detail.close, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.close }).click();
   await page
     .getByRole('alertdialog')
     .getByRole('button', { name: l.detail.closeConfirm.confirm, exact: true })
@@ -141,9 +144,10 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   await expect(
     page.getByText(l.blocked.explicit_activation_required, { exact: true })
   ).toBeVisible();
-  await page.getByRole('button', { name: l.detail.activate, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.activate }).click();
   await expect(page.getByText(l.detail.activated, { exact: true })).toBeVisible();
-  await expect(page.getByText(l.status.active, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(l.page.everyoneZero);
   expect(
     await sql(
       `select name from public.leagues where community_id='${f.community}' and status='active'`

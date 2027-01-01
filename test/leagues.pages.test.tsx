@@ -72,6 +72,8 @@ function Detail({
   audit = null,
   auditFailed = false,
   viewerId = null,
+  viewer = null,
+  asOf = '2030-10-16T12:00:00.000Z',
   ...props
 }: Partial<ComponentProps<typeof LeagueDetailPage>> &
   Pick<ComponentProps<typeof LeagueDetailPage>, 'data'>) {
@@ -91,6 +93,8 @@ function Detail({
       audit={audit}
       auditFailed={auditFailed}
       viewerId={viewerId}
+      viewer={viewer}
+      asOf={asOf}
     />
   );
 }
@@ -279,10 +283,10 @@ describe('League list and entries', () => {
       document.getElementById(screen.getByRole('link', { name }).getAttribute('aria-describedby')!)!
         .textContent;
     expect(describedBy('Winter League')).toBe(
-      'Oct 1 – Dec 20Waiting: this community already has an Active League.'
+      'Oct 1 – Dec 20Waiting: this community already has an active league.'
     );
     expect(describedBy('Spring League')).toBe(
-      'Starts Nov 1Ready to start: an owner or Admin must activate it.'
+      'Starts Nov 1Ready to start: an owner or admin must activate it.'
     );
     expect(describedBy('Old Cup')).toBe('May 1 – Jul 31 · You finished 3rd');
     expect(describedBy('Unplayed Cup')).toBe('Feb 1 – Apr 30');
@@ -709,6 +713,22 @@ describe('League detail management', () => {
   });
   afterEach(cleanup);
 
+  const manage = () => screen.getByRole('button', { name: 'Manage' });
+  const heading = () => screen.getByRole('heading', { level: 1 });
+  /** Opens "Manage" and returns its sheet. */
+  const openManage = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(manage());
+    return screen.findByRole('dialog', { name: 'Manage league' });
+  };
+  const choose = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(within(await openManage(user)).getByRole('button', { name }));
+  const actionsOf = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-labelledby'))
+      .filter((id): id is string => id !== null)
+      .map((id) => document.getElementById(id)!.textContent);
+
   it('hides every control from someone who cannot manage the League', () => {
     render(
       wrap(
@@ -721,12 +741,67 @@ describe('League detail management', () => {
         />
       )
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Ready to start: an owner or Admin must activate it.')).toBeTruthy();
+    expect(heading().textContent).toBe('Autumn League');
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+    expect(screen.getByText('Ready to start: an owner or admin must activate it.')).toBeTruthy();
+    expect(screen.getByText('Starts Oct 1, 2030 · ends Dec 20, 2030')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Not started yet' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('activates a blocked or due Upcoming League with the expected version', async () => {
+  it('keeps description, community, owner, dates, time zone and award in "About"', async () => {
+    render(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            description: 'Our autumn season.',
+            minimum_matches_for_final_award: 8
+          })}
+        />
+      )
+    );
+    const about = screen.getByRole('button', { name: 'About this league' });
+    expect(about.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(about);
+    expect(screen.getByText('Our autumn season.')).toBeTruthy();
+    const facts = screen
+      .getAllByRole('term')
+      .map((term) => `${term.textContent}: ${term.nextElementSibling!.textContent}`);
+    expect(facts).toEqual([
+      'Community: Pádel & Amigos',
+      'Owner: Alex Rivera',
+      'Dates: Oct 1 – Dec 20',
+      'Time zone: Europe/Madrid',
+      'Matches for award: 8'
+    ]);
+    expect(screen.getByText(/Skill level is never used/)).toBeTruthy();
+  });
+
+  it.each([
+    ['an Upcoming League that can start', {}, ['Edit league']],
+    ['a due Upcoming League', { activation_due: true }, ['Edit league', 'Activate league']],
+    ['an Active League with a fixed end date', { status: 'active' as const }, ['Edit league']],
+    [
+      'an Active League that is ended by hand',
+      { status: 'active' as const, end_mode: 'manual' as const, end_date: null, end_at: null },
+      ['Edit league', 'End league']
+    ]
+  ])('offers in "Manage" what %s allows', async (_case, league, expected) => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail(league)} />));
+    expect(actionsOf(await openManage(user))).toEqual(expected);
+  });
+
+  it('returns focus to "Manage" when the sheet is closed', async () => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail()} />));
+    const sheet = await openManage(user);
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(manage()));
+  });
+
+  it('activates a blocked Upcoming League with the expected version', async () => {
     const user = userEvent.setup();
     mocks.activateLeague.mockResolvedValue(makeLeagueDto({ status: 'active', version: 4 }));
     render(
@@ -736,66 +811,61 @@ describe('League detail management', () => {
         />
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    await choose(user, 'Activate league');
     expect(mocks.activateLeague).toHaveBeenCalledWith({
       data: { league_id: makeLeagueDto().id, expected_version: 3 }
     });
     expect(await screen.findByText('League activated.')).toBeTruthy();
-    expect(screen.getByText('Active')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Activate League' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('heading', { name: 'Not started yet' })).toBeNull();
     expect(mocks.invalidate).toHaveBeenCalled();
-  });
-
-  it('offers activation for a due League and none for one that is not due', () => {
-    render(wrap(<Detail data={makeLeagueDetail({ activation_due: true })} />));
-    expect(screen.getByRole('button', { name: 'Activate League' })).toBeTruthy();
-    cleanup();
-    render(wrap(<Detail data={makeLeagueDetail({ activation_due: false })} />));
-    expect(screen.queryByRole('button', { name: 'Activate League' })).toBeNull();
   });
 
   it('explains an activation refused because another League is Active', async () => {
     const user = userEvent.setup();
     mocks.activateLeague.mockRejectedValue(new Error('LEAGUE_ACTIVE_EXISTS'));
     render(wrap(<Detail data={makeLeagueDetail({ blocked_reason: 'active_league_exists' })} />));
-    expect(screen.getByText(/Another League is Active/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    expect(screen.getByText('Waiting: this community already has an active league.')).toBeTruthy();
+    const sheet = await openManage(user);
+    const row = within(sheet).getByRole('button', { name: 'Activate league' });
+    expect(document.getElementById(row.getAttribute('aria-describedby')!)!.textContent).toMatch(
+      /Another league is active/
+    );
+    await user.click(row);
     expect((await screen.findByRole('alert')).textContent).toBe(
       'This community already has one Active League. Close it or wait until it ends.'
     );
   });
 
-  it('closes an open-ended League only after an explicit confirmation', async () => {
+  const manual = (overrides: Partial<LeagueDto> = {}) =>
+    makeLeagueDetail({ ...makeManualLeagueDto({ status: 'active', version: 2, ...overrides }) });
+  const closedManual = () =>
+    makeManualLeagueDto({
+      status: 'closed',
+      version: 3,
+      closed_at: '2030-05-01T10:00:00.000000Z',
+      closed_reason: 'manual'
+    });
+
+  it('ends an open-ended League only after an explicit confirmation', async () => {
     const user = userEvent.setup();
-    mocks.closeLeague.mockResolvedValue(
-      makeManualLeagueDto({
-        status: 'closed',
-        version: 3,
-        closed_at: '2030-05-01T10:00:00.000000Z',
-        closed_reason: 'manual'
-      })
-    );
-    render(
-      wrap(
-        <Detail
-          data={makeLeagueDetail({ ...makeManualLeagueDto({ status: 'active', version: 2 }) })}
-        />
-      )
-    );
-    await user.click(screen.getByRole('button', { name: 'End league' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText('End Autumn League now?')).toBeTruthy();
-    // Frame d6ANDN: End league above Keep it, while the safe action holds initial focus.
-    const confirm = within(dialog).getByRole('button', { name: 'End league' });
-    const keep = within(dialog).getByRole('button', { name: 'Keep it' });
+    mocks.closeLeague.mockResolvedValue(closedManual());
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    expect(within(sheet).getByText('End Autumn League now?')).toBeTruthy();
+    expect(within(sheet).getByText(/confirmed later still counts/)).toBeTruthy();
+    // Frame d6ANDN: "End league" above "Keep it going", while the safe action holds first focus.
+    const confirm = within(sheet).getByRole('button', { name: 'End league' });
+    const keep = within(sheet).getByRole('button', { name: 'Keep it going' });
     expect(confirm.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(keep));
-    expect(mocks.closeLeague).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    await user.click(keep);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(manage()));
     expect(mocks.closeLeague).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'End league' }));
+    await choose(user, 'End league');
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'End league' })
     );
@@ -803,14 +873,148 @@ describe('League detail management', () => {
       data: { league_id: makeLeagueDto().id, expected_version: 2 }
     });
     expect(await screen.findByText('League closed.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(screen.getByText(/closed manually/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Edit League' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
   });
 
-  it('never offers a manual close for a Fixed League', () => {
+  it('cannot be closed while the command runs, and a double tap ends the League once', async () => {
+    const user = userEvent.setup();
+    let finish: (league: LeagueDto) => void = () => undefined;
+    mocks.closeLeague.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    await user.dblClick(within(sheet).getByRole('button', { name: 'End league' }));
+    await user.keyboard('{Escape}');
+    expect(
+      within(sheet).getByRole('button', { name: 'Keep it going' }).hasAttribute('disabled')
+    ).toBe(true);
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(mocks.closeLeague).toHaveBeenCalledTimes(1);
+    finish(closedManual());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('keeps a failure in the sheet and reloads when somebody else changed the League', async () => {
+    const user = userEvent.setup();
+    mocks.closeLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    await user.click(within(sheet).getByRole('button', { name: 'End league' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toContain(
+      'This League changed in the meantime'
+    );
+    expect(mocks.invalidate).toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+  });
+
+  it('says so on the page when the other manager already ended the League', async () => {
+    const user = userEvent.setup();
+    mocks.closeLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    const detail = manual();
+    const view = render(wrap(<Detail data={detail} />));
+    await choose(user, 'End league');
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'End league' })
+    );
+    await screen.findByRole('alert');
+    view.rerender(wrap(<Detail data={{ ...detail, league: closedManual() }} />));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContainEqual(
+      expect.stringContaining('This League changed in the meantime')
+    );
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
+  const ending = async (
+    entries: ReturnType<typeof makeStandingEntry>[],
+    awaiting: number | null = null
+  ) => {
+    const user = userEvent.setup();
+    render(
+      wrap(
+        <Detail
+          data={manual()}
+          standings={makeLiveStandings(entries)}
+          viewer={{
+            league_id: makeLeagueDto().id,
+            next_match: null,
+            awaiting_results: awaiting,
+            own_positions: []
+          }}
+        />
+      )
+    );
+    await choose(user, 'End league');
+    return screen.findByRole('alertdialog');
+  };
+  const laura = (overrides = {}) =>
+    makeStandingEntry({
+      user_id: STANDING_USER_A,
+      display_name: 'Laura Martín',
+      wins: 8,
+      ...overrides
+    });
+  const javier = (overrides = {}) =>
+    makeStandingEntry({
+      user_id: STANDING_USER_B,
+      display_name: 'Javier Soto',
+      position: 2,
+      wins: 6,
+      ...overrides
+    });
+  const factsOf = (sheet: HTMLElement) =>
+    within(sheet)
+      .queryAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it.each([
+    ['the winner', [laura(), javier()], ['Laura wins the league8 wins, ahead of Javier with 6']],
+    [
+      'a winner on tiebreaks',
+      [laura(), javier({ wins: 8 })],
+      ['Laura wins the league8 wins, ahead of Javier on tiebreaks']
+    ],
+    [
+      'the first player above the minimum',
+      [laura({ award_eligible: false }), javier()],
+      ['Javier wins the league6 wins']
+    ],
+    [
+      'everyone in a shared first place',
+      [laura(), javier({ position: 1, wins: 8 })],
+      ['Laura and Javier share first place8 wins each']
+    ],
+    [
+      'nobody',
+      [laura({ award_eligible: false })],
+      ['Nobody has enough matches to win yet.Play 2 matches to qualify for the award.']
+    ]
+  ])('says before ending that %s would win', async (_case, entries, expected) => {
+    expect(factsOf(await ending(entries))).toEqual(expected);
+  });
+
+  it.each([
+    [1, '1 result waiting for reviewIt still counts if it was played before you end the league.'],
+    [
+      2,
+      '2 results waiting for reviewThey still count if they were played before you end the league.'
+    ],
+    [0, undefined],
+    [null, undefined]
+  ])('names %s waiting results', async (awaiting, expected) => {
+    expect(factsOf(await ending([laura()], awaiting))[1]).toBe(expected);
+  });
+
+  it('never offers to end a League with a fixed end date', async () => {
+    const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail({ status: 'active' })} />));
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
+    const sheet = await openManage(user);
+    expect(within(sheet).queryByRole('button', { name: 'End league' })).toBeNull();
   });
 
   it('sends no lifecycle command while offline and says nothing was sent', async () => {
@@ -824,7 +1028,7 @@ describe('League detail management', () => {
           />
         )
       );
-      await user.click(screen.getByRole('button', { name: 'Activate League' }));
+      await choose(user, 'Activate league');
       expect((await screen.findByRole('alert')).textContent).toContain('You are offline');
       expect(mocks.activateLeague).not.toHaveBeenCalled();
       expect(screen.queryByText('League activated.')).toBeNull();
@@ -843,7 +1047,7 @@ describe('League detail management', () => {
         />
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    await choose(user, 'Activate league');
     expect((await screen.findByRole('alert')).textContent).toContain("couldn't confirm");
     expect(screen.queryByText('League activated.')).toBeNull();
     expect(mocks.activateLeague).toHaveBeenCalledTimes(1);
@@ -854,7 +1058,7 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     const name = screen.getByLabelText('League name');
     await user.clear(name);
     await user.type(name, 'Renamed');
@@ -869,7 +1073,7 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockResolvedValue(makeLeagueDto({ name: 'Renamed', version: 2 }));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     const name = screen.getByLabelText('League name');
     await user.clear(name);
     await user.type(name, 'Renamed');
@@ -886,7 +1090,7 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockResolvedValue(makeManualLeagueDto({ version: 2 }));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     await user.click(screen.getByRole('radio', { name: 'When I end it' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(mocks.updateLeague).toHaveBeenCalledWith({
@@ -901,7 +1105,7 @@ describe('League detail management', () => {
   it('locks the period fields once events use the League but keeps naming editable', async () => {
     const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail({ period_locked: true })} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
     expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(true);
     expect(
@@ -933,7 +1137,7 @@ describe('League detail management', () => {
         />
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
     expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(false);
     expect(
@@ -941,18 +1145,19 @@ describe('League detail management', () => {
     ).toBeTruthy();
   });
 
-  it('replaces the page while editing and returns focus to "Edit League"', async () => {
+  it('replaces the page while editing and returns focus to "Manage"', async () => {
     const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
-    const heading = screen.getByRole('heading', { level: 1, name: 'Edit league' });
-    expect(document.activeElement).toBe(heading);
-    expect(screen.queryByRole('button', { name: 'Edit League' })).toBeNull();
+    await choose(user, 'Edit league');
+    const title = screen.getByRole('heading', { level: 1, name: 'Edit league' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit League' }));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    expect(document.activeElement).toBe(manage());
+    await choose(user, 'Edit league');
     await user.click(screen.getByRole('button', { name: 'Back to the league' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeTruthy();
+    expect(heading().textContent).toBe('Autumn League');
     expect(mocks.updateLeague).not.toHaveBeenCalled();
   });
 
@@ -1010,7 +1215,7 @@ describe('League detail for a former participant', () => {
     );
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).toEqual(['/matches/past']);
-    for (const name of [/Activate League/, /End league/, /Edit League/])
+    for (const name of [/Manage/, /Activate league/, /End league/, /Edit league/])
       expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
@@ -1020,7 +1225,7 @@ describe('League detail for a former participant', () => {
     expect(screen.queryByTestId('former-participant-notice')).toBeNull();
     const back = screen.getByRole('link', { name: 'Back to Leagues' });
     expect(back.getAttribute('href')).toBe(`/community/${LEAGUE_COMMUNITY_ID}/leagues`);
-    expect(screen.getByRole('link', { name: 'Community statistics' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'League statistics' })).toBeTruthy();
   });
 
   it('shows live standings in the read-only view', () => {

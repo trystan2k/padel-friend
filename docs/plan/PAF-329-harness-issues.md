@@ -13,3 +13,6 @@
 - PAF-334: seeding a closed League for the visual check needs `create_request_id`, `create_input` and a `league_standings_snapshots` row (no row, no finishing place), and `sql()` takes one statement per call.
 - PAF-335: a League only becomes `period_locked` in the fixtures when `publish` gets `competition: 'ranked'`; with `leagueId` alone it silently publishes an unranked Match without the League.
 - PAF-335: `src/styles.css` and the tokens set no `color-scheme`, so native controls (date picker glyph and popup) stay light in the dark theme; the date fields draw their own glyph, the popup is unchanged.
+- PAF-336: no League state without the viewer's row can be produced with data for the F9 visual check (every active member is in the live table); it took a temporary SQL wrapper around `league_standings_entries`.
+- PAF-336: the Read tool can show a stale image when a screenshot is overwritten at the same path; list file times or clear the folder before reading.
+- PAF-336: the design map does not settle d6ANDN (heading "Laura leads by 2 wins", hero "8 weeks so far") against the PAF-332 heading rule and F9; the implementer had to choose.

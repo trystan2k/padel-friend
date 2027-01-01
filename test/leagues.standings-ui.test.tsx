@@ -67,6 +67,8 @@ function Detail({
   audit = null,
   auditFailed = false,
   viewerId = null,
+  viewer = null,
+  asOf = '2030-10-16T12:00:00.000Z',
   ...props
 }: Partial<ComponentProps<typeof LeagueDetailPage>> &
   Pick<ComponentProps<typeof LeagueDetailPage>, 'data'>) {
@@ -79,6 +81,8 @@ function Detail({
       audit={audit}
       auditFailed={auditFailed}
       viewerId={viewerId}
+      viewer={viewer}
+      asOf={asOf}
     />
   );
 }
@@ -129,33 +133,79 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** The compact table of an Active League, one row of cell texts each. */
+const compactRows = () =>
+  within(screen.getByRole('table', { name: 'Standings' }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [...row.children].map((cell) => cell.textContent));
+const title = () => {
+  const headings = screen.getAllByRole('heading', { level: 1 });
+  expect(headings).toHaveLength(1);
+  return headings[0]!.textContent;
+};
+
+const nextMatch = (team = 'team_b' as const) => ({
+  event_id: 'e1111111-1111-4111-8111-111111111111',
+  starts_at: '2030-10-16T17:00:00.000000Z',
+  timezone: 'Europe/Madrid',
+  venue_name: 'Padel Indoor Madrid',
+  own_team: 'team_a' as const,
+  players: [
+    { player_id: STANDING_USER_C, display_name: 'Caro', team: 'team_a' as const },
+    { player_id: STANDING_USER_A, display_name: 'Ana', team },
+    { player_id: 'x', display_name: 'Xavi', team }
+  ]
+});
+const context = (next_match: ReturnType<typeof nextMatch> | null) => ({
+  league_id: makeLeagueDto().id,
+  next_match,
+  awaiting_results: null,
+  own_positions: []
+});
+
 describe('live standings', () => {
-  it('shows exact counters, shared places, own summary and award states', () => {
+  it('shows exact counters, shared places, the viewer and who still has to qualify', () => {
     const standings = makeLiveStandings([ana, bia, tiedLow(STANDING_USER_C, 'Caro')]);
     render(wrap(<Detail data={active()} standings={standings} viewerId={STANDING_USER_B} />));
 
-    // Primary view: place, player, W–L–D, set difference and award — no scroll region needed.
     const primary = screen.getByRole('table', { name: 'Standings' });
     expect(
       within(primary)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent)
-    ).toEqual(['Place', 'Player', 'W–L–D', 'Set difference', 'Final award']);
-    const primaryRows = within(primary).getAllByRole('row').slice(1);
+    ).toEqual(['#Place', 'Player', 'PMatches', 'W–L–DWins, losses, draws', 'SetsSet difference']);
+    expect(compactRows()).toEqual([
+      ['1', 'Ana', '3', '2–1–02 wins, 1 loss, 0 draws', '+2'],
+      ['2', 'Bia (you)', '3', '1–2–01 win, 2 losses, 0 draws', '-2'],
+      ['3', 'Caro1 to qualify', '1', '0–1–00 wins, 1 loss, 0 draws', '-2']
+    ]);
+    expect(within(primary).getAllByRole('row')[2]!.getAttribute('aria-current')).toBe('true');
     expect(
-      within(primaryRows[0]!)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent)
-    ).toEqual(['1', '2–1–02 wins, 1 loss, 0 draws', '+2', 'Eligible']);
-    expect(within(primaryRows[0]!).getByRole('rowheader').textContent).toBe('Ana');
-    expect(primaryRows[1]!.getAttribute('aria-current')).toBe('true');
+      screen.getByText(
+        'Most wins leads, then fewer losses, then set difference. Play 2 matches to qualify for the award.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('opens every statistic in a focusable region with "All stats"', async () => {
+    const standings = makeLiveStandings([
+      ana,
+      { ...bia, is_provisional: true },
+      tiedLow(STANDING_USER_C, 'Caro')
+    ]);
+    render(wrap(<Detail data={active()} standings={standings} viewerId={STANDING_USER_B} />));
+    const toggle = screen.getByRole('button', { name: 'All stats' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(toggle);
     const region = screen.getByRole('region', { name: /Standings table/ });
     expect(region.getAttribute('tabindex')).toBe('0');
     const table = within(region).getByRole('table');
-    const headers = within(table)
-      .getAllByRole('columnheader')
-      .map((cell) => cell.textContent);
-    expect(headers).toEqual([
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent)
+    ).toEqual([
       'Place',
       'Player',
       'Matches',
@@ -170,7 +220,7 @@ describe('live standings', () => {
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
       'Ana',
-      'BiaYou',
+      'BiaProvisionalYou',
       'Caro'
     ]);
     expect(
@@ -179,92 +229,216 @@ describe('live standings', () => {
         .map((cell) => cell.textContent)
     ).toEqual(['1', '3', '2', '0', '1', '5', '3', '+2', 'Eligible']);
     expect(within(rows[2]!).getByText('1 more match')).toBeTruthy();
-    expect(rows[1]!.getAttribute('aria-current')).toBe('true');
-
-    // Personal summary and the award callout come from the viewer's own row.
-    const summary = screen.getByText('Your place').closest('dl')!;
-    expect(summary.textContent).toContain('2');
-    expect(summary.textContent).toContain('-2');
-    expect(screen.getByText('You have reached the minimum for the final award.')).toBeTruthy();
-    expect(screen.getByText(/Skill level is never used/)).toBeTruthy();
-    expect(screen.getByText(/needs at least 2 matches/)).toBeTruthy();
-    expect(screen.getByText('Live')).toBeTruthy();
-    expect(screen.queryByText('Final')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Fewer stats' }));
+    expect(screen.queryByRole('region', { name: /Standings table/ })).toBeNull();
   });
 
   it('marks tied rows with a shared-place label for assistive tech', () => {
     const a = tiedLow(STANDING_USER_A, 'Ana');
     const b = tiedLow(STANDING_USER_B, 'Bia');
     render(wrap(<Detail data={active()} standings={makeLiveStandings([a, b])} />));
-    // Announced once per row in the primary table and again in the full-statistics table.
-    const primary = screen.getByRole('table', { name: 'Standings' });
-    expect(within(primary).getAllByText('Shared place 3')).toHaveLength(2);
-    expect(screen.getAllByText('Shared place 3')).toHaveLength(4);
+    expect(screen.getAllByText('Shared place 3')).toHaveLength(2);
   });
 
-  it('shows the remaining-matches callout for a player below the threshold', () => {
-    const standings = makeLiveStandings([ana, tiedLow(STANDING_USER_C, 'Caro')]);
-    render(wrap(<Detail data={active()} standings={standings} viewerId={STANDING_USER_C} />));
-    expect(screen.getByText('One more match for award eligibility.')).toBeTruthy();
-  });
-
-  it('keeps all-zero players visible and says why', () => {
-    const zero = makeStandingEntry({
-      matches: 0,
-      wins: 0,
-      losses: 0,
-      sets_won: 0,
-      sets_lost: 0,
-      set_differential: 0,
-      award_eligible: false,
-      matches_remaining: 2
-    });
-    render(
-      wrap(<Detail data={active()} standings={makeLiveStandings([zero])} viewerId={zero.user_id} />)
+  const field = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      makeStandingEntry({
+        user_id: `player-${index + 1}`,
+        display_name: `Player ${index + 1}`,
+        position: index + 1
+      })
     );
-    expect(screen.getByText(/No eligible Ranked results yet/)).toBeTruthy();
-    expect(screen.getAllByRole('rowheader', { name: /Ana/ })).toHaveLength(2);
-    expect(screen.getAllByText('2 more matches')).toHaveLength(2);
+
+  it.each([1, 2, 6])('shows all of %i players without a button', (count) => {
+    render(wrap(<Detail data={active()} standings={makeLiveStandings(field(count))} />));
+    expect(compactRows()).toHaveLength(count);
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
 
-  it('distinguishes an empty live roster, a non-participant viewer and an unavailable reader', async () => {
-    const { unmount } = render(wrap(<Detail data={active()} standings={makeLiveStandings([])} />));
-    expect(screen.getByText(/No eligible Ranked results yet/)).toBeTruthy();
-    unmount();
+  const renderFor = (count: number, viewer: number) =>
+    render(
+      wrap(
+        <Detail
+          data={active()}
+          standings={makeLiveStandings(field(count))}
+          viewerId={`player-${viewer}`}
+        />
+      )
+    );
 
+  it('shows the own row after the first six when it is the seventh', () => {
+    renderFor(7, 7);
+    expect(compactRows()).toHaveLength(7);
+    expect(compactRows().at(-1)![1]).toContain('Player 7 (you)');
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
+  });
+
+  it('shows six of 60 players and place 40, and the rest on request', async () => {
+    renderFor(60, 40);
+    expect(compactRows()).toHaveLength(7);
+    expect(compactRows().at(-1)![1]).toContain('Player 40 (you)');
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 60 players' }));
+    expect(compactRows()).toHaveLength(60);
+  });
+
+  const carlos = (overrides = {}) =>
+    makeStandingEntry({ display_name: 'Ana', wins: 3, losses: 0, ...overrides });
+  const self = (overrides = {}) =>
+    makeStandingEntry({ user_id: STANDING_USER_C, display_name: 'Caro', ...overrides });
+
+  it.each([
+    [
+      'leads by wins',
+      [self({ wins: 3 }), carlos({ position: 2, wins: 2 })],
+      null,
+      'You lead by 1 win'
+    ],
+    [
+      'leads on tiebreaks',
+      [self({ wins: 3 }), carlos({ position: 2 })],
+      null,
+      'You lead on tiebreaks'
+    ],
+    ['shares the lead', [self(), carlos()], null, 'You share first place'],
+    ['is behind', [carlos(), self({ position: 2, wins: 1 })], null, '2 wins behind Ana'],
+    [
+      'is level on wins',
+      [carlos(), self({ position: 2, wins: 3 })],
+      null,
+      'Level on wins with Ana'
+    ],
+    [
+      'can pass the player ahead with the next match',
+      [carlos({ losses: 0 }), self({ position: 2, wins: 3, losses: 0, sets_won: 4 })],
+      context(nextMatch()),
+      'Beat Ana and you lead'
+    ],
+    [
+      'has no match yet',
+      [carlos(), self({ position: 2, matches: 0, wins: 0, losses: 0 })],
+      null,
+      'Play your first league match'
+    ],
+    ['is not in the table', [carlos()], null, 'Autumn League']
+  ])('says how the viewer stands when the viewer %s', (_case, entries, viewer, expected) => {
+    render(
+      wrap(
+        <Detail
+          data={active()}
+          standings={makeLiveStandings(entries)}
+          viewer={viewer}
+          viewerId={STANDING_USER_C}
+        />
+      )
+    );
+    expect(title()).toBe(expected);
+  });
+
+  it('names the next match, links to it and says how things stand today', () => {
+    render(
+      wrap(
+        <Detail
+          data={active()}
+          standings={makeLiveStandings([
+            carlos(),
+            self({ position: 2, wins: 3, losses: 0, sets_won: 4 })
+          ])}
+          viewer={context(nextMatch())}
+          viewerId={STANDING_USER_C}
+        />
+      )
+    );
+    expect(screen.getByText('Today at 7:00 PM.')).toBeTruthy();
+    const row = screen.getByRole('link', { name: 'Next league match' });
+    expect(row.getAttribute('href')).toContain('/matches/');
+    expect(row.textContent).toContain('Today, 7:00 PM · Padel Indoor Madrid');
+    expect(screen.getByRole('main').textContent).toContain('#2of 2 playersLevel on wins with Ana');
+  });
+
+  it('shows no match row without a next match, and the season with the place', () => {
+    render(
+      wrap(
+        <Detail
+          data={active()}
+          standings={makeLiveStandings([ana, bia])}
+          viewerId={STANDING_USER_B}
+        />
+      )
+    );
+    expect(screen.queryByRole('link', { name: 'Next league match' })).toBeNull();
+    expect(screen.getByRole('main').textContent).toContain('#2of 2 players');
+    expect(screen.getByText('Season from Oct 1 to Dec 20. 9 weeks left.')).toBeTruthy();
+    expect(screen.getByText('2 players, started Tue, Oct 1')).toBeTruthy();
+  });
+
+  it('counts the weeks of a season without an end date', () => {
+    render(
+      wrap(
+        <Detail
+          data={active({ end_mode: 'manual', end_at: null, end_date: null })}
+          standings={makeLiveStandings([ana])}
+          viewerId={STANDING_USER_C}
+          asOf="2030-11-28T12:00:00.000Z"
+        />
+      )
+    );
+    expect(screen.getByRole('main').textContent).toContain('8weeks so farNo end date');
+    expect(
+      screen.getByText('1 player, started Tue, Oct 1. You have no row in this table.')
+    ).toBeTruthy();
+  });
+
+  it('tells a viewer without a row so', () => {
     render(
       wrap(
         <Detail data={active()} standings={makeLiveStandings([ana])} viewerId={STANDING_USER_C} />
       )
     );
-    expect(screen.getByText('You have no row in this table.')).toBeTruthy();
-    cleanup();
+    expect(screen.getByRole('main').textContent).toContain('1playerYou have no row in this table.');
+    expect(screen.getByText('Started Tue, Oct 1')).toBeTruthy();
+  });
 
+  it.each([
+    ['nobody has played', [makeStandingEntry({ matches: 0, wins: 0, losses: 0 })]],
+    ['nobody is listed', []]
+  ])('shows no table while %s, with a way to a match', (_case, entries) => {
+    render(
+      wrap(<Detail data={active()} standings={makeLiveStandings(entries)} viewerId={ana.user_id} />)
+    );
+    expect(title()).toBe('Everyone starts at zero');
+    expect(screen.getByRole('heading', { name: 'No results yet' })).toBeTruthy();
+    expect(screen.getByRole('main').textContent).toContain(
+      '0league matches playedPlay 2 to qualify for the award'
+    );
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Create match' }).getAttribute('href')).toBe(
+      '/matches/create'
+    );
+    expect(screen.getByRole('link', { name: 'Find a match' }).getAttribute('href')).toBe(
+      '/matches'
+    );
+  });
+
+  it('offers a retry for an unavailable reader, under one heading', async () => {
     render(wrap(<Detail data={active()} standingsError="LEAGUE_UNAVAILABLE" />));
     expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     expect(mocks.invalidate).toHaveBeenCalledWith({ sync: true });
-    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
+    expect(title()).toBe('Autumn League');
   });
 
-  it('shows an Upcoming League as an unlabelled zero table and translates in every locale', () => {
-    const upcoming = makeLiveStandings([ana], { status: 'upcoming' });
-    const { unmount } = render(wrap(<Detail data={makeLeagueDetail()} standings={upcoming} />));
-    expect(screen.getByRole('heading', { name: 'Standings' })).toBeTruthy();
-    expect(screen.queryByText('Live')).toBeNull();
-    unmount();
+  it('translates the Active League in every locale', () => {
     const standings = makeLiveStandings([ana, bia]);
-    for (const [locale, title, award] of [
-      ['pt-BR', 'Classificação', 'Elegível'],
-      ['es', 'Clasificación', 'Elegible']
+    for (const [locale, heading] of [
+      ['pt-BR', 'Classificação'],
+      ['es', 'Clasificación']
     ] as const) {
       const view = render(
         wrap(<Detail data={active()} standings={standings} viewerId={ana.user_id} />, locale)
       );
-      expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-      expect(screen.getAllByText(award).length).toBeGreaterThan(0);
-      expect(screen.queryByText(/leagues\./)).toBeNull();
+      expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+      expect(screen.getByRole('main').textContent).not.toMatch(/leagues\.|\{\{/);
       view.unmount();
     }
   });
@@ -452,9 +626,12 @@ describe('refresh hook', () => {
 
 describe('closing and final standings', () => {
   const confirmClose = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'End league' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'End league' })
+    );
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText(/Matches played after this moment never count/)).toBeTruthy();
+    expect(within(dialog).getByText(/Matches played after this moment don't count/)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'End league' }));
   };
 
@@ -518,9 +695,12 @@ describe('closing and final standings', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('offers no close action for a Fixed League and denies it to non-managers', () => {
+  it('offers no close action for a Fixed League and denies it to non-managers', async () => {
     render(wrap(<Detail data={active()} standings={makeLiveStandings([ana])} />));
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    expect(
+      within(await screen.findByRole('dialog')).queryByRole('button', { name: 'End league' })
+    ).toBeNull();
     cleanup();
     render(
       wrap(
@@ -532,7 +712,7 @@ describe('closing and final standings', () => {
         />
       )
     );
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
   });
 
   it('shows the final table, closed-empty and mismatched states distinctly', () => {

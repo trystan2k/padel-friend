@@ -3145,8 +3145,8 @@
       "closed": "Closed"
     },
     "blocked": {
-      "active_league_exists": "Waiting: this community already has an Active League.",
-      "explicit_activation_required": "Ready to start: an owner or Admin must activate it."
+      "active_league_exists": "Waiting: this community already has an active league.",
+      "explicit_activation_required": "Ready to start: an owner or admin must activate it."
     },
     "period": {
       "fixed": "{{start}} → {{end}}",
@@ -3258,13 +3258,11 @@
       "drawsSpoken_zero": "{{formattedCount}} draws",
       "drawsSpoken_other": "{{formattedCount}} draws",
       "award": "Final award",
-      "live": "Live",
       "final": "Final",
       "rankingRule": "Order: most wins, then fewest losses, then set difference, then sets won. Equal rows share a place. Skill level is never used.",
       "eligibilityRule_one": "The final award needs at least 1 match. Players below it stay in the table.",
       "eligibilityRule_other": "The final award needs at least {{count}} matches. Players below it stay in the table.",
       "empty": {
-        "noEligibleResults": "No eligible Ranked results yet. Everyone starts at zero.",
         "closedTitle": "No results in this League",
         "closedBody": "No Ranked result was earned before this League closed.",
         "notParticipant": "You have no row in this table."
@@ -3280,9 +3278,6 @@
       "finalEligible": "Eligible",
       "finalIneligible": "Not eligible",
       "callout": {
-        "eligible": "You have reached the minimum for the final award.",
-        "remaining_one": "One more match for award eligibility.",
-        "remaining_other": "{{count}} more matches for award eligibility.",
         "finalEligible": "You reached the minimum for the final award.",
         "finalIneligible": "You did not reach the minimum for the final award."
       }
@@ -3343,10 +3338,10 @@
         "fixed_end_reached": "end date reached",
         "expired_before_activation": "ended before it started"
       },
-      "activate": "Activate League",
-      "activateHint": "Another League is Active. Close it or wait until it ends, then activate this one.",
+      "activate": "Activate league",
+      "activateHint": "Another league is active. Close it or wait until it ends, then activate this one.",
       "close": "End league",
-      "edit": "Edit League",
+      "edit": "Edit league",
       "save": "Save changes",
       "saving": "Saving…",
       "cancelEdit": "Cancel",
@@ -3355,10 +3350,32 @@
       "closedDone": "League closed.",
       "closeConfirm": {
         "title": "End {{name}} now?",
-        "body": "The League ends now and cannot be reopened. Matches played after this moment never count. A match played before it that is confirmed for the first time later still counts and adds a new final version; earlier finals stay available. This is recorded in its history.",
-        "cancel": "Keep it",
-        "confirm": "End league"
-      }
+        "body": "The standings freeze today and can't be reopened. Matches played after this moment don't count. A match played before it and confirmed later still counts. Levels stay as they are.",
+        "cancel": "Keep it going",
+        "confirm": "End league",
+        "noWinner": "Nobody has enough matches to win yet.",
+        "winner": "{{name}} wins the league",
+        "shared": "{{names}} share first place",
+        "wins_one": "{{count}} win",
+        "wins_other": "{{count}} wins",
+        "winsEach_one": "{{count}} win each",
+        "winsEach_other": "{{count}} wins each",
+        "ahead_one": "{{count}} win, ahead of {{name}} with {{other}}",
+        "ahead_other": "{{count}} wins, ahead of {{name}} with {{other}}",
+        "tiebreak_one": "{{count}} win, ahead of {{name}} on tiebreaks",
+        "tiebreak_other": "{{count}} wins, ahead of {{name}} on tiebreaks",
+        "waiting_one": "{{count}} result waiting for review",
+        "waiting_other": "{{count}} results waiting for review",
+        "waitingMeta_one": "It still counts if it was played before you end the league.",
+        "waitingMeta_other": "They still count if they were played before you end the league."
+      },
+      "manage": "Manage",
+      "manageTitle": "Manage league",
+      "manageContext": "{{name}} · {{status}}",
+      "closeSheet": "Close",
+      "editMeta": "Name, description and award",
+      "editMetaDates": "Name, description, dates and award",
+      "closeMeta": "Freezes the table. It can't be reopened."
     },
     "errors": {
       "UNAUTHENTICATED": "Sign in to continue.",
@@ -3402,7 +3419,12 @@
       "daysLeft_other": "{{count}} days left",
       "weeksLeft_one": "{{count}} week left",
       "weeksLeft_other": "{{count}} weeks left",
-      "summary": "Season from {{start}} to {{end}}. {{left}}."
+      "summary": "Season from {{start}} to {{end}}. {{left}}.",
+      "weeksSoFar_one": "week so far",
+      "weeksSoFar_other": "weeks so far",
+      "daysSoFar_one": "day so far",
+      "daysSoFar_other": "days so far",
+      "noEnd": "No end date"
     },
     "headline": {
       "figure": "#{{place}}",
@@ -3424,6 +3446,51 @@
       "behind_one": "{{count}} win behind {{name}}",
       "behind_other": "{{count}} wins behind {{name}}",
       "level": "Level on wins with {{name}}"
+    },
+    "page": {
+      "self": "{{name}} (you)",
+      "toQualify": "{{count}} to qualify",
+      "allStats": "All stats",
+      "fewerStats": "Fewer stats",
+      "showAll_one": "Show all {{count}} player",
+      "showAll_other": "Show all {{count}} players",
+      "playedShort": "P",
+      "setsShort": "Sets",
+      "rule": "Most wins leads, then fewer losses, then set difference.",
+      "qualify_one": "Play {{count}} match to qualify for the award.",
+      "qualify_other": "Play {{count}} matches to qualify for the award.",
+      "qualifyHero_one": "Play {{count}} to qualify for the award",
+      "qualifyHero_other": "Play {{count}} to qualify for the award",
+      "everyoneZero": "Everyone starts at zero",
+      "matchesPlayed": "league matches played",
+      "noResultsTitle": "No results yet",
+      "noResultsBody": "Join or create a ranked match. The table opens with the first result.",
+      "noResultsReadOnly": "The table opens with the first result.",
+      "createMatch": "Create match",
+      "findMatch": "Find a match",
+      "nextMatch": "Next league match",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "rowTime": "{{day}}, {{time}}",
+      "sentenceTime": "{{day}} at {{time}}",
+      "matchSentence": "{{when}}.",
+      "started": "Started {{date}}",
+      "playersStarted_one": "{{count}} player, started {{date}}",
+      "playersStarted_other": "{{count}} players, started {{date}}",
+      "startedNoRow": "{{start}}. {{noRow}}",
+      "statsTitle": "League statistics",
+      "statsMeta": "Matches, sets and pairs",
+      "upcomingPeriod": "Starts {{start}} · ends {{end}}",
+      "upcomingOpen": "Starts {{start}} · no end date",
+      "notStartedTitle": "Not started yet",
+      "notStartedBody": "The table opens with the first confirmed ranked match."
+    },
+    "about": {
+      "title": "About this league",
+      "community": "Community",
+      "dates": "Dates",
+      "minimum": "Matches for award",
+      "tieRule": "Players level on all of these are split by sets won, and otherwise share a place. Skill level is never used."
     }
   },
   "statistics": {
