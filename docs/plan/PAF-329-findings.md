@@ -26,3 +26,4 @@
 | OC2 | nit | required | src/routes/_protected.community.$communityId.leagues.$leagueId.tsx:23 | Non-string ?version coerced to a number | fixed | orchestrator | 3 | Test in leagues.detail-route |
 | OC3 | minor | required | test/release-integrity.integration.test.ts:87 | Unguarded realignment can skip suite cleanup | fixed | orchestrator | 4 | try/finally |
 | OC4 | minor | required | test/helpers/result-replay-fixtures.ts:199 | Realignment does not refresh rank history | fixed | orchestrator | 4 | statistics_rank_refresh added; statistics_publish takes the lock itself, so no lock issue |
+| OC5 | minor | required | test/release-integrity.integration.test.ts:90 | A failing delete can still skip cleanup | fixed | orchestrator | 5 | nested try/finally |
