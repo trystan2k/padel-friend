@@ -27,3 +27,6 @@
 | OC3 | minor | required | test/release-integrity.integration.test.ts:87 | Unguarded realignment can skip suite cleanup | fixed | orchestrator | 4 | try/finally |
 | OC4 | minor | required | test/helpers/result-replay-fixtures.ts:199 | Realignment does not refresh rank history | fixed | orchestrator | 4 | statistics_rank_refresh added; statistics_publish takes the lock itself, so no lock issue |
 | OC5 | minor | required | test/release-integrity.integration.test.ts:90 | A failing delete can still skip cleanup | fixed | orchestrator | 5 | nested try/finally |
+| V1 | major | required | src/components/ui/RankHero, src/features/leagues/standings-table.styles.ts | Names break mid-word (PAF-430) | fixed | implementer | 6 | Verify scenario 12 |
+| V2 | major | related | src/routes (league pages) | Refused league page answers HTTP 500 (PAF-431, also on main) | fixed | implementer | 6 | Verify scenario 02; loader test |
+| V3 | minor | required | src/features/leagues | Information the frames do not have (PAF-432) | fixed | implementer | 6 | Owner: follow the frames |
