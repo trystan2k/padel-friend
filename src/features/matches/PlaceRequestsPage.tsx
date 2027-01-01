@@ -264,6 +264,11 @@ export function PlaceRequestsPage({
     if (moved && document.activeElement === document.body) heading.current?.focus();
   }, [code, closed, arrivedClosed, queue]);
 
+  // A changed card mounts a new heading, so it takes focus once drawn; after the effect above.
+  useEffect(() => {
+    if (last?.decision === 'changed') cards.current.get(last.attemptId)?.focus();
+  }, [last]);
+
   // Said a turn after the page appears: a live region is only spoken when it changes.
   useEffect(() => {
     if (!retried) return undefined;
@@ -288,7 +293,6 @@ export function PlaceRequestsPage({
     const result = await controller.decide(request.attempt_id, 'approve');
     if (result?.status === 'error' && result.code === 'requester_ineligible') {
       setLast({ attemptId: request.attempt_id, decision: 'changed' });
-      cards.current.get(request.attempt_id)?.focus();
     }
     if (result?.status !== 'approved') return;
     setLast({ attemptId: request.attempt_id, decision: 'approve' });

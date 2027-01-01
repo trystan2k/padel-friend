@@ -491,6 +491,10 @@ describe('place requests states', () => {
     expect(screen.getAllByText(said)).toHaveLength(2);
     expect(live()).toContain(said);
     expect(screen.getByText('Changed')).toBeTruthy();
+    // The card changes its layout, which mounts a new heading: focus is on that one.
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: "Mariana can't be added" })
+    );
     expect(button('Approve request from Rafa Gómez')).toBeTruthy();
     expect(alerts()).toEqual([]);
   });
