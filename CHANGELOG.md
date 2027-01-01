@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.23.1](https://github.com/trystan2k/padel-friend/compare/v0.23.0...v0.23.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* keep the page when a background read fails and translate the error screen ([#140](https://github.com/trystan2k/padel-friend/issues/140)) ([de8ceb3](https://github.com/trystan2k/padel-friend/commit/de8ceb30d49ae0db1e029abfd9e97e4fe141fccc))
+
+
+### Miscellaneous Chores
+
+* make CI reruns recover from a failed shard ([0daf2bb](https://github.com/trystan2k/padel-friend/commit/0daf2bbf7631098932bb96fbe507090d0f56a7b5))
+
 ## [0.23.0](https://github.com/trystan2k/padel-friend/compare/v0.22.0...v0.23.0) (2026-12-31)
 
 
