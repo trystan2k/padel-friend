@@ -2276,6 +2276,7 @@
       "filling_other": "{{count}} more players and the group is set",
       "organizerDecides": "You accepted, now the organizer decides",
       "leaveBody": "Leave before {{deadline}} and someone else can take your place.",
+      "leaveBodyPlaying": "Leave before {{deadline}} and someone else can play.",
       "youDeclined": "You declined the invitation",
       "canStillJoin": "You can still join before {{deadline}}",
       "stillFree": "Changed your mind? The place is still free.",

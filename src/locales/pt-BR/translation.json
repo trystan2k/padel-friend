@@ -2276,6 +2276,7 @@
       "filling_other": "{{count}} jogadores a mais e o grupo fica pronto",
       "organizerDecides": "Você aceitou, agora o organizador decide",
       "leaveBody": "Saia antes de {{deadline}} e outra pessoa poderá ocupar sua vaga.",
+      "leaveBodyPlaying": "Saia antes de {{deadline}} e outra pessoa poderá jogar.",
       "youDeclined": "Você recusou o convite",
       "canStillJoin": "Você ainda pode entrar antes de {{deadline}}",
       "stillFree": "Mudou de ideia? A vaga ainda está livre.",

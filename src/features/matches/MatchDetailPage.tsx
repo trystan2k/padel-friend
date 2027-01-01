@@ -342,7 +342,15 @@ export function MatchDetailPage({
         <MatchChangeOfPlans
           event={event}
           registration={registration}
-          body={accepted ? t('matches.invitations.leaveBody', { deadline }) : undefined}
+          // A playing group says who can play (frame c27ucrt); a filling one, whose place it is
+          // (frame CUYgo).
+          body={
+            accepted
+              ? t(`matches.invitations.leaveBody${stage.kind === 'in' ? 'Playing' : ''}`, {
+                  deadline
+                })
+              : undefined
+          }
         />
       )}
       {managementError && !cancelled && (

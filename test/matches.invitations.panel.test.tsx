@@ -321,9 +321,8 @@ describe('after a yes', () => {
     // Frame c27ucrt: the group the player just joined reads "Full".
     expect(screen.getByText(en.matches.seats.full)).toBeTruthy();
     expectFocusRing(document.getElementById('match-invitation-status')!);
-    expect(
-      screen.getByText('Leave before Wed 2:00 PM and someone else can take your place.')
-    ).toBeTruthy();
+    // Frame c27ucrt.
+    expect(screen.getByText('Leave before Wed 2:00 PM and someone else can play.')).toBeTruthy();
     expect(button(en.matches.management.leave)).toBeTruthy();
     expect(button(en.matches.detail.share)).toBeTruthy();
     expect(bar()).toBeNull();
@@ -338,6 +337,10 @@ describe('after a yes', () => {
       invitation: answered('accepted')
     });
     expect(line().textContent).toContain('2 more players and the group is set');
+    // Frame CUYgo: no group plays yet, so leaving frees a place rather than a game.
+    expect(
+      screen.getByText('Leave before Wed 2:00 PM and someone else can take your place.')
+    ).toBeTruthy();
     expect(screen.getByText('Needs 2 more')).toBeTruthy();
     expect(screen.queryByText(copy.confirmed)).toBeNull();
     expect(screen.queryByText(copy.pill.in)).toBeNull();
