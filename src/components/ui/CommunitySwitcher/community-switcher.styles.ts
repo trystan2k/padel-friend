@@ -64,6 +64,40 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-extrabold)'
   },
   allIcon: { display: 'grid', width: 'var(--space-16)', height: 'var(--space-16)' },
+  // The pill lays name and caret out as items of the trigger itself.
+  nameSlot: { display: 'contents' },
+  // Frame X6LfW5, `title: community`: 44px tile, 28px name and a 20px caret, no pill.
+  headingTrigger: {
+    gap: 'var(--space-12)',
+    // Longhands, so they beat the pill's.
+    paddingBlock: 0,
+    paddingInlineStart: 0,
+    paddingInlineEnd: 0,
+    borderWidth: 0,
+    borderRadius: 'var(--radius-12)',
+    backgroundColor: 'transparent',
+    fontSize: 'var(--font-size-28)',
+    fontWeight: 'var(--font-weight-extrabold)'
+  },
+  headingContent: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-12)',
+    minWidth: 0,
+    minHeight: target
+  },
+  headingName: { display: 'flex', alignItems: 'center', gap: 'var(--space-8)', minWidth: 0 },
+  headingInitial: {
+    width: target,
+    height: target,
+    borderRadius: 'var(--radius-12)',
+    fontSize: 'var(--font-size-16)',
+    fontWeight: 'var(--font-weight-extrabold)'
+  },
+  headingCaret: {
+    width: 'var(--space-20)',
+    height: 'var(--space-20)'
+  },
   // Wraps to two lines before clipping.
   name: {
     minWidth: 0,

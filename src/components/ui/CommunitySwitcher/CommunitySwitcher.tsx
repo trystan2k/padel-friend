@@ -13,6 +13,8 @@ type CommunitySwitcherProps = {
   value: string | null;
   /** Tightens on narrow screens, for a switcher that shares its row with header controls. */
   compact?: boolean;
+  /** `heading` is the page title of `TabPageHead`: a large tile and name without the pill. */
+  look?: 'pill' | 'heading';
 } & (
   | { allItem?: undefined; onSelect: (communityId: string) => void }
   | {
@@ -22,16 +24,34 @@ type CommunitySwitcherProps = {
     }
 );
 
+const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '').toUpperCase();
+
+/** The `heading` look without anything to choose: the same tile and name as plain text. */
+export function CommunityHeading({ name }: { name: string }) {
+  return (
+    <span {...stylex.props(styles.headingContent)}>
+      <span aria-hidden="true" {...stylex.props(styles.initial, styles.headingInitial)}>
+        {initialOf(name)}
+      </span>
+      <span {...stylex.props(styles.name)}>{name}</span>
+    </span>
+  );
+}
+
 /** Selecting only changes which community is shown; it never grants access to anything. */
 export function CommunitySwitcher(props: CommunitySwitcherProps) {
-  const { label, communities, compact = false, allItem } = props;
+  const { label, communities, compact = false, look = 'pill', allItem } = props;
+  const heading = look === 'heading';
+  // Inside an `h1` only phrasing content is allowed.
+  const wrapper = heading ? { render: <span /> } : {};
   const value = allItem && props.value === null ? ALL : props.value;
   const items = [
     ...(allItem ? [{ value: ALL, label: allItem.label }] : []),
     ...communities.map((community) => ({ value: community.id, label: community.name }))
   ];
   const selected = items.find((item) => item.value === value);
-  const initial = selected ? (Array.from(selected.label.trim())[0] ?? '').toUpperCase() : '';
+  const initial = selected ? initialOf(selected.label) : '';
+  const Root = heading ? 'span' : 'div';
   return (
     <Select.Root
       items={items}
@@ -42,18 +62,25 @@ export function CommunitySwitcher(props: CommunitySwitcherProps) {
         else props.onSelect(next);
       }}
     >
-      <div {...stylex.props(styles.root)}>
-        <Select.Label {...stylex.props(styles.label)}>{label}</Select.Label>
+      <Root {...stylex.props(styles.root)}>
+        <Select.Label {...wrapper} {...stylex.props(styles.label)}>
+          {label}
+        </Select.Label>
         <Select.Trigger
           {...stylex.props(
             styles.trigger,
             compact && styles.compactTrigger,
+            heading && styles.headingTrigger,
             controlStyles.focusRing
           )}
         >
           <span
             aria-hidden="true"
-            {...stylex.props(styles.initial, compact && styles.compactInitial)}
+            {...stylex.props(
+              styles.initial,
+              compact && styles.compactInitial,
+              heading && styles.headingInitial
+            )}
           >
             {allItem && value === ALL ? (
               <span {...stylex.props(styles.allIcon)}>
@@ -63,14 +90,19 @@ export function CommunitySwitcher(props: CommunitySwitcherProps) {
               initial
             )}
           </span>
-          <span {...stylex.props(styles.name)}>
-            <Select.Value placeholder={label} />
+          <span {...stylex.props(heading ? styles.headingName : styles.nameSlot)}>
+            <span {...stylex.props(styles.name)}>
+              <Select.Value placeholder={label} />
+            </span>
+            <Select.Icon
+              aria-hidden="true"
+              {...stylex.props(styles.caret, heading && styles.headingCaret)}
+            >
+              <Icon name="chevron-down" />
+            </Select.Icon>
           </span>
-          <Select.Icon aria-hidden="true" {...stylex.props(styles.caret)}>
-            <Icon name="chevron-down" />
-          </Select.Icon>
         </Select.Trigger>
-      </div>
+      </Root>
       <Select.Portal>
         <Select.Positioner sideOffset={4} {...stylex.props(styles.positioner)}>
           <Select.Popup {...stylex.props(styles.popup)}>

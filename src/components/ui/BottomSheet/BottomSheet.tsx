@@ -11,6 +11,10 @@ type BottomSheetProps = {
   description?: string;
   /** Its command is running: no way of closing works. */
   busy?: boolean;
+  /** Asks for a decision that cannot be undone: announced as an `alertdialog`. */
+  alert?: boolean;
+  /** Receives focus on open instead of the first control, such as the safe action. */
+  initialFocus?: RefObject<HTMLElement | null>;
   /** Receives focus back on close. */
   returnFocus?: RefObject<HTMLElement | null>;
   /** Receives focus when `returnFocus` has left the page. */
@@ -30,6 +34,8 @@ export function BottomSheet({
   title,
   description,
   busy = false,
+  alert = false,
+  initialFocus,
   returnFocus,
   fallbackFocus,
   children,
@@ -56,6 +62,8 @@ export function BottomSheet({
           <Drawer.Viewport {...stylex.props(styles.viewport)}>
             <Drawer.Popup
               {...stylex.props(styles.sheet)}
+              {...(alert && { role: 'alertdialog' })}
+              {...(initialFocus && { initialFocus })}
               {...((returnFocus || fallbackFocus) && { finalFocus })}
               {...(busy && { 'data-base-ui-swipe-ignore': true })}
             >

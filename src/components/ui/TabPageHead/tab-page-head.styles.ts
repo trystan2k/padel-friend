@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 
-// Frame l1IGuG: 8px top, 24px sides, 16px between the title row and the page views.
+// Frames l1IGuG and LjBym: 8px top, 24px sides, 16px between the title row and the page views.
 export const styles = stylex.create({
   head: {
     display: 'flex',
@@ -27,5 +27,7 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-snug)',
     overflowWrap: 'anywhere'
   },
+  communityRow: { flexWrap: 'nowrap' },
+  communityTitle: { display: 'flex', flex: 1 },
   switcher: { display: 'flex', minWidth: 0, maxWidth: '100%' }
 });

@@ -66,6 +66,36 @@ const openSheet = async (user: ReturnType<typeof userEvent.setup>) => {
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 describe('BottomSheet', () => {
+  it('can be an alert dialog that puts focus on the safe action', async () => {
+    const Alert = () => {
+      const safe = useRef<HTMLButtonElement>(null);
+      return (
+        <BottomSheet
+          open
+          alert
+          initialFocus={safe}
+          onOpenChange={() => {}}
+          title="End it now?"
+          actions={
+            <>
+              <button type="button">End league</button>
+              <button type="button" ref={safe}>
+                Keep it going
+              </button>
+            </>
+          }
+        >
+          <p>It cannot be reopened.</p>
+        </BottomSheet>
+      );
+    };
+    render(<Alert />);
+    expect(screen.getByRole('alertdialog', { name: 'End it now?' })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep it going' }))
+    );
+  });
+
   it('moves focus in, needs no context line and returns focus on Escape', async () => {
     const user = userEvent.setup();
     render(<Harness />);

@@ -3,6 +3,7 @@ import { RadioGroup } from '@base-ui/react/radio-group';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BottomSheet } from '../src/components/ui/BottomSheet/BottomSheet';
 import { OptionCard } from '../src/components/ui/OptionCard/OptionCard';
 
 afterEach(cleanup);
@@ -19,6 +20,26 @@ const radio = (name: string) => screen.getByRole('radio', { name });
 const checked = (name: string) => radio(name).getAttribute('aria-checked');
 
 describe('OptionCard', () => {
+  it('chooses between versions inside a bottom sheet', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(
+      <BottomSheet
+        open
+        onOpenChange={() => {}}
+        title="Two versions"
+        actions={<button type="button">Close</button>}
+      >
+        <RadioGroup aria-label="Version" onValueChange={onValueChange}>
+          <OptionCard value="2" title="Current table" />
+          <OptionCard value="1" title="First final table" />
+        </RadioGroup>
+      </BottomSheet>
+    );
+    await user.click(radio('First final table'));
+    expect(onValueChange).toHaveBeenCalledWith('1', expect.anything());
+  });
+
   it('is named by its title and described by its meta', () => {
     renderGroup(() => {});
     const meta = document.getElementById(radio('Public').getAttribute('aria-describedby')!);

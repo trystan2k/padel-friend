@@ -5,12 +5,6 @@ import * as stylex from '@stylexjs/stylex';
 // wrapper so the icons read as part of the field; the input fills it, so the whole box is tappable.
 export const styles = stylex.create({
   root: { display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minWidth: 0 },
-  label: {
-    color: 'var(--color-text)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
   hiddenLabel: {
     position: 'absolute',
     width: 'var(--space-1)',

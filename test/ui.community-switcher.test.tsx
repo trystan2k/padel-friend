@@ -39,6 +39,20 @@ describe('CommunitySwitcher', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('b');
   });
 
+  it('has a heading look made of phrasing content only', () => {
+    const { container } = render(
+      <CommunitySwitcher
+        look="heading"
+        label="Switch"
+        communities={communities}
+        value="b"
+        onSelect={() => {}}
+      />
+    );
+    expect(container.querySelector('div')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Switch' }).textContent).toContain('Beta Club');
+  });
+
   it('offers no "all" item unless asked', async () => {
     render(
       <CommunitySwitcher label="Switch" communities={communities} value="a" onSelect={() => {}} />

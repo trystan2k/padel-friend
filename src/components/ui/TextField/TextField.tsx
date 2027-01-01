@@ -4,6 +4,7 @@ import * as stylex from '@stylexjs/stylex';
 import type { StyleXStyles } from '@stylexjs/stylex';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { controlStyles } from '../control.styles';
+import { styles as fieldLabelStyles } from '../FieldLabel/field-label.styles';
 import { styles } from './text-field.styles';
 
 export type TextFieldProps = Omit<ComponentProps<typeof Field.Control>, 'children' | 'size'> & {
@@ -85,7 +86,7 @@ export function TextField({
     <Field.Root invalid={invalid} {...stylex.props(styles.root)}>
       <Field.Label
         htmlFor={controlId}
-        {...stylex.props(styles.label, hideLabel && styles.hiddenLabel)}
+        {...stylex.props(fieldLabelStyles.label, hideLabel && styles.hiddenLabel)}
       >
         {label}
       </Field.Label>
