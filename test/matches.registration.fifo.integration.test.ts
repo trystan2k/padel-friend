@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
+import { parseMatchRegistrationQueue } from '../src/features/matches/match-registration-model';
+import { answerEffect, answerOutcome } from '../src/features/matches/place-request-rules';
 import type { Database } from '../src/lib/supabase/database.types';
 import { matchPhotoFixture } from './helpers/match-photo-fixtures';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
@@ -158,7 +160,8 @@ describe('match registration FIFO integration', () => {
       'lastslot',
       'samereq',
       'tworeq',
-      'joinrace'
+      'joinrace',
+      'predict'
     ])
       events[eventKey] = crypto.randomUUID();
     publicCommunity = crypto.randomUUID();
@@ -195,6 +198,7 @@ describe('match registration FIFO integration', () => {
         insertEvent('samereq', 'null'),
         insertEvent('tworeq', '2'),
         insertEvent('joinrace', 'null'),
+        insertEvent('predict', '10'),
         `end $$;`
       ].join('\n')
     );
@@ -711,6 +715,53 @@ describe('match registration FIFO integration', () => {
         next: stateBefore.next + 2,
         revision: stateBefore.revision + 2
       });
+    }
+  );
+
+  it.skipIf(!environment.env)(
+    'seats every approved player exactly where the effect of a yes predicted',
+    async () => {
+      const guests = Array.from({ length: 10 }, (_, index) => actors[`g${index + 1}`]!);
+      for (const guest of guests) expect((await submit(guest, 'predict')).error).toBeNull();
+      const readQueue = async () => {
+        const result = await actors.creator!.client.rpc('list_match_event_registration_requests', {
+          p_match_event_id: events.predict!
+        });
+        expect(result.error).toBeNull();
+        const row = result.data?.[0];
+        return parseMatchRegistrationQueue(row)!;
+      };
+      const seen: string[] = [];
+      for (const guest of guests) {
+        const effect = answerEffect(await readQueue());
+        seen.push(effect.kind);
+        const result = await decide(actors.creator!, 'predict', guest.id, 'approve');
+        const queue = await readQueue();
+        const answered = queue.answered.find((entry) => entry.user_id === guest.id);
+        const predicted =
+          effect.kind === 'full'
+            ? undefined
+            : effect.kind === 'reserve'
+              ? { kind: 'reserve', position: effect.position }
+              : { kind: 'in_group', group: effect.group, filling: effect.kind !== 'completes' };
+        expect(result.error?.message).toBe(
+          effect.kind === 'full' ? 'MATCH_REGISTRATION_FULL' : undefined
+        );
+        expect(answered && answerOutcome(answered, queue)).toEqual(predicted);
+      }
+      // The organizer holds the first place: a maximum of 10 walks through every case.
+      expect(seen).toEqual([
+        'takes',
+        'takes',
+        'completes',
+        'starts_next',
+        'takes',
+        'takes',
+        'completes',
+        'reserve',
+        'reserve',
+        'full'
+      ]);
     }
   );
 

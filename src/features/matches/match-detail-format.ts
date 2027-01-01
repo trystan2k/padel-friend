@@ -40,6 +40,20 @@ export function startedDay(
   return daysAhead(asOf, startsAt, timeZone) === 0 ? null : matchDate(startsAt, locale, timeZone);
 }
 
+/**
+ * "25 min ago", from the server's `as_of`. With `justNow`, less than a minute reads as that
+ * instead of "this minute".
+ */
+export function sentAgo(language: string, sentAt: string, asOf: string, justNow?: string): string {
+  const formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' });
+  const minutes = Math.min(0, Math.round((Date.parse(sentAt) - Date.parse(asOf)) / MINUTE_MS));
+  if (minutes === 0 && justNow !== undefined) return justNow;
+  if (minutes > -60) return formatter.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours > -24) return formatter.format(hours, 'hour');
+  return formatter.format(Math.round(hours / 24), 'day');
+}
+
 /** The time of "Until 12:00"; null without a duration. */
 export function endTime(
   startsAt: string,

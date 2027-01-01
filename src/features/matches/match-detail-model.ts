@@ -284,6 +284,14 @@ export type MatchFacts = {
   last: { kind: 'closes'; at: string } | { kind: 'players'; count: number };
 };
 
+/** Both limits or none; null is "any level". The limits are included. */
+export function levelRange(
+  event: Pick<MatchEventDetail, 'restriction_enabled' | 'min_level' | 'max_level'>
+): { min: number; max: number } | null {
+  const { min_level: min, max_level: max } = event;
+  return event.restriction_enabled && min !== null && max !== null ? { min, max } : null;
+}
+
 export function matchFacts(
   event: Pick<
     MatchEventDetail,
@@ -297,9 +305,9 @@ export function matchFacts(
     | 'playing_count'
   >
 ): MatchFacts {
-  const { min_level: min, max_level: max, price_minor: minor, currency } = event;
+  const { price_minor: minor, currency } = event;
   return {
-    level: event.restriction_enabled && min !== null && max !== null ? { min, max } : null,
+    level: levelRange(event),
     price: minor !== null && currency !== null ? { minor, currency } : null,
     last: event.registration_open
       ? { kind: 'closes', at: event.registration_cutoff_at }

@@ -1275,12 +1275,7 @@
       "reserve": "Pedido aprovado. {{name}} está na reserva.",
       "filling": "Pedido aprovado. O grupo de {{name}} está se formando.",
       "approved": "Pedido aprovado.",
-      "declined": "Pedido recusado.",
-      "alreadyResolved": "Este pedido já foi respondido.",
-      "closed": "As inscrições encerraram.",
-      "full": "A partida está completa.",
-      "ineligible": "Este jogador não pode mais participar.",
-      "failed": "Não foi possível salvar. Tente novamente."
+      "declined": "Pedido recusado."
     },
     "caughtUp": {
       "title": "Você está em dia",
@@ -2253,6 +2248,43 @@
         "invalid": "Esta resposta é inválida.",
         "unauthenticated": "Entre para responder ao convite.",
         "unavailable": "Não foi possível salvar sua resposta. Tente novamente."
+      },
+      "barTitle": "Convite",
+      "declineShort": "Recusar",
+      "pill": {
+        "invited": "Convite",
+        "in": "Você tem vaga",
+        "reserve": "Reserva",
+        "declined": "Recusa"
+      },
+      "invitedBy": "{{name}} convidou você",
+      "invitedUnnamed": "Você recebeu um convite",
+      "place": {
+        "lastPlace": "Você preenche a última vaga",
+        "onePlace": "Você ocupa uma das vagas restantes",
+        "startsNext": "Você abre o grupo {{group}}",
+        "reserve": "Você seria reserva {{position}}",
+        "full": "A partida está lotada por enquanto"
+      },
+      "holdNone": "Nenhuma vaga é reservada até você aceitar.",
+      "holdNoneFinal": "Nenhuma vaga é reservada até você aceitar. Aqui a recusa é definitiva.",
+      "acceptLater": "Você pode aceitar se abrir uma vaga antes de {{deadline}}.",
+      "acceptedBy": "Você aceitou o convite de {{name}}",
+      "acceptedUnnamed": "Você aceitou o convite",
+      "confirmed": "Sua vaga está confirmada",
+      "filling_one": "{{count}} jogador a mais e o grupo fica pronto",
+      "filling_other": "{{count}} jogadores a mais e o grupo fica pronto",
+      "organizerDecides": "Você aceitou, agora o organizador decide",
+      "leaveBody": "Saia antes de {{deadline}} e outra pessoa poderá ocupar sua vaga.",
+      "youDeclined": "Você recusou o convite",
+      "canStillJoin": "Você ainda pode entrar antes de {{deadline}}",
+      "stillFree": "Mudou de ideia? A vaga ainda está livre.",
+      "youExpired": "Seu convite expirou",
+      "closedBeforeAnswer": "As inscrições encerraram antes da sua resposta",
+      "waiting": {
+        "one": "Um jogador espera por mais três",
+        "two": "Dois jogadores esperam por mais dois",
+        "three": "Três jogadores esperam pelo quarto"
       }
     },
     "title": "Partidas",
@@ -2392,7 +2424,8 @@
         "closes_today": "encerra hoje",
         "closes_tonight": "encerra esta noite",
         "closes_tomorrow": "encerra amanhã",
-        "anyLevel": "níveis"
+        "anyLevel": "níveis",
+        "closed": "encerrado"
       },
       "approval": {
         "named": "{{name}} aprova cada jogador",
@@ -2449,7 +2482,8 @@
       "guestApprovalRequired": "Aprovação necessária para visitantes",
       "fillingNotice": "Avisaremos você quando seu grupo estiver completo.",
       "startedToday": "Começou hoje",
-      "yourGroup": "Seu grupo"
+      "yourGroup": "Seu grupo",
+      "groupsFinal": "Os grupos são finais."
     },
     "seats": {
       "playing": "4/4 jogando",
@@ -2716,8 +2750,8 @@
       "fillingBody": "O organizador aceitou às {{time}}. Avisaremos quando seu grupo estiver completo.",
       "declinedTitle": "O organizador recusou",
       "declinedBody": "Pode haver outra partida do seu nível.",
-      "expiredTitle": "Expirado no prazo",
-      "expiredBody": "As inscrições fecharam antes de uma decisão. Nenhuma vaga foi reservada.",
+      "expiredTitle": "Sem resposta a tempo",
+      "expiredBody": "As inscrições encerraram antes de o organizador responder. Nenhuma vaga foi reservada.",
       "missedTitle": "Você não vai jogar",
       "organizerOnly": "Você organiza, mas não joga",
       "plansTitle": "Mudança de planos?",
@@ -2825,6 +2859,137 @@
       "againUnnamed": "O jogador pode pedir de novo até o encerramento das inscrições: {{cutoff}}.",
       "confirm": "Recusar pedido",
       "keep": "Manter pedido"
+    },
+    "requests": {
+      "title": "Pedidos de vaga",
+      "listOpen": "Mais antigos primeiro",
+      "listAnswers": "Suas respostas",
+      "listClosed": "Pedidos",
+      "seePlayers": "Ver os jogadores",
+      "loading": "Carregando pedidos…",
+      "loaded": "Pedidos carregados.",
+      "offline": "Você está offline. Reconecte para responder.",
+      "limit_one": "Esta partida atingiu o limite de {{count}} jogador. Você ainda pode recusar.",
+      "limit_other": "Esta partida atingiu o limite de {{count}} jogadores. Você ainda pode recusar.",
+      "announceNew": "Novo pedido de {{name}}.",
+      "sheetClosed": "As inscrições encerraram, então o pedido não foi recusado.",
+      "summary": {
+        "requests_one": "{{count}} pedido",
+        "requests_other": "{{count}} pedidos",
+        "places_one": "{{count}} vaga",
+        "places_other": "{{count}} vagas",
+        "requestsForPlaces": "{{requests}} para {{places}}",
+        "groupFull": "O grupo está completo",
+        "matchFull": "A partida está lotada",
+        "allAnswered": "Todos os pedidos têm resposta",
+        "closed": "Inscrições encerradas"
+      },
+      "text": {
+        "firstIn": "Entra quem você aprovar primeiro.",
+        "roomForAll": "Há vaga para todos os pedidos.",
+        "approved": "{{name}} tem vaga e já recebeu o aviso.",
+        "approvedReserve": "{{name}} é reserva {{position}} e já recebeu o aviso.",
+        "changed": "O pedido de {{name}} mudou antes da sua resposta.",
+        "reserveLeft_one": "Resta {{count}} pedido. Agora um sim significa a fila de reserva.",
+        "reserveLeft_other": "Restam {{count}} pedidos. Agora um sim significa a fila de reserva.",
+        "fullLeft_one": "Resta {{count}} pedido. Não é possível adicionar mais ninguém.",
+        "fullLeft_other": "Restam {{count}} pedidos. Não é possível adicionar mais ninguém.",
+        "newHere": "Novos pedidos aparecem aqui e nas suas notificações.",
+        "ended_one": "{{count}} pedido terminou sem resposta.",
+        "ended_other": "{{count}} pedidos terminaram sem resposta.",
+        "closedAnswered": "Todos os pedidos receberam resposta."
+      },
+      "hero": {
+        "closes_today": "As inscrições encerram hoje, {{time}}",
+        "closes_tonight": "As inscrições encerram esta noite, {{time}}",
+        "closes_tomorrow": "As inscrições encerram amanhã, {{time}}",
+        "closes_date": "As inscrições encerram {{date}}, {{time}}",
+        "closed": "Encerradas {{date}}, {{time}}",
+        "claim": "{{name}}?",
+        "claimSpoken": "{{name}} ainda não tem vaga"
+      },
+      "card": {
+        "member": "Membro · pediu {{when}}",
+        "guest": "Pediu {{when}}",
+        "noteWhen": "{{note}} · {{when}}",
+        "at": "às {{time}}",
+        "justNow": "agora mesmo",
+        "levelNotSet": "Não definido",
+        "addToReserve": "Pôr na reserva",
+        "addToReserveLabel": "Colocar {{name}} na fila de reserva"
+      },
+      "flags": {
+        "guest": "Visitante",
+        "above": "Acima do seu {{min}}–{{max}}",
+        "below": "Abaixo do seu {{min}}–{{max}}",
+        "noLevel": "Ainda sem nível"
+      },
+      "fit": {
+        "average": "Com {{name}}, o grupo tem média {{average}}",
+        "completes": "{{name}} completaria o grupo",
+        "takes_one": "{{name}} ocuparia a última vaga",
+        "takes_other": "{{name}} ocuparia uma de {{count}} vagas",
+        "startsNext": "{{name}} abriria o grupo {{group}}",
+        "reserveFirst": "{{name}} encabeçaria a fila de reserva",
+        "reserve": "{{name}} seria reserva {{position}}",
+        "full": "Não é possível aprovar {{name}} enquanto a partida estiver lotada"
+      },
+      "answer": {
+        "in": "{{name}} tem vaga",
+        "reserve": "{{name}} é reserva {{position}}",
+        "approved": "Você aprovou {{name}}",
+        "declined": "Você recusou {{name}}",
+        "expired": "{{name}} ficou sem resposta",
+        "ineligible": "Não é possível adicionar {{name}}",
+        "group": "Grupo {{group}}",
+        "first": "Primeira posição para subir",
+        "moveUp": "Sobe se alguém sair",
+        "told": "Já recebeu o aviso",
+        "qualify": "Não atende mais aos requisitos",
+        "mustConfirm": "Precisa confirmar os novos dados da partida",
+        "notFilled": "O grupo não se completou"
+      },
+      "pill": {
+        "approved": "Aprovação",
+        "declined": "Recusa",
+        "changed": "Mudança",
+        "expired": "Sem resposta"
+      },
+      "errors": {
+        "alreadyResolved": "Este pedido já foi respondido.",
+        "closed": "As inscrições encerraram.",
+        "full": "A partida está completa.",
+        "ineligible": "Este jogador não pode mais participar.",
+        "failed": "Não foi possível salvar. Tente novamente.",
+        "notFound": "Este pedido não está mais disponível."
+      },
+      "loadError": {
+        "title": "Os pedidos não carregaram",
+        "body": "Ninguém perdeu a vez. Verifique sua conexão e tente novamente.",
+        "retry": "Tentar novamente"
+      },
+      "empty": {
+        "title": "Nenhum pedido de vaga",
+        "body": "Aqui aparecem os pedidos de visitantes e de quem está fora da faixa de nível."
+      },
+      "entry": {
+        "count_one": "{{count}} pedido de vaga",
+        "count_other": "{{count}} pedidos de vaga",
+        "waiting": "Aguardando sua resposta",
+        "allAnswered": "Todos respondidos"
+      }
+    },
+    "waiting": {
+      "pill": "Aguardando",
+      "claim": "Você?",
+      "insight": "Nenhuma vaga é reservada enquanto você aguarda",
+      "insightReserve": "Um sim significa a fila de reserva",
+      "sent": "{{name}} está com seu pedido",
+      "sentUnnamed": "O organizador está com seu pedido",
+      "sentWhen": "Enviado {{when}}",
+      "hear": "Você saberá de qualquer forma",
+      "hearBy": "Resposta até {{deadline}}, ou o pedido expira",
+      "helper": "Precisa de uma vaga certa? Há outras partidas abertas."
     }
   },
   "rating": {

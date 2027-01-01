@@ -28,6 +28,20 @@ export const MATCH_REGISTRATION_ERROR_COPY: Readonly<Record<MatchRegistrationErr
   unavailable: 'matchRegistration.feedback.unavailable'
 };
 
+// Answering a request (page and inbox) speaks to the organizer: the texts above are the player's.
+const ANSWER_ERROR_COPY: Partial<Record<MatchRegistrationErrorCode, string>> = {
+  already_resolved: 'alreadyResolved',
+  closed: 'closed',
+  full: 'full',
+  not_found: 'notFound',
+  requester_ineligible: 'ineligible'
+};
+
+/** Translation key for a failed approve or decline; any other code reads as "could not save". */
+export function placeAnswerErrorKey(code?: MatchRegistrationErrorCode): string {
+  return `matchRegistration.requests.errors.${(code && ANSWER_ERROR_COPY[code]) ?? 'failed'}`;
+}
+
 /** Translation key for a registration action error code; never the raw code. */
 export function matchRegistrationErrorKey(code: MatchRegistrationErrorCode): string {
   return MATCH_REGISTRATION_ERROR_COPY[code];

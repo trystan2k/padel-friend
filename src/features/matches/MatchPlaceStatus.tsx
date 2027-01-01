@@ -7,7 +7,7 @@ import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
 import { startTime } from '../home/home-format';
 import type { MatchEventDetail } from './match-contracts';
-import { closingDay } from './match-detail-format';
+import { closingDay, sentAgo } from './match-detail-format';
 import {
   canFormGroup,
   movedUp,
@@ -27,15 +27,6 @@ type PlaceCardProps = ComponentProps<typeof PlaceCard>;
 
 /** The card's title takes focus when the button that had it is gone. */
 const HEADING_ID = 'match-registration-heading';
-
-function sentAgo(language: string, sentAt: string, asOf: string): string {
-  const formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' });
-  const minutes = Math.min(0, Math.round((Date.parse(sentAt) - Date.parse(asOf)) / 60_000));
-  if (minutes > -60) return formatter.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours > -24) return formatter.format(hours, 'hour');
-  return formatter.format(Math.round(hours / 24), 'day');
-}
 
 /** The statuses a player can only leave by their own press, which the bar already announces. */
 const ACTED_ON = new Set<PlaceStatus['kind'] | undefined>([
