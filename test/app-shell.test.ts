@@ -62,6 +62,8 @@ describe('resolveAppShell visibility', () => {
     '/notifications/preferences', // y8ErQ
     '/players/p1', // RN0yw
     `/community/${community}/statistics`, // o9iaC1
+    '/community/find', // Qstxv
+    `/community/${community}/join`,
     // Nested and wizard screens elsewhere
     `/community/${community}/leagues/create`,
     `/community/${community}/leagues/l1`,

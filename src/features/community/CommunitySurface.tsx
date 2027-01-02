@@ -181,7 +181,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
         <Card xstyle={s.card}>
           <h2 {...stylex.props(s.heading)}>{t('home.noCommunity.title')}</h2>
           <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-          <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
+          <TextLink to="/community/find">{t('home.noCommunity.action')}</TextLink>
         </Card>
       )}
       <div data-community-entries {...stylex.props(s.stack)}>

@@ -763,7 +763,7 @@ describe('create match wizard', () => {
     expect(screen.queryByText('Create match')).toBeNull();
     expect(
       screen.getByRole('link', { name: es.matchCreate.discoverCommunities }).getAttribute('href')
-    ).toBe('/onboarding/community');
+    ).toBe('/community/find');
     expect(
       screen.queryByText(
         /ranked|league|filter|pay now|book now|register|PREDEFINED_TEAMS|POST_MATCH_TEAMS/i

@@ -61,7 +61,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
 | Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
-| Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading) |
+| Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading; `ref` makes the card focusable for when its action goes) |
 | Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; `note` optional, `icon` instead of the initial; inside a `ListCard`; shares the row styles of `ListRow`) |
 | Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; hidden unless `spokenText`) |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` (the trigger only; screens use `src/features/community/CommunitySwitcherSheet.tsx`, which adds the `BottomSheet` of frames `OdU52`, `A8FSXv`, `KjqMC`) |

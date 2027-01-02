@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
+import { controlStyles } from '../control.styles';
 import { GlyphTile } from '../GlyphTile/GlyphTile';
 import { styles } from './community-card.styles';
 
@@ -15,6 +16,8 @@ type CommunityCardProps = {
   headingLevel?: 2 | 3;
   /** Full-width slot under the row, e.g. the outcome of the action. */
   children?: ReactNode;
+  /** Lets code move focus to the card, such as when its action is gone. */
+  ref?: Ref<HTMLDivElement>;
 };
 
 export function CommunityCard({
@@ -24,18 +27,27 @@ export function CommunityCard({
   action,
   status,
   headingLevel = 2,
-  children
+  children,
+  ref
 }: CommunityCardProps) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const trailing = status || action;
+  const nameId = useId();
+  const focusable = ref !== undefined;
   return (
-    <div {...stylex.props(styles.card)}>
+    <div
+      ref={ref}
+      {...(focusable && { tabIndex: -1, role: 'group', 'aria-labelledby': nameId })}
+      {...stylex.props(styles.card, focusable && controlStyles.focusRing)}
+    >
       <div {...stylex.props(styles.row)}>
         <GlyphTile size="lg" tone="green">
           {glyph}
         </GlyphTile>
         <div {...stylex.props(styles.info)}>
-          <Heading {...stylex.props(styles.name)}>{name}</Heading>
+          <Heading id={nameId} {...stylex.props(styles.name)}>
+            {name}
+          </Heading>
           <p {...stylex.props(styles.meta)}>{meta}</p>
         </div>
         {trailing && <div {...stylex.props(styles.action)}>{trailing}</div>}

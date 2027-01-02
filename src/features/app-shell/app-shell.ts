@@ -20,7 +20,12 @@ function isSuppressed(segments: string[]): boolean {
     // tab itself (Fj5bc) keeps it.
     case 'community':
       return (
-        third === 'admin' || third === 'statistics' || (third === 'leagues' && segments.length > 3)
+        // Finding a community (Qstxv) and its invitation draw a top bar and no tab bar.
+        second === 'find' ||
+        third === 'join' ||
+        third === 'admin' ||
+        third === 'statistics' ||
+        (third === 'leagues' && segments.length > 3)
       );
     // Index, preferences (y8ErQ) and detail frames all carry a top bar instead of the tab bar (cAqsQ).
     case 'notifications':

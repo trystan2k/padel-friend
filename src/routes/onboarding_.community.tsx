@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { CommunityOnboarding } from '../features/community/CommunityOnboarding';
 import { listPublicCommunities } from '../features/community/community.functions';
+import { readSearchText } from '../features/community/discovery-search';
 import { getOnboardingStatus } from '../features/player/player.functions';
 import { normalizeReturnPath, optionalReturnPath } from '../features/auth/return-path';
 
@@ -8,13 +9,9 @@ export const Route = createFileRoute('/onboarding_/community')({
   validateSearch: (
     search: Record<string, unknown>
   ): { q?: string; view?: 'create'; next?: string } => {
-    const q = typeof search.q === 'string' ? search.q.trim() : '';
+    const q = readSearchText(search.q);
     return {
-      ...(q &&
-      Array.from(q).length <= 80 &&
-      !Array.from(q).some((char) => char.charCodeAt(0) === 0 || /^[\uD800-\uDFFF]$/u.test(char))
-        ? { q }
-        : {}),
+      ...(q ? { q } : {}),
       ...(search.view === 'create' ? { view: 'create' as const } : {}),
       ...(search.next !== undefined ? { next: normalizeReturnPath(search.next) } : {})
     };

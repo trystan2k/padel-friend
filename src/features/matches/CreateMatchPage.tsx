@@ -614,7 +614,7 @@ export function CreateMatchPage({ initialCommunityId }: { initialCommunityId?: s
         {wizardHeader}
         <div {...stylex.props(s.centered)}>
           <p {...stylex.props(s.body)}>{t('matchCreate.noCommunities')}</p>
-          <TextLink to="/onboarding/community">{t('matchCreate.discoverCommunities')}</TextLink>
+          <TextLink to="/community/find">{t('matchCreate.discoverCommunities')}</TextLink>
         </div>
       </main>
     );

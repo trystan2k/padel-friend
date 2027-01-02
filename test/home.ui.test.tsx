@@ -772,7 +772,7 @@ describe('Home dashboard', () => {
       })
     );
     expect(screen.getByRole('link', { name: 'Find a community' }).getAttribute('href')).toBe(
-      '/onboarding/community'
+      '/community/find'
     );
     expect(screen.queryByRole('button', { name: /switch community/ })).toBeNull();
   });

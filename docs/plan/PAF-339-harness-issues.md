@@ -7,6 +7,12 @@
 - `psql` is not on the host PATH; live function definitions (`pg_get_functiondef`) were read with `docker exec supabase_db_padel-friend-test psql`.
 - `node scripts/with-test-stack.mjs vitest ...` fails with "could not start vitest"; it needs `pnpm exec vitest`.
 
+# PAF-344 harness issues
+
+- The visual check has no ready command for a screen with seeded data: it needs a temporary Playwright spec, and `community_invitations` can only be seeded with the service-role client (`test/helpers/trusted-client.ts`).
+- Dark frames in Pencil need the wrapper's `theme` changed and set back to `{mode: "light"}`; setting `{}` removes the property instead of restoring it. `.pen` on disk stayed unchanged.
+- TanStack Router keeps an unknown search value when `validateSearch` only omits the key. `onboarding_.community.tsx` still works that way; `/community/find` sets every key.
+
 # PAF-343 harness issues
 
 - StyleX is not applied in jsdom, so a unit test cannot see `visibility: hidden`; hiding is proven in the browser only.

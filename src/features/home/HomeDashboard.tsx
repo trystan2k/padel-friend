@@ -94,7 +94,7 @@ export function HomeDashboard({
               {t('home.noCommunity.title')}
             </h2>
             <p {...stylex.props(s.body)}>{t('home.noCommunity.description')}</p>
-            <TextLink to="/onboarding/community">{t('home.noCommunity.action')}</TextLink>
+            <TextLink to="/community/find">{t('home.noCommunity.action')}</TextLink>
           </Card>
         )}
         {home.selection.requestedUnavailable && (

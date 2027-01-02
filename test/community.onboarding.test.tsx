@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
   join: vi.fn<() => Promise<unknown>>(),
   create: vi.fn<() => Promise<unknown>>(),
   list: vi.fn<() => Promise<unknown>>(),
+  entry: vi.fn<() => Promise<unknown>>(),
   routerState: { pending: false }
+}));
+vi.mock('../src/features/community/community-entry.functions', () => ({
+  getMyCommunityEntry: mocks.entry
 }));
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
@@ -88,6 +92,7 @@ beforeEach(() => {
   mocks.join.mockReset();
   mocks.create.mockReset();
   mocks.list.mockReset();
+  mocks.entry.mockReset();
   mocks.routerState.pending = false;
 });
 afterEach(() => {
@@ -133,15 +138,17 @@ describe('community onboarding', () => {
     }
   );
   it.each([
-    ['en', 'Open', 'Anyone can find and join', 'Invite or approval only'],
-    ['es', 'Abierta', 'Cualquiera puede encontrarla y unirse', 'Solo con invitación o aprobación'],
-    ['pt-BR', 'Aberta', 'Qualquer pessoa pode encontrar e entrar', 'Só com convite ou aprovação']
+    ['en', 'Anyone can find and join', 'Invite or approval only'],
+    ['es', 'Cualquiera puede encontrarla y unirse', 'Solo con invitación o aprobación'],
+    ['pt-BR', 'Qualquer pessoa pode encontrar e entrar', 'Só com convite ou aprovação']
   ] as const)(
-    'uses the short join policy and option descriptions in %s',
-    (locale, open, publicHelp, privateHelp) => {
+    'shows city and members without the join policy, and option descriptions, in %s',
+    (locale, publicHelp, privateHelp) => {
       const { t } = createI18n(locale);
       const discovery = mount(undefined, undefined, undefined, locale);
-      expect(screen.getByText(`Chamberí · ${open}`)).toBeTruthy();
+      expect(screen.getByText('Chamberí').parentElement?.textContent).toBe(
+        `Chamberí · ${t('communityOnboarding.memberCount', { count: 3, formattedCount: '3' })}`
+      );
       discovery.unmount();
       mount('create', undefined, undefined, locale);
       const option = (name: 'public' | 'private') =>
@@ -194,7 +201,7 @@ describe('community onboarding', () => {
   it('rejects offline join at invocation and never replays on reconnect', async () => {
     mount();
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
-    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
     expect(screen.getByText(/Offline. Nothing sent/)).toBeTruthy();
     expect(mocks.join).not.toHaveBeenCalled();
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
@@ -204,12 +211,14 @@ describe('community onboarding', () => {
   it('keeps search draft and shows unconfirmed state after false-online/lost-ack join', async () => {
     mocks.join.mockRejectedValue(new TypeError('Failed to fetch'));
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
     await screen.findByText(/^Could not confirm your request\. Please try again\.$/);
     expect(screen.queryByText('Joined')).toBeNull();
     fireEvent(window, new Event('online'));
     expect(mocks.join).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Join' }).hasAttribute('disabled')).toBe(false);
+    expect(
+      screen.getByRole('button', { name: 'Join Madrid Collective' }).hasAttribute('disabled')
+    ).toBe(false);
   });
   it.each(['en', 'pt-BR', 'es'] as const)(
     'formats zero, singular and large discovery counts in %s',
@@ -357,13 +366,13 @@ describe('community onboarding', () => {
       .mockResolvedValueOnce({ status: 'active' })
       .mockResolvedValueOnce({ status: 'pending' });
     mount();
-    expect(screen.getByText('Chamberí · Open')).toBeTruthy();
-    expect(screen.getByText('Retiro · Approval required')).toBeTruthy();
+    expect(screen.getByText('Chamberí')).toBeTruthy();
+    expect(screen.queryByText(/Open|Approval required/)).toBeNull();
     expect(screen.getAllByText('3 members')).toHaveLength(2);
-    await userEvent.click(screen.getByRole('button', { name: 'Join' }));
-    await waitFor(() => expect(screen.getByText('Joined community')).toBeTruthy());
-    await userEvent.click(screen.getByRole('button', { name: 'Request' }));
-    await waitFor(() => expect(screen.getByText('Request sent')).toBeTruthy());
+    await userEvent.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
+    await waitFor(() => expect(screen.getByText('Joined')).toBeTruthy());
+    await userEvent.click(screen.getByRole('button', { name: 'Request to join Retiro' }));
+    await waitFor(() => expect(screen.getByText('Requested')).toBeTruthy());
     expect(mocks.join).toHaveBeenCalledTimes(2);
     expect(mocks.join).toHaveBeenCalledWith({ data: { community_id: row.id } });
     await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
@@ -430,8 +439,8 @@ describe('community onboarding', () => {
     );
     const mounted = render(view(undefined));
     const input = screen.getByRole('searchbox', { name: 'Search community' });
-    await user.click(screen.getByRole('button', { name: 'Join' }));
-    await waitFor(() => expect(screen.getByText('Joined community')).toBeTruthy());
+    await user.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
+    await waitFor(() => expect(screen.getByText('Joined')).toBeTruthy());
     await user.click(input);
     await user.type(input, 'Mad');
     await waitFor(() =>
@@ -455,8 +464,8 @@ describe('community onboarding', () => {
       })
     );
     mounted.rerender(view('Madrid', initial));
-    expect(screen.getByText('Joined community')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Join' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Joined')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Join Madrid Collective' })).toBeNull();
   });
 
   it('does not restore a pending search after the user clears its draft', async () => {
@@ -585,13 +594,13 @@ describe('community onboarding', () => {
       .mockRejectedValueOnce(new Error('unavailable'))
       .mockResolvedValueOnce({ status: 'pending' });
     mount();
-    const button = screen.getByRole('button', { name: 'Join' });
+    const button = screen.getByRole('button', { name: 'Join Madrid Collective' });
     await userEvent.click(button);
     expect(
       await screen.findByText(/^Could not confirm your request\. Please try again\.$/)
     ).toBeTruthy();
     await userEvent.click(button);
-    await waitFor(() => expect(screen.getByText('Request sent')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Requested')).toBeTruthy());
     expect(mocks.join).toHaveBeenCalledTimes(2);
   });
 
@@ -623,9 +632,11 @@ describe('community onboarding', () => {
 
   it('reports duplicate membership and create errors without claiming success', async () => {
     mocks.join.mockRejectedValue(new Error('ALREADY_MEMBER_OR_PENDING'));
+    mocks.entry.mockResolvedValue({ state: 'active', name: row.name, inviter_name: null });
     const view = mount();
-    await userEvent.click(screen.getByRole('button', { name: 'Join' }));
-    expect(await screen.findByText('Already a member or request pending')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
+    expect(await screen.findByText('Joined')).toBeTruthy();
+    expect(mocks.entry).toHaveBeenCalledWith({ data: { community_id: row.id } });
     view.unmount();
     mocks.create.mockRejectedValue(new Error('unavailable'));
     mount('create');
@@ -637,15 +648,11 @@ describe('community onboarding', () => {
   it('shows inactive membership as terminal instead of offering a retry', async () => {
     mocks.join.mockRejectedValue(new Error('MEMBERSHIP_INACTIVE'));
     mount();
-    const button = screen.getByRole('button', { name: 'Join' });
-    await userEvent.click(button);
+    await userEvent.click(screen.getByRole('button', { name: 'Join Madrid Collective' }));
     expect(
-      await screen.findByText(
-        'Your membership is inactive. Contact a community Admin to reactivate it.'
-      )
+      await screen.findByText('Ask an admin of this community to let you back in')
     ).toBeTruthy();
-    expect(button.hasAttribute('disabled')).toBe(true);
-    await userEvent.click(button);
+    expect(screen.queryByRole('button', { name: 'Join Madrid Collective' })).toBeNull();
     expect(mocks.join).toHaveBeenCalledOnce();
   });
 });
