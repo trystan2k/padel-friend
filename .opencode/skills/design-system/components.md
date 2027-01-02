@@ -56,12 +56,14 @@ Folders are in `src/components/ui/` unless a path is given.
 | Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |
 | Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
 | List row | `r31op3` | `ListRow` |
-| Glyph tile | `F2EBnx` | `GlyphTile` |
+| Glyph tile | `F2EBnx` | `GlyphTile` (`greenSolid` is the tile of the current community) |
 | Set score | `u0j1tz` | `SetScore` |
 | Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
 | Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
-| Community card | `Ryxgx` | `CommunityCard` |
+| Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading) |
+| Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; inside a `ListCard`; shares the row styles of `ListRow`) |
+| Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; hidden unless `spokenText`) |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
 | Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`) |

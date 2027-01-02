@@ -40,5 +40,11 @@ export const styles = stylex.create({
     lineHeight: 'var(--font-line-height-comfortable)',
     overflowWrap: 'anywhere'
   },
-  action: { display: 'flex', marginInlineStart: 'auto' }
+  // As tall as a button, so a pill that replaces one leaves the card's height alone.
+  action: {
+    display: 'flex',
+    alignItems: 'center',
+    minHeight: 'calc(var(--space-40) + var(--space-4))',
+    marginInlineStart: 'auto'
+  }
 });

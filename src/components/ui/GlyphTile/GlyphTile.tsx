@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../Icon/Icon';
 import { styles } from './glyph-tile.styles';
 
-export type GlyphTileTone = 'green' | 'amber' | 'red' | 'neutral';
+export type GlyphTileTone = 'green' | 'greenSolid' | 'amber' | 'red' | 'neutral';
 
 type GlyphTileProps = {
   size?: 'md' | 'lg' | 'xl';

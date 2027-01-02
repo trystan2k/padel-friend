@@ -9,11 +9,25 @@ type CommunityCardProps = {
   /** Decorative initial or symbol in the leading tile. */
   glyph: string;
   action?: ReactNode;
+  /** A `StatusBadge` that takes the place of the action; the card keeps its height. */
+  status?: ReactNode;
+  /** 3 when the card sits under a section heading. */
+  headingLevel?: 2 | 3;
   /** Full-width slot under the row, e.g. the outcome of the action. */
   children?: ReactNode;
 };
 
-export function CommunityCard({ name, meta, glyph, action, children }: CommunityCardProps) {
+export function CommunityCard({
+  name,
+  meta,
+  glyph,
+  action,
+  status,
+  headingLevel = 2,
+  children
+}: CommunityCardProps) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  const trailing = status || action;
   return (
     <div {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
@@ -21,10 +35,10 @@ export function CommunityCard({ name, meta, glyph, action, children }: Community
           {glyph}
         </GlyphTile>
         <div {...stylex.props(styles.info)}>
-          <h2 {...stylex.props(styles.name)}>{name}</h2>
+          <Heading {...stylex.props(styles.name)}>{name}</Heading>
           <p {...stylex.props(styles.meta)}>{meta}</p>
         </div>
-        {action && <div {...stylex.props(styles.action)}>{action}</div>}
+        {trailing && <div {...stylex.props(styles.action)}>{trailing}</div>}
       </div>
       {children}
     </div>

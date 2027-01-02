@@ -24,6 +24,22 @@ describe('CommunityCard', () => {
     expect(screen.getByRole('status').textContent).toBe('Joined');
   });
 
+  it('shows a status in place of the action under a lower heading', () => {
+    render(
+      <CommunityCard
+        name="Raqueta Madrid"
+        meta="Madrid · 311 members"
+        glyph="R"
+        headingLevel={3}
+        action={<button type="button">Join</button>}
+        status={<span>Joined</span>}
+      />
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'Raqueta Madrid' })).toBeTruthy();
+    expect(screen.getByText('Joined')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('stands without an action', () => {
     const { container } = render(<CommunityCard name="Club" meta="Members only" glyph="C" />);
     expect(screen.queryByRole('button')).toBeNull();
