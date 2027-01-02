@@ -153,6 +153,29 @@ describe.skipIf(!environment.env)(
         .select('id,status,valid_from,valid_until')
         .eq('community_id', communityId);
 
+    it('shows an accepted invitation that waits for approval as waiting from the old alert', async () => {
+      const admin = await actor('Target Waiting Admin');
+      const invitee = await actor('Target Waiting Invitee');
+      const communityId = await community(admin, 'admin_approval');
+      const { notificationId } = await invite(admin, communityId, invitee);
+      expect((await acceptFor(invitee.client, notificationId)).error).toBeNull();
+
+      const about = await invitee.client.rpc('get_my_notification_community', {
+        p_notification_id: notificationId
+      });
+      expect(about).toMatchObject({ data: communityId, error: null });
+      const entry = await invitee.client
+        .rpc('get_my_community_entry', { p_community_id: communityId })
+        .single();
+      expect(entry.data).toMatchObject({ state: 'waiting', via_invitation: true });
+      // Accepting again, without the notification, finds the same membership.
+      const again = await invitee.client
+        .rpc('accept_my_community_invitation', { p_community_id: communityId })
+        .single();
+      expect(again.data).toEqual({ community_id: communityId, status: 'pending' });
+      expect((await intervals(invitee, communityId)).data).toHaveLength(1);
+    }, 30000);
+
     it('treats foreign and missing notification ids identically and rejects anonymous callers', async () => {
       const { url, key } = env();
       const admin = await actor('Target Privacy Admin');

@@ -6,7 +6,7 @@ import type {
   CommunitySettingsUpdateResult
 } from './community-rpc.types';
 import {
-  type PublicCommunity,
+  type DiscoveredCommunity,
   validateAcceptInvitation,
   validateCreateCommunity,
   validateGetPublicCommunity,
@@ -18,55 +18,55 @@ import {
   validateGetCommunitySettings,
   validatePublicCommunity
 } from './community.validators';
-import { readMyCommunities } from './memberships.server';
+import { throwJoinError } from './join-errors';
+import { readDiscoveryRelations, readMyCommunities } from './memberships.server';
 import { decodeCommunityOverview } from './my-communities';
-
-const joinErrors: Record<string, string> = {
-  '28000': 'UNAUTHENTICATED',
-  PJ001: 'INVITATION_INVALID',
-  PJ002: 'INVITATION_EXPIRED',
-  PJ003: 'INVITATION_USED',
-  PJ004: 'INVITATION_REVOKED',
-  PJ005: 'INVITATION_NOT_FOR_USER',
-  PJ006: 'ALREADY_MEMBER_OR_PENDING',
-  PJ007: 'COMMUNITY_NOT_ELIGIBLE',
-  PJ008: 'MEMBERSHIP_INACTIVE'
-};
-
-function throwJoinError(error: { code: string }): never {
-  // guard-allow: dynamic-error — value of a fixed lookup table of literal codes
-  if (Object.hasOwn(joinErrors, error.code)) throw new Error(joinErrors[error.code]);
-  throw toClientError(error);
-}
 
 export const listPublicCommunities = createServerFn({ method: 'GET' })
   .validator(validateListPublicCommunities)
   .handler(async ({ data }) => {
-    const { client } = await requireAuthenticatedClient();
-    const { offset, limit, search } = data;
-    let query = client.rpc('public_community_discovery');
-    if (search) {
-      // Quote each PostgREST value after escaping regex metacharacters. A user-supplied
-      // comma, quote or parenthesis must stay inside the pattern, never become filter syntax.
-      const pattern = search
+    const { client, userId } = await requireAuthenticatedClient();
+    const { offset, limit, search, join_policy } = data;
+    // Quote each PostgREST value after escaping regex metacharacters. A user-supplied
+    // comma, quote or parenthesis must stay inside the pattern, never become filter syntax.
+    const quoted =
+      search &&
+      `"${search
         .replace(/[\\^$.|?*+(){}[\]]/g, '\\$&')
         .replace(/\\/g, '\\\\')
-        .replace(/"/g, '\\"');
-      const quoted = `"${pattern}"`;
-      query = query.or(`name.imatch.${quoted},city_label.imatch.${quoted}`);
+        .replace(/"/g, '\\"')}"`;
+    // The caller's own communities leave the page after it is read, not in the query: filtering
+    // there would shift every later offset after a join and skip a community. So `offset` counts
+    // unfiltered rows, and the read goes on until the page is full.
+    const communities: DiscoveredCommunity[] = [];
+    for (let from = offset; from <= 10000;) {
+      let query = client.rpc('public_community_discovery');
+      if (quoted) query = query.or(`name.imatch.${quoted},city_label.imatch.${quoted}`);
+      if (join_policy) query = query.eq('join_policy', join_policy);
+      const { data: rows, error } = await query
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, from + limit);
+      if (error) throw toClientError(error);
+      const found = (rows ?? []).map(validatePublicCommunity);
+      const relations = await readDiscoveryRelations(
+        client,
+        userId,
+        found.map(({ id }) => id)
+      );
+      for (const [index, community] of found.entries()) {
+        const relation = relations.get(community.id) ?? 'none';
+        if (relation === 'closed') continue;
+        if (communities.length === limit) {
+          const next = from + index;
+          return { communities, next_offset: next <= 10000 ? next : null };
+        }
+        communities.push({ ...community, relation });
+      }
+      if (found.length <= limit) break;
+      from += found.length;
     }
-    const { data: rows, error } = await query
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(offset, offset + limit);
-    if (error) throw toClientError(error);
-    const communities: PublicCommunity[] = (rows ?? [])
-      .slice(0, limit)
-      .map(validatePublicCommunity);
-    return {
-      communities,
-      next_offset: (rows?.length ?? 0) > limit && offset + limit <= 10000 ? offset + limit : null
-    };
+    return { communities, next_offset: null };
   });
 
 export const getPublicCommunity = createServerFn({ method: 'GET' })

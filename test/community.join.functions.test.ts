@@ -22,6 +22,11 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: mocks.setResponseHeader }));
 vi.mock('../src/lib/supabase/server', () => ({ getServerClient: mocks.getServerClient }));
 
+import {
+  acceptMyCommunityInvitation,
+  getMyCommunityEntry,
+  getMyNotificationCommunity
+} from '../src/features/community/community-entry.functions';
 import { acceptInvitation, joinCommunity } from '../src/features/community/community.functions';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -138,5 +143,99 @@ describe('community join server functions', () => {
       'COMMUNITY_JOIN_FAILED'
     );
     await expect(acceptInvitation({ data: { token } })).rejects.toThrow('COMMUNITY_JOIN_FAILED');
+  });
+});
+
+describe('community entry server functions', () => {
+  const community = { community_id: id };
+  const notification = { notificationId: id };
+  function entryClient(data: unknown, error: unknown = null, claimed = true) {
+    const result = { data, error };
+    const rpc = vi
+      .fn<(name: string, args: unknown) => unknown>()
+      .mockReturnValue(Object.assign(Promise.resolve(result), { single: async () => result }));
+    return { ...client(claimed), rpc };
+  }
+
+  it('validates input and claims before any database call', async () => {
+    await expect(getMyCommunityEntry({ data: { community_id: 'bad' } })).rejects.toThrow(
+      'INVALID_COMMUNITY_INPUT'
+    );
+    await expect(
+      acceptMyCommunityInvitation({ data: { ...community, user_id: id } })
+    ).rejects.toThrow('INVALID_COMMUNITY_INPUT');
+    await expect(getMyNotificationCommunity({ data: community })).rejects.toThrow(
+      'INVALID_COMMUNITY_INPUT'
+    );
+    expect(mocks.getServerClient).not.toHaveBeenCalled();
+    const guest = entryClient(null, null, false);
+    mocks.getServerClient.mockReturnValue(guest);
+    await expect(getMyCommunityEntry({ data: community })).rejects.toThrow('UNAUTHENTICATED');
+    await expect(acceptMyCommunityInvitation({ data: community })).rejects.toThrow(
+      'UNAUTHENTICATED'
+    );
+    await expect(getMyNotificationCommunity({ data: notification })).rejects.toThrow(
+      'UNAUTHENTICATED'
+    );
+    expect(guest.rpc).not.toHaveBeenCalled();
+  });
+
+  it('decodes the state and drops the fields it does not carry', async () => {
+    const empty = {
+      name: null,
+      visibility: null,
+      join_policy: null,
+      member_count: null,
+      inviter_name: null,
+      expires_at: null,
+      requested_at: null,
+      via_invitation: null
+    };
+    const unavailable = entryClient({ state: 'unavailable', ...empty });
+    mocks.getServerClient.mockReturnValue(unavailable);
+    await expect(getMyCommunityEntry({ data: community })).resolves.toEqual({
+      state: 'unavailable'
+    });
+    expect(unavailable.rpc).toHaveBeenCalledExactlyOnceWith('get_my_community_entry', {
+      p_community_id: id
+    });
+    mocks.getServerClient.mockReturnValue(
+      entryClient({ state: 'declined', ...empty, name: 'Padel' })
+    );
+    await expect(getMyCommunityEntry({ data: community })).resolves.toEqual({
+      state: 'declined',
+      name: 'Padel'
+    });
+    mocks.getServerClient.mockReturnValue(entryClient({ state: 'invited', ...empty }));
+    await expect(getMyCommunityEntry({ data: community })).rejects.toThrow('UNREADABLE_RESPONSE');
+  });
+
+  it('accepts without a token and maps the join errors', async () => {
+    const accepted = entryClient({ community_id: id, status: 'pending' });
+    mocks.getServerClient.mockReturnValue(accepted);
+    await expect(acceptMyCommunityInvitation({ data: community })).resolves.toEqual({
+      community_id: id,
+      status: 'pending'
+    });
+    expect(accepted.rpc).toHaveBeenCalledExactlyOnceWith('accept_my_community_invitation', {
+      p_community_id: id
+    });
+    mocks.getServerClient.mockReturnValue(entryClient(null, { code: 'PJ004' }));
+    await expect(acceptMyCommunityInvitation({ data: community })).rejects.toThrow(
+      'INVITATION_REVOKED'
+    );
+  });
+
+  it('returns the community of a notification, or null', async () => {
+    const found = entryClient(id);
+    mocks.getServerClient.mockReturnValue(found);
+    await expect(getMyNotificationCommunity({ data: notification })).resolves.toEqual(community);
+    expect(found.rpc).toHaveBeenCalledExactlyOnceWith('get_my_notification_community', {
+      p_notification_id: id
+    });
+    mocks.getServerClient.mockReturnValue(entryClient(null));
+    await expect(getMyNotificationCommunity({ data: notification })).resolves.toEqual({
+      community_id: null
+    });
   });
 });

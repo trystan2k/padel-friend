@@ -5039,6 +5039,13 @@ export type Database = {
           status: Database["public"]["Enums"]["community_membership_status"]
         }[]
       }
+      accept_my_community_invitation: {
+        Args: { p_community_id: string }
+        Returns: {
+          community_id: string
+          status: Database["public"]["Enums"]["community_membership_status"]
+        }[]
+      }
       accept_my_notification_invitation: {
         Args: { p_notification_id: string }
         Returns: {
@@ -5424,6 +5431,20 @@ export type Database = {
         Args: { p_actor_id: string; p_match_event_id: string; p_request_id: string }
         Returns: Json
       }
+      get_my_community_entry: {
+        Args: { p_community_id: string }
+        Returns: {
+          expires_at: string
+          inviter_name: string
+          join_policy: Database["public"]["Enums"]["community_join_policy"]
+          member_count: number
+          name: string
+          requested_at: string
+          state: string
+          via_invitation: boolean
+          visibility: Database["public"]["Enums"]["community_visibility"]
+        }[]
+      }
       get_my_community_notification_timezone: {
         Args: { p_notification_id: string }
         Returns: string
@@ -5484,6 +5505,7 @@ export type Database = {
           total_count: number
         }[]
       }
+      get_my_notification_community: { Args: { p_notification_id: string }; Returns: string }
       get_my_notification_target: {
         Args: { p_notification_id: string }
         Returns: {
@@ -6984,6 +7006,13 @@ export type Database = {
           p_data: Json
         }
         Returns: undefined
+      }
+      redeem_community_invitation: {
+        Args: { p_actor: string; p_invitation_id: string; p_repeatable: boolean }
+        Returns: {
+          community_id: string
+          status: Database["public"]["Enums"]["community_membership_status"]
+        }[]
       }
       register_my_push_subscription: {
         Args: {
