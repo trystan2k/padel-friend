@@ -4978,6 +4978,7 @@
     "waitingBody": "{{community}} recebeu seu pedido. Avisaremos quando a administração responder.",
     "accepted": "Convite aceito",
     "sent": "Pedido enviado",
+    "moment": "{{day}}, {{time}}",
     "waitingAdmin": "Aguardando a administração",
     "adminsDecide": "A administração decide quem entra",
     "privateUntil": "Privado até sua aprovação",

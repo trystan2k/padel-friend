@@ -69,6 +69,7 @@ const request: MyCommunity = {
 let online = true;
 /** The reply for one community's page; a test may hold it back or fail it. */
 let answers: Record<string, () => Promise<SwitchVerdict> | SwitchVerdict>;
+const meLoader = vi.fn<() => null>(() => null);
 const loader = vi.fn<(id: string | null) => Promise<Data>>();
 
 function held() {
@@ -139,6 +140,8 @@ async function mount({
   const me = createRoute({
     getParentRoute: () => root,
     path: '/me',
+    loader: () => meLoader(),
+    staleTime: Number.POSITIVE_INFINITY,
     component: () => <h1>Me</h1>
   });
   const router = createRouter({
@@ -187,6 +190,7 @@ beforeEach(() => {
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
   window.scrollTo = () => {};
   answers = {};
+  meLoader.mockClear();
   loader.mockReset();
   loader.mockImplementation(async (id) => ({
     community: id,
@@ -360,6 +364,18 @@ describe('switching', () => {
     await pick('Beta Club');
     await screen.findByText('Matches of b (ok)');
     expect(loader.mock.calls.map(([id]) => id)).toEqual(['b']);
+  });
+
+  it('keeps what other pages have cached', async () => {
+    answers.b = () => 'failed';
+    const router = await mount();
+    await act(async () => router.navigate({ to: '/me' }));
+    await act(async () => router.history.back());
+    await screen.findByText('Matches of a (ok)');
+    await pick('Beta Club');
+    await within(await sheet()).findByRole('alert');
+    await act(async () => router.navigate({ to: '/me' }));
+    expect(meLoader).toHaveBeenCalledTimes(1);
   });
 
   it('lets the last tap win and drops an older answer', async () => {

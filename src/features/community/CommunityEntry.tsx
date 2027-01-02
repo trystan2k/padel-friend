@@ -38,7 +38,7 @@ type CommunityEntryProps = {
 };
 
 /** "Today, 10:02" in the player's community zone; without one, UTC and it says so. */
-function moment(instant: string, asOf: string, locale: string, timeZone: string | null): string {
+function moment(instant: string, asOf: string, locale: string, timeZone: string | null) {
   const zone = timeZone ?? 'UTC';
   const days = dayNumber(instant, zone) - dayNumber(asOf, zone);
   const day =
@@ -50,9 +50,10 @@ function moment(instant: string, asOf: string, locale: string, timeZone: string 
           timeZone: zone
         }).format(new Date(instant));
   const time = startTime(instant, locale, zone);
-  return `${day.charAt(0).toLocaleUpperCase(locale)}${day.slice(1)}, ${time}${
-    timeZone === null ? ` ${zoneName(instant, locale, zone)}` : ''
-  }`;
+  return {
+    day: `${day.charAt(0).toLocaleUpperCase(locale)}${day.slice(1)}`,
+    time: timeZone === null ? `${time} ${zoneName(instant, locale, zone)}` : time
+  };
 }
 
 /** The viewer on the left; the inviter, or the community without one, on the right. */
@@ -168,7 +169,10 @@ function Waiting({
             t(entry.via_invitation ? 'communityEntry.accepted' : 'communityEntry.sent'),
             'done'
           )}
-          meta={moment(entry.requested_at, view.asOf, i18n.resolvedLanguage ?? 'en', view.timeZone)}
+          meta={t(
+            'communityEntry.moment',
+            moment(entry.requested_at, view.asOf, i18n.resolvedLanguage ?? 'en', view.timeZone)
+          )}
         />
         <ListRow
           key="admin"

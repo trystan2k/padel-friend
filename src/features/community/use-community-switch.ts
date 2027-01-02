@@ -94,8 +94,12 @@ async function runSwitch<Data>(router: AnyRouter, request: SwitchRequest<Data>) 
   const tap = ++store.latest;
   const from = addressOf(router.state.location);
   store.set({ pending: { id, name, pages: [from] }, failure: null, shown: null });
-  // Neither an earlier visit nor an earlier failed try may answer for this one.
-  router.clearCache();
+  // Neither an earlier visit nor an earlier failed try may answer for this one. Other pages keep
+  // theirs: a switch that fails must cost the player nothing.
+  const targets = new Set(
+    router.matchRoutes(router.buildLocation(destination)).map((match) => match.id)
+  );
+  router.clearCache({ filter: (match) => targets.has(match.id) });
   const matches = await router.preloadRoute(destination);
   if (tap !== store.latest) return;
   const moved = addressOf(router.state.location) !== from;
