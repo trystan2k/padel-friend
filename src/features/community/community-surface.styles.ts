@@ -15,113 +15,34 @@ export const communityStyles = stylex.create({
   // Under the shared head: the overview and the states without a community.
   content: {
     display: 'grid',
-    gap: 'var(--space-14)',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gap: 'var(--space-24)',
     paddingInlineStart: 'max(var(--space-24), env(safe-area-inset-left))',
     paddingInlineEnd: 'max(var(--space-24), env(safe-area-inset-right))',
     paddingBlockStart: 'var(--space-24)',
-    paddingBlockEnd: 'var(--space-20)'
-  },
-  heading: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)'
+    paddingBlockEnd: 'var(--space-32)'
   },
   body: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
-  stack: { display: 'grid', gap: 'var(--space-8)' },
   card: { display: 'grid', gap: 'var(--space-10)' },
-  inline: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', alignItems: 'center' },
-  chip: {
-    paddingBlock: 'var(--space-4)',
-    paddingInline: 'var(--space-10)',
-    borderRadius: 'var(--radius-12)',
-    backgroundColor: 'var(--color-green-soft)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--font-size-12)'
-  },
-  metrics: {
+  // A region: its heading or first line, then its cards.
+  group: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    gap: 'var(--space-8)',
-    margin: 0
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gap: 'var(--space-12)'
   },
-  // Ex7RD: value above label. DOM keeps term before value for assistive tech; order flips visually.
-  metricItem: { display: 'flex', flexDirection: 'column-reverse', gap: 'var(--space-2)' },
-  metric: {
+  description: {
     margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-24)',
-    fontWeight: 'var(--font-weight-extrabold)'
+    fontSize: 'var(--font-size-16)',
+    lineHeight: 'var(--font-line-height-body)',
+    whiteSpace: 'pre-line'
   },
-  // Ex7RD: two equal actions that wrap when a translation needs the room.
-  summaryActions: { alignItems: 'stretch' },
-  summaryAction: {
-    flex: '1 1 calc(var(--space-40) * 3)',
-    minWidth: 0,
-    // Narrower than the shared button padding, so "Create match" stays on one line at 390px.
-    paddingInline: 'var(--space-12)'
-  },
-  noticeLink: {
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    textDecoration: 'none'
-  },
-  matchList: {
+  pills: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 'var(--space-8)',
     margin: 0,
     padding: 0,
-    listStyle: 'none',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflow: 'hidden'
+    listStyle: 'none'
   },
-  matchItem: {
-    borderBlockStartWidth: { default: 'var(--border-width-sm)', ':first-child': 0 },
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  },
-  match: {
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    minHeight: 'calc(var(--space-40) + var(--space-20) + var(--space-8))',
-    paddingBlock: 'var(--space-8)',
-    paddingInline: 'var(--space-16)',
-    color: 'var(--color-text)',
-    textDecoration: 'none',
-    // Drawn inside the row: the list clips overflow to its rounded corners.
-    ':focus-visible': {
-      outline: 'var(--focus-width) solid var(--color-focus)',
-      outlineOffset: 'calc(-1 * var(--space-4))'
-    }
-  },
-  matchText: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-2)',
-    flex: 1,
-    minWidth: 0
-  },
-  matchVenue: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-bold)' },
-  chevron: {
-    flexShrink: 0,
-    width: 'var(--space-20)',
-    height: 'var(--space-20)',
-    color: 'var(--color-muted)'
-  },
-  // Ex7RD upcoming rows: a time column over a day column, then venue and participation.
-  when: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    justifyItems: 'start',
-    // Fits "12:30 PM", so venue names line up in 12-hour locales.
-    minWidth: 'calc(var(--space-40) + var(--space-32))'
-  },
-  whenTime: { fontSize: 'var(--font-size-16)', fontWeight: 'var(--font-weight-extrabold)' },
-  whenDay: {
-    color: 'var(--color-muted)',
-    fontSize: 'var(--font-size-13)',
-    fontWeight: 'var(--font-weight-semibold)'
-  }
+  pill: { display: 'flex', minWidth: 0 }
 });

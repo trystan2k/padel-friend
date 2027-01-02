@@ -22,6 +22,7 @@ const en: {
     noResults: string;
     discoverableLabel: string;
   };
+  communitySurface: { none: { title: string } };
 } = JSON.parse(
   readFileSync(new URL('../src/locales/en/translation.json', import.meta.url), 'utf8')
 );
@@ -211,7 +212,7 @@ test('private Admin invites an opted-in player; withdrawal removes directory res
   await signIn(page, outsider);
   await page.goto('/community');
   await waitForHydratedPage(page);
-  await expect(page.getByRole('region', { name: en.communityInbox.title })).toBeVisible();
+  await expect(page.getByRole('region', { name: en.communitySurface.none.title })).toBeVisible();
   await page.reload();
   await waitForHydratedPage(page);
   page.off('response', capture);

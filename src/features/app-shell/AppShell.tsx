@@ -44,7 +44,7 @@ export function AppShell() {
           icon: 'plus',
           active: false,
           primary: true,
-          render: <Link to="/matches/create" />
+          render: <Link to="/matches/create" search={community ? { communityId: community } : {}} />
         },
         {
           key: 'community',

@@ -1,11 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
 import type { IconName } from '../../components/ui/Icon/Icon';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -315,37 +316,38 @@ function activityText(
 /** Shown by the community surface, not by Home. */
 export function ActivitySection({ section }: { section: HomeSection<HomeActivity[]> }) {
   const { t, day, number } = useFormat();
+  const router = useRouter();
   return (
-    <section
-      id="home-activity"
-      aria-labelledby="home-activity-heading"
-      {...stylex.props(s.section)}
-    >
-      <div {...stylex.props(s.sectionHeading)}>
-        <h2 id="home-activity-heading" {...stylex.props(s.sectionTitle)}>
-          {t('home.activity.title')}
-        </h2>
-      </div>
-      <Outcome section={section} empty="home.activity.empty">
-        {(items) => (
-          <ul {...stylex.props(s.list)}>
-            {items.map((item) => (
-              <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
-                <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
-                <p {...stylex.props(s.meta)}>
-                  <time dateTime={item.at}>{day(item.at)}</time>
-                  {' · '}
-                  {t(
-                    item.scope === 'global'
-                      ? 'home.activity.scopeGlobal'
-                      : 'home.activity.scopeCommunity'
-                  )}
-                </p>
-              </Card>
-            ))}
-          </ul>
-        )}
-      </Outcome>
-    </section>
+    <HomeRegion id="home-activity" title={t('home.activity.title')}>
+      {section.status === 'error' ? (
+        <LoadError
+          afterAction
+          headingLevel={3}
+          title={t('communitySurface.activityError')}
+          onRetry={() => router.invalidate()}
+        />
+      ) : (
+        <Outcome section={section} empty="home.activity.empty">
+          {(items) => (
+            <ul {...stylex.props(s.list)}>
+              {items.map((item) => (
+                <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
+                  <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
+                  <p {...stylex.props(s.meta)}>
+                    <time dateTime={item.at}>{day(item.at)}</time>
+                    {' · '}
+                    {t(
+                      item.scope === 'global'
+                        ? 'home.activity.scopeGlobal'
+                        : 'home.activity.scopeCommunity'
+                    )}
+                  </p>
+                </Card>
+              ))}
+            </ul>
+          )}
+        </Outcome>
+      )}
+    </HomeRegion>
   );
 }

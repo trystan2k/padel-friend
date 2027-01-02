@@ -42,7 +42,6 @@ vi.mock('../src/features/leagues/league.functions', () => ({
 }));
 
 import { LeagueDetailPage } from '../src/features/leagues/LeagueDetailPage';
-import { LeagueEntries } from '../src/features/leagues/LeagueEntries';
 import {
   LeagueListPage,
   LeaguesTabError,
@@ -685,29 +684,6 @@ describe('League list and entries', () => {
     expect(names.findIndex((text) => text.includes('Early Cup'))).toBeLessThan(
       names.findIndex((text) => text.includes('Late Cup'))
     );
-  });
-
-  it('links every active community from the dashboard entry, for members as well as Admins', () => {
-    render(
-      wrap(
-        <LeagueEntries
-          communities={[
-            { id: LEAGUE_COMMUNITY_ID, name: 'Pádel & Amigos' },
-            { id: '22222222-2222-4222-8222-222222222222', name: 'Club B' }
-          ]}
-        />
-      )
-    );
-    expect(screen.getByRole('heading', { level: 2, name: 'Leagues' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Leagues in Club B' }).getAttribute('href')).toBe(
-      '/community/22222222-2222-4222-8222-222222222222/leagues'
-    );
-    expect(screen.getByRole('link', { name: 'Club B statistics' }).getAttribute('href')).toBe(
-      '/community/22222222-2222-4222-8222-222222222222/statistics'
-    );
-    cleanup();
-    const { container } = render(wrap(<LeagueEntries communities={[]} />));
-    expect(container.textContent).toBe('');
   });
 });
 

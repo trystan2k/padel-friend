@@ -7,6 +7,7 @@ import { trustedClient } from '../test/helpers/trusted-client';
 import { waitForHydratedPage } from './auth-helpers';
 
 type Copy = {
+  communitySurface: { joinRequests_one: string; place: { title: string } };
   language: string;
   theme: string;
   appShell: { navigation: string; nav: { community: string } };
@@ -175,7 +176,7 @@ async function openCommunityTab(page: Page) {
     .getByRole('link', { name: en.appShell.nav.community, exact: true })
     .click();
   await expect(page).toHaveURL(/\/community\/?(?:\?|$)/);
-  await expect(page.locator('[data-community-entries]')).toBeVisible();
+  await expect(page.getByRole('region', { name: en.communitySurface.place.title })).toBeVisible();
 }
 
 /**
@@ -521,10 +522,12 @@ test('real admin requests, membership, settings, venues and audit stay protected
 
   await signIn(page, owner);
   const route = `/community/${communityId}/admin`;
-  const adminEntry = { name: communityName, exact: true };
-  await expect(page.getByRole('link', adminEntry)).toHaveCount(0);
+  const requestsEntry = {
+    name: en.communitySurface.joinRequests_one.replace('{{count}}', '1')
+  };
+  await expect(page.getByRole('link', requestsEntry)).toHaveCount(0);
   await openCommunityTab(page);
-  const adminLink = page.locator('[data-community-entries]').getByRole('link', adminEntry);
+  const adminLink = page.getByRole('link', requestsEntry);
   await expect(adminLink).toHaveAttribute('href', `${route}/requests`);
   await adminLink.click();
   await waitForHydratedPage(page);
@@ -596,9 +599,7 @@ test('real admin requests, membership, settings, venues and audit stay protected
   const memberPage = await memberContext.newPage();
   await signIn(memberPage, request);
   await openCommunityTab(memberPage);
-  await expect(
-    memberPage.locator('[data-community-entries]').getByRole('link', adminEntry)
-  ).toHaveCount(0);
+  await expect(memberPage.locator('a[href*="/admin"]')).toHaveCount(0);
   await memberPage.goto(`${route}/members`);
   await expect(
     memberPage.getByRole('heading', { name: en.communityAdmin.accessDeniedTitle })

@@ -1,5 +1,4 @@
 import { Link, useParams } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
@@ -25,8 +24,6 @@ type CommunityHeadProps = {
   unread: number | null;
   /** The ranking view, kept when the community changes. */
   by?: 'league';
-  /** An icon button beside the bell, in the app header. */
-  action?: ReactNode;
 };
 
 /** The head every Community tab shares, so nothing moves from one tab to the next. */
@@ -37,8 +34,7 @@ export function CommunityHead({
   communities = [],
   myCommunities = null,
   unread,
-  by,
-  action
+  by
 }: CommunityHeadProps) {
   const { t } = useTranslation();
   // The tab's index page keeps its own address, so its head stays mounted and keeps the focus.
@@ -119,31 +115,29 @@ export function CommunityHead({
       ]}
     />
   );
-  // A community the reader cannot see has no name, but the others can still be chosen.
-  const elsewhere = communityId === null && communities.length > 0;
+  // Without a community the page has a plain title; one the reader cannot see has no name either,
+  // but the others can still be chosen.
   return (
     <>
       <AppHeader
         as="div"
         brand={t('publicHomepage.brand')}
-        actions={
-          <>
-            {action}
-            <NotificationBadge count={unread} size="sm" />
-          </>
-        }
+        actions={<NotificationBadge count={unread} size="sm" />}
         // On every tab, so the wordmark does not change size between them.
         compact
       />
-      {elsewhere ? (
-        <TabPageHead title={t('appShell.nav.community')} switcher={switcher('pill')}>
+      {communityId === null ? (
+        <TabPageHead
+          title={t('appShell.nav.community')}
+          switcher={communities.length > 0 && switcher('pill')}
+        >
           {tabs}
         </TabPageHead>
       ) : (
         <TabPageHead
           variant="community"
           title={pending?.name ?? name ?? t('appShell.nav.community')}
-          switcher={communityId !== null && switcher('heading')}
+          switcher={switcher('heading')}
         >
           {tabs}
         </TabPageHead>

@@ -16,10 +16,11 @@ import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { listMyCommunities } from './community.functions';
 import { switcherStyles as s } from './community-switcher-sheet.styles';
 import type { MyCommunity } from './my-communities';
+import { WaitingCommunityList } from './WaitingCommunityList';
+import { waitingOf } from './waiting-communities';
 import { failureText, useCommunitySwitch, type SwitchVerdict } from './use-community-switch';
 
 type Member = Extract<MyCommunity, { relation: 'member' }>;
-type Waiting = Exclude<MyCommunity, Member>;
 
 type CommunitySwitcherSheetProps<Data> = {
   /** The memberships' names, shown alone when `myCommunities` could not be read. */
@@ -104,14 +105,7 @@ export function CommunitySwitcherSheet<Data>({
         Number(b.id === selectedId) - Number(a.id === selectedId) ||
         a.name.localeCompare(b.name, locale)
     );
-  // Invitations before requests, each by name.
-  const waiting = data
-    ?.filter((community): community is Waiting => community.relation !== 'member')
-    .sort(
-      (a, b) =>
-        Number(b.relation === 'invited') - Number(a.relation === 'invited') ||
-        a.name.localeCompare(b.name, locale)
-    );
+  const waiting = data && waitingOf(data, locale);
 
   const close = () => {
     setAsked(false);
@@ -154,19 +148,6 @@ export function CommunitySwitcherSheet<Data>({
       </StatusBadge>
     ) : undefined;
   };
-  const waitingNote = (community: Waiting) => {
-    if (community.relation === 'invited')
-      return community.inviter_name === null
-        ? t('communitySwitcher.invited')
-        : t('communitySwitcher.invitedBy', { name: community.inviter_name });
-    return t('communitySwitcher.asked', {
-      when: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-        -community.days_ago,
-        'day'
-      )
-    });
-  };
-
   return (
     <>
       <CommunitySwitcher
@@ -238,33 +219,7 @@ export function CommunitySwitcherSheet<Data>({
               id="switcher-waiting"
               title={t('communitySwitcher.notInYet')}
             />
-            <ListCard xstyle={s.card}>
-              {waiting.map((community) => (
-                <CommunityRow
-                  key={community.id}
-                  name={community.name}
-                  glyph={Array.from(community.name.trim())[0]?.toUpperCase()}
-                  state="waiting"
-                  note={waitingNote(community)}
-                  status={
-                    <StatusBadge tone="warning">
-                      {t(
-                        community.relation === 'invited'
-                          ? 'communitySwitcher.invitedPill'
-                          : 'communitySwitcher.requestedPill'
-                      )}
-                    </StatusBadge>
-                  }
-                  render={
-                    <Link
-                      to="/community/$communityId/join"
-                      params={{ communityId: community.id }}
-                      onClick={close}
-                    />
-                  }
-                />
-              ))}
-            </ListCard>
+            <WaitingCommunityList communities={waiting} onOpen={close} xstyle={s.card} />
           </section>
         )}
         <ListCard xstyle={s.card}>

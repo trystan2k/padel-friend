@@ -904,25 +904,18 @@ describe('Home layout contract', () => {
     expect(route).not.toContain('navClearance');
   });
 
-  it('relocates profile, management, inbox and discovery to the community surface', () => {
+  it('relocates profile, management, inbox and discovery off Home', () => {
     const route = readFileSync('src/routes/_protected.dashboard.tsx', 'utf8');
     expect(route).not.toContain('<PlayerProfile');
     expect(route).not.toContain('home-profile');
     expect(route).not.toContain('home-community');
-    const entries = readFileSync('src/features/community/CommunitySurface.tsx', 'utf8');
+    const overview = readFileSync('src/features/community/CommunityOverview.tsx', 'utf8');
     // D5 (U18): the platform-admin entry lives on Me; community-scoped entries stay here.
-    expect(entries).not.toContain('PlatformAdminEntry');
-    expect(entries).not.toContain('platformAdmin');
-    expect(readFileSync('src/features/player/PlayerProfile.tsx', 'utf8')).toContain(
-      '<PlatformAdminEntry'
-    );
-    for (const entry of [
-      'CommunityAdminEntries',
-      'LeagueEntries',
-      'CommunityInbox',
-      'InvitationDiscoverability'
-    ])
-      expect(entries).toContain(`<${entry}`);
+    expect(overview).not.toContain('PlatformAdmin');
+    expect(overview).toContain('<CommunityInbox');
+    const profile = readFileSync('src/features/player/PlayerProfile.tsx', 'utf8');
+    expect(profile).toContain('<PlatformAdminEntry');
+    expect(profile).toContain('<InvitationDiscoverability');
   });
 
   it('keeps the Home styles token-driven', () => {

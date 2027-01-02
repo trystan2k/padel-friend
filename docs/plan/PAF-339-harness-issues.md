@@ -24,3 +24,9 @@
 - A visual check that seeds several communities hits `COMMUNITY_CREATE_RATE_LIMITED`; the temporary spec had to age `communities.created_at` with SQL between creations.
 - `issueInvitation` no longer returns the token, so a test that redeems a token has to issue it with the `issue_community_invitation` database function.
 - `e2e/*.spec.ts` read copy with placeholders straight from the locale files; a key that gains `{{name}}` still type-checks and only fails in the full E2E run.
+
+# PAF-346 harness issues
+
+- A visual check that creates communities beside the league fixtures fails in `cleanup()` (`communities_created_by_fkey`): the fixtures only remove their own community. Harmless, the next E2E run resets the stack.
+- The epic's fast gate does not run E2E, and copy keys removed from the locale files show up in E2E specs only through `pnpm typecheck`; links and regions that moved (`community-admin`, `leagues`, `community-admin-expansion`) show only in a full E2E run.
+- Screenshotting a Pencil frame in dark mode and setting the wrapper back to `{mode: "light"}` is saved to disk as a new `theme` property on the wrapper, so the `.pen` file shows as modified. `Update(id, {theme: {}})` removes it.

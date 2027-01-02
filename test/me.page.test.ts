@@ -93,8 +93,8 @@ describe('Me composition sources', () => {
     expect(read('src/features/community/community-surface.ts')).not.toContain('platformAdmin');
     expect(profile).toContain('<PlatformAdminEntry allowed={platformAdmin} />');
     expect(read('src/routes/_protected.me.tsx')).toContain('platformAdmin={platformAdmin}');
-    // Community-scoped entries stay on the Community surface.
-    expect(read('src/features/community/CommunitySurface.tsx')).toContain('<CommunityAdminEntries');
+    // The player's own invitation setting is on Me too.
+    expect(profile).toContain('<InvitationDiscoverability />');
   });
 
   it('orders vARtQ sections: identity, level card, shortcuts, level review, journey, sign-out', () => {

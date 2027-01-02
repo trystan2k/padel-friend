@@ -102,7 +102,6 @@ import { InviteeSearch } from '../src/features/community/InviteeSearch';
 import { InvitationDiscoverability } from '../src/features/community/InvitationDiscoverability';
 import {
   CommunityAdminDenied,
-  CommunityAdminEntries,
   CommunityAdminScreen
 } from '../src/features/community/CommunityAdmin';
 
@@ -345,11 +344,11 @@ describe('community admin UI', () => {
       </I18nextProvider>
     );
 
-    const checkbox = await screen.findByRole('checkbox');
-    await waitFor(() => expect(checkbox.hasAttribute('disabled')).toBe(false));
+    const toggle = await screen.findByRole('switch');
+    await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
     expect(screen.queryByText('Discoverability preference saved.')).toBeNull();
 
-    await user.click(checkbox);
+    await user.click(toggle);
 
     expect(await screen.findByText('Discoverability preference saved.')).toBeTruthy();
     expect(mocks.setDiscoverability).toHaveBeenCalledWith({ data: { enabled: true } });
@@ -361,22 +360,22 @@ describe('community admin UI', () => {
         <InvitationDiscoverability />
       </I18nextProvider>
     );
-    const checkbox = await screen.findByRole('checkbox');
-    await waitFor(() => expect(checkbox.hasAttribute('disabled')).toBe(false));
+    const toggle = await screen.findByRole('switch');
+    await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
 
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
-    await user.click(checkbox);
+    await user.click(toggle);
     expect((await screen.findByRole('alert')).textContent).toContain('Nothing was saved');
     expect(mocks.setDiscoverability).not.toHaveBeenCalled();
 
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     mocks.setDiscoverability.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     mocks.getDiscoverability.mockResolvedValueOnce({ enabled: true });
-    await user.click(checkbox);
+    await user.click(toggle);
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain("couldn't confirm the preference")
     );
-    await waitFor(() => expect(checkbox).toHaveProperty('checked', true));
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
   });
   it('issues no invitation offline and flags an unconfirmed transport failure', async () => {
     const { user, dialog } = await openInviteeSearch([
@@ -919,21 +918,6 @@ describe('community admin UI', () => {
       vi.useRealTimers();
     }
   });
-  it('renders only supplied authorized community admin destinations', () => {
-    const { rerender } = render(
-      <I18nextProvider i18n={createI18n('en')}>
-        <CommunityAdminEntries communities={[{ id: community.id, name: community.name }]} />
-      </I18nextProvider>
-    );
-    expect(screen.getByRole('link', { name: community.name })).toBeTruthy();
-    rerender(
-      <I18nextProvider i18n={createI18n('en')}>
-        <CommunityAdminEntries communities={[]} />
-      </I18nextProvider>
-    );
-    expect(screen.queryByRole('link')).toBeNull();
-  });
-
   it('renders pending access request and approves via keyboard-accessible button', async () => {
     const user = userEvent.setup();
     mount('requests');

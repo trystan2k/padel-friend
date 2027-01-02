@@ -10,6 +10,7 @@ import { Card } from '../../components/ui/Card/Card';
 import { Icon } from '../../components/ui/Icon/Icon';
 import { IconButton } from '../../components/ui/IconButton/IconButton';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { InvitationDiscoverability } from '../community/InvitationDiscoverability';
 import { PlatformAdminEntry } from '../level-reviews/PlatformAdminEntry';
 import { cleanupPushDeviceForLogout } from '../notifications/push-browser';
 import type { MeStatistics } from './me-statistics';
@@ -268,6 +269,7 @@ export function PlayerProfile({
           </li>
         </ul>
       </nav>
+      <InvitationDiscoverability />
       <Card>
         <div {...stylex.props(s.fact)}>
           <span>{t('profile.dominantHand')}</span>

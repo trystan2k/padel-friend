@@ -1,13 +1,12 @@
 import { rootStyles } from '../../root.styles';
 import { useOwnRetry } from '../../components/RefreshStatusProvider';
 import * as stylex from '@stylexjs/stylex';
-import { Link, Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { Outlet, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
-import { ListRow } from '../../components/ui/ListRow/ListRow';
 import type { CommunityAdminScreenProps } from './community-admin.types';
 import { styles } from './community-admin.styles';
 import { CommunityAdminDispatcher } from './CommunityAdminViews';
@@ -82,38 +81,6 @@ export function CommunityAdminLoading() {
   return (
     <section {...stylex.props(styles.page, styles.statePage)}>
       <output {...stylex.props(styles.copy)}>{t('communityAdmin.loading')}</output>
-    </section>
-  );
-}
-
-export function CommunityAdminEntries({
-  communities
-}: {
-  communities: { id: string; name: string }[];
-}) {
-  const { t } = useTranslation();
-  if (!communities.length) return null;
-  return (
-    <section
-      aria-label={t('communityAdmin.yourCommunities')}
-      {...stylex.props(styles.adminEntries)}
-    >
-      <h2 {...stylex.props(styles.sectionTitle)}>{t('communityAdmin.yourCommunities')}</h2>
-      <ul {...stylex.props(styles.adminEntryList)}>
-        {communities.map((item) => (
-          <li key={item.id} {...stylex.props(styles.adminEntry)}>
-            <ListRow
-              title={item.name}
-              render={
-                <Link
-                  to="/community/$communityId/admin/requests"
-                  params={{ communityId: item.id }}
-                />
-              }
-            />
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

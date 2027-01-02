@@ -92,6 +92,7 @@ describe('AppShell', () => {
     expect(href('Matches')).toBe(`/matches?community=${chosen}`);
     expect(href('Community')).toContain(chosen);
     expect(href('Me')).toBe('/me');
+    expect(href('Create a match')).toBe(`/matches/create?communityId=${chosen}`);
   });
 
   it('never marks the central Create action as current', async () => {

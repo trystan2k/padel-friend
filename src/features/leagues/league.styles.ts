@@ -65,21 +65,5 @@ export const styles = stylex.create({
     margin: 0,
     padding: 0,
     listStyle: 'none'
-  },
-  entryGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: 0,
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflow: 'hidden'
-  },
-  entryDivider: {
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
   }
 });

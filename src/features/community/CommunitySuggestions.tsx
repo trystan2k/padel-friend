@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
@@ -11,10 +11,22 @@ import { useCommunityJoin } from './use-community-join';
 const login = () => window.location.assign('/login?next=/community/find');
 
 /** Two communities the player can join straight away, and the way to all of them. */
-export function CommunitySuggestions({ communities }: { communities: ListedCommunity[] }) {
+export function CommunitySuggestions({
+  communities,
+  onJoined
+}: {
+  communities: ListedCommunity[];
+  /** A join that made the player a member. */
+  onJoined?: (communityId: string) => void;
+}) {
   const { t } = useTranslation();
   const headingId = useId();
   const joins = useCommunityJoin({ onExpired: login });
+  const joinedId = joins.lastJoined?.id;
+  const announce = useEffectEvent((id: string) => onJoined?.(id));
+  useEffect(() => {
+    if (joinedId) announce(joinedId);
+  }, [joinedId]);
   // Fixed on arrival: a card the player joins stays.
   const [shown] = useState(() =>
     communities
