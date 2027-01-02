@@ -564,6 +564,25 @@ describe('notification detail page', () => {
     expect(mocks.community).not.toHaveBeenCalled();
   });
 
+  it('shows a newer read of the community over the one it opened with', async () => {
+    const page = mountCommunity(invited);
+    await screen.findByRole('heading', { name: invitedTitle });
+
+    page.rerender(
+      <I18nextProvider i18n={createI18n('en')}>
+        <NotificationDetailPage
+          notificationId={notificationId}
+          target={unavailable}
+          community={entryView(communityId, { state: 'unavailable' })}
+        />
+      </I18nextProvider>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: en.communityEntry.expiredTitle })
+    ).toBeTruthy();
+  });
+
   it('retries a failed mark-read mutation instead of only refreshing the target', async () => {
     mocks.markRead.mockRejectedValueOnce(new Error('read marking failed'));
     const user = userEvent.setup();

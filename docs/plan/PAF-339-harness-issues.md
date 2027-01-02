@@ -35,3 +35,9 @@
 
 - Adding 13 frames gave a `.pen` diff of 13k insertions and 9k deletions. To check that nothing else changed, the committed file was opened in Pencil from a temporary copy and compared node by node.
 - Playwright `Tab` presses with no pause escape a Base UI dialog before its focus guard runs, which reads as a broken focus trap. About 200ms between presses is enough.
+
+# PAF-339 review fixes
+
+- `pnpm exec vitest related --run` (the command in `AGENTS.md`) uses no unit config, so it also picks up integration files and runs them without the test-stack lock; they fail or skip. Add `--config vitest.unit.config.ts`.
+- `d52ed481` added the join-request row to Home without an E2E run: `community-admin.spec.ts` asserted it was absent there and failed in the next full run.
+- `page.emulateMedia({ colorScheme })` does not switch the app's theme (it follows `html[data-theme]`), so "dark" screenshots taken that way are light.

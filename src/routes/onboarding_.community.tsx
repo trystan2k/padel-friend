@@ -6,16 +6,14 @@ import { getOnboardingStatus } from '../features/player/player.functions';
 import { normalizeReturnPath, optionalReturnPath } from '../features/auth/return-path';
 
 export const Route = createFileRoute('/onboarding_/community')({
+  // Every key is set, so an unknown value in the address does not get through.
   validateSearch: (
     search: Record<string, unknown>
-  ): { q?: string; view?: 'create'; next?: string } => {
-    const q = readSearchText(search.q);
-    return {
-      ...(q ? { q } : {}),
-      ...(search.view === 'create' ? { view: 'create' as const } : {}),
-      ...(search.next !== undefined ? { next: normalizeReturnPath(search.next) } : {})
-    };
-  },
+  ): { q?: string; view?: 'create'; next?: string } => ({
+    q: readSearchText(search.q),
+    view: search.view === 'create' ? 'create' : undefined,
+    next: search.next === undefined ? undefined : normalizeReturnPath(search.next)
+  }),
   beforeLoad: async ({ search }) => {
     const status = await getOnboardingStatus();
     if (!status.authenticated)

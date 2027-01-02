@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { testSupabaseConfig } from './test-supabase-config';
 import { trustedClient } from '../test/helpers/trusted-client';
+import { firstName } from '../src/lib/first-name';
 import { submitAndWaitForAuthDestination, waitForHydratedPage } from './auth-helpers';
 import { sql } from './matches-management-fixtures';
 import { matchPhotoFixture } from '../test/helpers/match-photo-fixtures';
@@ -266,7 +267,7 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await expect(recipientPage).toHaveURL(new RegExp(`/notifications/${notification.id}$`));
     await waitForHydratedPage(recipientPage);
     const invitedTitle = en.communityEntry.invitedBy
-      .replace('{{name}}', admin.displayName)
+      .replace('{{name}}', firstName(admin.displayName))
       .replace('{{community}}', communityName);
     await expect(recipientPage.getByRole('heading', { name: invitedTitle })).toBeVisible();
     const invitation = recipientPage.locator('[data-community-entry="invited"]');
@@ -376,7 +377,7 @@ test('anonymous notification deep link redirects to login with normalized next a
     await expect(
       page.getByRole('heading', {
         name: en.communityEntry.invitedBy
-          .replace('{{name}}', admin.displayName)
+          .replace('{{name}}', firstName(admin.displayName))
           .replace('{{community}}', communityName)
       })
     ).toBeVisible();

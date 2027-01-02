@@ -4,6 +4,7 @@ import { Link, type NavigateOptions } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
+import { PageNotice } from '../../components/RefreshStatusProvider';
 import { BottomSheet } from '../../components/ui/BottomSheet/BottomSheet';
 import { Button } from '../../components/ui/Button/Button';
 import { CommunityRow } from '../../components/ui/CommunityRow/CommunityRow';
@@ -184,7 +185,7 @@ export function CommunitySwitcherSheet<Data>({
       >
         {failed && (
           <Notice tone="error" role="alert">
-            {failureText(t, failed)}
+            {failureText(t, failed, true)}
           </Notice>
         )}
         <ListCard xstyle={s.card} aria-label={t('communitySwitcher.title')}>
@@ -269,11 +270,11 @@ export function CommunitySwitchStatus() {
         {shown !== null && t('communitySwitcher.nowShowing', { community: shown })}
       </div>
       {failure?.onPage && (
-        <div {...stylex.props(s.pageNotice)}>
+        <PageNotice>
           <Notice tone="error" role="alert">
-            {failureText(t, failure)}
+            {failureText(t, failure, false)}
           </Notice>
-        </div>
+        </PageNotice>
       )}
     </>
   );

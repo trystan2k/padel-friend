@@ -8,6 +8,8 @@ export const refreshStatusStyles = stylex.create({
     paddingInline: 'var(--space-20)'
   },
   flush: { paddingInline: 0 },
+  noticeTarget: { alignSelf: 'stretch' },
+  underHeader: { paddingBlockStart: 0 },
   // The brand header has 24px sides.
   wide: {
     paddingInlineStart: 'max(var(--space-24), env(safe-area-inset-left, 0px))',

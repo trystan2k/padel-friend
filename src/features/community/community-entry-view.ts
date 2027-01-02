@@ -69,10 +69,11 @@ async function readMember(communityId: string) {
   const profile = await extra(getMyPlayerProfile(), null);
   if (!profile || profile.display_level === null)
     return { viewerName: profile?.display_name ?? null, places: [] };
+  // Not every available match has a place for the viewer: read a full page, then keep two.
   const places = await extra(
     listMatchEvents({
-      data: { entry: 'available', community_id: communityId, my_level: true, limit: 2 }
-    }).then((list) => openPlacesOf(list.items)),
+      data: { entry: 'available', community_id: communityId, my_level: true, limit: 20 }
+    }).then((list) => openPlacesOf(list.items).slice(0, 2)),
     []
   );
   return { viewerName: profile.display_name, places };

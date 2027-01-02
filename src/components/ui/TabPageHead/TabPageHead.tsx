@@ -29,7 +29,7 @@ export function TabPageHead({
   const community = variant === 'community';
   return (
     <div {...stylex.props(styles.head)}>
-      <div {...stylex.props(styles.row)}>
+      <div {...stylex.props(styles.row, Boolean(switcher) && styles.withSwitcher)}>
         <h1
           ref={titleRef}
           tabIndex={titleRef ? -1 : undefined}

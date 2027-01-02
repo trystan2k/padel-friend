@@ -22,8 +22,8 @@ export type CommunityEntryState =
       via_invitation: boolean;
     }
   /** The inviter is null too when the player did not come by invitation. */
-  | { state: 'active'; name: string; inviter_name: string | null }
-  | { state: 'declined'; name: string }
+  | { state: 'active'; name: string; inviter_name: string | null; via_invitation: boolean }
+  | { state: 'declined'; name: string; via_invitation: boolean }
   | { state: 'unavailable' };
 
 function unreadable(): never {
@@ -32,6 +32,7 @@ function unreadable(): never {
 
 const text = (value: unknown) => (typeof value === 'string' ? value : unreadable());
 const optionalText = (value: unknown) => (value === null ? null : text(value));
+const flag = (value: unknown) => (typeof value === 'boolean' ? value : unreadable());
 const visibility = (value: unknown) =>
   value === 'public' || value === 'private' ? value : unreadable();
 
@@ -54,22 +55,26 @@ export function decodeCommunityEntry(value: unknown): CommunityEntryState {
       };
     }
     case 'waiting':
-      if (typeof row.via_invitation !== 'boolean') unreadable();
       return {
         state: 'waiting',
         name: text(row.name),
         visibility: visibility(row.visibility),
         requested_at: text(row.requested_at),
-        via_invitation: row.via_invitation
+        via_invitation: flag(row.via_invitation)
       };
     case 'active':
       return {
         state: 'active',
         name: text(row.name),
-        inviter_name: optionalText(row.inviter_name)
+        inviter_name: optionalText(row.inviter_name),
+        via_invitation: flag(row.via_invitation)
       };
     case 'declined':
-      return { state: 'declined', name: text(row.name) };
+      return {
+        state: 'declined',
+        name: text(row.name),
+        via_invitation: flag(row.via_invitation)
+      };
     case 'unavailable':
       return { state: 'unavailable' };
     default:

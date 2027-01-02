@@ -62,7 +62,8 @@ const waiting = {
   requested_at: '2030-01-01T10:02:00Z',
   via_invitation: true
 };
-const active = { state: 'active', name, inviter_name: 'Sofía' };
+const active = { state: 'active', name, inviter_name: 'Sofía', via_invitation: true };
+const declined = { state: 'declined', name, via_invitation: false };
 const unavailable = { state: 'unavailable' };
 
 const northside = {
@@ -297,6 +298,79 @@ describe('community invitation', () => {
     await user.click(accept());
 
     expect((await screen.findByRole('alert')).textContent).toBe(copy.acceptFailed);
+    // The status was read again already: there is nothing to try.
+    expect(screen.queryByRole('button', { name: copy.checkAgain })).toBeNull();
+    expect(screen.queryByRole('button', { name: en.notifications.retry })).toBeNull();
+  });
+
+  it('shows the fresh read of the route over its cached one', async () => {
+    const router = await mount();
+    await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+    mocks.entry.mockResolvedValue(waiting);
+
+    await act(() => router.invalidate());
+
+    await title(copy.waitingTitle);
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
+  it('does not show the cached invitation again after accepting and coming back', async () => {
+    const user = userEvent.setup();
+    const router = await mount();
+    await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+    mocks.entry.mockResolvedValue(waiting);
+    await user.click(accept());
+    await title(copy.waitingTitle);
+
+    await act(() => router.navigate({ to: '/dashboard' }));
+    await act(() =>
+      router.navigate({ to: '/community/$communityId/join', params: { communityId } })
+    );
+
+    await title(copy.waitingTitle);
+    expect(screen.queryByRole('button', { name: en.notifications.accept })).toBeNull();
+  });
+
+  it('keeps the answer of an accept over a read of the route made meanwhile', async () => {
+    let answer!: (value: unknown) => void;
+    mocks.accept.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    const router = await mount();
+    await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+    await user.click(accept());
+    mocks.entry.mockResolvedValue(unavailable);
+
+    await act(() => router.invalidate());
+    expect(heading().textContent).toBe(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+
+    mocks.entry.mockResolvedValue(waiting);
+    await act(async () => answer({ community_id: communityId, status: 'pending' }));
+    await title(copy.waitingTitle);
+  });
+
+  it('names the inviter by first name', async () => {
+    mocks.entry.mockResolvedValue({ ...invited, inviter_name: 'Sofía Martín' });
+    await mount();
+
+    await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+    expect(screen.getByText('Sofía', { selector: 'span' })).toBeTruthy();
+    expect(screen.queryByText('Sofía Martín')).toBeNull();
+  });
+
+  it.each([
+    ['a deleted inviter', { ...active, inviter_name: null }, copy.bar],
+    ['a declined invitation', { ...declined, via_invitation: true }, copy.bar],
+    ['a declined request', declined, copy.requestBar],
+    [
+      'a joined community without an invitation',
+      { ...active, via_invitation: false },
+      copy.requestBar
+    ]
+  ])('titles the bar for %s', async (_case, entry, bar) => {
+    mocks.entry.mockResolvedValue(entry);
+    await mount();
+
+    await waitFor(() => expect(within(topBar()).getByText(bar)).toBeTruthy());
   });
 
   it('keeps an unanswered accept unconfirmed and only reads on retry', async () => {
@@ -309,7 +383,7 @@ describe('community invitation', () => {
     expect(await screen.findByText(en.pwa.offline.unconfirmed)).toBeTruthy();
 
     mocks.entry.mockResolvedValue(waiting);
-    await user.click(screen.getByRole('button', { name: en.notifications.retry }));
+    await user.click(screen.getByRole('button', { name: copy.checkAgain }));
 
     await title(copy.waitingTitle);
     expect(mocks.accept).toHaveBeenCalledOnce();
@@ -376,7 +450,7 @@ describe('you’re in', () => {
     ).toContain('/matches/m1');
     expect(places.textContent).toContain(en.home.places.moreToPlay_other.replace('{{count}}', '4'));
     expect(mocks.matches).toHaveBeenCalledExactlyOnceWith({
-      data: { entry: 'available', community_id: communityId, my_level: true, limit: 2 }
+      data: { entry: 'available', community_id: communityId, my_level: true, limit: 20 }
     });
     expect(screen.getByRole('link', { name: `Go to ${name}` }).getAttribute('href')).toBe(
       `/community/${communityId}`
@@ -386,6 +460,27 @@ describe('you’re in', () => {
         .getByRole('link', { name: fill(copy.stay, { name: northside.name }) })
         .getAttribute('href')
     ).toBe(`/dashboard?community=${northside.id}`);
+  });
+
+  it('keeps the first two places the player can take, past the ones they cannot', async () => {
+    mocks.entry.mockResolvedValue(active);
+    mocks.matches.mockResolvedValue({
+      items: [
+        { ...match('m1', 'Approval Club'), caller_requires_approval: true },
+        { ...match('m2', 'Taken Club'), caller_badge: 'playing' },
+        match('m3', 'Third Club'),
+        match('m4', 'Fourth Club'),
+        match('m5', 'Fifth Club')
+      ]
+    });
+    await mount();
+
+    const places = await screen.findByRole('region', { name: en.home.places.title });
+    expect(
+      within(places)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+    ).toEqual([expect.stringContaining('Third Club'), expect.stringContaining('Fourth Club')]);
   });
 
   it.each([
@@ -435,7 +530,7 @@ describe('you’re in', () => {
 
 describe('not approved and expired', () => {
   it('declines without a reason and joins a suggestion in place', async () => {
-    mocks.entry.mockResolvedValue({ state: 'declined', name });
+    mocks.entry.mockResolvedValue(declined);
     mocks.join.mockResolvedValue({ status: 'active' });
     const user = userEvent.setup();
     const router = await mount();
@@ -453,7 +548,7 @@ describe('not approved and expired', () => {
   });
 
   it('leaves out the other communities and the suggestions when there are none', async () => {
-    mocks.entry.mockResolvedValue({ state: 'declined', name });
+    mocks.entry.mockResolvedValue(declined);
     mocks.mine.mockResolvedValue([]);
     mocks.list.mockResolvedValue({ communities: [], next_offset: null });
     await mount();

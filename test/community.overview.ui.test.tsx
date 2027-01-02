@@ -73,6 +73,7 @@ function makeRouter() {
     clearCache: vi.fn<() => void>(),
     preloadRoute: vi.fn<(destination: unknown) => Promise<unknown>>(),
     buildLocation: () => state.location,
+    matchRoutes: () => [],
     navigate: vi.fn<(destination: unknown) => Promise<void>>(async () => {})
   };
 }

@@ -142,7 +142,12 @@ function ResultCard({
         )
       }
     >
-      {message && <output {...stylex.props(ui.error)}>{t(message)}</output>}
+      {/* An alert is announced when it appears; a live region mounted with its text may not be. */}
+      {message && (
+        <p role="alert" {...stylex.props(ui.error)}>
+          {t(message)}
+        </p>
+      )}
     </CommunityCard>
   );
 }

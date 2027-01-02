@@ -27,6 +27,12 @@ const unavailableRow = {
   via_invitation: null
 };
 
+const declined = (name: string, via_invitation: boolean) => ({
+  state: 'declined',
+  name,
+  via_invitation
+});
+
 describe('community entry', () => {
   it('requires local Supabase in CI', () => {
     expect(() => assertLocalSupabaseEnvInCi(environment.env, process.env.CI)).not.toThrow();
@@ -216,12 +222,14 @@ describe.skipIf(!environment.env)('community entry (local Supabase)', () => {
     expect(await entry(player, group.id)).toEqual({
       state: 'active',
       name: group.name,
-      inviter_name: `Inviting ${token}`
+      inviter_name: `Inviting ${token}`,
+      via_invitation: true
     });
     expect(await entry(admin, group.id)).toEqual({
       state: 'active',
       name: group.name,
-      inviter_name: null
+      inviter_name: null,
+      via_invitation: false
     });
     const approved = (await kinds(player, group.id)).find(
       ({ kind }) => kind === 'community_membership_approved'
@@ -272,7 +280,7 @@ describe.skipIf(!environment.env)('community entry (local Supabase)', () => {
          where community_id='${group.id}' and user_id='${unknown.id}';`
     );
 
-    expect(await entry(denied, group.id)).toEqual({ state: 'declined', name: group.name });
+    expect(await entry(denied, group.id)).toEqual(declined(group.name, false));
     for (const who of [withdrawn, left, unknown, outsider])
       expect(await rawEntry(who, group.id)).toEqual(unavailableRow);
     expect((await kinds(denied, group.id)).map(({ kind }) => kind)).toEqual([
@@ -285,7 +293,7 @@ describe.skipIf(!environment.env)('community entry (local Supabase)', () => {
     // A later invitation cannot be accepted, so the answer stays.
     await fixtureSql(`update public.communities set visibility='private' where id='${group.id}';`);
     await invite(group.id, denied, admin);
-    expect(await entry(denied, group.id)).toEqual({ state: 'declined', name: group.name });
+    expect(await entry(denied, group.id)).toEqual(declined(group.name, false));
     expect((await accept(denied, group.id)).error?.code).toBe('PJ008');
 
     // The old "declined" notification shows the current state after a reactivation.
@@ -293,8 +301,18 @@ describe.skipIf(!environment.env)('community entry (local Supabase)', () => {
     expect(await entry(denied, group.id)).toEqual({
       state: 'active',
       name: group.name,
-      inviter_name: null
+      inviter_name: null,
+      via_invitation: false
     });
+  }, 60_000);
+
+  it('keeps saying that a declined request came from an invitation', async () => {
+    const [admin, player] = await Promise.all([actor(), actor()]);
+    const group = await community(admin);
+    await invite(group.id, player, admin);
+    expect((await accept(player, group.id)).error).toBeNull();
+    await govern(group, await membershipId(group.id, player), 'deny');
+    expect(await entry(player, group.id)).toEqual(declined(group.name, true));
   }, 60_000);
 
   it('answers alike for unknown, private and every unusable invitation', async () => {
@@ -402,10 +420,12 @@ describe.skipIf(!environment.env)('community entry (local Supabase)', () => {
     expect((await accept(player, group.id)).error).toBeNull();
     expect(await entry(player, group.id)).toMatchObject({ inviter_name: `Leaving ${token}` });
     await eraseAccount(leaving.id);
+    // Still an invitation, although nobody can be named for it.
     expect(await entry(player, group.id)).toEqual({
       state: 'active',
       name: group.name,
-      inviter_name: null
+      inviter_name: null,
+      via_invitation: true
     });
   }, 60_000);
 });

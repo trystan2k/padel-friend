@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { I18nextProvider } from 'react-i18next';
+import { PageNotice, RefreshStatusProvider } from '../src/components/RefreshStatusProvider';
+import { createI18n } from '../src/i18n/config';
 import { AppHeader } from '../src/components/ui/AppHeader/AppHeader';
 
 afterEach(cleanup);
@@ -28,5 +31,22 @@ describe('AppHeader', () => {
   it('can render without a landmark for pages that provide their own', () => {
     render(<AppHeader as="div" brand="Padel Friend" />);
     expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('takes a page notice from anywhere on the page right below it', () => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <RefreshStatusProvider>
+          <PageNotice>
+            <p>Could not open</p>
+          </PageNotice>
+          <main>
+            <AppHeader brand="Padel Friend" actions={<a href="/notifications">Alerts</a>} />
+          </main>
+        </RefreshStatusProvider>
+      </I18nextProvider>
+    );
+    const below = screen.getByRole('banner').nextElementSibling;
+    expect(below?.contains(screen.getByText('Could not open'))).toBe(true);
   });
 });

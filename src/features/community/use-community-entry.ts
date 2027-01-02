@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SKIPPED } from '../../lib/authoritative-refresh';
+import { useNewSeed } from '../../lib/page-reread';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import { useUpdateGuard } from '../pwa/update-guard';
 import { acceptMyCommunityInvitation } from './community-entry.functions';
@@ -42,9 +43,13 @@ function useOnline(): boolean | null {
 
 /** The status of one community on screen: read again on return, and the one accept. */
 export function useCommunityEntry(initial: CommunityEntryView) {
-  const [view, setView] = useState(initial);
-  /** How often the status changed on this page. */
-  const [changes, setChanges] = useState(0);
+  const [{ view, changes, answeredAt }, setShown] = useState({
+    view: initial,
+    /** How often the status changed on this page. */
+    changes: 0,
+    /** When this page last read or answered the status itself. */
+    answeredAt: ''
+  });
   const [pending, setPending] = useState(false);
   /** `unconfirmed`: no answer. `refused`: the server said no and the invitation is still open. */
   const [failure, setFailure] = useState<'unconfirmed' | 'refused' | null>(null);
@@ -52,15 +57,24 @@ export function useCommunityEntry(initial: CommunityEntryView) {
   const busy = useRef(false);
   /** Counts the answers sent, so that a read started before one cannot undo it. */
   const answers = useRef(0);
-  const state = useRef(initial.entry.state);
   const { communityId } = initial;
   useUpdateGuard(pending || failure === 'unconfirmed');
 
-  function show(next: CommunityEntryView) {
-    if (next.entry.state !== state.current) setChanges((count) => count + 1);
-    state.current = next.entry.state;
-    setView(next);
+  function show(next: CommunityEntryView, answered = next.asOf) {
+    setShown((shown) => ({
+      view: next,
+      changes: shown.changes + (next.entry.state === shown.view.entry.state ? 0 : 1),
+      answeredAt: answered
+    }));
   }
+
+  // The router shows its cached read first and hands over the fresh one later. One that arrives
+  // during an accept, or that is older than what this page read itself, would undo the answer.
+  useNewSeed(initial, (seed) => {
+    if (pending || seed.asOf < answeredAt) return;
+    show(seed, answeredAt);
+    setFailure(null);
+  });
 
   const { refreshNow } = useAuthoritativeRefresh({
     scope: `community-entry:${communityId}`,
@@ -101,7 +115,12 @@ export function useCommunityEntry(initial: CommunityEntryView) {
           entryView(
             communityId,
             status === 'active'
-              ? { state: 'active', name: entry.name, inviter_name: entry.inviter_name }
+              ? {
+                  state: 'active',
+                  name: entry.name,
+                  inviter_name: entry.inviter_name,
+                  via_invitation: true
+                }
               : {
                   state: 'waiting',
                   name: entry.name,

@@ -4954,9 +4954,12 @@
     "start": "Start a community",
     "startNote": "You'll be the first admin",
     "close": "Close",
-    "failed": "Couldn't open {{name}}. You're still in {{current}}. Tap it to try again.",
-    "offline": "You're offline, so {{name}} couldn't open. You're still in {{current}}. Reconnect and tap it to try again.",
-    "notMember": "You're no longer a member of {{name}}. You're still in {{current}}.",
+    "failed": "Couldn't open {{name}}.",
+    "offline": "You're offline, so {{name}} couldn't open.",
+    "notMember": "You're no longer a member of {{name}}.",
+    "stillIn": "You're still in {{current}}.",
+    "failedRetry": "Tap it to try again.",
+    "offlineRetry": "Reconnect and tap it to try again.",
     "nowShowing": "Now showing {{community}}"
   },
   "communityEntry": {
@@ -4994,6 +4997,7 @@
     "expiredBody": "Ask the person who invited you to send a new one. It will show up in your notifications.",
     "backHome": "Back to Home",
     "acceptFailed": "Could not accept the invitation. Please try again.",
+    "checkAgain": "Check again",
     "loading": "Loading invitation…",
     "loadFailed": "Could not load the invitation."
   }

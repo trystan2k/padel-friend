@@ -3,6 +3,20 @@ import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 import { routeTree } from '../src/routeTree.gen';
 
+describe('onboarding community route', () => {
+  it('drops the values of the address it does not take, instead of passing them on', () => {
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ['/'] })
+    });
+    const match = router
+      .matchRoutes('/onboarding/community', { q: 123, view: 'admin', next: undefined })
+      .at(-1);
+    expect(match?.search).toEqual({});
+    expect(Object.values(match?.search ?? {}).filter((value) => value !== undefined)).toEqual([]);
+  });
+});
+
 describe('community find route', () => {
   it('wins over the route of one community', () => {
     const router = createRouter({

@@ -16,6 +16,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { StatusIntro } from '../../components/ui/StatusIntro/StatusIntro';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { firstName } from '../../lib/first-name';
 import { useHoldPageReread } from '../../lib/page-reread';
 import { dayNumber, startTime, zoneName } from '../home/home-format';
 import { PlaceRow } from '../home/PlaceRow';
@@ -65,7 +66,7 @@ function court(
         left,
         inviter_name === null
           ? { tile: true, name, label: name }
-          : { name: inviter_name, label: inviter_name }
+          : { name: inviter_name, label: firstName(inviter_name) }
       ]}
     />
   );
@@ -101,7 +102,10 @@ function Invited({ entry, headingRef }: { entry: Entry<'invited'>; headingRef: H
           title={
             inviter_name === null
               ? t('communityEntry.invited', { community: name })
-              : t('communityEntry.invitedBy', { name: inviter_name, community: name })
+              : t('communityEntry.invitedBy', {
+                  name: firstName(inviter_name),
+                  community: name
+                })
           }
         />
         <div {...stylex.props(styles.pills)}>
@@ -260,9 +264,9 @@ function Closed({
   );
 }
 
+/** An invitation, or what became of the player's own request. */
 const titleKey = (entry: CommunityEntryState) =>
-  (entry.state === 'waiting' && !entry.via_invitation) ||
-  (entry.state === 'active' && entry.inviter_name === null)
+  'via_invitation' in entry && !entry.via_invitation
     ? 'communityEntry.requestBar'
     : 'communityEntry.bar';
 
@@ -372,9 +376,10 @@ export function CommunityEntry({ initial, back, notice }: CommunityEntryProps) {
             {t('communityEntry.acceptFailed')}
           </p>
         )}
-        {failure && (
+        {/* Only an unanswered accept has something to look up; a refused one was read again. */}
+        {failure === 'unconfirmed' && (
           <Button variant="secondary" disabled={online !== true} onClick={retry}>
-            {t('notifications.retry')}
+            {t('communityEntry.checkAgain')}
           </Button>
         )}
       </div>

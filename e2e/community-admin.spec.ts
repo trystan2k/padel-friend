@@ -525,7 +525,8 @@ test('real admin requests, membership, settings, venues and audit stay protected
   const requestsEntry = {
     name: en.communitySurface.joinRequests_one.replace('{{count}}', '1')
   };
-  await expect(page.getByRole('link', requestsEntry)).toHaveCount(0);
+  // Home, where an admin lands, says so first.
+  await expect(page.getByRole('link', requestsEntry)).toHaveAttribute('href', `${route}/requests`);
   await openCommunityTab(page);
   const adminLink = page.getByRole('link', requestsEntry);
   await expect(adminLink).toHaveAttribute('href', `${route}/requests`);

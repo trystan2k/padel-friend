@@ -5,6 +5,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  redirect,
   RouterProvider
 } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -171,6 +172,13 @@ const rowNames = (within_: HTMLElement) =>
 async function pick(name: string) {
   const user = userEvent.setup();
   await user.click(trigger());
+  await user.click(within(await sheet()).getByRole('button', { name }));
+}
+
+/** With no community on screen the trigger only says what it does. */
+async function pickWithoutCurrent(name: string) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Switch community' }));
   await user.click(within(await sheet()).getByRole('button', { name }));
 }
 
@@ -450,9 +458,46 @@ describe('switching', () => {
     await closed();
     await act(() => router.navigate({ to: '/me' }));
     await act(async () => reply.resolve('failed'));
-    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't open Beta Club.");
+    // Nothing on the page can be tapped, so the notice does not say to.
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "!Couldn't open Beta Club. You're still in Alpha Club."
+    );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(router.state.location.pathname).toBe('/me');
+  });
+
+  it('leaves out the community on screen and the tap when there is none', async () => {
+    const reply = held();
+    answers.b = reply.answer;
+    const router = await mount({ start: '/dashboard' });
+    await pickWithoutCurrent('Beta Club');
+    await closed();
+    await act(() => router.navigate({ to: '/me' }));
+    await act(async () => reply.resolve('failed'));
+    expect((await screen.findByRole('alert')).textContent).toBe("!Couldn't open Beta Club.");
+  });
+
+  it('says in the sheet what failed, without a community to stay in', async () => {
+    answers.b = () => 'failed';
+    await mount({ start: '/dashboard' });
+    await pickWithoutCurrent('Beta Club');
+    const notice = await within(await sheet()).findByRole('alert');
+    expect(notice.textContent).toBe("!Couldn't open Beta Club. Tap it to try again.");
+  });
+
+  it('goes where a guard sends the preload instead of offering a retry', async () => {
+    const router = await mount();
+    loader.mockImplementation(async (id) => {
+      // oxlint-disable-next-line typescript/only-throw-error -- a router redirect
+      if (id === 'b') throw redirect({ to: '/me' });
+      return { community: id, verdict: 'ok' };
+    });
+    await pick('Beta Club');
+    await screen.findByRole('heading', { name: 'Me' });
+    expect(router.state.location.pathname).toBe('/me');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Now showing Beta Club')).toBeNull();
   });
 
   it('does not pull the player back when the answer arrives late', async () => {

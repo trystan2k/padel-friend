@@ -106362,7 +106362,7 @@
                           "width": "fill_container",
                           "descendants": {
                             "Z57np": {
-                              "content": "Couldn't open Pádel & Amigos. You're still in Northside Padel. Tap it to try again."
+                              "content": "Couldn't open Pádel & Amigos. You're still in Northside Padel."
                             }
                           }
                         }
@@ -107648,8 +107648,19 @@
                             "O5DOw": {
                               "content": "You"
                             },
-                            "FviVq/S6QHo": {
-                              "content": "C"
+                            "FviVq": {
+                              "id": "s2sTa",
+                              "type": "ref",
+                              "ref": "F2EBnx",
+                              "name": "Community tile",
+                              "variant": {
+                                "size": "lg"
+                              },
+                              "descendants": {
+                                "XKbO9": {
+                                  "content": "P"
+                                }
+                              }
                             },
                             "gzeTE": {
                               "enabled": false

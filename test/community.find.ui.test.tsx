@@ -15,6 +15,7 @@ import { CommunitySuggestions } from '../src/features/community/CommunitySuggest
 import { FindCommunityPage } from '../src/features/community/FindCommunityPage';
 import type { DiscoveredCommunity } from '../src/features/community/community.validators';
 import { createI18n } from '../src/i18n/config';
+import en from '../src/locales/en/translation.json';
 import { Route as findRoute } from '../src/routes/_protected.community.find';
 
 const mocks = vi.hoisted(() => ({
@@ -306,6 +307,36 @@ describe('find a community', () => {
     expect(screen.getByText(/Offline. Nothing sent/)).toBeTruthy();
     expect(mocks.join).toHaveBeenCalledOnce();
     expect(joinButton('Raqueta Madrid')?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('announces a join that failed as an alert', async () => {
+    mocks.join.mockRejectedValue(new Error('unavailable'));
+    await mount();
+    await userEvent.click(joinButton('Raqueta Madrid')!);
+
+    expect((await within(card('Raqueta Madrid')).findByRole('alert')).textContent).toBe(
+      'Could not confirm your request. Please try again.'
+    );
+  });
+
+  it('says it is searching beside the heading, so the results do not move', async () => {
+    const router = await mount();
+    const answer = held<unknown>();
+    mocks.list.mockReturnValue(answer.promise);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Public communities' });
+    const region = heading.parentElement!.parentElement!;
+    const before = region.previousElementSibling;
+
+    // The results stay on screen while the route is read again.
+    await act(async () => void router.invalidate());
+
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(
+      within(heading.parentElement!).getByText(en.communityOnboarding.searchLoading)
+    ).toBeTruthy();
+    // Nothing is put above the results.
+    expect(region.previousElementSibling).toBe(before);
+    await act(async () => answer.resolve(page([raqueta])));
   });
 
   it('offers to clear an unmatched search or to start a community with that name', async () => {

@@ -7,10 +7,5 @@ export const switcherStyles = stylex.create({
   group: { display: 'flex', flexDirection: 'column', flexShrink: 0, gap: 'var(--space-12)' },
   // The sections stay items of the column around them.
   veil: { display: 'contents' },
-  hidden: { visibility: 'hidden' },
-  // Below the language and theme chips that pages without an app header draw over this corner.
-  pageNotice: {
-    paddingBlockStart: 'calc(var(--space-40) + var(--space-40) + env(safe-area-inset-top, 0px))',
-    paddingInline: 'var(--space-24)'
-  }
+  hidden: { visibility: 'hidden' }
 });

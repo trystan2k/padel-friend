@@ -126,7 +126,8 @@ export function FindCommunityPage({ search, data }: FindCommunityPageProps) {
     : discovery.rows;
   const text = draft.trim();
   const invitations = data.invitations.filter(({ name }) => plain(name).includes(plain(text)));
-  const settled = current && !routePending && !listError;
+  const loading = routePending || !current;
+  const settled = !loading && !listError;
   const startOne = () =>
     void navigate({
       to: '/community/find',
@@ -295,11 +296,18 @@ export function FindCommunityPage({ search, data }: FindCommunityPageProps) {
             ))}
           </ListCard>
         )}
-        {(routePending || !current) && (
-          <output {...stylex.props(ui.status)}>{t('communityOnboarding.searchLoading')}</output>
-        )}
-        <div aria-busy={routePending || !current} {...stylex.props(find.group)}>
-          {rows.length > 0 && <SectionHeader level={2} title={t('communityFind.publicTitle')} />}
+        <div aria-busy={loading} {...stylex.props(find.group)}>
+          {/* With results on screen the note sits beside their heading, so nothing moves. */}
+          {rows.length > 0 && (
+            <SectionHeader
+              level={2}
+              title={t('communityFind.publicTitle')}
+              {...(loading && { tag: t('communityOnboarding.searchLoading') })}
+            />
+          )}
+          {loading && !rows.length && (
+            <p {...stylex.props(ui.status)}>{t('communityOnboarding.searchLoading')}</p>
+          )}
           {settled && !rows.length && empty()}
           {listError && !rows.length && (
             <LoadError
@@ -330,7 +338,9 @@ export function FindCommunityPage({ search, data }: FindCommunityPageProps) {
           </Button>
         )}
         <div aria-live="polite" {...stylex.props(accessibilityStyles.visuallyHidden)}>
-          {settled && t('communityFind.loaded', { count: rows.length })}
+          {loading
+            ? t('communityOnboarding.searchLoading')
+            : settled && t('communityFind.loaded', { count: rows.length })}
         </div>
       </div>
       {joins.lastJoined && (

@@ -98,9 +98,20 @@ async function runSwitch<Data>(router: AnyRouter, request: SwitchRequest<Data>) 
   router.clearCache();
   const matches = await router.preloadRoute(destination);
   if (tap !== store.latest) return;
-  const data = matches?.at(-1)?.loaderData;
-  const verdict = data === undefined ? 'failed' : read(data);
   const moved = addressOf(router.state.location) !== from;
+  const last = matches?.at(-1);
+  // A guard sent the preload elsewhere, such as to the login: no retry can work, so go and let the
+  // router follow it.
+  if (
+    last &&
+    last.routeId !== router.matchRoutes(router.buildLocation(destination)).at(-1)?.routeId
+  ) {
+    store.set({ pending: null });
+    if (!moved) await router.navigate(destination);
+    return;
+  }
+  const data = last?.loaderData;
+  const verdict = data === undefined ? 'failed' : read(data);
   if (verdict === 'failed' || verdict === 'notMember') {
     const reason = verdict === 'failed' && isOffline() ? 'offline' : verdict;
     store.set({
@@ -146,9 +157,21 @@ export function useCommunitySwitch() {
   };
 }
 
+/**
+ * What failed, the community that stays when one is on screen, and what to do about it when there
+ * is a row to tap.
+ */
 export function failureText(
   t: (key: string, options: Record<string, string>) => string,
-  { reason, name, current }: SwitchFailure
+  { reason, name, current }: SwitchFailure,
+  canTap: boolean
 ) {
-  return t(`communitySwitcher.${reason}`, { name, current });
+  const values = { name, current };
+  return [
+    t(`communitySwitcher.${reason}`, values),
+    current && t('communitySwitcher.stillIn', values),
+    canTap && reason !== 'notMember' && t(`communitySwitcher.${reason}Retry`, values)
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

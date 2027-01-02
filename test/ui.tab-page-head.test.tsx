@@ -42,4 +42,21 @@ describe('TabPageHead', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Northside Padel' })).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  // StyleX writes class names here, not styles: the height is proven in the browser.
+  it('keeps the switcher height on the title row only when there is a switcher', () => {
+    const row = () => screen.getByRole('heading', { level: 1 }).parentElement!.className;
+    const { rerender } = render(
+      <TabPageHead title="Community">
+        <nav>Views</nav>
+      </TabPageHead>
+    );
+    const alone = row();
+    rerender(
+      <TabPageHead title="Community" switcher={<button type="button">Club</button>}>
+        <nav>Views</nav>
+      </TabPageHead>
+    );
+    expect(row()).not.toBe(alone);
+  });
 });

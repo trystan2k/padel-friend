@@ -185,11 +185,12 @@ describe('community entry server functions', () => {
       p_community_id: id
     });
     mocks.getServerClient.mockReturnValue(
-      entryClient({ state: 'declined', ...empty, name: 'Padel' })
+      entryClient({ state: 'declined', ...empty, name: 'Padel', via_invitation: false })
     );
     await expect(getMyCommunityEntry({ data: community })).resolves.toEqual({
       state: 'declined',
-      name: 'Padel'
+      name: 'Padel',
+      via_invitation: false
     });
     mocks.getServerClient.mockReturnValue(entryClient({ state: 'invited', ...empty }));
     await expect(getMyCommunityEntry({ data: community })).rejects.toThrow('UNREADABLE_RESPONSE');

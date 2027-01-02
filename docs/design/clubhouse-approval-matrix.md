@@ -10,6 +10,7 @@
 > - `Community card` (`Ryxgx`) has an error line, off by default.
 > - Approved difference from the frames: admins get the same parts as members on `ZkM7i` ("Your place here", and the stat strip when a number is above zero, otherwise a members pill).
 > - Kept by the plan and not in `Ex7RD` or `ZkM7i`: recent activity and the community inbox at the end of Overview (drawn in `cFaza`).
+> - Remaining differences between build and frames (PAF-347): the switcher sheet lists the current community first, then by name (`OdU52`) · the stat strip may show "0 active this week" beside an upcoming match (`Ex7RD`, `ZkM7i`) · the open match rows of "You're in" use the shared place wording "N more to play", not "2 places left" (`yhbXD`; approved by the owner, 2027-01-02) · admins have the member parts too (`ZkM7i`; approved) · recent activity and the inbox end Overview (`Ex7RD`, `ZkM7i`) · the ranking row has no trend note and the statistics row no busiest-month note while there is no data for them (`Ex7RD`, `ZkM7i`).
 
 > **League and ranking pages follow their frames (2027-01-01, PAF-432): owner decision.** Removed from the build: the Community row, tie-rule note and published-date line of "About this league" · "ranked" in "How it works" · "You finished Nth." on a final page whose podium already shows the viewer · "League statistics" on a final page without results · "About this league" and "The award needed N matches" on the former member final page (`r9r34`).
 >

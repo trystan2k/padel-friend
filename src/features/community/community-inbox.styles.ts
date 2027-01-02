@@ -1,13 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
 
+// Frame cFaza: 15px message text, 13px note and time.
 export const inboxStyles = stylex.create({
   section: { display: 'grid', gap: 'var(--space-12)', width: '100%' },
-  title: {
+  body: {
     margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-22)',
-    fontWeight: 'var(--font-weight-bold)'
+    fontSize: 'var(--font-size-15)',
+    lineHeight: 'var(--font-line-height-body)',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere'
   },
-  body: { margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-  notice: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' }
+  notice: {
+    margin: 0,
+    color: 'var(--color-muted)',
+    fontSize: 'var(--font-size-13)',
+    lineHeight: 'var(--font-line-height-comfortable)'
+  }
 });

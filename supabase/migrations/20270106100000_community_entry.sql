@@ -198,18 +198,20 @@ begin
     order by (m.valid_until is null) desc, m.valid_from desc, m.id desc
     limit 1;
 
+  -- The invitation that created this interval, when one did. A declined interval is the latest
+  -- one, so an invitation redeemed since it started is its own too.
+  select i.issued_by into v_issuer from public.community_invitations i
+    where i.community_id = p_community_id and i.invitee_user_id = v_actor
+      and i.redeemed_at >= v_member.valid_from
+    order by i.redeemed_at desc limit 1;
+  v_via := found;
+
   if v_member.valid_until is null and v_member.status in ('active', 'pending') then
-    -- The invitation that created this interval, when one did.
-    select i.issued_by into v_issuer from public.community_invitations i
-      where i.community_id = p_community_id and i.invitee_user_id = v_actor
-        and i.redeemed_at >= v_member.valid_from
-      order by i.redeemed_at desc limit 1;
-    v_via := found;
     if v_member.status = 'active' and v_member.valid_from <= now() then
       return query select 'active', v_community.name, null::public.community_visibility,
         null::public.community_join_policy, null::integer,
         public.community_inviter_name(v_issuer), null::timestamptz, null::timestamptz,
-        null::boolean;
+        v_via;
       return;
     end if;
     if v_member.status = 'pending' then
@@ -247,7 +249,7 @@ begin
         and a.actor_user_id <> v_actor) then
     return query select 'declined', v_community.name, null::public.community_visibility,
       null::public.community_join_policy, null::integer, null::text, null::timestamptz,
-      null::timestamptz, null::boolean;
+      null::timestamptz, v_via;
     return;
   end if;
 
