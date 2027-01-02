@@ -61,7 +61,6 @@ export type ListPublicCommunitiesInput = {
 export type GetPublicCommunityInput = { community_id: string };
 export type JoinCommunityInput = { community_id: string };
 export type LeaveCommunityInput = { community_id: string };
-export type AcceptInvitationInput = { token: string };
 export type GetMyMembershipTimelineInput = {
   community_id?: string;
   offset: number;
@@ -354,10 +353,4 @@ export function validateGetMyMembershipTimeline(value: unknown): GetMyMembership
     offset,
     limit
   };
-}
-
-export function validateAcceptInvitation(value: unknown): AcceptInvitationInput {
-  const input = objectWithKeys(value, ['token']);
-  if (typeof input.token !== 'string' || !/^[0-9a-f]{64}$/.test(input.token)) invalid();
-  return { token: input.token };
 }

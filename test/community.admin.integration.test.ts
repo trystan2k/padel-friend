@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { testQueryCommand } from '../scripts/test-stack-env.mjs';
+import { acceptInvitationToken } from './helpers/accept-invitation-token';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 import { trustedClient } from './helpers/trusted-client';
 
@@ -45,7 +46,6 @@ import {
   searchCommunityMembers
 } from '../src/features/community/community-admin.functions';
 import {
-  acceptInvitation,
   leaveCommunity,
   updateCommunitySettings
 } from '../src/features/community/community.functions';
@@ -1138,15 +1138,15 @@ describe.skipIf(environment.env === null)('community governance with real JWTs',
         .invitation_id
     ).not.toBe(revocable.invitation_id);
     serverClient.current = outsider.client;
-    await expect(acceptInvitation({ data: { token: issued.token } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, issued.token)).rejects.toThrow(
       'INVITATION_NOT_FOR_USER'
     );
     serverClient.current = target.client;
-    expect(await acceptInvitation({ data: { token: issued.token } })).toMatchObject({
+    expect(await acceptInvitationToken(serverClient.current, issued.token)).toMatchObject({
       community_id: id,
       status: 'active'
     });
-    await expect(acceptInvitation({ data: { token: issued.token } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, issued.token)).rejects.toThrow(
       'INVITATION_USED'
     );
     const after = await audit(admin, id);

@@ -117,12 +117,6 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     overflowWrap: 'anywhere'
   },
-  sectionTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
   copy: {
     margin: 0,
     color: 'var(--color-muted)',

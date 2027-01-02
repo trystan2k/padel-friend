@@ -30,3 +30,8 @@
 - A visual check that creates communities beside the league fixtures fails in `cleanup()` (`communities_created_by_fkey`): the fixtures only remove their own community. Harmless, the next E2E run resets the stack.
 - The epic's fast gate does not run E2E, and copy keys removed from the locale files show up in E2E specs only through `pnpm typecheck`; links and regions that moved (`community-admin`, `leagues`, `community-admin-expansion`) show only in a full E2E run.
 - Screenshotting a Pencil frame in dark mode and setting the wrapper back to `{mode: "light"}` is saved to disk as a new `theme` property on the wrapper, so the `.pen` file shows as modified. `Update(id, {theme: {}})` removes it.
+
+# PAF-347 harness issues
+
+- Adding 13 frames gave a `.pen` diff of 13k insertions and 9k deletions. To check that nothing else changed, the committed file was opened in Pencil from a temporary copy and compared node by node.
+- Playwright `Tab` presses with no pause escape a Base UI dialog before its focus guard runs, which reads as a broken focus trap. About 200ms between presses is enough.

@@ -510,7 +510,9 @@ describe('a community the player is no longer in', () => {
   it('explains it without a name and offers the switcher', () => {
     view({ status: 'denied', communities: [{ id: 'c2', name: 'Southside' }], unread: 0 });
     expect(screen.getByRole('heading', { level: 1, name: 'Community' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Switch community' })).toBeTruthy();
+    const switcher = screen.getByRole('button', { name: 'Switch community' });
+    // An icon, not the first letter of "Switch community".
+    expect(switcher.firstElementChild?.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('href')).toBe('/community');
   });
 });

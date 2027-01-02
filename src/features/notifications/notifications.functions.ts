@@ -206,29 +206,3 @@ export const getMyMatchNotificationContext = createServerFn({ method: 'GET' })
     const context = contexts?.[0];
     return context ? decodeMatchNotificationContext(context) : null;
   });
-export const acceptMyNotificationInvitation = createServerFn({ method: 'POST' })
-  .validator(validateNotificationId)
-  .handler(async ({ data }) => {
-    const { client } = await requireAuthenticatedClient();
-    const { data: result, error } = await client
-      .rpc('accept_my_notification_invitation', { p_notification_id: data.notificationId })
-      .single();
-    if (
-      error &&
-      [
-        'PJ001',
-        'PJ002',
-        'PJ003',
-        'PJ004',
-        'PJ005',
-        'PJ006',
-        'PJ007',
-        'PJ008',
-        '42501',
-        '28000'
-      ].includes(error.code)
-    )
-      throw new Error('NOTIFICATION_INVITATION_REJECTED');
-    if (error) throw toClientError(error);
-    return result;
-  });

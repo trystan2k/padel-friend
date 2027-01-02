@@ -27,10 +27,9 @@ import {
   getMyCommunityEntry,
   getMyNotificationCommunity
 } from '../src/features/community/community-entry.functions';
-import { acceptInvitation, joinCommunity } from '../src/features/community/community.functions';
+import { joinCommunity } from '../src/features/community/community.functions';
 
 const id = '11111111-1111-4111-8111-111111111111';
-const token = 'a'.repeat(64);
 function client(claimed = true, status = 'active', error: unknown = null) {
   const single = vi
     .fn<() => Promise<{ data: { community_id: string; status: string } | null; error: unknown }>>()
@@ -62,7 +61,7 @@ beforeEach(() => {
 });
 
 describe('community join server functions', () => {
-  it('rejects unknown keys, caller identity and malformed tokens before auth', async () => {
+  it('rejects unknown keys and caller identity before auth', async () => {
     for (const data of [
       null,
       {},
@@ -71,16 +70,6 @@ describe('community join server functions', () => {
       { community_id: id, role: 'admin' }
     ])
       await expect(joinCommunity({ data })).rejects.toThrow('INVALID_COMMUNITY_INPUT');
-    for (const data of [
-      null,
-      {},
-      { token: '' },
-      { token: 'A'.repeat(64) },
-      { token: 'g'.repeat(64) },
-      { token: token + 'a' },
-      { token, invitee_user_id: id }
-    ])
-      await expect(acceptInvitation({ data })).rejects.toThrow('INVALID_COMMUNITY_INPUT');
     expect(mocks.getServerClient).not.toHaveBeenCalled();
   });
 
@@ -88,7 +77,6 @@ describe('community join server functions', () => {
     const guest = client(false);
     mocks.getServerClient.mockReturnValue(guest);
     await expect(joinCommunity({ data: { community_id: id } })).rejects.toThrow('UNAUTHENTICATED');
-    await expect(acceptInvitation({ data: { token } })).rejects.toThrow('UNAUTHENTICATED');
     expect(guest.rpc).not.toHaveBeenCalled();
     expect(mocks.setResponseHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
   });
@@ -106,12 +94,12 @@ describe('community join server functions', () => {
     expect(instant.single).toHaveBeenCalledOnce();
     const approval = client(true, 'pending');
     mocks.getServerClient.mockReturnValue(approval);
-    await expect(acceptInvitation({ data: { token } })).resolves.toEqual({
+    await expect(joinCommunity({ data: { community_id: id } })).resolves.toEqual({
       community_id: id,
       status: 'pending'
     });
-    expect(approval.rpc).toHaveBeenCalledExactlyOnceWith('accept_community_invitation', {
-      p_token: token
+    expect(approval.rpc).toHaveBeenCalledExactlyOnceWith('join_public_community', {
+      p_community_id: id
     });
   });
 
@@ -128,21 +116,18 @@ describe('community join server functions', () => {
   ])('maps exact SQLSTATE %s to %s', async (code, message) => {
     mocks.getServerClient.mockReturnValue(client(true, 'active', { code }));
     await expect(joinCommunity({ data: { community_id: id } })).rejects.toThrow(message);
-    await expect(acceptInvitation({ data: { token } })).rejects.toThrow(message);
   });
 
   it('preserves unknown database errors and rejects absent results', async () => {
     const unknown = { code: '23505', message: 'unrelated unique violation' };
     mocks.getServerClient.mockReturnValue(client(true, 'active', unknown));
     await expect(joinCommunity({ data: { community_id: id } })).rejects.toThrow('REQUEST_CONFLICT');
-    await expect(acceptInvitation({ data: { token } })).rejects.toThrow('REQUEST_CONFLICT');
     const empty = client();
     empty.single.mockResolvedValue({ data: null, error: null });
     mocks.getServerClient.mockReturnValue(empty);
     await expect(joinCommunity({ data: { community_id: id } })).rejects.toThrow(
       'COMMUNITY_JOIN_FAILED'
     );
-    await expect(acceptInvitation({ data: { token } })).rejects.toThrow('COMMUNITY_JOIN_FAILED');
   });
 });
 

@@ -159,7 +159,8 @@ export function CommunitySwitcherSheet<Data>({
             ? t('communitySwitcher.choose')
             : t('communitySwitcher.trigger', { community: shownName })
         }
-        all={allowAll && shownId === null}
+        // With no community on screen there is no initial to show.
+        all={shownId === null}
         expanded={open}
         onClick={() => {
           dismiss();

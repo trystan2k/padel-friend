@@ -4312,6 +4312,22 @@
                                   }
                                 }
                               ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "EOxRW",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Community error",
+                              "enabled": false,
+                              "width": "fill_container(0)",
+                              "fill": "$red",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-14",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Could not confirm your request. Please try again.",
+                              "textGrowth": "fixed-width"
                             }
                           ]
                         }
@@ -105447,6 +105463,2631 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "fFjjg",
+              "name": "Row 5 — Switcher states",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Cf8qE",
+                  "name": "Community switcher — all communities on Matches",
+                  "context": "Matches offers every community at once, as the first row of the sheet.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "OADx9",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "Kq8dP",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "page"
+                      },
+                      "descendants": {
+                        "aQdbR/e9746q": {
+                          "enabled": false
+                        },
+                        "aQdbR/w8MHq": {
+                          "enabled": true
+                        },
+                        "aQdbR/F8IRx4": {
+                          "content": "All communities"
+                        },
+                        "hJkTm/a4Z6t": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "hJkTm/a4Z6t/m79UE": {
+                          "content": "Available"
+                        },
+                        "hJkTm/cIh6q": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/cIh6q/d05zQU": {
+                          "content": "My matches"
+                        },
+                        "hJkTm/c03ydw": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/c03ydw/d05zQU": {
+                          "content": "Past"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gQM2E",
+                      "name": "Filters",
+                      "width": "fill_container",
+                      "gap": "$space-8",
+                      "padding": [
+                        "$space-12",
+                        0,
+                        "$space-4",
+                        "$space-24"
+                      ],
+                      "clip": true,
+                      "children": [
+                        {
+                          "id": "N4VKTG",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · My level",
+                          "variant": {
+                            "state": "on"
+                          },
+                          "descendants": {
+                            "P8VXZ": {
+                              "content": "My level"
+                            }
+                          }
+                        },
+                        {
+                          "id": "ATtXQ",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Today",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Today"
+                            }
+                          }
+                        },
+                        {
+                          "id": "vumsA",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Competitive",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Competitive"
+                            }
+                          }
+                        },
+                        {
+                          "id": "I0XRP",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Friendly",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Friendly"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b2pfA",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-20",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "I9trbc",
+                          "name": "Tomorrow, Sat 28 Sep",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "xOxUr",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Tomorrow, Sat 28 Sep"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "j97l1c",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Padel Indoor Madrid",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "10:30"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 2.5–5.0 · €8.50"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "4",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "Reserve open"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q1ydr/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q1ydr/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "highlight"
+                                  }
+                                },
+                                "Q8h7D3/A4uWt": {
+                                  "icon": "star"
+                                },
+                                "Q8h7D3/cuCVX": {
+                                  "content": "Ranked"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "oYDjC",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Club de Padel Norte",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "12:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Club de Padel Norte"
+                                },
+                                "LEMqK": {
+                                  "content": "Any level · €7.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "2",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "2 places left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q1ydr/xVpqM": {
+                                  "icon": "smile"
+                                },
+                                "Q1ydr/r4DTgK": {
+                                  "content": "Friendly"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": false
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UCI6a",
+                          "name": "Sun 29 Sep",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "G0CjqI",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Sun 29 Sep"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "wk3WJ",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Padel Arena Central",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "09:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Arena Central"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 3.0–4.5 · €9.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "3",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "1 place left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q1ydr/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q1ydr/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q8h7D3/xVpqM": {
+                                  "icon": "user-check"
+                                },
+                                "Q8h7D3/r4DTgK": {
+                                  "content": "Approval"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "azn2D",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "matches"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IxC4m",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Scrim",
+                      "layoutPosition": "absolute",
+                      "width": 390,
+                      "height": 844,
+                      "fill": "$scrim"
+                    },
+                    {
+                      "id": "HHOVY",
+                      "type": "ref",
+                      "ref": "DTXlk",
+                      "name": "Bottom sheet",
+                      "layoutPosition": "absolute",
+                      "x": 0,
+                      "y": 293,
+                      "width": 390,
+                      "descendants": {
+                        "m8IvR5": {
+                          "content": "Your communities"
+                        },
+                        "ay8zO": {
+                          "content": "Matches, rankings and leagues follow your pick."
+                        },
+                        "xDKlW": {
+                          "height": "fit_content",
+                          "children": [
+                            {
+                              "id": "qbmVP",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Communities",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "Zu3ut",
+                                      "type": "ref",
+                                      "ref": "iYTtw",
+                                      "name": "Community · All communities",
+                                      "variant": {
+                                        "state": "current"
+                                      },
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "h5b5I/rCyQH": {
+                                          "enabled": false
+                                        },
+                                        "h5b5I/VGdBt": {
+                                          "enabled": true,
+                                          "icon": "users",
+                                          "fill": "$onGreen"
+                                        },
+                                        "nEwMg": {
+                                          "content": "All communities"
+                                        },
+                                        "r9JWep": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "Rxxt0",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "mk6LC",
+                                      "type": "ref",
+                                      "ref": "iYTtw",
+                                      "name": "Community · Northside Padel",
+                                      "variant": {
+                                        "state": "other"
+                                      },
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "W9JDJl/rCyQH": {
+                                          "content": "N"
+                                        },
+                                        "eemRz": {
+                                          "content": "Northside Padel"
+                                        },
+                                        "n8nTgx": {
+                                          "content": "248 members"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "DhqKE",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "wPZf9",
+                                      "type": "ref",
+                                      "ref": "iYTtw",
+                                      "name": "Community · Pádel & Amigos",
+                                      "variant": {
+                                        "state": "other"
+                                      },
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "W9JDJl/rCyQH": {
+                                          "content": "P"
+                                        },
+                                        "eemRz": {
+                                          "content": "Pádel & Amigos"
+                                        },
+                                        "n8nTgx": {
+                                          "content": "24 members · Admin"
+                                        },
+                                        "PefqE": {
+                                          "enabled": true
+                                        },
+                                        "PefqE/XGat6": {
+                                          "content": "3 to review"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "id": "IcHkT",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "More communities",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "UGCQ2",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Find a community",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "icon": "search",
+                                          "fill": "$text"
+                                        },
+                                        "giG9N": {
+                                          "content": "Find a community"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Search by name or city"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "AFAYZ",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "OyOEl",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Start a community",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "icon": "plus",
+                                          "fill": "$text"
+                                        },
+                                        "giG9N": {
+                                          "content": "Start a community"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "You'll be the first admin"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "Jq3J9": {
+                          "enabled": false
+                        },
+                        "URCa3/OQfyb": {
+                          "content": "Close"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DDFuf",
+                  "name": "Home — while switching communities",
+                  "context": "The trigger already names the new community. Sections of the one being left keep their size but show nothing until the new data arrives; the level card stays.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Y8ZagN",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      },
+                      "descendants": {
+                        "ILh5R/uEZVf": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "hLMbO",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "DXU3n",
+                          "type": "ref",
+                          "ref": "EzerL",
+                          "name": "Home greeting",
+                          "width": "fill_container",
+                          "descendants": {
+                            "XQ4dW/e9746q": {
+                              "content": "P"
+                            },
+                            "XQ4dW/F8IRx4": {
+                              "content": "Pádel & Amigos"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "zs22Q",
+                          "name": "Next match",
+                          "opacity": 0,
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "oYVde",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Next match"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All matches"
+                                }
+                              }
+                            },
+                            {
+                              "id": "EKM4W",
+                              "type": "ref",
+                              "ref": "Ki9BG",
+                              "name": "Next match card",
+                              "width": "fill_container",
+                              "variant": {
+                                "match": "none"
+                              },
+                              "descendants": {
+                                "rvrew": {
+                                  "content": "No match planned yet"
+                                },
+                                "XwM4D": {
+                                  "content": "Pick a day and invite the group. 24 people play here."
+                                },
+                                "IaoZ4/OQfyb": {
+                                  "content": "Create a match"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ERW8f",
+                          "name": "Open places",
+                          "opacity": 0,
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "OXt5N",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Needs your attention"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All matches"
+                                }
+                              }
+                            },
+                            {
+                              "id": "NCMZI",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "ynfOD",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · 3 people want to join",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "user-plus"
+                                        },
+                                        "giG9N": {
+                                          "content": "3 people want to join"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Review their requests"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "srlkr",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Padel Arena Central",
+                                      "enabled": false,
+                                      "width": "fill_container(342)",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "calendar-plus"
+                                        },
+                                        "giG9N": {
+                                          "content": "Padel Arena Central"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Sun 29 Sep, 09:00 · 1 place left"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GMbU6",
+                          "name": "Your level",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "NjClk",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Your level"
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "My statistics"
+                                }
+                              }
+                            },
+                            {
+                              "id": "FOQVe",
+                              "type": "ref",
+                              "ref": "zIw09",
+                              "name": "Level card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "P2xub": {
+                                  "content": "Pádel & Amigos ranking"
+                                },
+                                "gAOe6": {
+                                  "content": "Not ranked"
+                                },
+                                "W8Fp2k": {
+                                  "enabled": false,
+                                  "x": 100,
+                                  "y": 0.5
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "FB8kN",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "PHVO3",
+                  "name": "Switch failed after leaving the page",
+                  "context": "The answer came after the player had moved on, so the notice sits at the top of the page they are on.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "KLKHR",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "j7Di8u",
+                      "name": "Switch notice",
+                      "width": "fill_container",
+                      "padding": [
+                        0,
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "CnfnU",
+                          "type": "ref",
+                          "ref": "pScvz",
+                          "variant": {
+                            "tone": "error"
+                          },
+                          "name": "Switch failed",
+                          "width": "fill_container",
+                          "descendants": {
+                            "Z57np": {
+                              "content": "Couldn't open Pádel & Amigos. You're still in Northside Padel. Tap it to try again."
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lwyMt",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "page"
+                      },
+                      "descendants": {
+                        "hJkTm/a4Z6t": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "hJkTm/a4Z6t/m79UE": {
+                          "content": "Available"
+                        },
+                        "hJkTm/cIh6q": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/cIh6q/d05zQU": {
+                          "content": "My matches"
+                        },
+                        "hJkTm/c03ydw": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "hJkTm/c03ydw/d05zQU": {
+                          "content": "Past"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eUd4y",
+                      "name": "Filters",
+                      "width": "fill_container",
+                      "gap": "$space-8",
+                      "padding": [
+                        "$space-12",
+                        0,
+                        "$space-4",
+                        "$space-24"
+                      ],
+                      "clip": true,
+                      "children": [
+                        {
+                          "id": "xjtIJ",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · My level",
+                          "variant": {
+                            "state": "on"
+                          },
+                          "descendants": {
+                            "P8VXZ": {
+                              "content": "My level"
+                            }
+                          }
+                        },
+                        {
+                          "id": "H0ojS",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Today",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Today"
+                            }
+                          }
+                        },
+                        {
+                          "id": "M32ds",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Competitive",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Competitive"
+                            }
+                          }
+                        },
+                        {
+                          "id": "djLzo",
+                          "type": "ref",
+                          "ref": "wtM71",
+                          "name": "Filter · Friendly",
+                          "variant": {
+                            "state": "off"
+                          },
+                          "descendants": {
+                            "ilKdD": {
+                              "content": "Friendly"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sjXAp",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-20",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "p9KhbI",
+                          "name": "Tomorrow, Sat 28 Sep",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "FLVXp",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Tomorrow, Sat 28 Sep"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "qzgKQ",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Padel Indoor Madrid",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "10:30"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 2.5–5.0 · €8.50"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "4",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "Reserve open"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q1ydr/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q1ydr/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "highlight"
+                                  }
+                                },
+                                "Q8h7D3/A4uWt": {
+                                  "icon": "star"
+                                },
+                                "Q8h7D3/cuCVX": {
+                                  "content": "Ranked"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "MEVsI",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Club de Padel Norte",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "12:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Club de Padel Norte"
+                                },
+                                "LEMqK": {
+                                  "content": "Any level · €7.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "2",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "2 places left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q1ydr/xVpqM": {
+                                  "icon": "smile"
+                                },
+                                "Q1ydr/r4DTgK": {
+                                  "content": "Friendly"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": false
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UJCDG",
+                          "name": "Sun 29 Sep",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "LDWLA",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Sun 29 Sep"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "Oy0bP",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Padel Arena Central",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "09:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Arena Central"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 3.0–4.5 · €9.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "3",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "1 place left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q1ydr/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q1ydr/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q8h7D3/xVpqM": {
+                                  "icon": "user-check"
+                                },
+                                "Q8h7D3/r4DTgK": {
+                                  "content": "Approval"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "oY01Y",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "matches"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F5bZDw",
+              "name": "Row 6 — Find states",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Hv6rb",
+                  "name": "Find a community — nothing under a filter",
+                  "context": "A filter with no result offers the whole list again. A waiting invitation stays above it.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "f6axFD",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Find a community"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yHwVI",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "qnMH6",
+                          "name": "Search and filter",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "E7IIe",
+                              "type": "ref",
+                              "ref": "fCuqO",
+                              "name": "Search",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "enabled": false
+                                },
+                                "QFlEH": {
+                                  "enabled": true,
+                                  "width": 20,
+                                  "height": 20
+                                },
+                                "ZSAFW": {
+                                  "fill": "$muted",
+                                  "content": "Search by name or city"
+                                },
+                                "cJQ4s": {
+                                  "enabled": false
+                                },
+                                "E3MWH3": {
+                                  "icon": "x"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "pFgpq",
+                              "name": "Filter",
+                              "width": "fill_container",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "QPz00",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · All",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "All"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "BJt0w",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · Join right away",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "Join right away"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "awcTo",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · By request",
+                                  "variant": {
+                                    "state": "on"
+                                  },
+                                  "descendants": {
+                                    "P8VXZ": {
+                                      "content": "By request"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "dNPeY",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Invitation card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "GeMyj",
+                                  "type": "ref",
+                                  "ref": "iYTtw",
+                                  "name": "Community · Padel Chamberí",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "waiting"
+                                  },
+                                  "descendants": {
+                                    "Wvtvq": {
+                                      "content": "Padel Chamberí"
+                                    },
+                                    "qKkVc": {
+                                      "content": "Sofía invited you"
+                                    },
+                                    "FaQzX/XGat6": {
+                                      "content": "Invited"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "id": "dn7LU",
+                          "type": "ref",
+                          "ref": "e05Nm",
+                          "name": "Empty state",
+                          "width": "fill_container",
+                          "descendants": {
+                            "H5ko9A/KY0qN": {
+                              "icon": "search-x"
+                            },
+                            "XAizT": {
+                              "content": "Nothing under “By request”"
+                            },
+                            "bA1xD": {
+                              "content": "Show all public communities to see the others."
+                            },
+                            "OSBpH": {
+                              "enabled": false
+                            },
+                            "OSBpH/OQfyb": {
+                              "content": "Clear search"
+                            },
+                            "Y8JOc5/QhPuh": {
+                              "content": "Show all"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Z3fsT",
+                  "name": "Find a community — search failed",
+                  "context": "The list could not be read. The search and filter stay as typed.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "roCBc",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Find a community"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IGGr1",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "e0xIz",
+                          "name": "Search and filter",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "w6G3VW",
+                              "type": "ref",
+                              "ref": "fCuqO",
+                              "name": "Search",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "enabled": false
+                                },
+                                "QFlEH": {
+                                  "enabled": true,
+                                  "width": 20,
+                                  "height": 20
+                                },
+                                "ZSAFW": {
+                                  "fill": "$text",
+                                  "content": "Padel"
+                                },
+                                "cJQ4s": {
+                                  "enabled": true
+                                },
+                                "E3MWH3": {
+                                  "icon": "x"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "qkRl2",
+                              "name": "Filter",
+                              "width": "fill_container",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "DWYzh",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · All",
+                                  "variant": {
+                                    "state": "on"
+                                  },
+                                  "descendants": {
+                                    "P8VXZ": {
+                                      "content": "All"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "tvXvi",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · Join right away",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "Join right away"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "U8nSAn",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · By request",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "By request"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "iL8jk",
+                          "type": "ref",
+                          "ref": "koEMK",
+                          "name": "Search failed",
+                          "width": "fill_container",
+                          "descendants": {
+                            "XAizT": {
+                              "content": "Could not load communities."
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ZeGoo",
+                  "name": "Find a community — card errors",
+                  "context": "A failed join or request is reported on its own card; the button stays for another try.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "T5hnz",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Find a community"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "xXkNP",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "DMOP7",
+                          "name": "Search and filter",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "ibu4s",
+                              "type": "ref",
+                              "ref": "fCuqO",
+                              "name": "Search",
+                              "width": "fill_container",
+                              "descendants": {
+                                "oMjkx": {
+                                  "enabled": false
+                                },
+                                "QFlEH": {
+                                  "enabled": true,
+                                  "width": 20,
+                                  "height": 20
+                                },
+                                "ZSAFW": {
+                                  "content": "Search by name or city"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d7XVvc",
+                              "name": "Filter",
+                              "width": "fill_container",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "KOm4j",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · All",
+                                  "variant": {
+                                    "state": "on"
+                                  },
+                                  "descendants": {
+                                    "P8VXZ": {
+                                      "content": "All"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "ZhWRn",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · Join right away",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "Join right away"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "myqzN",
+                                  "type": "ref",
+                                  "ref": "wtM71",
+                                  "name": "Chip · By request",
+                                  "variant": {
+                                    "state": "off"
+                                  },
+                                  "descendants": {
+                                    "ilKdD": {
+                                      "content": "By request"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "W3at7V",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Invitation card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "ziwtl",
+                                  "type": "ref",
+                                  "ref": "iYTtw",
+                                  "name": "Community · Padel Chamberí",
+                                  "width": "fill_container",
+                                  "variant": {
+                                    "state": "waiting"
+                                  },
+                                  "descendants": {
+                                    "Wvtvq": {
+                                      "content": "Padel Chamberí"
+                                    },
+                                    "qKkVc": {
+                                      "content": "Sofía invited you"
+                                    },
+                                    "FaQzX/XGat6": {
+                                      "content": "Invited"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "v5JXV",
+                          "name": "Public communities",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Ohyzd",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Public communities"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "u9jm1",
+                              "type": "ref",
+                              "ref": "Ryxgx",
+                              "name": "Community card · Padel Collective",
+                              "width": "fill_container",
+                              "descendants": {
+                                "PZMHP": {
+                                  "content": "P"
+                                },
+                                "NHiqp": {
+                                  "content": "Padel Collective"
+                                },
+                                "fYbAe": {
+                                  "content": "Madrid · 120 members"
+                                },
+                                "s3m09/Fg5Pd": {
+                                  "content": "Join"
+                                },
+                                "EOxRW": {
+                                  "enabled": true,
+                                  "content": "Could not confirm your request. Please try again."
+                                }
+                              }
+                            },
+                            {
+                              "id": "a2lhtR",
+                              "type": "ref",
+                              "ref": "Ryxgx",
+                              "name": "Community card · Raqueta Madrid",
+                              "width": "fill_container",
+                              "descendants": {
+                                "PZMHP": {
+                                  "content": "R"
+                                },
+                                "NHiqp": {
+                                  "content": "Raqueta Madrid"
+                                },
+                                "fYbAe": {
+                                  "content": "Madrid · 310 members"
+                                },
+                                "s3m09/Fg5Pd": {
+                                  "content": "Join"
+                                },
+                                "EOxRW": {
+                                  "enabled": true,
+                                  "content": "Offline. Nothing sent. Reconnect and try again."
+                                }
+                              }
+                            },
+                            {
+                              "id": "c4dsnh",
+                              "type": "ref",
+                              "ref": "Ryxgx",
+                              "name": "Community card · Club Norte Social",
+                              "width": "fill_container",
+                              "descendants": {
+                                "PZMHP": {
+                                  "content": "C"
+                                },
+                                "NHiqp": {
+                                  "content": "Club Norte Social"
+                                },
+                                "fYbAe": {
+                                  "content": "Alcobendas · 42 members"
+                                },
+                                "s3m09": {
+                                  "id": "A3lo5",
+                                  "type": "ref",
+                                  "ref": "ideKA",
+                                  "name": "Action",
+                                  "variant": {
+                                    "style": "secondary",
+                                    "size": "sm",
+                                    "leading": "none"
+                                  },
+                                  "descendants": {
+                                    "gNXY4": {
+                                      "content": "Request"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "c1NHhX",
+              "name": "Row 7 — Invitation states",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "rdczF",
+                  "name": "Community invitation — joins right away",
+                  "context": "The community lets people in directly, so there is no approval step.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "gny4v",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Invitation"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "uv5AS",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "OsTED",
+                          "type": "ref",
+                          "ref": "hylRj",
+                          "name": "Invitation court",
+                          "width": "fill_container",
+                          "descendants": {
+                            "U9uaO": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "lg"
+                              }
+                            },
+                            "TQNkh": {
+                              "enabled": false
+                            },
+                            "O5DOw": {
+                              "content": "You"
+                            },
+                            "FviVq/S6QHo": {
+                              "content": "SM"
+                            },
+                            "gzeTE": {
+                              "enabled": false
+                            },
+                            "VHZks": {
+                              "content": "Sofía"
+                            },
+                            "mf7cm": {
+                              "enabled": false
+                            },
+                            "bg6eY": {
+                              "content": "Your place?"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r09HK",
+                          "name": "Invitation text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "YEj77",
+                              "type": "ref",
+                              "ref": "kiJQa",
+                              "name": "Page intro",
+                              "width": "fill_container",
+                              "descendants": {
+                                "jOnrw": {
+                                  "content": "Sofía wants you in Padel Chamberí"
+                                },
+                                "VEu9q": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "h33vX",
+                              "name": "Facts",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "kUsb9",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Private",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "lock"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "Private"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "OALYT",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Members",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "users"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "38 members"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "kFO3N",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "hfoV2",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "If you accept"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "AnqRa",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Next steps",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "jx8Jn",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "VayUV",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Matches and ranking open up",
+                                      "width": "fill_container",
+                                      "height": "fit_content",
+                                      "padding": [
+                                        "$space-12",
+                                        "$space-16"
+                                      ],
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "icon": "calendar-check",
+                                          "fill": "$text"
+                                        },
+                                        "giG9N": {
+                                          "content": "Matches and ranking open up"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Only members can see them"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "izjhM",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": false
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Accept invitation"
+                        },
+                        "exQbA": {
+                          "enabled": true,
+                          "width": "fill_container"
+                        },
+                        "exQbA/a53wE1": {
+                          "content": "Not now"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "UnYEN",
+                  "name": "Community invitation — no inviter name",
+                  "context": "Older invitations have no inviter name: the court shows the community instead.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "tJcXu",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Invitation"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t9XjCR",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "o7jptp",
+                          "type": "ref",
+                          "ref": "hylRj",
+                          "name": "Invitation court",
+                          "width": "fill_container",
+                          "descendants": {
+                            "U9uaO": {
+                              "variant": {
+                                "tone": "claim",
+                                "size": "lg"
+                              }
+                            },
+                            "TQNkh": {
+                              "enabled": false
+                            },
+                            "O5DOw": {
+                              "content": "You"
+                            },
+                            "FviVq/S6QHo": {
+                              "content": "C"
+                            },
+                            "gzeTE": {
+                              "enabled": false
+                            },
+                            "VHZks": {
+                              "content": "Padel Chamberí"
+                            },
+                            "mf7cm": {
+                              "enabled": false
+                            },
+                            "bg6eY": {
+                              "content": "Your place?"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "X44xH",
+                          "name": "Invitation text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "U8u5B",
+                              "type": "ref",
+                              "ref": "kiJQa",
+                              "name": "Page intro",
+                              "width": "fill_container",
+                              "descendants": {
+                                "jOnrw": {
+                                  "content": "You're invited to Padel Chamberí"
+                                },
+                                "VEu9q": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lyiyv",
+                              "name": "Facts",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "C1bpzu",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Private",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "lock"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "Private"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "KaNio",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Members",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "users"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "38 members"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "U94ICZ",
+                          "name": "What happens next",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "SYVXw",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "If you accept"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "qvK5G",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Next steps",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "OAsfk",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · An admin lets you in",
+                                      "width": "fill_container",
+                                      "height": "fit_content",
+                                      "padding": [
+                                        "$space-12",
+                                        "$space-16"
+                                      ],
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "user-check"
+                                        },
+                                        "giG9N": {
+                                          "content": "An admin lets you in"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "You'll get a notification"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "MZ0mp",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "mYZiY",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Matches and ranking open up",
+                                      "width": "fill_container",
+                                      "height": "fit_content",
+                                      "padding": [
+                                        "$space-12",
+                                        "$space-16"
+                                      ],
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "calendar-check"
+                                        },
+                                        "giG9N": {
+                                          "content": "Matches and ranking open up"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Only members can see them"
+                                        },
+                                        "pM0MX": {
+                                          "enabled": false
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "PnuVe",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": false
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Accept invitation"
+                        },
+                        "exQbA": {
+                          "enabled": true,
+                          "width": "fill_container"
+                        },
+                        "exQbA/a53wE1": {
+                          "content": "Not now"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "CvUHz",
+                  "name": "Community request — waiting",
+                  "context": "A request made from Find a community, without an invitation.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "S3vYDg",
+                      "type": "ref",
+                      "ref": "G7mZoE",
+                      "name": "Top bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top"
+                      },
+                      "descendants": {
+                        "a4LbkC": {
+                          "content": "Your request"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rtWQy",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-20",
+                        "$space-24",
+                        "$space-20"
+                      ],
+                      "children": [
+                        {
+                          "id": "kQgIE",
+                          "type": "ref",
+                          "ref": "HrGs7",
+                          "name": "Status intro",
+                          "width": "fill_container",
+                          "descendants": {
+                            "sWArz": {
+                              "fill": "$amberSoft"
+                            },
+                            "sWArz/RjaOR": {
+                              "fill": "$amber",
+                              "icon": "hourglass"
+                            },
+                            "Ft7KZ": {
+                              "content": "You're almost in"
+                            },
+                            "aHq46": {
+                              "content": "Club Norte Social has your request. We'll notify you when an admin answers."
+                            }
+                          }
+                        },
+                        {
+                          "id": "k6CJIU",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "Progress",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "id": "RyGSX",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Invitation accepted",
+                                  "width": "fill_container",
+                                  "height": "fit_content",
+                                  "padding": [
+                                    "$space-12",
+                                    "$space-16"
+                                  ],
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "check"
+                                    },
+                                    "giG9N": {
+                                      "content": "Request sent"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Today, 10:02"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "SQkfX",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "MkeWv",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Waiting for an admin",
+                                  "width": "fill_container",
+                                  "height": "fit_content",
+                                  "padding": [
+                                    "$space-12",
+                                    "$space-16"
+                                  ],
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$amberSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$amber",
+                                      "icon": "hourglass"
+                                    },
+                                    "giG9N": {
+                                      "content": "Waiting for an admin"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Admins decide who joins"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "zTcEP",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "VI9XH",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Matches and ranking open up",
+                                  "width": "fill_container",
+                                  "height": "fit_content",
+                                  "padding": [
+                                    "$space-12",
+                                    "$space-16"
+                                  ],
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$surface2"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$text",
+                                      "icon": "lock"
+                                    },
+                                    "giG9N": {
+                                      "content": "Matches and ranking open up"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Open once you're approved"
+                                    },
+                                    "pM0MX": {
+                                      "enabled": false
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "YlV40",
+                      "type": "ref",
+                      "ref": "tsb3z",
+                      "name": "Sticky actions",
+                      "width": "fill_container",
+                      "descendants": {
+                        "irchh": {
+                          "enabled": false
+                        },
+                        "MEgSU/xWUkK": {
+                          "content": "Back to Home"
+                        },
+                        "exQbA": {
+                          "enabled": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -119926,6 +122567,1034 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "apvNg",
+              "name": "Row 2 — Overview states",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "cd6KO",
+                  "name": "Community — no longer a member",
+                  "context": "The address of a community the player is not in. Nothing about it is shown.",
+                  "width": 390,
+                  "height": 844,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "Rp39C",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "FGxrX",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "page"
+                      },
+                      "descendants": {
+                        "m64gHU": {
+                          "layout": "vertical",
+                          "alignItems": "start"
+                        },
+                        "aVuzq": {
+                          "content": "Community"
+                        },
+                        "aQdbR": {
+                          "enabled": true
+                        },
+                        "aQdbR/e9746q": {
+                          "enabled": false
+                        },
+                        "aQdbR/w8MHq": {
+                          "enabled": true
+                        },
+                        "aQdbR/F8IRx4": {
+                          "content": "Switch community"
+                        },
+                        "hJkTm": {
+                          "enabled": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PbCtJ",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-24",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "Z1TAg",
+                          "type": "ref",
+                          "ref": "RMese",
+                          "name": "Not a member card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "PNgzI": {
+                              "type": "frame",
+                              "id": "moRXI",
+                              "name": "Card content slot",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": "$space-12",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Y6TyB",
+                                  "name": "Not a member text",
+                                  "width": "fill_container",
+                                  "fill": "$muted",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-14",
+                                  "fontWeight": "$font-weight-regular",
+                                  "lineHeight": "$line-height-comfortable",
+                                  "content": "You are not an active member of this community.",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "OxBYm",
+                                  "type": "ref",
+                                  "ref": "QFH5u",
+                                  "name": "Overview link",
+                                  "height": 44,
+                                  "descendants": {
+                                    "XuJGu": {
+                                      "content": "Overview"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "dPexp",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "community"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "b0DBeG",
+                  "name": "Community home — parts failed to load",
+                  "context": "Each part fails on its own. The head, the tabs and what did load stay.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "uuoS3",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "sXxkn",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "community"
+                      },
+                      "descendants": {
+                        "H2aIk/XKbO9": {
+                          "content": "N"
+                        },
+                        "vadWY": {
+                          "content": "Northside Padel"
+                        },
+                        "BbK2K/a4Z6t": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "BbK2K/a4Z6t/m79UE": {
+                          "content": "Overview"
+                        },
+                        "BbK2K/cIh6q": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "BbK2K/cIh6q/d05zQU": {
+                          "content": "Ranking"
+                        },
+                        "BbK2K/c03ydw": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "BbK2K/c03ydw/d05zQU": {
+                          "content": "Leagues"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZQ8al",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-24",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "id": "CN8Ms",
+                          "type": "ref",
+                          "ref": "koEMK",
+                          "name": "Details failed",
+                          "width": "fill_container",
+                          "descendants": {
+                            "XAizT": {
+                              "content": "The community details didn't load"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "R1Jd0G",
+                          "name": "Upcoming matches",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "ADaYP",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Upcoming matches"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All matches"
+                                }
+                              }
+                            },
+                            {
+                              "id": "njL2h",
+                              "type": "ref",
+                              "ref": "koEMK",
+                              "name": "Matches failed",
+                              "width": "fill_container",
+                              "descendants": {
+                                "XAizT": {
+                                  "content": "Upcoming matches didn't load"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tniXN",
+                          "name": "Your place here",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "az0kb",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Your place here"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "WcvJy",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Your place",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "zDJO4",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · 4th of 86 by level",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "chart-no-axes-column-increasing"
+                                        },
+                                        "giG9N": {
+                                          "content": "4th of 86 by level"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Up 2 places"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "N1dGQ0",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "yvuF9",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · 2nd of 12 in Autumn League",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "trophy"
+                                        },
+                                        "giG9N": {
+                                          "content": "2nd of 12 in Autumn League"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "6 won, 2 lost, 1 drawn"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "dMF6t",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "PbsFH",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Community statistics",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "chart-column"
+                                        },
+                                        "giG9N": {
+                                          "content": "Community statistics"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "August was the busiest month"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "dxljk",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "community"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "cFaza",
+                  "name": "Community home — inbox and activity",
+                  "context": "Recent activity and the one-way community inbox stay at the end of Overview.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "jwaiO",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "id": "X17mCz",
+                      "type": "ref",
+                      "ref": "X6LfW5",
+                      "name": "Page head",
+                      "width": "fill_container",
+                      "variant": {
+                        "title": "community"
+                      },
+                      "descendants": {
+                        "H2aIk/XKbO9": {
+                          "content": "N"
+                        },
+                        "vadWY": {
+                          "content": "Northside Padel"
+                        },
+                        "BbK2K/a4Z6t": {
+                          "variant": {
+                            "state": "on"
+                          }
+                        },
+                        "BbK2K/a4Z6t/m79UE": {
+                          "content": "Overview"
+                        },
+                        "BbK2K/cIh6q": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "BbK2K/cIh6q/d05zQU": {
+                          "content": "Ranking"
+                        },
+                        "BbK2K/c03ydw": {
+                          "variant": {
+                            "state": "off"
+                          }
+                        },
+                        "BbK2K/c03ydw/d05zQU": {
+                          "content": "Leagues"
+                        }
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EHXA3",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-24",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "n9fJX",
+                          "name": "About",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "k5cR5",
+                              "name": "Description",
+                              "width": "fill_container",
+                              "fill": "$text",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-16",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-body",
+                              "content": "After-work padel and weekend games.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "a4FN5h",
+                              "name": "Facts",
+                              "gap": "$space-8",
+                              "children": [
+                                {
+                                  "id": "j1x05",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Fact · Public",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "globe"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "Public"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "z0pkg",
+                                  "type": "ref",
+                                  "ref": "a1dSRh",
+                                  "name": "Fact · Madrid",
+                                  "variant": {
+                                    "tone": "neutral"
+                                  },
+                                  "descendants": {
+                                    "xVpqM": {
+                                      "icon": "map-pin"
+                                    },
+                                    "r4DTgK": {
+                                      "content": "Madrid"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "APJoB",
+                              "type": "ref",
+                              "ref": "OJlhR",
+                              "name": "Stat strip",
+                              "width": "fill_container",
+                              "descendants": {
+                                "FCGPT": {
+                                  "content": "248"
+                                },
+                                "J38WI": {
+                                  "content": "members"
+                                },
+                                "ouYxo": {
+                                  "content": "18"
+                                },
+                                "YeVg9": {
+                                  "content": "active this week"
+                                },
+                                "O6smEB": {
+                                  "content": "3"
+                                },
+                                "z2v2bt": {
+                                  "content": "upcoming"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MtVWP",
+                          "name": "Upcoming matches",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "cN1xH",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Upcoming matches"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "All matches"
+                                }
+                              }
+                            },
+                            {
+                              "id": "B3bc2",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Padel Indoor Madrid",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "Sat 28 Sep, 10:30"
+                                },
+                                "HvdLO": {
+                                  "content": "Padel Indoor Madrid"
+                                },
+                                "LEMqK": {
+                                  "content": "Level 2.5–5.0 · €8.50"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "4",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "Reserve open"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "success"
+                                  }
+                                },
+                                "Q1ydr/U5i9z8": {
+                                  "icon": "swords"
+                                },
+                                "Q1ydr/FnBoL": {
+                                  "content": "Competitive"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "highlight"
+                                  }
+                                },
+                                "Q8h7D3/A4uWt": {
+                                  "icon": "star"
+                                },
+                                "Q8h7D3/cuCVX": {
+                                  "content": "Ranked"
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "gzYGF",
+                              "type": "ref",
+                              "ref": "vkFDr",
+                              "name": "Match · Club de Padel Norte",
+                              "width": "fill_container",
+                              "variant": {
+                                "tone": "default"
+                              },
+                              "descendants": {
+                                "SAJ43": {
+                                  "content": "Sat 28 Sep, 12:00"
+                                },
+                                "HvdLO": {
+                                  "content": "Club de Padel Norte"
+                                },
+                                "LEMqK": {
+                                  "content": "Any level · €7.00"
+                                },
+                                "d3v4c": {
+                                  "variant": {
+                                    "taken": "2",
+                                    "you": "no"
+                                  }
+                                },
+                                "mP5EE": {
+                                  "content": "2 places left"
+                                },
+                                "Q1ydr": {
+                                  "enabled": true,
+                                  "variant": {
+                                    "tone": "neutral"
+                                  }
+                                },
+                                "Q1ydr/xVpqM": {
+                                  "icon": "smile"
+                                },
+                                "Q1ydr/r4DTgK": {
+                                  "content": "Friendly"
+                                },
+                                "Q8h7D3": {
+                                  "enabled": false
+                                },
+                                "o5tdo": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "BDOMA",
+                          "name": "Your place here",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "mO6qH",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Your place here"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "BYLL1",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Your place",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "qYvlB",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · 4th of 86 by level",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "chart-no-axes-column-increasing"
+                                        },
+                                        "giG9N": {
+                                          "content": "4th of 86 by level"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Up 2 places"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "i7VEk",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "TVGfa",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · 2nd of 12 in Autumn League",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "trophy"
+                                        },
+                                        "giG9N": {
+                                          "content": "2nd of 12 in Autumn League"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "6 won, 2 lost, 1 drawn"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "d9NtO",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "ASMRX",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Community statistics",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "chart-column"
+                                        },
+                                        "giG9N": {
+                                          "content": "Community statistics"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "August was the busiest month"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aQv65",
+                          "name": "Recent activity",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "s9ycPT",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Recent activity"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "gG2zr",
+                              "type": "ref",
+                              "ref": "RMese",
+                              "name": "Activity card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "PNgzI": {
+                                  "type": "frame",
+                                  "id": "tOueX",
+                                  "name": "Card content slot",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": "$space-2",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "X7y6b",
+                                      "name": "Activity text",
+                                      "width": "fill_container",
+                                      "fill": "$text",
+                                      "fontFamily": "$font-family-body",
+                                      "fontSize": "$font-size-15",
+                                      "fontWeight": "$font-weight-regular",
+                                      "lineHeight": "$line-height-body",
+                                      "content": "Skill rank now #4",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "i7hbJJ",
+                                      "name": "Activity meta",
+                                      "width": "fill_container",
+                                      "fill": "$muted",
+                                      "fontFamily": "$font-family-body",
+                                      "fontSize": "$font-size-13",
+                                      "fontWeight": "$font-weight-regular",
+                                      "lineHeight": "$line-height-comfortable",
+                                      "content": "27 Sep 2024 · This community",
+                                      "textGrowth": "fixed-width"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "iTOH4",
+                          "name": "Community inbox",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "mE4Ik",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Community inbox"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "h0kFA",
+                              "name": "Inbox note",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "fontFamily": "$font-family-body",
+                              "fontSize": "$font-size-13",
+                              "fontWeight": "$font-weight-regular",
+                              "lineHeight": "$line-height-comfortable",
+                              "content": "Messages are one-way. Replies, email and live delivery are not supported.",
+                              "textGrowth": "fixed-width"
+                            },
+                            {
+                              "id": "A93RLI",
+                              "type": "ref",
+                              "ref": "RMese",
+                              "name": "Message card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "PNgzI": {
+                                  "type": "frame",
+                                  "id": "SqGeQ",
+                                  "name": "Card content slot",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": "$space-12",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "HFYjp",
+                                      "name": "Message text",
+                                      "width": "fill_container",
+                                      "fill": "$text",
+                                      "fontFamily": "$font-family-body",
+                                      "fontSize": "$font-size-15",
+                                      "fontWeight": "$font-weight-regular",
+                                      "lineHeight": "$line-height-body",
+                                      "content": "Thanks for asking. We review requests on Mondays.",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "yt19Y",
+                                      "name": "Message time",
+                                      "width": "fill_container",
+                                      "fill": "$muted",
+                                      "fontFamily": "$font-family-body",
+                                      "fontSize": "$font-size-13",
+                                      "fontWeight": "$font-weight-regular",
+                                      "lineHeight": "$line-height-comfortable",
+                                      "content": "27 Sep 2024, 10:02",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "id": "B9R5o8",
+                                      "type": "ref",
+                                      "ref": "ideKA",
+                                      "name": "Mark as read",
+                                      "variant": {
+                                        "style": "secondary",
+                                        "size": "md",
+                                        "leading": "none"
+                                      },
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "OQfyb": {
+                                          "content": "Mark as read"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "hLbn5",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "community"
+                      }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -124166,6 +127835,737 @@
                           }
                         }
                       ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "W06Dzy",
+              "name": "Row — Me states",
+              "gap": 56,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "my4FP",
+                  "name": "Player profile — invitation discoverability",
+                  "context": "The consent switch for private-community admins sits under the Me links.",
+                  "width": 390,
+                  "fill": "$bg",
+                  "layout": "vertical",
+                  "clip": true,
+                  "children": [
+                    {
+                      "id": "zLl6P",
+                      "type": "ref",
+                      "ref": "v2Zqhp",
+                      "name": "App header",
+                      "width": "fill_container",
+                      "variant": {
+                        "scroll": "top",
+                        "session": "member"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "afqWf",
+                      "name": "Content",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$space-24",
+                      "padding": [
+                        "$space-8",
+                        "$space-24",
+                        "$space-32",
+                        "$space-24"
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "l0I7g",
+                          "name": "Identity",
+                          "width": "fill_container",
+                          "gap": "$space-12",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "id": "yb9fK",
+                              "type": "ref",
+                              "ref": "h5f0ON",
+                              "name": "Your photo",
+                              "variant": {
+                                "tone": "self",
+                                "size": "xl"
+                              },
+                              "descendants": {
+                                "wv0d9": {
+                                  "content": "TR"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "j1P7H2",
+                              "name": "Identity text",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": "$space-2",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "M7Pf5",
+                                  "name": "Page title",
+                                  "width": "fill_container",
+                                  "fill": "$text",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-28",
+                                  "fontWeight": "$font-weight-extrabold",
+                                  "lineHeight": "$line-height-snug",
+                                  "content": "Thiago Ribeiro",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "S7SoE",
+                                  "name": "Page body",
+                                  "width": "fill_container",
+                                  "fill": "$muted",
+                                  "fontFamily": "$font-family-body",
+                                  "fontSize": "$font-size-14",
+                                  "fontWeight": "$font-weight-regular",
+                                  "lineHeight": "$line-height-comfortable",
+                                  "content": "Right side · since March 2024",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "d3ifC",
+                              "type": "ref",
+                              "ref": "dPSXe",
+                              "name": "Edit profile button",
+                              "descendants": {
+                                "W9u0vt": {
+                                  "icon": "pencil"
+                                },
+                                "uEZVf": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "CJvzT",
+                          "type": "ref",
+                          "ref": "QICPP",
+                          "name": "Level path",
+                          "width": "fill_container"
+                        },
+                        {
+                          "id": "F0Xfs",
+                          "type": "ref",
+                          "ref": "sq1zf",
+                          "name": "List card",
+                          "width": "fill_container",
+                          "descendants": {
+                            "msxwG": {
+                              "height": "fit_content",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "cUuvJ",
+                                  "name": "Reliability",
+                                  "width": "fill_container",
+                                  "padding": "$space-16",
+                                  "children": [
+                                    {
+                                      "id": "bzD0X",
+                                      "type": "ref",
+                                      "ref": "DsnQe",
+                                      "name": "Reliability meter",
+                                      "width": "fill_container"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "NN8C5",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "A7O9Ad",
+                                  "type": "ref",
+                                  "ref": "pTYvd",
+                                  "name": "Fact · Northside ranking",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "yUhIZ": {
+                                      "content": "Northside ranking"
+                                    },
+                                    "BhYSj": {
+                                      "content": "#4 of 86"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "Wfnyk",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "w99Yc",
+                                  "type": "ref",
+                                  "ref": "pTYvd",
+                                  "name": "Fact · Competitive matches",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "yUhIZ": {
+                                      "content": "Competitive matches"
+                                    },
+                                    "BhYSj": {
+                                      "content": "29"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "EFR7q",
+                                  "type": "ref",
+                                  "ref": "tXXtl",
+                                  "name": "Row divider",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "id": "YxpEK",
+                                  "type": "ref",
+                                  "ref": "r31op3",
+                                  "name": "Row · Level history",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "O3lgw": {
+                                      "fill": "$greenSoft"
+                                    },
+                                    "coGsG": {
+                                      "enabled": false
+                                    },
+                                    "HyXqF": {
+                                      "enabled": true,
+                                      "fill": "$greenInk",
+                                      "icon": "trending-up"
+                                    },
+                                    "giG9N": {
+                                      "content": "Level history"
+                                    },
+                                    "YYa6Q": {
+                                      "content": "Last match moved it up 0.06"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "XNoxT",
+                          "name": "Your matches",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "fagDl",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Your matches"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "Vn6Z1",
+                              "type": "ref",
+                              "ref": "OJlhR",
+                              "name": "Record strip",
+                              "width": "fill_container",
+                              "descendants": {
+                                "FCGPT": {
+                                  "content": "42"
+                                },
+                                "J38WI": {
+                                  "content": "matches"
+                                },
+                                "ouYxo": {
+                                  "content": "25–12–5"
+                                },
+                                "YeVg9": {
+                                  "content": "W–L–D"
+                                },
+                                "O6smEB": {
+                                  "content": "60%"
+                                },
+                                "z2v2bt": {
+                                  "content": "win rate"
+                                }
+                              }
+                            },
+                            {
+                              "id": "fgUOf",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "TN1Ux",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Statistics",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$greenSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$greenInk",
+                                          "icon": "chart-column"
+                                        },
+                                        "giG9N": {
+                                          "content": "Statistics"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "7 wins in your last 10"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "A2ZPNK",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "NOCGX",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Match history",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "history"
+                                        },
+                                        "giG9N": {
+                                          "content": "Match history"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Last one: won with Ana, Sat 21 Sep"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "SlITK",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "NwUKK",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Level review",
+                                      "context": "The only way into level reviews. Opens the open request when there is one, and the text below reads Pending or Under review since the date. Otherwise it opens the list of past requests.",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "scale"
+                                        },
+                                        "giG9N": {
+                                          "content": "Level review"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Ask for one or see past answers"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "id": "JGC8l",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "Discoverability card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "type": "frame",
+                                  "id": "Czi3M",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "children": [
+                                    {
+                                      "id": "i6pKO",
+                                      "type": "ref",
+                                      "ref": "Ib8eu",
+                                      "variant": {
+                                        "state": "off"
+                                      },
+                                      "name": "Discoverability",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "NKq1x": {
+                                          "content": "Allow private-community Admins to find my display name"
+                                        },
+                                        "wwtkq": {
+                                          "content": "Any Admin of a private community can find your opted-in display name. No emails are exposed."
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bAePB",
+                          "name": "How you play",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Ebq88",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "How you play"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": true
+                                },
+                                "T8vX9Z/XuJGu": {
+                                  "content": "Edit"
+                                }
+                              }
+                            },
+                            {
+                              "id": "qYJty",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "PEDrf",
+                                      "type": "ref",
+                                      "ref": "pTYvd",
+                                      "name": "Fact · Side",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "yUhIZ": {
+                                          "content": "Side"
+                                        },
+                                        "BhYSj": {
+                                          "content": "Right"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "htOVO",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "U2zKq",
+                                      "type": "ref",
+                                      "ref": "pTYvd",
+                                      "name": "Fact · Playing hand",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "yUhIZ": {
+                                          "content": "Playing hand"
+                                        },
+                                        "BhYSj": {
+                                          "content": "Right"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "IVyz1",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "z9wptY",
+                                      "type": "ref",
+                                      "ref": "pTYvd",
+                                      "name": "Fact · Days",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "yUhIZ": {
+                                          "content": "Days"
+                                        },
+                                        "BhYSj": {
+                                          "content": "Tue, Thu, Sat"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "O52fg",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "Lk9Rx",
+                                      "type": "ref",
+                                      "ref": "pTYvd",
+                                      "name": "Fact · Times",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "yUhIZ": {
+                                          "content": "Times"
+                                        },
+                                        "BhYSj": {
+                                          "content": "Evening"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "hT19h",
+                          "name": "Appearance",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "nlTot",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Appearance"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "ouz4P",
+                              "type": "ref",
+                              "ref": "I2ZDyV",
+                              "name": "Theme choice",
+                              "width": "fill_container",
+                              "descendants": {
+                                "a4Z6t": {
+                                  "variant": {
+                                    "state": "on"
+                                  }
+                                },
+                                "a4Z6t/m79UE": {
+                                  "content": "Light"
+                                },
+                                "cIh6q": {
+                                  "variant": {
+                                    "state": "off"
+                                  }
+                                },
+                                "cIh6q/d05zQU": {
+                                  "content": "Dark"
+                                },
+                                "c03ydw": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "N5lXmZ",
+                          "name": "Account",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$space-12",
+                          "children": [
+                            {
+                              "id": "Q5CIMu",
+                              "type": "ref",
+                              "ref": "J0aEXm",
+                              "name": "Section header",
+                              "width": "fill_container",
+                              "descendants": {
+                                "GDmJT": {
+                                  "content": "Account"
+                                },
+                                "T8vX9Z": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "VGVNS",
+                              "type": "ref",
+                              "ref": "sq1zf",
+                              "name": "List card",
+                              "width": "fill_container",
+                              "descendants": {
+                                "msxwG": {
+                                  "height": "fit_content",
+                                  "children": [
+                                    {
+                                      "id": "zqrxc",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Notifications",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$surface2"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$text",
+                                          "icon": "bell"
+                                        },
+                                        "giG9N": {
+                                          "content": "Notifications"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "2 unread"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "YvVkv",
+                                      "type": "ref",
+                                      "ref": "tXXtl",
+                                      "name": "Row divider",
+                                      "width": "fill_container"
+                                    },
+                                    {
+                                      "id": "qcviH",
+                                      "type": "ref",
+                                      "ref": "r31op3",
+                                      "name": "Row · Delete account",
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "O3lgw": {
+                                          "fill": "$redSoft"
+                                        },
+                                        "coGsG": {
+                                          "enabled": false
+                                        },
+                                        "HyXqF": {
+                                          "enabled": true,
+                                          "fill": "$red",
+                                          "icon": "trash-2"
+                                        },
+                                        "giG9N": {
+                                          "content": "Delete account"
+                                        },
+                                        "YYa6Q": {
+                                          "content": "Removes your profile for good"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "id": "OKC9R",
+                              "type": "ref",
+                              "ref": "ideKA",
+                              "name": "Log out",
+                              "width": "fill_container",
+                              "variant": {
+                                "style": "secondary",
+                                "size": "lg",
+                                "leading": "none"
+                              },
+                              "descendants": {
+                                "HPnjc": {
+                                  "content": "Log out"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "T6iAoP",
+                      "type": "ref",
+                      "ref": "hLFcm",
+                      "name": "Tab bar",
+                      "width": "fill_container",
+                      "variant": {
+                        "active": "me"
+                      }
                     }
                   ]
                 }

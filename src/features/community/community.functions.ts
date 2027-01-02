@@ -7,7 +7,6 @@ import type {
 } from './community-rpc.types';
 import {
   type DiscoveredCommunity,
-  validateAcceptInvitation,
   validateCreateCommunity,
   validateGetPublicCommunity,
   validateGetMyMembershipTimeline,
@@ -154,18 +153,6 @@ export const leaveCommunity = createServerFn({ method: 'POST' })
       status: left.status,
       valid_until: left.valid_until
     };
-  });
-
-export const acceptInvitation = createServerFn({ method: 'POST' })
-  .validator(validateAcceptInvitation)
-  .handler(async ({ data }) => {
-    const { client } = await requireAuthenticatedClient();
-    const { data: joined, error } = await client
-      .rpc('accept_community_invitation', { p_token: data.token })
-      .single();
-    if (error) throwJoinError(error);
-    if (!joined) throw new Error('COMMUNITY_JOIN_FAILED');
-    return { community_id: joined.community_id, status: joined.status };
   });
 
 export const getMyMembershipTimeline = createServerFn({ method: 'GET' })
