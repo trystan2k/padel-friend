@@ -106,7 +106,8 @@ async function mount(id = communityId) {
     path: '/community/$communityId/join',
     loader: joinRoute.options.loader,
     component: joinRoute.options.component,
-    errorComponent: joinRoute.options.errorComponent
+    errorComponent: joinRoute.options.errorComponent,
+    gcTime: joinRoute.options.gcTime
   } as never);
   /* oxlint-enable typescript/no-unsafe-type-assertion */
   const other = (path: string, text: string) =>
@@ -331,6 +332,20 @@ describe('community invitation', () => {
     expect(screen.queryByRole('button', { name: en.notifications.accept })).toBeNull();
   });
 
+  it('shows no Accept from before while a revisit is still reading', async () => {
+    const router = await mount();
+    await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
+    await act(() => router.navigate({ to: '/dashboard' }));
+    mocks.entry.mockReturnValue(new Promise(() => {}));
+
+    await act(async () => {
+      void router.navigate({ to: '/community/$communityId/join', params: { communityId } });
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByRole('button', { name: en.notifications.accept })).toBeNull();
+  });
+
   it('keeps the answer of an accept over a read of the route made meanwhile', async () => {
     let answer!: (value: unknown) => void;
     mocks.accept.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
@@ -380,14 +395,15 @@ describe('community invitation', () => {
     await title(fill(copy.invitedBy, { name: 'Sofía', community: name }));
 
     await user.click(accept());
-    expect(await screen.findByText(en.pwa.offline.unconfirmed)).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(copy.unconfirmed);
 
     mocks.entry.mockResolvedValue(waiting);
-    await user.click(screen.getByRole('button', { name: copy.checkAgain }));
+    await user.click(within(alert).getByRole('button', { name: copy.checkAgain }));
 
     await title(copy.waitingTitle);
     expect(mocks.accept).toHaveBeenCalledOnce();
-    expect(screen.queryByText(en.pwa.offline.unconfirmed)).toBeNull();
+    expect(screen.queryByText(copy.unconfirmed)).toBeNull();
   });
 });
 

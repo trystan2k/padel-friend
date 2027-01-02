@@ -158,19 +158,19 @@ export function useCommunitySwitch() {
 }
 
 /**
- * What failed, the community that stays when one is on screen, and what to do about it when there
- * is a row to tap.
+ * What failed. The sheet adds the community that stays, when one is on screen, and what to do; the
+ * notice on a page says neither, as that page may show something else and has nothing to tap.
  */
 export function failureText(
   t: (key: string, options: Record<string, string>) => string,
   { reason, name, current }: SwitchFailure,
-  canTap: boolean
+  inSheet: boolean
 ) {
   const values = { name, current };
   return [
     t(`communitySwitcher.${reason}`, values),
-    current && t('communitySwitcher.stillIn', values),
-    canTap && reason !== 'notMember' && t(`communitySwitcher.${reason}Retry`, values)
+    inSheet && current && t('communitySwitcher.stillIn', values),
+    inSheet && reason !== 'notMember' && t(`communitySwitcher.${reason}Retry`, values)
   ]
     .filter(Boolean)
     .join(' ');

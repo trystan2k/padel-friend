@@ -18,6 +18,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { StickyActions } from '../../components/ui/StickyActions/StickyActions';
 import { TextField } from '../../components/ui/TextField/TextField';
 import { TopBar } from '../../components/ui/TopBar/TopBar';
+import { firstName } from '../../lib/first-name';
 import { CommunityResults } from './CommunityResults';
 import { CreateCommunityView } from './CreateCommunityView';
 import { find } from './community-find.styles';
@@ -284,7 +285,7 @@ export function FindCommunityPage({ search, data }: FindCommunityPageProps) {
                 note={
                   invitation.inviter_name === null
                     ? t('communitySwitcher.invited')
-                    : t('communitySwitcher.invitedBy', { name: invitation.inviter_name })
+                    : t('communitySwitcher.invitedBy', { name: firstName(invitation.inviter_name) })
                 }
                 status={
                   <StatusBadge tone="warning">{t('communitySwitcher.invitedPill')}</StatusBadge>

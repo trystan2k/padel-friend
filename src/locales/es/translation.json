@@ -234,7 +234,7 @@
     "lead": "Únete a una comunidad",
     "help": "Los partidos y las clasificaciones se organizan en comunidades. Puedes unirte a más después.",
     "searchLabel": "Buscar comunidad",
-    "searchLoading": "Buscando comunidades…",
+    "searchLoading": "Buscando…",
     "searchPlaceholder": "Busca por nombre o ciudad",
     "join": "Unirme",
     "requestToJoin": "Solicitar",
@@ -4997,6 +4997,7 @@
     "expiredBody": "Pide a quien te invitó que te envíe una nueva. Aparecerá en tus notificaciones.",
     "backHome": "Volver al inicio",
     "acceptFailed": "No se pudo aceptar la invitación. Inténtalo de nuevo.",
+    "unconfirmed": "No pudimos confirmar tu respuesta. Compruébalo antes de aceptar.",
     "checkAgain": "Volver a comprobar",
     "loading": "Cargando invitación…",
     "loadFailed": "No se pudo cargar la invitación."

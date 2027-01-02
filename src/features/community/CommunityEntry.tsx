@@ -354,9 +354,18 @@ export function CommunityEntry({ initial, back, notice }: CommunityEntryProps) {
           aria-live="polite"
           {...stylex.props(accessibilityStyles.visuallyHidden)}
         />
+        {/* Only an unanswered accept has something to look up; a refused one was read again. */}
         {failure === 'unconfirmed' && (
-          <Notice tone="warning" role="alert">
-            {t('pwa.offline.unconfirmed')}
+          <Notice
+            tone="warning"
+            role="alert"
+            action={
+              <Button variant="secondary" size="sm" disabled={online !== true} onClick={retry}>
+                {t('communityEntry.checkAgain')}
+              </Button>
+            }
+          >
+            {t('communityEntry.unconfirmed')}
           </Notice>
         )}
         {notice}
@@ -375,12 +384,6 @@ export function CommunityEntry({ initial, back, notice }: CommunityEntryProps) {
           <p role="alert" {...stylex.props(styles.alert)}>
             {t('communityEntry.acceptFailed')}
           </p>
-        )}
-        {/* Only an unanswered accept has something to look up; a refused one was read again. */}
-        {failure === 'unconfirmed' && (
-          <Button variant="secondary" disabled={online !== true} onClick={retry}>
-            {t('communityEntry.checkAgain')}
-          </Button>
         )}
       </div>
       <StickyActions as="footer">{actions()}</StickyActions>

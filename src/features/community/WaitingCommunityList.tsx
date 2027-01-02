@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CommunityRow } from '../../components/ui/CommunityRow/CommunityRow';
 import { ListCard } from '../../components/ui/ListCard/ListCard';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
+import { firstName } from '../../lib/first-name';
 import type { WaitingCommunity } from './waiting-communities';
 
 /** Open invitations and pending requests, each row opening its entry screen. */
@@ -25,7 +26,7 @@ export function WaitingCommunityList({
     if (community.relation === 'invited')
       return community.inviter_name === null
         ? t('communitySwitcher.invited')
-        : t('communitySwitcher.invitedBy', { name: community.inviter_name });
+        : t('communitySwitcher.invitedBy', { name: firstName(community.inviter_name) });
     return t('communitySwitcher.asked', {
       when: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
         -community.days_ago,

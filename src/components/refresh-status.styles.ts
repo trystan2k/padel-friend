@@ -8,7 +8,8 @@ export const refreshStatusStyles = stylex.create({
     paddingInline: 'var(--space-20)'
   },
   flush: { paddingInline: 0 },
-  noticeTarget: { alignSelf: 'stretch' },
+  // No box of its own: an empty one would still take a gap of the page's column.
+  noticeTarget: { display: 'contents' },
   underHeader: { paddingBlockStart: 0 },
   // The brand header has 24px sides.
   wide: {

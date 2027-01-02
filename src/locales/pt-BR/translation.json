@@ -234,7 +234,7 @@
     "lead": "Entre em uma comunidade",
     "help": "Partidas e rankings ficam nas comunidades. Você pode entrar em outras depois.",
     "searchLabel": "Buscar comunidade",
-    "searchLoading": "Buscando comunidades…",
+    "searchLoading": "Buscando…",
     "searchPlaceholder": "Busque por nome ou cidade",
     "join": "Entrar",
     "requestToJoin": "Solicitar",
@@ -4997,6 +4997,7 @@
     "expiredBody": "Peça a quem convidou você que envie um novo. Ele aparecerá nas suas notificações.",
     "backHome": "Voltar ao início",
     "acceptFailed": "Não foi possível aceitar o convite. Tente novamente.",
+    "unconfirmed": "Não foi possível confirmar sua resposta. Verifique antes de aceitar.",
     "checkAgain": "Verificar novamente",
     "loading": "Carregando convite…",
     "loadFailed": "Não foi possível carregar o convite."

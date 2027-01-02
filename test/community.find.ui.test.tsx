@@ -60,7 +60,7 @@ const invitation = {
   id: 'i',
   name: 'Padel Chamberí',
   relation: 'invited',
-  inviter_name: 'Sofía',
+  inviter_name: 'Sofía Martín',
   since: '2030-01-01T00:00:00Z',
   expires_at: '2030-01-08T00:00:00Z'
 };

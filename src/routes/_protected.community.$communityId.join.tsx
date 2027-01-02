@@ -57,6 +57,8 @@ export const Route = createFileRoute('/_protected/community/$communityId/join')(
       throw error;
     }
   },
+  // A revisit loads again: a cached status could offer an Accept that was already used.
+  gcTime: 0,
   pendingComponent: Pending,
   errorComponent: Failed,
   component: JoinRoute

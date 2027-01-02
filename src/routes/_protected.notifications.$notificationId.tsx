@@ -75,6 +75,8 @@ export const Route = createFileRoute('/_protected/notifications/$notificationId'
     });
     return reads.done({ ...target, matchContext, timeZone, community: null });
   },
+  // A revisit loads again: a cached status could offer an Accept that was already used.
+  gcTime: 0,
   pendingComponent: Pending,
   errorComponent: Failed,
   component: () => {

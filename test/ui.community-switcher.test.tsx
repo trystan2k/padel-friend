@@ -54,7 +54,7 @@ const invitation: MyCommunity = {
   id: 'i',
   name: 'Invite Club',
   relation: 'invited',
-  inviter_name: 'Sofía',
+  inviter_name: 'Sofía Martín',
   since: '2030-01-01T00:00:00Z',
   expires_at: '2030-01-08T00:00:00Z'
 };
@@ -243,6 +243,8 @@ describe('the switcher sheet', () => {
     await userEvent.click(trigger());
     const dialog = await sheet();
     const invited = within(dialog).getAllByRole('link', { name: 'Invite Club' });
+    // The first name only.
+    expect(invited[0]!.textContent).not.toContain('Martín');
     expect(invited[0]!.getAttribute('href')).toBe('/community/i/join');
     expect(invited[0]!.textContent).toContain('Sofía invited you');
     expect(invited[0]!.textContent).toContain('Invited');
@@ -458,10 +460,8 @@ describe('switching', () => {
     await closed();
     await act(() => router.navigate({ to: '/me' }));
     await act(async () => reply.resolve('failed'));
-    // Nothing on the page can be tapped, so the notice does not say to.
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      "!Couldn't open Beta Club. You're still in Alpha Club."
-    );
+    // The page may show something else and has nothing to tap: only what failed is said.
+    expect((await screen.findByRole('alert')).textContent).toBe("!Couldn't open Beta Club.");
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(router.state.location.pathname).toBe('/me');
   });

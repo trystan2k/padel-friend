@@ -234,7 +234,7 @@
     "lead": "Join a community",
     "help": "Matches and rankings live inside communities. You can join more later.",
     "searchLabel": "Search community",
-    "searchLoading": "Searching communities…",
+    "searchLoading": "Searching…",
     "searchPlaceholder": "Search by name or city",
     "join": "Join",
     "requestToJoin": "Request",
@@ -4997,6 +4997,7 @@
     "expiredBody": "Ask the person who invited you to send a new one. It will show up in your notifications.",
     "backHome": "Back to Home",
     "acceptFailed": "Could not accept the invitation. Please try again.",
+    "unconfirmed": "We couldn't confirm your answer. Check again before you accept.",
     "checkAgain": "Check again",
     "loading": "Loading invitation…",
     "loadFailed": "Could not load the invitation."
