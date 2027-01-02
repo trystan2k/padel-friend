@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
 import type {
   HomeAction,
@@ -15,8 +15,13 @@ import type {
   HomeNextMatch
 } from '../src/features/home/home-contracts';
 
+// One router per test: the switch in flight is kept by router.
+const mocks = vi.hoisted(() => ({ router: {} as Record<string, unknown> }));
+const listMyCommunities = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('../src/features/community/community.functions', () => ({ listMyCommunities }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
+  useRouter: () => mocks.router,
   Link: ({ children, to, params, search, ...rest }: any) => (
     <a
       href={String(to)
@@ -66,6 +71,7 @@ const NEXT_MATCH: HomeNextMatch = {
 function home(overrides: Partial<HomeData> = {}): HomeData {
   return {
     asOf: '2030-06-01T12:00:00.000Z',
+    my_communities: null,
     communities: {
       status: 'ok',
       value: [
@@ -154,30 +160,54 @@ function view(
   props: Partial<Parameters<typeof HomeDashboard>[0]> = {},
   locale: 'en' | 'pt-BR' | 'es' = 'en'
 ) {
-  const onSelect = vi.fn<(id: string) => void>();
   const onRetry = vi.fn<() => void>();
   const ui = (next: HomeData | null) => (
     <I18nextProvider i18n={createI18n(locale)}>
-      <HomeDashboard
-        home={next}
-        playerId="me"
-        displayName="Thiago"
-        onSelect={onSelect}
-        onRetry={onRetry}
-        {...props}
-      />
+      <HomeDashboard home={next} playerId="me" displayName="Thiago" onRetry={onRetry} {...props} />
     </I18nextProvider>
   );
   const result = render(ui(data));
   return {
     ...result,
-    onSelect,
     onRetry,
     rerenderWith: (next: HomeData | null) => result.rerender(ui(next))
   };
 }
 
+/** The router the switcher uses; `answer` is what the next preload reads. */
+function makeRouter() {
+  const state = { location: { pathname: '/dashboard', searchStr: '' } };
+  return {
+    state,
+    clearCache: vi.fn<() => void>(),
+    preloadRoute: vi.fn<(destination: unknown) => Promise<unknown>>(),
+    buildLocation: () => state.location,
+    matchRoutes: () => [],
+    navigate: vi.fn<(destination: unknown) => Promise<void>>(async () => {})
+  };
+}
+let router = makeRouter();
+
+beforeEach(() => {
+  router = makeRouter();
+  mocks.router = router;
+  listMyCommunities.mockRejectedValue(new Error('OPERATION_FAILED'));
+});
 afterEach(cleanup);
+
+const switcher = () => screen.getByRole('button', { name: /, switch community$/ });
+
+/** Opens the sheet and taps a community; the reply is what the new page's loader answered. */
+async function switchTo(name: string, reply: Promise<HomeData | null>) {
+  router.preloadRoute.mockReturnValueOnce(reply.then((data) => [{ loaderData: { home: data } }]));
+  const user = userEvent.setup();
+  await user.click(switcher());
+  await user.click(
+    within(await screen.findByRole('dialog', { name: 'Your communities' })).getByRole('button', {
+      name
+    })
+  );
+}
 
 describe('Home dashboard', () => {
   const level = { display_level: 3.82, reliability_percent: 76 };
@@ -230,17 +260,12 @@ describe('Home dashboard', () => {
       places: { status: 'empty' },
       ...rest
     });
-  const place = (
-    event_id: string,
-    venue_name: string,
-    count: number | null,
-    kind: 'places_left' | 'more_to_play' = 'places_left'
-  ) => ({
+  const place = (event_id: string, venue_name: string, count: number | null) => ({
     event_id,
     venue_name,
     starts_at: '2030-06-08T10:00:00.000Z',
     timezone: 'Europe/Madrid',
-    seats: count === null ? null : { kind, count }
+    seats: count === null ? null : { count }
   });
   const region = (name: string) => screen.getByRole('region', { name });
   const nextCard = () => screen.getByRole('article');
@@ -252,9 +277,14 @@ describe('Home dashboard', () => {
     expect(header?.contains(screen.getByTestId('badge'))).toBe(true);
     expect(screen.getByTestId('badge').textContent).toBe('3');
     expect(header?.textContent).toContain('Padel Friend');
-    const [greeting, ...sections] = Array.from(content!.children);
+    // The community's sections sit in a box of their own, which takes no place in the column.
+    const [greeting, ...sections] = Array.from(content!.children).flatMap((child) =>
+      child.tagName === 'DIV' && child !== content!.firstElementChild
+        ? Array.from(child.children)
+        : [child]
+    );
     expect(greeting?.contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
-    expect(greeting?.contains(screen.getByRole('combobox'))).toBe(true);
+    expect(greeting?.contains(switcher())).toBe(true);
     expect(sections).toEqual([
       region('Next match'),
       region('Needs your attention'),
@@ -294,12 +324,12 @@ describe('Home dashboard', () => {
   it('uses the Home title without a name and no switcher without communities', () => {
     view(home({ communities: { status: 'empty' } }), { displayName: null });
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /switch community/ })).toBeNull();
   });
 
   it('renders the community pill with an initial avatar and the selected name', () => {
     view(home());
-    const pill = screen.getByRole('combobox', { name: /Switch community/ });
+    const pill = switcher();
     expect(pill.textContent).toContain('Alpha Club');
     expect(pill.querySelector('[aria-hidden="true"]')?.textContent).toBe('A');
   });
@@ -445,18 +475,19 @@ describe('Home dashboard', () => {
   });
 
   it.each([
-    ['en', '4 more to play'],
-    ['es', 'faltan 4 para jugar'],
-    ['pt-BR', 'faltam 4 para jogar']
-  ] as const)('says in %s how many more a match with no maximum needs', (locale, text) => {
+    ['en', '4 places left', '1 place left'],
+    ['es', 'quedan 4 plazas', 'queda 1 plaza'],
+    ['pt-BR', '4 vagas', '1 vaga']
+  ] as const)('says in %s how many places a match has left', (locale, many, one) => {
     view(
       noMatch({
-        places: { status: 'ok', value: [place(EVENT, 'North Club', 4, 'more_to_play')] }
+        places: { status: 'ok', value: [place(EVENT, 'North Club', 4), place(B, 'Arena', 1)] }
       }),
       {},
       locale
     );
-    expect(screen.getByText(text, { exact: false })).toBeTruthy();
+    const rows = screen.getAllByText(/ · /);
+    expect(rows.map((row) => row.textContent?.split(' · ')[1])).toEqual([many, one]);
   });
 
   it.each([
@@ -613,6 +644,78 @@ describe('Home dashboard', () => {
     expect(screen.getByText('2 results awaiting review at Centre Court')).toBeTruthy();
   });
 
+  const member = (id: string, role: 'admin' | 'member', pending_count: number | null) => ({
+    id,
+    name: id === A ? 'Alpha Club' : 'Beta Club',
+    relation: 'member' as const,
+    role,
+    member_count: 24,
+    pending_count
+  });
+  const joinRow = () => screen.queryByRole('link', { name: /want(s)? to join/ });
+
+  it.each([
+    ['en' as const, 1, '1 person wants to join', 'Review their requests'],
+    ['en' as const, 3, '3 people want to join', 'Review their requests'],
+    ['pt-BR' as const, 1, '1 pessoa quer entrar', 'Analisar os pedidos'],
+    ['pt-BR' as const, 3, '3 pessoas querem entrar', 'Analisar os pedidos'],
+    ['es' as const, 1, '1 persona quiere unirse', 'Revisar sus solicitudes'],
+    ['es' as const, 3, '3 personas quieren unirse', 'Revisar sus solicitudes']
+  ])(
+    'puts the join requests first in attention for an admin in %s (%s)',
+    (locale, count, title, meta) => {
+      view(home({ my_communities: [member(A, 'admin', count)] }), {}, locale);
+      const row = screen.getByRole('link', { name: title, description: meta });
+      expect(row.getAttribute('href')).toBe(`/community/${A}/admin/requests`);
+      // Above the match actions, in the same list.
+      const list = row.closest('ul')!;
+      expect(within(list).getAllByRole('link')[0]).toBe(row);
+      expect(within(list).getAllByRole('link')).toHaveLength(2);
+    }
+  );
+
+  it.each<[string, HomeData['my_communities']]>([
+    ['a member', [member(A, 'member', null)]],
+    ['no request waiting', [member(A, 'admin', 0)]],
+    ['an unknown count', [member(A, 'admin', null)]],
+    ['a failed read', null],
+    ['requests in another community only', [member(A, 'admin', 0), member(B, 'admin', 4)]]
+  ])('shows no join requests to %s', (_name, my_communities) => {
+    view(noMatch({ my_communities }));
+    expect(screen.queryByRole('region', { name: 'Needs your attention' })).toBeNull();
+    expect(joinRow()).toBeNull();
+  });
+
+  it.each<[string, HomeData['actions']]>([
+    ['there is nothing else', { status: 'empty' }],
+    ['the match actions are unavailable', { status: 'unavailable' }],
+    ['the match actions failed', { status: 'error' }],
+    ['the match actions are incomplete', { status: 'ok', value: { items: [], partial: true } }]
+  ])('still shows the join requests when %s', (_name, actions) => {
+    view(noMatch({ actions, my_communities: [member(A, 'admin', 3)] }));
+    const box = region('Needs your attention');
+    expect(within(box).getByRole('link', { name: '3 people want to join' })).toBeTruthy();
+    expect(within(box).queryByRole('alert') !== null).toBe(actions.status === 'error');
+    expect(within(box).queryByRole('status') !== null).toBe(actions.status === 'ok');
+  });
+
+  it('never carries the join requests of the community being left', async () => {
+    const my_communities = [member(A, 'admin', 3), member(B, 'admin', 5)];
+    const next = home({
+      my_communities,
+      selection: { selectedId: B, requestedUnavailable: false }
+    });
+    const { rerenderWith } = view(home({ my_communities }));
+    await switchTo('Beta Club', new Promise(() => {}));
+    // The old row is inside the hidden box while the switcher already names the new community.
+    expect(screen.getByText('3 people want to join').closest('[aria-busy="true"]')).not.toBeNull();
+    rerenderWith(next);
+    expect(screen.queryByText('3 people want to join')).toBeNull();
+    expect(screen.getByRole('link', { name: '5 people want to join' }).getAttribute('href')).toBe(
+      `/community/${B}/admin/requests`
+    );
+  });
+
   it('shows the level with its real change, chart, reliability and community rank', () => {
     view(home(), { level, levelTrend: trend(0.06) });
     const box = region('Your level');
@@ -712,14 +815,13 @@ describe('Home dashboard', () => {
     }
   );
 
-  it('hides the community rank while a community switch is pending', async () => {
-    const user = userEvent.setup();
+  it('hides the community rank, not the level, while a switch is pending', async () => {
     view(home(), { level });
-    expect(screen.getByRole('link', { name: /#2 of 10/ })).toBeTruthy();
-    screen.getByRole('combobox', { name: /Switch community/ }).focus();
-    await user.keyboard('{Enter}');
-    await user.click(await screen.findByRole('option', { name: 'Beta Club' }));
-    expect(screen.queryByRole('link', { name: /#2 of 10/ })).toBeNull();
+    // No style sheet here: the wrapper's class is what hides it.
+    const row = () => screen.getByRole('link', { name: /#2 of 10/ }).parentElement!;
+    const shown = row().className;
+    await switchTo('Beta Club', new Promise(() => {}));
+    expect(row().className).not.toBe(shown);
     expect(screen.getByRole('region', { name: 'Your level' }).textContent).toContain('3.82');
   });
 
@@ -739,9 +841,9 @@ describe('Home dashboard', () => {
       })
     );
     expect(screen.getByRole('link', { name: 'Find a community' }).getAttribute('href')).toBe(
-      '/onboarding/community'
+      '/community/find'
     );
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /switch community/ })).toBeNull();
   });
 
   it('shows a generic notice for a revoked selection without any private name', () => {
@@ -759,32 +861,58 @@ describe('Home dashboard', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it('switches community from the keyboard and resets community sections until the reply lands', async () => {
-    const user = userEvent.setup();
-    const { onSelect, rerenderWith } = view(home());
-    const trigger = screen.getByRole('combobox', { name: /Switch community/ });
-    expect(trigger.textContent).toContain('Alpha Club');
-    trigger.focus();
-    await user.keyboard('{Enter}');
-    await user.click(await screen.findByRole('option', { name: 'Beta Club' }));
-    expect(onSelect).toHaveBeenCalledWith(B);
-    // Old community DTOs are gone synchronously while the new load is in flight.
-    expect(screen.getByText('Loading community…')).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Next match' })).toBeNull();
-    expect(screen.queryByText('Centre Court')).toBeNull();
+  const beta = () =>
+    home({
+      asOf: '2030-06-01T12:00:05.000Z',
+      selection: { selectedId: B, requestedUnavailable: false },
+      matches: { status: 'empty' },
+      places: { status: 'empty' }
+    });
 
-    rerenderWith(
-      home({
-        asOf: '2030-06-01T12:00:05.000Z',
-        selection: { selectedId: B, requestedUnavailable: false },
-        matches: { status: 'empty' },
-        places: { status: 'empty' }
+  it('keeps the place of the old community sections, without them, until the new data', async () => {
+    const { rerenderWith } = view(home());
+    let arrive!: (data: HomeData) => void;
+    await switchTo(
+      'Beta Club',
+      new Promise((resolve) => {
+        arrive = resolve;
       })
     );
-    expect(screen.queryByText('Loading community…')).toBeNull();
+    expect(switcher().textContent).toContain('Beta Club');
+    expect(router.navigate).not.toHaveBeenCalled();
+    // Still in the layout: the box around it is marked busy and hidden.
+    const section = document.getElementById('home-next-match')!;
+    expect(section.closest('[aria-busy="true"]')).not.toBeNull();
+
+    await act(async () => arrive(beta()));
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/dashboard',
+      search: { community: B }
+    });
+    rerenderWith(beta());
     expect(screen.getByRole('heading', { name: 'No match planned yet' })).toBeTruthy();
-    expect(screen.getByRole('combobox').textContent).toContain('Beta Club');
-    expect(document.activeElement).toBe(screen.getByRole('combobox'));
+    expect(switcher().textContent).toContain('Beta Club');
+  });
+
+  it.each([
+    ['Home could not be read', null, "Couldn't open Beta Club. You're still in Alpha Club."],
+    [
+      'the communities could not be read',
+      home({ communities: { status: 'error' } }),
+      "Couldn't open Beta Club."
+    ],
+    [
+      'the player left it',
+      home({ selection: { selectedId: A, requestedUnavailable: true } }),
+      "You're no longer a member of Beta Club."
+    ]
+  ])('keeps the community on screen when %s', async (_name, reply, message) => {
+    view(home());
+    await switchTo('Beta Club', Promise.resolve(reply));
+    expect((await screen.findByRole('alert')).textContent).toContain(message);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(document.getElementById('home-next-match')?.closest('[aria-busy="true"]')).toBeNull();
+    expect(screen.getByText('Centre Court')).toBeTruthy();
   });
 
   it.each([
@@ -814,7 +942,6 @@ describe('Home dashboard', () => {
           playerId="me"
           displayName="Thiago"
           level={{ display_level: 3.82, reliability_percent: 76 }}
-          onSelect={() => {}}
           onRetry={() => {}}
         />
       </I18nextProvider>
@@ -846,25 +973,18 @@ describe('Home layout contract', () => {
     expect(route).not.toContain('navClearance');
   });
 
-  it('relocates profile, management, inbox and discovery to the community surface', () => {
+  it('relocates profile, management, inbox and discovery off Home', () => {
     const route = readFileSync('src/routes/_protected.dashboard.tsx', 'utf8');
     expect(route).not.toContain('<PlayerProfile');
     expect(route).not.toContain('home-profile');
     expect(route).not.toContain('home-community');
-    const entries = readFileSync('src/features/community/CommunitySurface.tsx', 'utf8');
+    const overview = readFileSync('src/features/community/CommunityOverview.tsx', 'utf8');
     // D5 (U18): the platform-admin entry lives on Me; community-scoped entries stay here.
-    expect(entries).not.toContain('PlatformAdminEntry');
-    expect(entries).not.toContain('platformAdmin');
-    expect(readFileSync('src/features/player/PlayerProfile.tsx', 'utf8')).toContain(
-      '<PlatformAdminEntry'
-    );
-    for (const entry of [
-      'CommunityAdminEntries',
-      'LeagueEntries',
-      'CommunityInbox',
-      'InvitationDiscoverability'
-    ])
-      expect(entries).toContain(`<${entry}`);
+    expect(overview).not.toContain('PlatformAdmin');
+    expect(overview).toContain('<CommunityInbox');
+    const profile = readFileSync('src/features/player/PlayerProfile.tsx', 'utf8');
+    expect(profile).toContain('<PlatformAdminEntry');
+    expect(profile).toContain('<InvitationDiscoverability');
   });
 
   it('keeps the Home styles token-driven', () => {

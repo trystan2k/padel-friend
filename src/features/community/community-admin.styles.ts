@@ -117,12 +117,6 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)',
     overflowWrap: 'anywhere'
   },
-  sectionTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
   copy: {
     margin: 0,
     color: 'var(--color-muted)',
@@ -561,32 +555,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     fontWeight: 'var(--font-weight-semibold)',
     overflowWrap: 'anywhere'
-  },
-  adminEntries: {
-    boxSizing: 'border-box',
-    width: '100%',
-    maxWidth: 'calc(var(--space-40) * 16)',
-    marginInline: 'auto',
-    paddingBlock: 'var(--space-10)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-4)'
-  },
-  adminEntryList: {
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflow: 'hidden'
-  },
-  adminEntry: {
-    borderBlockStartWidth: { default: 'var(--border-width-sm)', ':first-child': 0 },
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
   },
   bottomNav: {
     position: 'fixed',

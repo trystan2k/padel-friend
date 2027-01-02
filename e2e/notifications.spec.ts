@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { testSupabaseConfig } from './test-supabase-config';
 import { trustedClient } from '../test/helpers/trusted-client';
+import { firstName } from '../src/lib/first-name';
 import { submitAndWaitForAuthDestination, waitForHydratedPage } from './auth-helpers';
 import { sql } from './matches-management-fixtures';
 import { matchPhotoFixture } from '../test/helpers/match-photo-fixtures';
@@ -221,7 +222,9 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await expect(result).toBeVisible();
     await result.check({ timeout: 3000 });
     await dialog.getByRole('button', { name: en.communityInvites.invite }).click();
-    await expect(dialog.getByText(en.communityInvites.issued)).toBeVisible();
+    await expect(
+      dialog.getByText(en.communityInvites.issued.replace('{{name}}', recipient.displayName))
+    ).toBeVisible();
 
     // The producer delivered exactly one private invitation notification to the recipient.
     const notification = await latestNotification(recipient, 'community_invitation');
@@ -263,9 +266,11 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
     await card.getByRole('link', { name: en.notifications.actions.viewInvitation }).click();
     await expect(recipientPage).toHaveURL(new RegExp(`/notifications/${notification.id}$`));
     await waitForHydratedPage(recipientPage);
-    await expect(recipientPage.getByRole('heading', { name: communityName })).toBeVisible();
-    await expect(recipientPage.getByText(en.notifications.invitationContext)).toBeVisible();
-    const invitation = recipientPage.locator('[data-community-invitation="available"]');
+    const invitedTitle = en.communityEntry.invitedBy
+      .replace('{{name}}', firstName(admin.displayName))
+      .replace('{{community}}', communityName);
+    await expect(recipientPage.getByRole('heading', { name: invitedTitle })).toBeVisible();
+    const invitation = recipientPage.locator('[data-community-entry="invited"]');
     await expect(invitation.locator('header')).toBeVisible();
     const accept = invitation
       .locator('footer')
@@ -274,24 +279,17 @@ test('invitation journey with Push permission denied: badge, center, detail, acc
 
     // Opening the detail marks it read server-side; acceptance joins the private community.
     await recipientPage.getByRole('button', { name: en.notifications.accept }).click();
-    // WCAG 4.1.3 fix behavior: the actionable button is REMOVED on success and the outcome is
-    // announced through the polite status output instead of a stale "accepted" button.
-    await expect(recipientPage.locator('main output')).toContainText(en.notifications.accepted);
+    const welcome = en.communityEntry.welcomeTitle.replace('{{community}}', communityName);
+    const title = recipientPage.getByRole('heading', { level: 1, name: welcome });
+    await expect(title).toBeFocused();
     await expect(recipientPage.getByRole('button', { name: en.notifications.accept })).toHaveCount(
       0
     );
-    await expect(recipientPage.getByText(en.notifications.activeMembership)).toBeVisible();
 
-    await expect(recipientPage.locator('[data-community-invitation="active"]')).toBeVisible();
-
-    // Full page reload: read state and target state persist from the database.
+    // Full page reload: read state and membership persist from the database.
     await recipientPage.reload();
     await waitForHydratedPage(recipientPage);
-    await expect(recipientPage.getByRole('heading', { name: communityName })).toBeVisible();
-    await expect(recipientPage.getByText(en.notifications.activeMembership)).toBeVisible();
-    await expect(recipientPage.getByRole('button', { name: en.notifications.accept })).toHaveCount(
-      0
-    );
+    await expect(title).toBeVisible();
 
     const membership = await recipient.client
       .from('community_members')
@@ -376,8 +374,13 @@ test('anonymous notification deep link redirects to login with normalized next a
     await waitForHydratedPage(page);
     // Landed on the same notification detail, never on the dashboard fallback.
     expect(new URL(page.url()).pathname).toBe(detailPath);
-    await expect(page.getByRole('heading', { name: communityName })).toBeVisible();
-    await expect(page.getByText(en.notifications.invitationContext)).toBeVisible();
+    await expect(
+      page.getByRole('heading', {
+        name: en.communityEntry.invitedBy
+          .replace('{{name}}', firstName(admin.displayName))
+          .replace('{{community}}', communityName)
+      })
+    ).toBeVisible();
   } finally {
     await context.close();
   }

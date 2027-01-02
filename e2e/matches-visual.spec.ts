@@ -641,6 +641,22 @@ test('Available — populated listing stays inside the approved visual envelope'
     await page.locator('main time').evaluateAll((times) => {
       for (const time of times) time.textContent = '00:00 AM';
     });
+    // Below the two day-2 fixtures the list holds whatever other specs published, so it differs
+    // with the specs that ran before. Keep it out of the capture.
+    await page.evaluate((venue) => {
+      const last = [...document.querySelectorAll('main article')].find((card) =>
+        card.textContent?.includes(venue)
+      );
+      for (
+        let node: Element | null | undefined = last;
+        node && node.tagName !== 'MAIN';
+        node = node.parentElement
+      ) {
+        for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+          next.setAttribute('style', 'visibility: hidden');
+        }
+      }
+    }, VENUES.reserve);
     await expect(page).toHaveScreenshot('ENn8Q-light.png', {
       animations: 'disabled',
       caret: 'hide',

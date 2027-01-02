@@ -1,17 +1,19 @@
 import * as stylex from '@stylexjs/stylex';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
 import type { IconName } from '../../components/ui/Icon/Icon';
 import { ListRow } from '../../components/ui/ListRow/ListRow';
+import { LoadError } from '../../components/ui/LoadError/LoadError';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeAction, HomeActivity, HomeData, HomePlace, HomeSection } from './home-contracts';
 import { dateTimeLabel, dueLabel } from './home-format';
 import { homeStyles as s } from './home.styles';
+import { PlaceRow } from './PlaceRow';
 import { NextMatchCard } from './NextMatchCard';
 import { nextMatchStyles } from './next-match-card.styles';
 
@@ -174,7 +176,7 @@ export function PlacesSection({
   section: HomeSection<HomePlace[]>;
   timezone: string | null;
 }) {
-  const { t, locale } = useFormat();
+  const { t } = useFormat();
   if (section.status === 'empty' || section.status === 'unavailable') return null;
   return (
     <HomeRegion id="home-places" title={t('home.places.title')} link={<AllMatches />}>
@@ -183,29 +185,7 @@ export function PlacesSection({
           <Card render={<ul />} xstyle={s.rows}>
             {places.map((place) => (
               <li key={place.event_id} {...stylex.props(s.rowItem)}>
-                <ListRow
-                  title={place.venue_name}
-                  meta={[
-                    dateTimeLabel(
-                      place.starts_at,
-                      locale,
-                      place.timezone,
-                      place.timezone !== timezone
-                    ),
-                    place.seats &&
-                      t(
-                        place.seats.kind === 'places_left'
-                          ? 'home.places.left'
-                          : 'home.places.moreToPlay',
-                        { count: place.seats.count }
-                      )
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  icon="calendar-plus"
-                  tone="green"
-                  render={<Link to="/matches/$eventId" params={{ eventId: place.event_id }} />}
-                />
+                <PlaceRow place={place} timezone={timezone} />
               </li>
             ))}
           </Card>
@@ -271,47 +251,70 @@ function actionCopy(
   }
 }
 
-/** Hidden with nothing to do, unless a failed read may be hiding something. */
+/** People waiting for an admin of the community on screen. */
+export type HomeJoinRequests = { communityId: string; count: number };
+
+/**
+ * Hidden with nothing to do, unless a failed read may be hiding something. Join requests come from
+ * their own read, so they show whatever became of the match actions.
+ */
 export function ActionsSection({
   section,
+  joinRequests,
   timezone
 }: {
   section: HomeSection<{ items: HomeAction[]; partial: boolean }>;
+  joinRequests: HomeJoinRequests | null;
   timezone: string | null;
 }) {
   const { t, locale } = useFormat();
-  if (
+  const noActions =
     section.status === 'empty' ||
     section.status === 'unavailable' ||
-    (section.status === 'ok' && section.value.items.length === 0 && !section.value.partial)
-  )
-    return null;
+    (section.status === 'ok' && section.value.items.length === 0 && !section.value.partial);
+  if (noActions && !joinRequests) return null;
+  const items = section.status === 'ok' ? section.value.items : [];
   return (
     <HomeRegion id="home-actions" title={t('home.actions.title')}>
-      <Outcome section={section} empty="home.sectionUnavailable">
-        {({ items, partial }) => (
-          <>
-            {partial && (
-              <Notice tone="neutral" render={<output />}>
-                {t('home.actions.partial')}
-              </Notice>
-            )}
-            {items.length > 0 && (
-              <Card render={<ul />} xstyle={s.rows}>
-                {items.map((item) => (
-                  <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.rowItem)}>
-                    <ListRow
-                      {...actionCopy(t, locale, item, timezone)}
-                      {...ACTION_ICON[item.kind]}
-                      render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
-                    />
-                  </li>
-                ))}
-              </Card>
-            )}
-          </>
-        )}
-      </Outcome>
+      {section.status === 'ok' && section.value.partial && (
+        <Notice tone="neutral" render={<output />}>
+          {t('home.actions.partial')}
+        </Notice>
+      )}
+      {(joinRequests || items.length > 0) && (
+        <Card render={<ul />} xstyle={s.rows}>
+          {joinRequests && (
+            <li {...stylex.props(s.rowItem)}>
+              <ListRow
+                icon="user-plus"
+                tone="green"
+                title={t('communitySurface.joinRequests', { count: joinRequests.count })}
+                meta={t('communitySurface.reviewRequests')}
+                render={
+                  <Link
+                    to="/community/$communityId/admin/requests"
+                    params={{ communityId: joinRequests.communityId }}
+                  />
+                }
+              />
+            </li>
+          )}
+          {items.map((item) => (
+            <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.rowItem)}>
+              <ListRow
+                {...actionCopy(t, locale, item, timezone)}
+                {...ACTION_ICON[item.kind]}
+                render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
+              />
+            </li>
+          ))}
+        </Card>
+      )}
+      {section.status === 'error' && (
+        <Outcome section={section} empty="home.sectionUnavailable">
+          {() => null}
+        </Outcome>
+      )}
     </HomeRegion>
   );
 }
@@ -336,37 +339,38 @@ function activityText(
 /** Shown by the community surface, not by Home. */
 export function ActivitySection({ section }: { section: HomeSection<HomeActivity[]> }) {
   const { t, day, number } = useFormat();
+  const router = useRouter();
   return (
-    <section
-      id="home-activity"
-      aria-labelledby="home-activity-heading"
-      {...stylex.props(s.section)}
-    >
-      <div {...stylex.props(s.sectionHeading)}>
-        <h2 id="home-activity-heading" {...stylex.props(s.sectionTitle)}>
-          {t('home.activity.title')}
-        </h2>
-      </div>
-      <Outcome section={section} empty="home.activity.empty">
-        {(items) => (
-          <ul {...stylex.props(s.list)}>
-            {items.map((item) => (
-              <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
-                <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
-                <p {...stylex.props(s.meta)}>
-                  <time dateTime={item.at}>{day(item.at)}</time>
-                  {' · '}
-                  {t(
-                    item.scope === 'global'
-                      ? 'home.activity.scopeGlobal'
-                      : 'home.activity.scopeCommunity'
-                  )}
-                </p>
-              </Card>
-            ))}
-          </ul>
-        )}
-      </Outcome>
-    </section>
+    <HomeRegion id="home-activity" title={t('home.activity.title')}>
+      {section.status === 'error' ? (
+        <LoadError
+          afterAction
+          headingLevel={3}
+          title={t('communitySurface.activityError')}
+          onRetry={() => router.invalidate()}
+        />
+      ) : (
+        <Outcome section={section} empty="home.activity.empty">
+          {(items) => (
+            <ul {...stylex.props(s.list)}>
+              {items.map((item) => (
+                <Card key={`${item.kind}-${item.at}`} render={<li />} xstyle={s.card}>
+                  <p {...stylex.props(s.body)}>{activityText(t, item, number)}</p>
+                  <p {...stylex.props(s.meta)}>
+                    <time dateTime={item.at}>{day(item.at)}</time>
+                    {' · '}
+                    {t(
+                      item.scope === 'global'
+                        ? 'home.activity.scopeGlobal'
+                        : 'home.activity.scopeCommunity'
+                    )}
+                  </p>
+                </Card>
+              ))}
+            </ul>
+          )}
+        </Outcome>
+      )}
+    </HomeRegion>
   );
 }

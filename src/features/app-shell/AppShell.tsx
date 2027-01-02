@@ -13,11 +13,12 @@ export function AppShell() {
   const { t } = useTranslation();
   const location = useRouterState({ select: (state) => state.location });
   const { visible, active } = resolveAppShell(location.pathname);
-  const community = parseHomeSearch(location.search).community;
   const scopedId =
     active === 'community'
       ? parseHomeSearch({ community: location.pathname.split('/')[2] }).community
       : undefined;
+  // Home, Matches and Community keep the chosen community between them.
+  const community = scopedId ?? parseHomeSearch(location.search).community;
   if (!visible) return null;
   return (
     <TabBar
@@ -28,14 +29,14 @@ export function AppShell() {
           label: t('appShell.nav.home'),
           icon: 'house',
           active: active === 'home',
-          render: <Link to="/dashboard" activeOptions={{ exact: true }} />
+          render: <Link to="/dashboard" search={{ community }} activeOptions={{ exact: true }} />
         },
         {
           key: 'matches',
           label: t('appShell.nav.matches'),
           icon: 'calendar',
           active: active === 'matches',
-          render: <Link to="/matches" />
+          render: <Link to="/matches" search={{ community }} />
         },
         {
           key: 'create',
@@ -43,7 +44,7 @@ export function AppShell() {
           icon: 'plus',
           active: false,
           primary: true,
-          render: <Link to="/matches/create" />
+          render: <Link to="/matches/create" search={community ? { communityId: community } : {}} />
         },
         {
           key: 'community',

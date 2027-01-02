@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button/Button';
 import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { Card } from '../../components/ui/Card/Card';
+import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import {
   listMyCommunityNotifications,
   markCommunityNotificationRead
@@ -169,14 +170,14 @@ export function CommunityInbox({
   }
   return (
     <section aria-labelledby="community-inbox-title" {...stylex.props(inboxStyles.section)}>
-      <h2 id="community-inbox-title" {...stylex.props(inboxStyles.title)}>
-        {t('communityInbox.title')}
-      </h2>
+      <SectionHeader level={2} id="community-inbox-title" title={t('communityInbox.title')} />
       <p {...stylex.props(inboxStyles.notice)}>{t('communityInbox.oneWayNotice')}</p>
       {loadFailed ? (
         <div role="alert">
-          <p>{t('communityInbox.error')}</p>
-          <Button onClick={() => void loadInitial()}>{t('communityInbox.retry')}</Button>
+          <p {...stylex.props(inboxStyles.body)}>{t('communityInbox.error')}</p>
+          <Button size="md" onClick={() => void loadInitial()}>
+            {t('communityInbox.retry')}
+          </Button>
         </div>
       ) : !items.length ? (
         <Card>
@@ -193,7 +194,7 @@ export function CommunityInbox({
               {mutationErrors.includes(item.notification_id) && (
                 <div role="alert">
                   <p>{t('communityInbox.mutationError')}</p>
-                  <Button onClick={() => void markRead(item.notification_id)}>
+                  <Button size="md" onClick={() => void markRead(item.notification_id)}>
                     {t('communityInbox.retry')}
                   </Button>
                 </div>
@@ -205,6 +206,7 @@ export function CommunityInbox({
               ) : (
                 <Button
                   variant="secondary"
+                  size="md"
                   busy={pending.includes(item.notification_id)}
                   onClick={() => void markRead(item.notification_id)}
                 >
@@ -218,7 +220,7 @@ export function CommunityInbox({
       {!loadFailed && hasMore && (
         <div>
           {pageError && <p role="alert">{t('communityInbox.pageError')}</p>}
-          <Button disabled={loadingMore} onClick={() => void loadMore()}>
+          <Button size="md" disabled={loadingMore} onClick={() => void loadMore()}>
             {loadingMore
               ? t('communityInbox.loading')
               : pageError

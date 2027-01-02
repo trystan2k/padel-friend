@@ -500,6 +500,27 @@ User must:
 - accept;
 - satisfy any configured admin approval.
 
+### Finding a community
+
+A signed-in player can look for a community at any time, not only during onboarding:
+
+- search Public communities by name or city, and filter by "join right away" or "by request";
+- join or send a request from the list; joining does not change the community on screen until the player opens it;
+- archived communities, and communities the player belongs to or has left, are not offered;
+- Private communities are never listed. A pending invitation to one appears above the list;
+- a player can start a new community from the same page.
+
+### Invitations and requests
+
+Each community has one status for a player, shown on its own screen and reachable without the notification: invited, waiting for an admin, member, not approved, or no longer available.
+
+- Invited and waiting communities are also listed in the community switcher.
+- An invitation belongs to the account it was sent to and lasts seven days. The inviter never sees or shares a token.
+- "Not now" keeps the invitation until it expires.
+- Accepting leads to membership, or to a request when the community needs admin approval.
+- A request cannot be withdrawn in V1.
+- An invitation that cannot be used does not reveal the community's name.
+
 ## 9.6 Leaving / Removing a Member
 
 Leaving/removal does not delete historical data.
@@ -2543,6 +2564,12 @@ Provide:
 - current/selected community;
 - fast community switcher;
 - entry to discover Public communities.
+
+The switcher is a sheet, the same on Home, Matches and the community pages. It lists the player's communities with size, role and, for admins, requests to review; invitations and requests still open; and the ways to find or start a community. Matches also offers all communities at once.
+
+- Picking a community switches at once. Nothing of the community being left is shown as belonging to the new one.
+- A switch that fails leaves the player where they were and says so.
+- The chosen community is kept when moving between Home, Matches and Community.
 
 ## 41.2 Pending Actions
 

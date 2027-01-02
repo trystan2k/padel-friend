@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
 import type { Locale } from '../src/i18n/config';
 import en from '../src/locales/en/translation.json';
@@ -17,11 +17,17 @@ const mocks = vi.hoisted(() => ({
   invalidate: vi.fn<() => Promise<void>>(),
   navigate: vi.fn<(options: unknown) => Promise<void>>(),
   location: { search: {}, loading: false } as Location,
-  refresh: vi.fn<(options: { enabled?: boolean }) => void>()
+  refresh: vi.fn<(options: { enabled?: boolean }) => void>(),
+  communities: vi.fn<() => Promise<unknown>>(),
+  // One router per test: the switch in flight is kept by router.
+  router: {} as Record<string, unknown>
+}));
+vi.mock('../src/features/community/community.functions', () => ({
+  listMyCommunities: mocks.communities
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  useRouter: () => ({ invalidate: mocks.invalidate }),
+  useRouter: () => mocks.router,
   useNavigate: () => mocks.navigate,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
     select({ location: { search: mocks.location.search }, isLoading: mocks.location.loading }),
@@ -121,6 +127,7 @@ function pageData({
   return {
     chrome: {
       communities: [{ id: clubId, name: 'Club Norte' }],
+      my_communities: [],
       community_id: applied.community_id,
       unavailable: false,
       unread: 0,
@@ -150,6 +157,27 @@ const page = (
 function mount(props: PageProps = {}, locale: Locale = 'en') {
   return render(page(pageData(props), props.entry, locale));
 }
+/** The router the switcher uses; `preloadRoute` is what the destination's loader answered. */
+function makeRouter() {
+  const state = { location: { pathname: '/matches', searchStr: '' } };
+  return {
+    state,
+    invalidate: mocks.invalidate,
+    clearCache: vi.fn<() => void>(),
+    preloadRoute: vi.fn<(destination: unknown) => Promise<unknown>>(),
+    buildLocation: () => state.location,
+    matchRoutes: () => [],
+    navigate: vi.fn<(destination: unknown) => Promise<void>>(async () => {})
+  };
+}
+let router = makeRouter();
+beforeEach(() => {
+  router = makeRouter();
+  mocks.router = router;
+  mocks.communities.mockRejectedValue(new Error('OPERATION_FAILED'));
+});
+const switcher = () => screen.getByRole('button', { name: /, switch community$/ });
+const noSwitcher = () => screen.queryByRole('button', { name: /switch community/i });
 const online = (value: boolean) =>
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value });
 afterEach(() => {
@@ -195,7 +223,7 @@ describe('match list surfaces', () => {
     expect(card.textContent).toContain('8:30 PM');
     expect(card.textContent).toContain('Level 2.5–5.0 · ');
     expect(card.textContent).toContain(`${copy.card.pricePerPlayer}: €12.50`);
-    expect(card.textContent).toContain('3 more to play');
+    expect(card.textContent).toContain('3 places left');
     expect(card.querySelectorAll('[data-seat="taken"]')).toHaveLength(1);
     expect(card.querySelectorAll('[data-seat="free"]')).toHaveLength(3);
     expect(card.textContent).not.toContain('Europe/Madrid');
@@ -214,9 +242,12 @@ describe('match list surfaces', () => {
     expect(lisbon?.textContent).toContain('Europe/Lisbon');
   });
   it.each([
-    ['en', 0, '4 more to play'],
-    ['pt-BR', 3, 'Falta 1 para jogar'],
-    ['es', 2, 'Faltan 2 para jugar']
+    ['en', 0, '4 places left'],
+    ['en', 3, '1 place left'],
+    ['pt-BR', 2, '2 vagas'],
+    ['pt-BR', 3, '1 vaga'],
+    ['es', 2, 'Quedan 2 plazas'],
+    ['es', 3, 'Queda 1 plaza']
   ] as const)('formats seat plurals in %s', (locale, count, expected) => {
     mount({ items: [event(2, count)] }, locale);
     expect(screen.getByRole('article').textContent).toContain(expected);
@@ -501,7 +532,7 @@ describe('match list surfaces', () => {
     });
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('article').textContent).toContain('Reserve open');
-    expect(screen.queryByText('4 more to play')).toBeNull();
+    expect(screen.queryByText('4 places left')).toBeNull();
 
     // A loadMore under the refreshed generation proves the snapshot and cursor
     // really are the new ones and that appends still work.
@@ -580,7 +611,7 @@ describe('background re-reads and pages', () => {
     expect(screen.getByRole('checkbox', { name: 'Today' }).getAttribute('aria-checked')).toBe(
       'false'
     );
-    expect(screen.getByRole('combobox').textContent).toContain(copy.allCommunities);
+    expect(switcher().textContent).toContain(copy.allCommunities);
     expect(screen.getByRole('alert').textContent).toContain(copy.stale);
     expect(screen.queryByText(copy.communitiesError)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: copy.retry }));
@@ -1017,7 +1048,7 @@ describe('available filters', () => {
     mount({ filters, suggestions: [event(5, 2)] });
     const section = screen.getByRole('region', { name: heading });
     const row = within(section).getByRole('link', { name: 'Court Central' });
-    expect(row.textContent).toContain('Tue, Oct 20, 8:30 PM · 2 more to play');
+    expect(row.textContent).toContain('Tue, Oct 20, 8:30 PM · 2 places left');
   });
   it('shows an unavailable community and failed memberships as notices', () => {
     mount({ chrome: { unavailable: true } });
@@ -1025,11 +1056,74 @@ describe('available filters', () => {
     cleanup();
     mount({ chrome: { communities: null } });
     expect(screen.getByRole('alert').textContent).toContain(copy.communitiesError);
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(noSwitcher()).toBeNull();
   });
   it('hides the switcher for a player without a community', () => {
     mount({ chrome: { communities: [] } });
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(noSwitcher()).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('switching the community on Matches', () => {
+  const answer = (data: MatchesData) => [{ loaderData: data }];
+  const sheet = () => screen.findByRole('dialog', { name: en.communitySwitcher.title });
+  async function pick(name: string) {
+    const user = userEvent.setup();
+    await user.click(switcher());
+    await user.click(within(await sheet()).getByRole('button', { name }));
+  }
+  const listBox = () => screen.getByRole('article', { hidden: true }).closest('[aria-busy="true"]');
+
+  it('offers all communities first and hides the old list until the new one is there', async () => {
+    let arrive!: (value: unknown) => void;
+    mount({ items: [event(1, 1)] });
+    router.preloadRoute.mockReturnValue(
+      new Promise((resolve) => {
+        arrive = resolve;
+      })
+    );
+    await userEvent.setup().click(switcher());
+    const rows = within(await sheet()).getAllByRole('button');
+    expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual([
+      copy.allCommunities,
+      'CClub Norte'
+    ]);
+    await userEvent.setup().click(rows[1]!);
+    expect(switcher().textContent).toContain('Club Norte');
+    expect(listBox()).not.toBeNull();
+    expect(router.navigate).not.toHaveBeenCalled();
+    await act(async () => arrive(answer(pageData({ filters: { community_id: clubId } }))));
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/matches',
+      search: { community: clubId },
+      resetScroll: false
+    });
+  });
+
+  it.each([
+    ['the list failed', pageData({ failed: true }), "Couldn't open Club Norte."],
+    ['the chrome is unreadable', { ...pageData({}), chrome: null }, "Couldn't open Club Norte."],
+    [
+      'the player left it',
+      pageData({ chrome: { unavailable: true } }),
+      "You're no longer a member of Club Norte. You're still in All communities."
+    ]
+  ])('keeps the list when %s', async (_name, data, message) => {
+    mount({ items: [event(1, 1)] });
+    router.preloadRoute.mockResolvedValue(answer(data));
+    await pick('Club Norte');
+    expect((await screen.findByRole('alert')).textContent).toContain(message);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(listBox()).toBeNull();
+  });
+
+  it('hides the list of another community while Back loads', () => {
+    const before = pageData({ items: [event(1, 1)] });
+    const view = render(page(before));
+    mocks.location.search = { community: clubId };
+    mocks.location.loading = true;
+    view.rerender(page(before));
+    expect(listBox()).not.toBeNull();
   });
 });

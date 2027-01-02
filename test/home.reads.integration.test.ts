@@ -144,6 +144,11 @@ describe('home reads integration', () => {
       expect(
         first.communities.status === 'ok' && first.communities.value.map(({ name }) => name)
       ).toEqual([names.alpha, names.beta]);
+      // The switcher rows follow the same order, from the new function.
+      expect(first.my_communities?.map(({ id, relation }) => [id, relation])).toEqual([
+        [alpha, 'member'],
+        [beta, 'member']
+      ]);
       expect(first.selection).toEqual({ selectedId: alpha, requestedUnavailable: false });
       expect(first.matches).toMatchObject({
         status: 'ok',
@@ -267,7 +272,7 @@ describe('home reads integration', () => {
         const open = await read(newcomer);
         expect(open.places).toMatchObject({
           status: 'ok',
-          value: [{ event_id: match.id, seats: { kind: 'more_to_play', count: 3 } }]
+          value: [{ event_id: match.id, seats: { count: 3 } }]
         });
         for (const hidden of [restricted.id, inviteOnly.id])
           expect(JSON.stringify(open.places)).not.toContain(hidden);

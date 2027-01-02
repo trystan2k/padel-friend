@@ -19,6 +19,7 @@ type Copy = {
     joined: string;
     membershipInactive: string;
   };
+  communityFind: { joined: string };
   communityAdmin: {
     accessDeniedTitle: string;
     accessDenied: string;
@@ -239,8 +240,8 @@ test('real lifecycle journey: UI membership controls, RPC-only leave/redemption,
     await joinerPage.goto(`/onboarding/community?q=${encodeURIComponent(publicName)}`);
     await waitForHydratedPage(joinerPage);
     await expect(joinerPage.getByRole('heading', { name: publicName })).toBeVisible();
-    await joinerPage.getByRole('button', { name: en.communityOnboarding.join }).click();
-    await expect(joinerPage.getByText(en.communityOnboarding.joined)).toBeVisible();
+    await joinerPage.getByRole('button', { name: `Join ${publicName}` }).click();
+    await expect(joinerPage.getByText(en.communityFind.joined, { exact: true })).toBeVisible();
     const joinedPublic = await ownMembership(owner, publicId, joiner.id);
     expect(joinedPublic).toMatchObject({ status: 'active', valid_until: null });
 
@@ -395,12 +396,9 @@ test('real lifecycle journey: UI membership controls, RPC-only leave/redemption,
     ).toBe('PJ008');
     await joinerPage.goto(`/onboarding/community?q=${encodeURIComponent(publicName)}`);
     await waitForHydratedPage(joinerPage);
-    await joinerPage.getByRole('button', { name: en.communityOnboarding.join }).click();
-    await expect(joinerPage.getByText(en.communityOnboarding.membershipInactive)).toBeVisible();
-    const inactiveJoinButton = joinerPage.getByRole('button', {
-      name: en.communityOnboarding.join
-    });
-    await expect(inactiveJoinButton).toBeDisabled();
+    // Discovery leaves out a community whose membership ended.
+    await expect(joinerPage.getByRole('heading', { name: publicName })).toHaveCount(0);
+    await expect(joinerPage.getByRole('button', { name: `Join ${publicName}` })).toHaveCount(0);
 
     await ownerPage.goto(`/community/${publicId}/admin/members`);
     await waitForHydratedPage(ownerPage);

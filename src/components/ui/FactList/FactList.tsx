@@ -16,15 +16,21 @@ export type Fact = {
 
 type FactListProps = Pick<ComponentProps<typeof ListCard>, 'aria-label' | 'aria-labelledby'> & {
   facts: readonly Fact[];
+  compact?: ComponentProps<typeof ListRow>['compact'];
   xstyle?: ComponentProps<typeof ListCard>['xstyle'];
 };
 
 /** Facts about a result, as a list of `ListRow`s. A row is plain text unless it has `render`. */
-export function FactList({ facts, ...props }: FactListProps) {
+export function FactList({ facts, compact, ...props }: FactListProps) {
   return (
     <ListCard {...props}>
       {facts.map(({ key, render, ...fact }) => (
-        <ListRow key={key} {...fact} {...(render ? { render } : { isStatic: true })} />
+        <ListRow
+          key={key}
+          {...fact}
+          compact={compact}
+          {...(render ? { render } : { isStatic: true })}
+        />
       ))}
     </ListCard>
   );

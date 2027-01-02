@@ -14,6 +14,9 @@ import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
 import { useLoadMore } from '../../lib/use-load-more';
 import { useRouteRefresh } from '../../lib/use-route-refresh';
 import { CommunityHead } from '../community/CommunityHead';
+import { SwitchingContent } from '../community/CommunitySwitcherSheet';
+import type { MyCommunity } from '../community/my-communities';
+import { useCommunitySwitch } from '../community/use-community-switch';
 import { communityStyles } from '../community/community-surface.styles';
 import type { LeagueDto, LeagueListResult, LeagueStatus } from './league-contracts';
 import { todayInZone } from './league-form';
@@ -207,6 +210,7 @@ export function LeagueListPage({ data }: { data: LeaguesTabData }) {
       communityId={community.id}
       name={community.name}
       communities={data.communities ?? []}
+      myCommunities={data.my_communities}
       unread={data.unread}
     >
       {leagues.length === 0 ? (
@@ -278,15 +282,18 @@ function LeaguesTabFrame({
   communityId,
   name,
   communities,
+  myCommunities,
   unread,
   children
 }: {
   communityId: string | null;
   name?: string;
   communities?: readonly { id: string; name: string }[];
+  myCommunities?: readonly MyCommunity[] | null;
   unread: number | null;
   children: ReactNode;
 }) {
+  const switching = useCommunitySwitch().pending !== null;
   return (
     <main data-route-chrome="navigation" {...stylex.props(communityStyles.page)}>
       <CommunityHead
@@ -294,9 +301,12 @@ function LeaguesTabFrame({
         communityId={communityId}
         name={name}
         communities={communities}
+        myCommunities={myCommunities}
         unread={unread}
       />
-      <div {...stylex.props(c.content)}>{children}</div>
+      <SwitchingContent switching={switching}>
+        <div {...stylex.props(c.content)}>{children}</div>
+      </SwitchingContent>
     </main>
   );
 }

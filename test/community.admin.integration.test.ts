@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { testQueryCommand } from '../scripts/test-stack-env.mjs';
+import { acceptInvitationToken } from './helpers/accept-invitation-token';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 import { trustedClient } from './helpers/trusted-client';
 
@@ -45,7 +46,6 @@ import {
   searchCommunityMembers
 } from '../src/features/community/community-admin.functions';
 import {
-  acceptInvitation,
   leaveCommunity,
   updateCommunitySettings
 } from '../src/features/community/community.functions';
@@ -1101,9 +1101,12 @@ describe.skipIf(environment.env === null)('community governance with real JWTs',
       .single();
     expect(persistedVenue.data?.archived_at).toBe(archived.archived_at);
     expect(await listCommunityVenues({ data: { community_id: id } })).toEqual([]);
-    const issued = await issueInvitation({
-      data: { community_id: id, invitee_user_id: target.id }
-    });
+    // The server function keeps the raw token to itself, so the one redeemed below comes from the
+    // database function.
+    const { data: issued, error: issueError } = await admin.client
+      .rpc('issue_community_invitation', { p_community_id: id, p_invitee_user_id: target.id })
+      .single<{ token: string }>();
+    if (issueError) throw issueError;
     expect(issued.token).toMatch(/^[0-9a-f]{64}$/);
     await expect(
       issueInvitation({ data: { community_id: id, invitee_user_id: target.id } })
@@ -1111,6 +1114,7 @@ describe.skipIf(environment.env === null)('community governance with real JWTs',
     const revocable = await issueInvitation({
       data: { community_id: id, invitee_user_id: alternate.id }
     });
+    expect(Object.keys(revocable).sort()).toEqual(['expires_at', 'invitation_id']);
     for (const user of [member, outsider]) {
       serverClient.current = user.client;
       await expect(
@@ -1130,18 +1134,19 @@ describe.skipIf(environment.env === null)('community governance with real JWTs',
       ).revoked_at
     ).toBeTruthy();
     expect(
-      (await issueInvitation({ data: { community_id: id, invitee_user_id: alternate.id } })).token
-    ).not.toBe(revocable.token);
+      (await issueInvitation({ data: { community_id: id, invitee_user_id: alternate.id } }))
+        .invitation_id
+    ).not.toBe(revocable.invitation_id);
     serverClient.current = outsider.client;
-    await expect(acceptInvitation({ data: { token: issued.token } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, issued.token)).rejects.toThrow(
       'INVITATION_NOT_FOR_USER'
     );
     serverClient.current = target.client;
-    expect(await acceptInvitation({ data: { token: issued.token } })).toMatchObject({
+    expect(await acceptInvitationToken(serverClient.current, issued.token)).toMatchObject({
       community_id: id,
       status: 'active'
     });
-    await expect(acceptInvitation({ data: { token: issued.token } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, issued.token)).rejects.toThrow(
       'INVITATION_USED'
     );
     const after = await audit(admin, id);

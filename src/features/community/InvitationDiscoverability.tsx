@@ -1,42 +1,28 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../../components/ui/Card/Card';
-import { inboxStyles } from './community-inbox.styles';
+import { ListCard } from '../../components/ui/ListCard/ListCard';
+import { SwitchRow } from '../../components/ui/SwitchRow/SwitchRow';
 import { isOffline, isTransportFailure } from '../../lib/connectivity';
+import { inboxStyles } from './community-inbox.styles';
 import {
   getMyInviteeDiscoverability,
   setMyInviteeDiscoverability
 } from './community-invitee.functions';
 
-const styles = stylex.create({
-  consentLabel: {
-    boxSizing: 'border-box',
-    minHeight: 'calc(var(--space-40) + var(--space-4))',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-12)',
-    fontWeight: 'var(--font-weight-semibold)'
-  },
-  checkbox: {
-    flexShrink: 0,
-    width: 'var(--space-20)',
-    height: 'var(--space-20)',
-    accentColor: 'var(--color-green)'
-  }
-});
-
+/** Whether admins of private communities can find this player, on Me. */
 export function InvitationDiscoverability() {
   const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     void getMyInviteeDiscoverability()
       .then(({ enabled: value }) => setEnabled(value))
       .catch(() => setError('discoverabilityError'))
-      .finally(() => setBusy(false));
+      .finally(() => setLoading(false));
   }, []);
   async function change(value: boolean) {
     setSaved(false);
@@ -45,7 +31,7 @@ export function InvitationDiscoverability() {
       setError('discoverabilityOffline');
       return;
     }
-    setBusy(true);
+    setSaving(true);
     try {
       const result = await setMyInviteeDiscoverability({ data: { enabled: value } });
       setEnabled(result.enabled);
@@ -60,27 +46,32 @@ export function InvitationDiscoverability() {
           .catch(() => undefined);
       } else setError('discoverabilityError');
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
   return (
-    <Card aria-busy={busy}>
-      <label {...stylex.props(styles.consentLabel)}>
-        <input
-          type="checkbox"
-          {...stylex.props(styles.checkbox)}
-          aria-describedby="invite-discoverability-help"
+    <div {...stylex.props(inboxStyles.section)}>
+      <ListCard render={<div />}>
+        <SwitchRow
+          key="discoverable"
+          title={t('communityInvites.discoverableLabel')}
+          meta={t('communityInvites.discoverableHelp')}
           checked={enabled}
-          disabled={busy}
-          onChange={(event) => void change(event.target.checked)}
-        />{' '}
-        {t('communityInvites.discoverableLabel')}
-      </label>
-      <p id="invite-discoverability-help" {...stylex.props(inboxStyles.notice)}>
-        {t('communityInvites.discoverableHelp')}
-      </p>
-      {error && <p role="alert">{t(`communityInvites.${error}`)}</p>}
-      {saved && <p aria-live="polite">{t('communityInvites.discoverabilitySaved')}</p>}
-    </Card>
+          disabled={loading}
+          saving={saving}
+          onCheckedChange={(value) => void change(value)}
+        />
+      </ListCard>
+      {error && (
+        <p role="alert" {...stylex.props(inboxStyles.notice)}>
+          {t(`communityInvites.${error}`)}
+        </p>
+      )}
+      {saved && (
+        <p aria-live="polite" {...stylex.props(inboxStyles.notice)}>
+          {t('communityInvites.discoverabilitySaved')}
+        </p>
+      )}
+    </div>
   );
 }

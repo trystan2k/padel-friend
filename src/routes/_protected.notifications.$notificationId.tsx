@@ -7,6 +7,9 @@ import { createFileRoute, useRouter, type ErrorComponentProps } from '@tanstack/
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button/Button';
 import { TextLink } from '../components/ui/TextLink/TextLink';
+import { loadCommunityEntry } from '../features/community/community-entry-view';
+import { getMyNotificationCommunity } from '../features/community/community-entry.functions';
+import { isCommunityEntryTarget } from '../features/notifications/notification-target';
 import { NotificationDetailPage } from '../features/notifications/NotificationDetailPage';
 import {
   getMyMatchNotificationContext,
@@ -58,17 +61,26 @@ export const Route = createFileRoute('/_protected/notifications/$notificationId'
       // A secondary read never fails the page; a lost session already fails the target.
       reads.read(getMyInboxTimezone(), null, 'timeZone')
     ]);
+    if (isCommunityEntryTarget(target)) {
+      const { community_id } = await getMyNotificationCommunity({
+        data: { notificationId: params.notificationId }
+      });
+      const community = await loadCommunityEntry(community_id);
+      return reads.done({ ...target, matchContext: null, timeZone, community });
+    }
     if (!target.match_event_id || target.result_context)
-      return reads.done({ ...target, matchContext: null, timeZone });
+      return reads.done({ ...target, matchContext: null, timeZone, community: null });
     const matchContext = await getMyMatchNotificationContext({
       data: { notificationId: params.notificationId }
     });
-    return reads.done({ ...target, matchContext, timeZone });
+    return reads.done({ ...target, matchContext, timeZone, community: null });
   },
+  // A revisit loads again: a cached status could offer an Accept that was already used.
+  gcTime: 0,
   pendingComponent: Pending,
   errorComponent: Failed,
   component: () => {
-    const { matchContext, timeZone, ...target } = Route.useLoaderData();
+    const { matchContext, timeZone, community, ...target } = Route.useLoaderData();
     const { notificationId } = Route.useParams();
     return (
       <NotificationDetailPage
@@ -76,6 +88,7 @@ export const Route = createFileRoute('/_protected/notifications/$notificationId'
         target={target}
         matchContext={matchContext}
         timeZone={timeZone}
+        community={community}
       />
     );
   }

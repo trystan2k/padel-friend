@@ -17,6 +17,8 @@ export type PublicCommunity = Pick<
   | 'created_at'
   | 'updated_at'
 > & { member_count: number };
+/** A community the player can join, or has asked to. */
+export type DiscoveredCommunity = PublicCommunity & { relation: 'none' | 'requested' };
 
 export function validatePublicCommunity(value: unknown): PublicCommunity {
   if (!isRecord(value)) invalid();
@@ -50,11 +52,15 @@ export function validatePublicCommunity(value: unknown): PublicCommunity {
     member_count: count
   };
 }
-export type ListPublicCommunitiesInput = { search?: string; offset: number; limit: number };
+export type ListPublicCommunitiesInput = {
+  search?: string;
+  join_policy?: JoinPolicy;
+  offset: number;
+  limit: number;
+};
 export type GetPublicCommunityInput = { community_id: string };
 export type JoinCommunityInput = { community_id: string };
 export type LeaveCommunityInput = { community_id: string };
-export type AcceptInvitationInput = { token: string };
 export type GetMyMembershipTimelineInput = {
   community_id?: string;
   offset: number;
@@ -284,7 +290,7 @@ export function validateCommunitySettingsPatch(value: unknown): CommunitySetting
 }
 
 export function validateListPublicCommunities(value: unknown): ListPublicCommunitiesInput {
-  const input = objectWithKeys(value, ['search', 'offset', 'limit']);
+  const input = objectWithKeys(value, ['search', 'join_policy', 'offset', 'limit']);
   const offset = 'offset' in input ? input.offset : 0;
   const limit = 'limit' in input ? input.limit : 20;
   if (
@@ -298,11 +304,16 @@ export function validateListPublicCommunities(value: unknown): ListPublicCommuni
     limit > 50
   )
     invalid();
-  if (!('search' in input)) return { offset, limit };
+  const page = {
+    offset,
+    limit,
+    ...('join_policy' in input ? { join_policy: joinPolicy(input.join_policy) } : {})
+  };
+  if (!('search' in input)) return page;
   if (typeof input.search !== 'string') invalid();
   const search = pgText(input.search.trim());
   if (Array.from(search).length > 80) invalid();
-  return { offset, limit, ...(search ? { search } : {}) };
+  return { ...page, ...(search ? { search } : {}) };
 }
 
 export function validateGetPublicCommunity(value: unknown): GetPublicCommunityInput {
@@ -342,10 +353,4 @@ export function validateGetMyMembershipTimeline(value: unknown): GetMyMembership
     offset,
     limit
   };
-}
-
-export function validateAcceptInvitation(value: unknown): AcceptInvitationInput {
-  const input = objectWithKeys(value, ['token']);
-  if (typeof input.token !== 'string' || !/^[0-9a-f]{64}$/.test(input.token)) invalid();
-  return { token: input.token };
 }

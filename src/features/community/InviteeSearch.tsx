@@ -17,22 +17,16 @@ const inviteeStyles = stylex.create({
   search: { display: 'grid', gap: 'var(--space-12)' },
   results: { display: 'grid', gap: 'var(--space-8)' },
   actions: { display: 'grid', gap: 'var(--space-8)' },
-  token: { display: 'block', overflowWrap: 'anywhere', marginBlock: 'var(--space-8)' }
+  sent: { display: 'block', overflowWrap: 'anywhere', marginBlockEnd: 'var(--space-8)' }
 });
-
-type IssuedInvitation = {
-  token: string;
-  inviteeId: string;
-  inviteeName: string;
-};
 
 export function InviteeSearch({ communityId }: { communityId: string }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<{ user_id: string; display_name: string }[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [invitation, setInvitation] = useState<IssuedInvitation | null>(null);
-  const [copiedInvitation, setCopiedInvitation] = useState<IssuedInvitation | null>(null);
+  /** The name of the player the last invitation went to. */
+  const [invited, setInvited] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState(false);
@@ -40,7 +34,6 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
   const [open, setOpen] = useState(false);
   const generation = useRef(0);
   const issuanceInFlight = useRef(false);
-  const invitationRef = useRef<IssuedInvitation | null>(null);
   useEffect(() => {
     let stale = false;
     const current = ++generation.current;
@@ -78,34 +71,19 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
       setIssueError('offline');
       return;
     }
-    // Issuance responses contain the only plaintext token; never discard a successful response as stale.
+    // A successful answer names its own player; never discard it as stale.
     issuanceInFlight.current = true;
     setIssuing(true);
     setError(false);
-    setCopiedInvitation(null);
     try {
-      const result = await issueInvitation({
-        data: { community_id: communityId, invitee_user_id: inviteeId }
-      });
-      const issuedInvitation = { token: result.token, inviteeId, inviteeName };
-      invitationRef.current = issuedInvitation;
-      setInvitation(issuedInvitation);
+      await issueInvitation({ data: { community_id: communityId, invitee_user_id: inviteeId } });
+      setInvited(inviteeName);
     } catch (cause) {
       if (isTransportFailure(cause)) setIssueError('unconfirmed');
       else setError(true);
     } finally {
       issuanceInFlight.current = false;
       setIssuing(false);
-    }
-  }
-  async function copyToken() {
-    if (!invitation) return;
-    const currentInvitation = invitation;
-    try {
-      await navigator.clipboard.writeText(currentInvitation.token);
-      if (invitationRef.current === currentInvitation) setCopiedInvitation(currentInvitation);
-    } catch {
-      if (invitationRef.current === currentInvitation) setError(true);
     }
   }
   return (
@@ -133,12 +111,10 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                   value={query}
                   onChange={(event) => {
                     generation.current += 1;
-                    invitationRef.current = null;
-                    setCopiedInvitation(null);
                     setLoading(false);
                     setError(false);
                     setSelected(null);
-                    setInvitation(null);
+                    setInvited(null);
                     setRows([]);
                     setQuery(event.target.value);
                   }}
@@ -154,7 +130,6 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                     value={selected}
                     onValueChange={(next) => {
                       if (selected === next) return;
-                      setCopiedInvitation(null);
                       setError(false);
                       setSelected(next);
                     }}
@@ -179,21 +154,14 @@ export function InviteeSearch({ communityId }: { communityId: string }) {
                 >
                   {t('communityInvites.invite')}
                 </Button>
-                {invitation && (
+                {invited && (
                   <Card>
                     <output>
-                      <strong>
-                        {t('communityInvites.issued')}: {invitation.inviteeName}
+                      <strong {...stylex.props(inviteeStyles.sent)}>
+                        {t('communityInvites.issued', { name: invited })}
                       </strong>
-                      <code {...stylex.props(inviteeStyles.token)}>{invitation.token}</code>
                       {t('communityInvites.shareHelp')}
                     </output>
-                    <Button type="button" onClick={() => void copyToken()}>
-                      {t('communityInvites.copyLink')}
-                    </Button>
-                    {copiedInvitation === invitation && (
-                      <output aria-live="polite">{t('communityInvites.copied')}</output>
-                    )}
                   </Card>
                 )}
                 {error && <p role="alert">{t('communityInvites.error')}</p>}

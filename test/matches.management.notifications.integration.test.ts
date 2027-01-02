@@ -20,8 +20,7 @@ vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationTarget: vi.fn<() => Promise<unknown>>(),
   getMyNotificationTargetV2: vi.fn<() => Promise<unknown>>(),
   getMyMatchNotificationContext: vi.fn<() => Promise<unknown>>(),
-  markNotificationRead: vi.fn<() => Promise<unknown>>(),
-  acceptMyNotificationInvitation: vi.fn<() => Promise<unknown>>()
+  markNotificationRead: vi.fn<() => Promise<unknown>>()
 }));
 import { NotificationDetailPage } from '../src/features/notifications/NotificationDetailPage';
 

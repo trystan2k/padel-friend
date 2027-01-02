@@ -5,7 +5,8 @@ import { copies, day, fill, leagueFixtures, sql, type Actor } from './leagues-fi
 // PAF-11 AC1/AC9/AC14 acceptance (U5.1): members create Fixed End Date and Manual Leagues
 // through the real form, validation and Active-conflict guidance are visible, the list and
 // detail expose Upcoming/Active/blocked states, and the one-Active rule holds end to end.
-const l = copies.en.leagues;
+const en = copies.en;
+const l = en.leagues;
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 test.describe.configure({ mode: 'serial' });
 
@@ -47,11 +48,9 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
   // only an admin route.
   await page.goto('/community');
   await waitForHydratedPage(page);
-  await expect(
-    page.getByRole('link', { name: fill(l.entries.link, { community: 'League Club' }) })
-  ).toBeVisible();
   await page
-    .getByRole('link', { name: fill(l.entries.link, { community: 'League Club' }) })
+    .getByRole('navigation', { name: en.communitySurface.navigation })
+    .getByRole('link', { name: en.communitySurface.leagues })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'League Club' })).toBeVisible();
   await expect(page.getByRole('heading', { name: l.list.emptyTitle })).toBeVisible();

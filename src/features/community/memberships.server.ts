@@ -3,6 +3,7 @@ import { assertSession } from '../../lib/session-loss.server';
 import type { HomeCommunity } from '../home/home-contracts';
 import { sortCommunities } from '../home/home-model';
 import type { PlayerClient } from '../player/player.server';
+import { decodeMyCommunities, type MyCommunity } from './my-communities';
 
 const MEMBERSHIP_PAGE = 50;
 const MEMBERSHIP_MAX_PAGES = 10;
@@ -49,6 +50,49 @@ export async function readMemberships(
     })
   );
   return sortCommunities(found.flat());
+}
+
+const RELATION_PAGE = 500;
+
+/**
+ * Which of these communities a join would fail for: `closed` for a current member or an inactive
+ * membership (PJ006, PJ008), `requested` for a pending request. A community without either is absent.
+ */
+export async function readDiscoveryRelations(
+  client: PlayerClient,
+  userId: string,
+  communityIds: string[]
+): Promise<Map<string, 'requested' | 'closed'>> {
+  const relations = new Map<string, 'requested' | 'closed'>();
+  if (!communityIds.length) return relations;
+  for (let from = 0; ; from += RELATION_PAGE) {
+    const { data, error } = await client
+      .from('community_members')
+      .select('community_id,status,valid_until')
+      .eq('user_id', userId)
+      .in('community_id', communityIds)
+      .or('valid_until.is.null,status.eq.inactive')
+      .order('id')
+      .range(from, from + RELATION_PAGE - 1);
+    assertSession(error);
+    if (error) throw new Error('MEMBERSHIPS_UNAVAILABLE');
+    const rows = data ?? [];
+    for (const row of rows) {
+      // An open interval says what the player is now, whatever the history holds.
+      if (row.valid_until === null)
+        relations.set(row.community_id, row.status === 'pending' ? 'requested' : 'closed');
+      else if (!relations.has(row.community_id)) relations.set(row.community_id, 'closed');
+    }
+    if (rows.length < RELATION_PAGE) return relations;
+  }
+}
+
+/** Memberships, pending requests and open invitations of the caller, in switcher order. */
+export async function readMyCommunities(client: PlayerClient): Promise<MyCommunity[]> {
+  const { data, error } = await client.rpc('list_my_communities');
+  assertSession(error);
+  if (error) throw new Error('MEMBERSHIPS_UNAVAILABLE');
+  return decodeMyCommunities(data);
 }
 
 /** Null when unknown. */

@@ -1,4 +1,5 @@
 import type { CommunityTimezone } from '../community/community-settings';
+import type { MyCommunity } from '../community/my-communities';
 import type { LeagueEndMode } from '../leagues/league-contracts';
 import type { MatchCallerBadge, MatchEventRpcListRow } from '../matches/match-contracts';
 import type { ResultSetRow } from '../matches/match-result-model';
@@ -75,7 +76,7 @@ export type HomeOpenMatches = { count: number; exact: boolean };
 export type HomePlace = Pick<
   HomeMatchCard,
   'event_id' | 'venue_name' | 'starts_at' | 'timezone'
-> & { seats: { kind: 'places_left' | 'more_to_play'; count: number } | null };
+> & { seats: { count: number } | null };
 
 export type HomeActionKind =
   | 'result_review'
@@ -202,6 +203,8 @@ export type HomeData = {
   /** Server instant every time-relative section was computed against. */
   asOf: string;
   communities: HomeSection<HomeCommunity[]>;
+  /** For the switcher: also requests and invitations. Null when it could not be read. */
+  my_communities: MyCommunity[] | null;
   selection: HomeSelection;
   matches: HomeSection<HomeMatches>;
   actions: HomeSection<HomeActions>;
@@ -213,7 +216,7 @@ export type HomeData = {
   places: HomeSection<HomePlace[]>;
   /** Null unless `places` was read and lists something. */
   open_matches: HomeOpenMatches | null;
-  /** Read only when there is no next match and no open place; null when unknown or private. */
+  /** Given only when there is no next match and no open place; null when unknown. */
   member_count: number | null;
   /** Account-wide unread count, null when unknown. */
   unread: number | null;

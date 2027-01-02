@@ -15,9 +15,10 @@ export const styles = stylex.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 'var(--space-12)',
-    minHeight: 'calc(var(--space-40) + var(--space-4))'
+    gap: 'var(--space-12)'
   },
+  // As tall as the switcher's trigger. A title alone keeps its own height (frame aEFil).
+  withSwitcher: { minHeight: 'calc(var(--space-40) + var(--space-4))' },
   title: {
     minWidth: 0,
     margin: 0,

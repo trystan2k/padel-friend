@@ -32,13 +32,6 @@ export const styles = stylex.create({
     fontSize: 'var(--font-size-14)',
     overflowWrap: 'anywhere'
   },
-  content: { display: 'flex', flexDirection: 'column', gap: 'var(--space-14)', minWidth: 0 },
-  sectionTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-15)',
-    fontWeight: 'var(--font-weight-bold)'
-  },
   text: { margin: 0, fontSize: 'var(--font-size-15)', overflowWrap: 'anywhere' },
   errorText: {
     margin: 0,
@@ -57,29 +50,5 @@ export const styles = stylex.create({
     fontWeight: 'var(--font-weight-semibold)'
   },
   textLink: { alignSelf: 'flex-start' },
-  actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' },
-  list: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--space-8)',
-    margin: 0,
-    padding: 0,
-    listStyle: 'none'
-  },
-  entryGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: 0,
-    borderWidth: 'var(--border-width-sm)',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-hairline)',
-    borderRadius: 'var(--radius-18)',
-    backgroundColor: 'var(--color-surface)',
-    overflow: 'hidden'
-  },
-  entryDivider: {
-    borderBlockStartWidth: 'var(--border-width-sm)',
-    borderBlockStartStyle: 'solid',
-    borderBlockStartColor: 'var(--color-hairline)'
-  }
+  actions: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' }
 });

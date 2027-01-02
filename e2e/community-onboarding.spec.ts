@@ -35,13 +35,10 @@ type LocaleCopy = {
     loadFailed: string;
     searchLabel: string;
     descriptionLabel: string;
-    openJoin: string;
-    join: string;
-    requestToJoin: string;
-    requestPending: string;
-    joined: string;
     invalidName: string;
   };
+  communityFind: { title: string; joined: string; requested: string; youAreIn: string };
+  communitySwitcher: { title: string; find: string };
 };
 const en: LocaleCopy = JSON.parse(
   readFileSync(new URL('../src/locales/en/translation.json', import.meta.url), 'utf8')
@@ -124,6 +121,58 @@ test('create path validates then creates real public and private communities', a
   await expect(page.getByText(en.communityOnboarding.created)).toBeVisible();
 });
 
+test('a player finds a community, joins it, opens it and switches back', async ({ browser }) => {
+  const creator = await browser.newPage();
+  const joiner = await browser.newPage();
+  try {
+    const create = async (email: string, name: string) => {
+      const client = localClient();
+      const session = await client.auth.signInWithPassword({ email, password: 'Password123!' });
+      expect(session.error).toBeNull();
+      const created = await client.rpc('create_community', {
+        p_name: name,
+        p_visibility: 'public',
+        p_join_policy: 'instant'
+      });
+      expect(created.error).toBeNull();
+    };
+    const suffix = crypto.randomUUID().slice(0, 8);
+    const own = `Home ${suffix}`;
+    const found = `Found ${suffix}`;
+    await create(await player(creator), found);
+    await create(await player(joiner), own);
+
+    const switchFrom = async (name: string) => {
+      await joiner.getByRole('button', { name: `${name}, switch community` }).click();
+      return joiner.getByRole('dialog', { name: en.communitySwitcher.title });
+    };
+    // The page counts a membership from `valid_from`, which the database stamps with its own clock.
+    // A database a few milliseconds ahead hides one created just now, so read the page again.
+    await expect(async () => {
+      await joiner.goto('/community');
+      await expect(joiner.getByRole('heading', { level: 1, name: own })).toBeVisible({
+        timeout: 2000
+      });
+    }).toPass();
+    await waitForHydratedPage(joiner);
+    const sheet = await switchFrom(own);
+    await sheet.getByRole('link', { name: en.communitySwitcher.find }).click();
+    await expect(
+      joiner.getByRole('heading', { level: 1, name: en.communityFind.title })
+    ).toBeVisible();
+    await joiner.getByRole('searchbox', { name: en.communityOnboarding.searchLabel }).fill(found);
+    await joiner.getByRole('button', { name: `Join ${found}` }).click();
+    await expect(joiner.getByText(en.communityFind.youAreIn)).toBeVisible();
+    await joiner.getByRole('link', { name: `Go to ${found}` }).click();
+    await expect(joiner.getByRole('heading', { level: 1, name: found })).toBeVisible();
+    await (await switchFrom(found)).getByRole('button', { name: own }).click();
+    await expect(joiner.getByRole('heading', { level: 1, name: own })).toBeVisible();
+  } finally {
+    await creator.close();
+    await joiner.close();
+  }
+});
+
 test('city search finds real public community; join follows instant vs approval policy', async ({
   browser
 }) => {
@@ -156,7 +205,7 @@ test('city search finds real public community; join follows instant vs approval 
     const joinerEmail = await player(joiner);
     await joiner.getByRole('searchbox', { name: en.communityOnboarding.searchLabel }).fill(city);
     await expect(joiner).toHaveURL(/q=City/);
-    await expect(joiner.getByText(`${city} · ${en.communityOnboarding.openJoin}`)).toBeVisible();
+    await expect(joiner.getByText(`${city} · 1 member`)).toHaveCount(2);
     const cards = joiner
       .locator('[data-community-screen="discovery"] [aria-busy="false"] > div')
       .filter({ has: joiner.getByRole('heading', { level: 2 }) });
@@ -171,10 +220,10 @@ test('city search finds real public community; join follows instant vs approval 
       expect(title!.x).toBeGreaterThan(34);
       expect(action!.x).toBeGreaterThan(title!.x);
     }
-    await joiner.getByRole('button', { name: en.communityOnboarding.join }).click();
-    await expect(joiner.getByText(en.communityOnboarding.joined)).toBeVisible();
-    await joiner.getByRole('button', { name: en.communityOnboarding.requestToJoin }).click();
-    await expect(joiner.getByText(en.communityOnboarding.requestPending)).toBeVisible();
+    await joiner.getByRole('button', { name: `Join Instant ${city}` }).click();
+    await expect(joiner.getByText(en.communityFind.joined, { exact: true })).toBeVisible();
+    await joiner.getByRole('button', { name: `Request to join Approval ${city}` }).click();
+    await expect(joiner.getByText(en.communityFind.requested, { exact: true })).toBeVisible();
     const membershipClient = localClient();
     const memberSession = await membershipClient.auth.signInWithPassword({
       email: joinerEmail,

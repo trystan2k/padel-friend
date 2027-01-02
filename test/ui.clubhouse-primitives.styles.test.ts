@@ -84,12 +84,16 @@ describe('control sizing and focus', () => {
       /minHeight: 'calc\(var\(--space-40\) \+ var\(--space-20\) \+ var\(--space-8\)\)'/
     ],
     [
+      'ListRow/list-row.styles.ts',
+      /compact: \{[^}]*minHeight: 'calc\(var\(--space-40\) \+ var\(--space-24\)\)'/
+    ],
+    [
       'OptionCard/option-card.styles.ts',
       /card: \{[\s\S]*?minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
     ],
     [
       'CommunitySwitcher/community-switcher.styles.ts',
-      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target[\s\S]*item: \{[\s\S]*?minHeight: target/
+      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target/
     ]
   ])('%s keeps a touch target of at least 44px', (name, floor) => {
     expect(read(name)).toMatch(floor);

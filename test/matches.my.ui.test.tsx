@@ -86,7 +86,13 @@ type Lists = {
 };
 function data({ items = [], reply = [], next = null, cursor = null }: Lists): MatchesData {
   return {
-    chrome: { communities: [], community_id: null, unavailable: false, unread: 0 },
+    chrome: {
+      communities: [],
+      my_communities: [],
+      community_id: null,
+      unavailable: false,
+      unread: 0
+    },
     list: {
       requested: {},
       filters: { community_id: null, my_level: false, today: false, event_type: null },

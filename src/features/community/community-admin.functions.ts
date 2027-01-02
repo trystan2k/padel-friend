@@ -284,7 +284,6 @@ export const issueInvitation = createServerFn({ method: 'POST' })
     if (!invitation) throw new Error('INVITATION_ISSUE_FAILED');
     return {
       invitation_id: invitation.invitation_id,
-      token: invitation.token,
       expires_at: invitation.expires_at
     };
   });

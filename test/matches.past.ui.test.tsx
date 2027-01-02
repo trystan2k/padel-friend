@@ -125,7 +125,14 @@ type Props = {
 function view({ items = [], past = {}, organized = {} }: Props, locale: Locale = 'en') {
   const filters = { community_id: null, my_level: false, today: false, event_type: null };
   const data: MatchesData = {
-    chrome: { communities: [], community_id: null, unavailable: false, unread: 0, level: 3 },
+    chrome: {
+      communities: [],
+      my_communities: [],
+      community_id: null,
+      unavailable: false,
+      unread: 0,
+      level: 3
+    },
     list: {
       requested: {},
       filters,

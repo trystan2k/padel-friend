@@ -45,6 +45,8 @@ async function expectPublicLinks(page: Page, locale: string): Promise<void> {
   );
 }
 
+const switcherName = /, switch community$/;
+
 test.describe('public homepage at root', () => {
   test('serves localized SSR HTML without redirect for every locale cookie', async ({
     request,
@@ -217,7 +219,8 @@ test.describe('community Home', () => {
 
   test('defaults to the first membership, shows its next match and switches by keyboard', async () => {
     const page = await f.page(member);
-    const switcher = page.getByRole('combobox', { name: new RegExp(home.switcherLabel) });
+    const switcher = page.getByRole('button', { name: switcherName });
+    const sheet = page.getByRole('dialog', { name: copies.en.communitySwitcher.title });
     await expect(switcher).toContainText('Home Alpha Club');
     const next = page.getByRole('region', { name: home.nextMatch.title });
     const card = next.getByRole('article', { name: 'Management court' });
@@ -233,8 +236,10 @@ test.describe('community Home', () => {
 
     await switcher.focus();
     await page.keyboard.press('Enter');
-    await page.getByRole('option', { name: 'Home Beta Club' }).click();
+    await sheet.getByRole('button', { name: 'Home Beta Club' }).press('Enter');
     await expect(page).toHaveURL(new RegExp(`/dashboard\\?community=${second}$`));
+    await expect(sheet).toBeHidden();
+    await expect(switcher).toBeFocused();
     await expect(switcher).toContainText('Home Beta Club');
     await expect(next.getByRole('article', { name: home.noMatch.emptyTitle })).toContainText(
       fill(home.noMatch.members_other, { formatted: 2 })
@@ -247,13 +252,9 @@ test.describe('community Home', () => {
     // Deep link and reload keep the selected community.
     await page.reload();
     await waitForHydratedPage(page);
-    await expect(
-      page.getByRole('combobox', { name: new RegExp(home.switcherLabel) })
-    ).toContainText('Home Beta Club');
+    await expect(switcher).toContainText('Home Beta Club');
     await page.goBack();
-    await expect(
-      page.getByRole('combobox', { name: new RegExp(home.switcherLabel) })
-    ).toContainText('Home Alpha Club');
+    await expect(switcher).toContainText('Home Alpha Club');
     // Language and theme stay in Me; Home draws no floating controls.
     await assertChipsStepAside(page, 'Home');
 
@@ -262,14 +263,13 @@ test.describe('community Home', () => {
       .getByRole('link', { name: copies.en.appShell.nav.community })
       .click();
     const overview = page.locator('[data-community-view="overview"]');
-    const communitySwitcher = overview.getByRole('combobox', {
-      name: new RegExp(home.switcherLabel)
-    });
+    const communitySwitcher = overview.getByRole('button', { name: switcherName });
     await expect(communitySwitcher).toContainText('Home Alpha Club');
     await communitySwitcher.focus();
     await page.keyboard.press('Enter');
-    await page.getByRole('option', { name: 'Home Beta Club' }).click();
-    await expect(page).toHaveURL(new RegExp(`/community/${second}/?$`));
+    await sheet.getByRole('button', { name: 'Home Beta Club' }).click();
+    // The index address carries the choice.
+    await expect(page).toHaveURL(new RegExp(`/community\\?community=${second}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Home Beta Club');
     await expect(page.getByRole('link', { name: home.ranking.title, exact: true })).toHaveAttribute(
       'href',

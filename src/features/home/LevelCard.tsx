@@ -112,13 +112,16 @@ function RankRow({ rank }: { rank: LevelCardRank }) {
 export function LevelCard({
   level,
   trend,
-  rank
+  rank,
+  rankHidden = false
 }: {
   level: { display_level: number; reliability_percent: number };
   /** Null when the rating history is unknown: no change and no chart. */
   trend: HomeLevelTrend | null;
   /** Null when the ranking is unknown: the row is left out. */
   rank: LevelCardRank | null;
+  /** The community is being left: the row keeps its place without its content. */
+  rankHidden?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const delta = trend?.last_delta;
@@ -141,7 +144,9 @@ export function LevelCard({
       {rank && (
         <>
           <Divider />
-          <RankRow rank={rank} />
+          <div {...stylex.props(rankHidden && s.hidden)}>
+            <RankRow rank={rank} />
+          </div>
         </>
       )}
     </Card>

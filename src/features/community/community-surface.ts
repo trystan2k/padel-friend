@@ -1,34 +1,19 @@
 import { trackReads, type ReadTracker } from '../../lib/read-failures';
 import { getHome } from '../home/home.functions';
 import { parseHomeSearch } from '../home/home.validators';
-import type { HomeData } from '../home/home-contracts';
-import { getLeagueViewerContext, listMyLeagueCommunities } from '../leagues/league.functions';
+import type { HomeData, HomeLeagueRank, HomeSection } from '../home/home-contracts';
+import { getLeagueViewerContext } from '../leagues/league.functions';
+import { listMatchEvents } from '../matches/matches.functions';
+import type { CommunityMonth } from '../statistics/statistics-community-contracts';
+import { getCommunityStatistics } from '../statistics/statistics-community.functions';
+import { communityScopeFilters } from '../statistics/statistics-search';
 import { getCommunitySkillRanking } from './community-ranking.functions';
-import {
-  getCommunityAdminContext,
-  listMyAdminCommunities,
-  searchCommunityMembers
-} from './community-admin.functions';
+import { listMyAdminCommunities } from './community-admin.functions';
 import { listMyCommunityNotifications } from './community-request.functions';
-import { getPublicCommunity } from './community.functions';
+import { getCommunityOverview, listPublicCommunities } from './community.functions';
 
 export type CommunityView = 'overview' | 'ranking';
 export type RankingKind = 'skill' | 'league';
-
-/** Same page size the admin lists read, so one page proves a count only when it is not full. */
-export const JOIN_REQUEST_PAGE_SIZE = 50;
-
-/**
- * Pending join requests as far as one authorized page proves: exact when the page is not full,
- * otherwise a lower bound (the search has no total). Non-admins and failed reads are unavailable.
- */
-export type JoinRequestCount =
-  | { status: 'ok'; total: number; exact: boolean }
-  | { status: 'unavailable' };
-
-export function joinRequestCount(rows: readonly unknown[]): JoinRequestCount {
-  return { status: 'ok', total: rows.length, exact: rows.length < JOIN_REQUEST_PAGE_SIZE };
-}
 
 export function parseRankingSearch(search: Record<string, unknown>): { by?: 'league' } {
   return search.by === 'league' ? { by: 'league' } : {};
@@ -45,6 +30,50 @@ function optional<T, F>(
     reads.caught(error, ...keys);
     return fallback;
   });
+}
+
+export type LeaguePlace =
+  /** No active League. */
+  | { status: 'none' }
+  | { status: 'failed' }
+  | {
+      status: 'ok';
+      id: string;
+      name: string;
+      players: number;
+      /** Nobody has a result yet. */
+      unplayed: boolean;
+      /** Null when the player is not in the table. */
+      self: { position: number; wins: number; losses: number; draws: number } | null;
+    };
+
+/** The viewer's line of the League the Ranking tab shows. */
+function leaguePlace(section: HomeSection<HomeLeagueRank>): LeaguePlace {
+  if (section.status === 'empty') return { status: 'none' };
+  if (section.status !== 'ok') return { status: 'failed' };
+  const { league_id: id, name, detail } = section.value;
+  const self = detail?.self ?? null;
+  return {
+    status: 'ok',
+    id,
+    name,
+    players: detail?.participants ?? 0,
+    unplayed: self?.matches === 0 && !detail?.ahead && !detail?.behind && !detail?.tied?.matches,
+    self: self && {
+      position: self.position,
+      wins: self.wins,
+      losses: self.losses,
+      draws: self.draws
+    }
+  };
+}
+
+/** The latest of the months with the most matches, as `YYYY-MM`; null without a match. */
+function busiestMonth(months: CommunityMonth[]) {
+  let busiest: CommunityMonth | null = null;
+  for (const month of months)
+    if (month.groups > 0 && month.groups >= (busiest?.groups ?? 0)) busiest = month;
+  return busiest?.month ?? null;
 }
 
 /** Never show a fallback community's data under an explicit, unauthorized URL. */
@@ -64,15 +93,7 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
   const reads = trackReads();
   const [home, adminCommunities] = await Promise.all([
     getHome({ data: { community_id: validId } }),
-    // Without it the admin's own reads are skipped too.
-    optional(
-      reads,
-      listMyAdminCommunities(),
-      [],
-      'adminCommunities',
-      'adminContext',
-      'joinRequests'
-    )
+    view === 'ranking' ? optional(reads, listMyAdminCommunities(), [], 'adminCommunities') : []
   ]);
   const selection = resolveCommunitySurface(home, validId ?? communityId);
   reads.mark(selection.status === 'error', '*');
@@ -80,10 +101,13 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
   reads.mark(unread === null, 'unread');
   if (selection.status === 'error' || selection.status === 'denied')
     return reads.done({ ...selection, unread });
-  reads.mark(home.matches.status === 'error', 'matches');
-  reads.mark(home.activity.status === 'error', 'activity');
+  if (view === 'overview') reads.mark(home.activity.status === 'error', 'activity');
+  reads.mark(home.my_communities === null, 'my_communities');
+  const { my_communities } = home;
   if (view === 'ranking') {
-    if (selection.status !== 'ready') return reads.done({ ...selection, unread });
+    // With its view, so the type of the overview without a community stays apart from it.
+    if (selection.status !== 'ready')
+      return reads.done({ ...selection, view, unread, my_communities });
     const league = home.ranking.status === 'ok' ? home.ranking.value.league : null;
     reads.mark(home.ranking.status === 'error' || league?.status === 'error', 'ranking');
     // The next match belongs to the League shown: a lost League read keeps both.
@@ -110,73 +134,87 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
       view,
       adminCommunities,
       unread,
+      my_communities,
       asOf: home.asOf,
       ranking: home.ranking,
       members,
       viewer
     } as const);
   }
-  const adminId =
-    selection.status === 'ready' && adminCommunities.some(({ id }) => id === selection.selected.id)
-      ? selection.selected.id
-      : null;
-  const unavailable: JoinRequestCount = { status: 'unavailable' };
-  const [metadata, adminContext, joinRequests, leagueCommunities, inbox] = await Promise.all([
-    selection.status === 'ready'
-      ? optional(
-          reads,
-          getPublicCommunity({ data: { community_id: selection.selected.id } }),
-          undefined,
-          'metadata'
-        )
-      : null,
-    adminId
-      ? optional(
-          reads,
-          getCommunityAdminContext({ data: { community_id: adminId } }),
-          null,
-          'adminContext'
-        )
-      : null,
-    // Read only for the selected community's admins; everyone else never triggers the request.
-    adminId
-      ? optional(
-          reads,
-          searchCommunityMembers({
-            data: {
-              community_id: adminId,
-              query: '',
-              status: 'pending',
-              offset: 0,
-              limit: JOIN_REQUEST_PAGE_SIZE
-            }
-          }).then(joinRequestCount),
-          unavailable,
-          'joinRequests'
-        )
-      : unavailable,
-    optional(reads, listMyLeagueCommunities(), [], 'leagueCommunities'),
+  const inbox = optional(
+    reads,
+    listMyCommunityNotifications({ data: { offset: 0, limit: 20 } }).then((items) => ({
+      items,
+      error: false
+    })),
+    { items: null, error: true },
+    'inbox'
+  );
+  if (selection.status !== 'ready') {
+    const [suggestions, items] = await Promise.all([
+      optional(
+        reads,
+        listPublicCommunities({ data: { join_policy: 'instant', limit: 20, offset: 0 } }).then(
+          (page) => page.communities
+        ),
+        null,
+        'suggestions'
+      ),
+      inbox
+    ]);
+    return reads.done({ ...selection, view, unread, my_communities, suggestions, inbox: items });
+  }
+  const community_id = selection.selected.id;
+  const section = home.ranking.status === 'ok' ? home.ranking.value.league : home.ranking;
+  reads.mark(section.status === 'error', 'league');
+  const statisticsFilters = communityScopeFilters(community_id, {});
+  const [facts, upcoming, members, statistics, items] = await Promise.all([
+    // Its role and request count come with it: a lost read keeps all three.
     optional(
       reads,
-      listMyCommunityNotifications({ data: { offset: 0, limit: 20 } }).then((items) => ({
-        items,
-        error: false
-      })),
-      { items: null, error: true },
-      'inbox'
-    )
+      getCommunityOverview({ data: { community_id } }),
+      null,
+      'facts',
+      'role',
+      'pending'
+    ),
+    // The same rows as "All matches" lists, so the two agree.
+    optional(
+      reads,
+      listMatchEvents({ data: { entry: 'available', community_id, limit: 2 } }),
+      null,
+      'upcoming'
+    ),
+    // The source of the Ranking tab, so the places cannot disagree.
+    optional(
+      reads,
+      getCommunitySkillRanking({ data: { community_id, limit: 1 } }),
+      null,
+      'members'
+    ),
+    reads.read(
+      getCommunityStatistics({ data: statisticsFilters }),
+      { status: 'error' as const, code: 'STATISTICS_UNAVAILABLE' as const },
+      'busiest'
+    ),
+    inbox
   ]);
+  const own = my_communities?.find(({ id }) => id === community_id);
+  const membership = own?.relation === 'member' ? own : null;
   return reads.done({
     ...selection,
     view,
-    adminCommunities,
     unread,
-    metadata,
-    adminContext,
-    joinRequests,
-    leagueCommunities,
-    inbox,
-    matches: home.matches,
+    my_communities,
+    facts,
+    // Either read can say who runs the community; neither gives a member anything to count.
+    role: facts?.role ?? membership?.role ?? null,
+    pending: facts?.pending_count ?? membership?.pending_count ?? null,
+    upcoming: upcoming && { items: upcoming.items, asOf: upcoming.as_of ?? home.asOf },
+    members: members && { total: members.total, self: members.self },
+    league: leaguePlace(section),
+    busiest: statistics.status === 'ok' ? busiestMonth(statistics.value.months) : null,
+    inbox: items,
     activity: home.activity
   } as const);
 }

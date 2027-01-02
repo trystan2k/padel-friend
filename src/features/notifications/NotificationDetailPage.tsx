@@ -1,12 +1,12 @@
 import { Button } from '../../components/ui/Button/Button';
 import { ButtonAnchor, ButtonLink } from '../../components/ui/Button/ButtonLink';
 import { Card } from '../../components/ui/Card/Card';
+import { CommunityEntry } from '../community/CommunityEntry';
+import type { CommunityEntryView } from '../community/community-entry-view';
 import { Notice } from '../../components/ui/Notice/Notice';
-import { StatusBadge } from '../../components/ui/StatusBadge/StatusBadge';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHoldPageReread } from '../../lib/page-reread';
-import { SKIPPED } from '../../lib/authoritative-refresh';
 import { useAuthoritativeRefresh } from '../../lib/use-authoritative-refresh';
 import {
   notificationDisplayKind,
@@ -22,7 +22,6 @@ import { NotificationLevelReviewOutcome } from './NotificationLevelReviewOutcome
 import { notificationPresentation } from './notification-presentation';
 import { NotificationResultOutcome } from './NotificationResultOutcome';
 import {
-  acceptMyNotificationInvitation,
   getMyMatchNotificationContext,
   getMyNotificationTargetV3,
   markNotificationRead
@@ -33,7 +32,6 @@ import {
   matchRegistrationGroup,
   matchRegistrationReservePosition
 } from '../matches/match-registration-model';
-import { useUpdateGuard } from '../pwa/update-guard';
 import { detailStyles as detail } from './notification-detail.styles';
 import * as stylex from '@stylexjs/stylex';
 
@@ -275,34 +273,28 @@ export function NotificationDetailPage({
   notificationId,
   target: initialTarget,
   matchContext,
-  timeZone
+  timeZone,
+  community
 }: {
   notificationId: string;
   target: NotificationTarget;
   matchContext?: MatchNotificationContext | null;
   /** The viewer's community zone, as on the inbox; UTC without one. */
   timeZone?: string | null;
+  /** Set for an invitation, an approval or a refusal: that screen takes the page. */
+  community?: CommunityEntryView | null;
 }) {
   const { t, i18n } = useTranslation();
   const [target, setTarget] = useState(initialTarget);
   // This page reads its own target again: the loader only seeded it.
   useHoldPageReread();
   const [currentMatchContext, setCurrentMatchContext] = useState(matchContext ?? null);
-  const [accepted, setAccepted] = useState(false);
-  const [announcement, setAnnouncement] = useState<
-    'accepted' | 'activeMembership' | 'pendingMembership' | null
-  >(null);
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
-  const [unconfirmed, setUnconfirmed] = useState(false);
-  useUpdateGuard(pending || unconfirmed);
   const [targetError, setTargetError] = useState(false);
   const [readError, setReadError] = useState(false);
   // The chip reflects what the server confirmed: unread until the mark-read call succeeds.
   const [read, setRead] = useState(false);
-  /** Counts the answers sent, so that a read started before one cannot undo it. */
-  const answers = useRef(0);
-
   useEffect(() => {
     const updateConnectivity = () => setIsOnline(window.navigator.onLine);
     updateConnectivity();
@@ -332,56 +324,18 @@ export function NotificationDetailPage({
   }, [isOnline, notificationId]);
 
   // This page holds the route's re-read, so it reads its own target: on return, pull and retry.
+  // A community screen reads its own status instead.
   useAuthoritativeRefresh({
     scope: `notification-detail:${notificationId}`,
+    enabled: !community,
     refresh: async () => {
-      // An answer on its way reads the target itself.
-      if (pending) return SKIPPED;
-      const generation = answers.current;
       const next = await resolveNotificationTarget(notificationId);
-      if (generation !== answers.current) return SKIPPED;
       setTarget(next.target);
       setCurrentMatchContext(next.matchContext);
       setTargetError(false);
-      setUnconfirmed(false);
-      if (accepted && next.target.target_status === 'membership_available')
-        setAnnouncement(
-          next.target.membership_status === 'active' ? 'activeMembership' : 'pendingMembership'
-        );
       return undefined;
     }
   });
-
-  async function accept() {
-    if (!navigator.onLine) {
-      setIsOnline(false);
-      return;
-    }
-    if (pending || isOnline !== true || accepted) return;
-    setPending(true);
-    setTargetError(false);
-    answers.current += 1;
-    try {
-      await acceptMyNotificationInvitation({ data: { notificationId } });
-      setAccepted(true);
-      setUnconfirmed(false);
-      setAnnouncement('accepted');
-      try {
-        const next = await resolveNotificationTarget(notificationId);
-        setTarget(next.target);
-        setCurrentMatchContext(next.matchContext);
-      } catch {
-        setTargetError(true);
-      }
-    } catch (error) {
-      setUnconfirmed(
-        !(error instanceof Error && error.message === 'NOTIFICATION_INVITATION_REJECTED')
-      );
-      setTargetError(true);
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function retry() {
     if (pending || isOnline !== true) return;
@@ -401,11 +355,6 @@ export function NotificationDetailPage({
         setTarget(next.target);
         setCurrentMatchContext(next.matchContext);
         setTargetError(false);
-        setUnconfirmed(false);
-        if (accepted && next.target.target_status === 'membership_available')
-          setAnnouncement(
-            next.target.membership_status === 'active' ? 'activeMembership' : 'pendingMembership'
-          );
       } catch {
         setTargetError(true);
       }
@@ -436,20 +385,6 @@ export function NotificationDetailPage({
       ? reserveBody(currentMatchContext)
       : null;
   const hasError = targetError || readError;
-  const isCommunityInvitation =
-    initialTarget.kind === 'community_invitation' ||
-    initialTarget.target_status === 'invitation_available' ||
-    target.kind === 'community_invitation';
-  const invitationState =
-    target.target_status === 'invitation_available'
-      ? 'available'
-      : isCommunityInvitation && target.target_status === 'unavailable'
-        ? 'unavailable'
-        : isCommunityInvitation && target.target_status === 'membership_available'
-          ? target.membership_status === 'active'
-            ? 'active'
-            : 'pending'
-          : null;
   // The body line for a match notification, chosen from the kind; null renders no paragraph.
   function matchBodyText(context: MatchNotificationContext): string | null {
     if (target.kind === 'match_event_published')
@@ -535,35 +470,16 @@ export function NotificationDetailPage({
     }
   }
   const matchBody = currentMatchContext ? matchBodyText(currentMatchContext) : null;
-  const liveRegion = (
-    <output aria-live="polite">
-      {isOnline === false ? (
-        <Notice tone="warning">{t('notifications.offline')}</Notice>
-      ) : announcement ? (
-        t(`notifications.${announcement}`)
-      ) : (
-        ''
-      )}
-    </output>
-  );
   const status = (
-    <>
-      {liveRegion}
-      {unconfirmed && (
-        <Notice tone="warning" role="alert">
-          {t('pwa.offline.unconfirmed')}
-        </Notice>
-      )}
-    </>
+    <output aria-live="polite">
+      {isOnline === false && <Notice tone="warning">{t('notifications.offline')}</Notice>}
+    </output>
   );
   const kind = target.level_review_context
     ? `level_review_${target.level_review_context.outcome}`
     : (target.result_context?.notification_kind ?? target.kind ?? '');
   const displayKind = notificationDisplayKind(kind, currentMatchContext);
-  const glyph = notificationPresentation(
-    invitationState ? 'community_invitation' : displayKind,
-    invitationState === 'available'
-  );
+  const glyph = notificationPresentation(displayKind);
   const heading = (title: string | null, body?: string | null) => (
     <NotificationHeading
       icon={glyph.icon}
@@ -577,11 +493,9 @@ export function NotificationDetailPage({
   );
   const feedback = hasError && (
     <>
-      {!unconfirmed && (
-        <p role="alert" {...stylex.props(detail.alert)}>
-          {t('notifications.targetError')}
-        </p>
-      )}
+      <p role="alert" {...stylex.props(detail.alert)}>
+        {t('notifications.targetError')}
+      </p>
       <Button
         variant="secondary"
         busy={pending}
@@ -598,53 +512,15 @@ export function NotificationDetailPage({
     </ButtonAnchor>
   );
 
-  if (invitationState) {
-    const unavailableInvitation = invitationState === 'unavailable';
-    const title = unavailableInvitation
-      ? t('notifications.targetUnavailable')
-      : invitationState === 'pending'
-        ? t('communityInvites.pendingTitle')
-        : target.community_name;
-    const bodyKey =
-      invitationState === 'unavailable'
-        ? 'communityInvites.unavailableHelp'
-        : invitationState === 'available'
-          ? 'notifications.invitationContext'
-          : invitationState === 'active'
-            ? 'notifications.activeMembership'
-            : 'notifications.pendingMembership';
-    const acceptAction = invitationState === 'available' && !accepted && (
-      <Button busy={pending} disabled={pending || isOnline !== true} onClick={() => void accept()}>
-        {pending ? t('notifications.accepting') : t('notifications.accept')}
-      </Button>
-    );
+  if (community)
     return (
-      <NotificationDetailShell
-        status={status}
-        actions={acceptAction || openCommunity}
-        communityInvitation={invitationState}
-      >
-        {heading(title, t(bodyKey))}
-        {invitationState === 'available' && (
-          <div>
-            <StatusBadge tone="muted">{t('communityInvites.memberCountUnavailable')}</StatusBadge>
-          </div>
-        )}
-        {(invitationState === 'available' || invitationState === 'pending') && (
-          <Card>
-            <p {...stylex.props(detail.body)}>
-              {t(
-                invitationState === 'pending'
-                  ? 'communityInvites.pendingHelp'
-                  : 'communityInvites.approvalNotice'
-              )}
-            </p>
-          </Card>
-        )}
-        {!unavailableInvitation && feedback}
-      </NotificationDetailShell>
+      <CommunityEntry
+        key={notificationId}
+        initial={community}
+        back={{ to: '/notifications', label: t('notifications.back') }}
+        notice={feedback}
+      />
     );
-  }
 
   if (target.target_status === 'destination_available' && target.destination_href)
     return (

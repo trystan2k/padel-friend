@@ -208,26 +208,24 @@ describe('seat summary', () => {
     participation: null,
     ...over
   });
-  const open = (taken: number, kind: 'places_left' | 'more_to_play') => ({
+  const left = (taken: number) => ({
     taken,
     you: false,
-    label: { kind, count: 4 - taken }
+    label: { kind: 'places_left', count: 4 - taken }
   });
   const full = { taken: 4, you: false, label: { kind: 'full' } };
   const reserveOpen = { taken: 4, you: false, label: { kind: 'reserve_open' } };
 
   // One column per maximum: none, 4, 7, 8, 10, 11 and 15. A maximum already exceeded reads "full".
   const maximums = [null, 4, 7, 8, 10, 11, 15] as const;
-  const more = (taken: number) => open(taken, 'more_to_play');
-  const left = (taken: number) => open(taken, 'places_left');
   it.each([
-    [0, [more(0), left(0), left(0), more(0), more(0), more(0), more(0)]],
-    [1, [more(1), left(1), left(1), more(1), more(1), more(1), more(1)]],
-    [3, [more(3), left(3), left(3), more(3), more(3), more(3), more(3)]],
-    [4, [more(0), full, reserveOpen, left(0), left(0), left(0), more(0)]],
-    [5, [more(1), full, reserveOpen, left(1), left(1), left(1), more(1)]],
-    [8, [more(0), full, full, full, reserveOpen, reserveOpen, left(0)]],
-    [11, [more(3), full, full, full, full, full, left(3)]]
+    [0, [left(0), left(0), left(0), left(0), left(0), left(0), left(0)]],
+    [1, [left(1), left(1), left(1), left(1), left(1), left(1), left(1)]],
+    [3, [left(3), left(3), left(3), left(3), left(3), left(3), left(3)]],
+    [4, [left(0), full, reserveOpen, left(0), left(0), left(0), left(0)]],
+    [5, [left(1), full, reserveOpen, left(1), left(1), left(1), left(1)]],
+    [8, [left(0), full, full, full, reserveOpen, reserveOpen, left(0)]],
+    [11, [left(3), full, full, full, full, full, left(3)]]
   ])('draws %i registrations for every maximum', (registrations, expected) => {
     expect(maximums.map((maximum) => seatSummary(input(registrations, maximum)))).toEqual(expected);
   });
@@ -263,13 +261,13 @@ describe('seat summary', () => {
   });
   it('does not draw reconfirming or not-playing players', () => {
     // Six accepted, two of whom must reconfirm: one group and nobody drawn in the next.
-    expect(seatSummary(input(4, 8, { accepted: 6 }))).toEqual(open(0, 'more_to_play'));
+    expect(seatSummary(input(4, 8, { accepted: 6 }))).toEqual(left(0));
     // The reconfirming players hold the places, so a newcomer would be ninth of eight.
     expect(seatSummary(input(4, 11, { accepted: 8 }))).toEqual(reserveOpen);
     // Nobody is drawn, and the only group that fits is held.
     expect(seatSummary(input(3, 7, { accepted: 5 }))).toEqual(reserveOpen);
-    // "2 places left" would stand next to three rings.
-    expect(seatSummary(input(5, 8, { accepted: 6 }))).toEqual(open(1, 'more_to_play'));
+    // The count follows the three rings drawn, not the two places that are not held.
+    expect(seatSummary(input(5, 8, { accepted: 6 }))).toEqual(left(1));
     for (const participation of ['reconfirmation_required', 'reserve_not_playing'] as const)
       expect(seatSummary(input(5, 8, { participation }))).toEqual(left(1));
   });

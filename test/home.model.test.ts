@@ -447,20 +447,18 @@ describe('open places', () => {
         venue_name: rows[0]!.venue_name,
         starts_at: rows[0]!.starts_at,
         timezone: rows[0]!.timezone,
-        seats: { kind: 'more_to_play', count: 3 }
+        seats: { count: 3 }
       }
     ]);
   });
 
-  const toPlay = (count: number) => ({ kind: 'more_to_play', count });
-  const left = (count: number) => ({ kind: 'places_left', count });
   it.each([
-    [0, 0, null, toPlay(4)],
-    [4, 0, null, toPlay(4)],
-    [4, 0, 8, left(4)],
+    [0, 0, null, { count: 4 }],
+    [4, 0, null, { count: 4 }],
+    [4, 0, 8, { count: 4 }],
     [4, 1, 7, null],
-    [4, 3, 11, left(1)],
-    [8, 2, 15, left(2)]
+    [4, 3, 11, { count: 1 }],
+    [8, 2, 15, { count: 2 }]
   ])(
     'counts the places with %i playing, %i waiting and a maximum of %s',
     (playing_count, reserve_count, maximum_registrations, seats) => {

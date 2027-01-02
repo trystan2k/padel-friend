@@ -24,6 +24,7 @@ export const styles = stylex.create({
   },
   red: { backgroundColor: 'var(--color-red-soft)', color: 'var(--color-red)' },
   green: { backgroundColor: 'var(--color-green-soft)', color: 'var(--color-green-ink)' },
+  greenSolid: { backgroundColor: 'var(--color-green)', color: 'var(--color-on-green)' },
   amber: { backgroundColor: 'var(--color-amber-soft)', color: 'var(--color-amber)' },
   neutral: { backgroundColor: 'var(--color-surface-2)', color: 'var(--color-text)' },
   iconMd: { width: 'var(--space-20)', height: 'var(--space-20)' },

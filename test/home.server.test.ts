@@ -62,6 +62,7 @@ function fakeClient(options: {
   };
   const rpc: Rpc = {
     count_my_unread_notifications: () => ({ data: 4, error: null }),
+    list_my_communities: () => ({ data: [], error: null }),
     list_match_events: () => ({ data: [], error: null }),
     list_match_event_registration_requests: () => ({ data: [], error: null }),
     list_leagues: () => ({ data: { leagues: [], truncated: false }, error: null }),
@@ -71,7 +72,6 @@ function fakeClient(options: {
       }),
       error: null
     }),
-    public_community_discovery: () => ({ data: { id: A, member_count: 12 }, error: null }),
     ...options.rpc
   };
   const client = {
@@ -104,8 +104,7 @@ function fakeClient(options: {
     rpc(name: string, args: Record<string, unknown> = {}) {
       calls.push({ name, args });
       const reply = Promise.resolve((rpc[name] ?? (() => ({ data: null, error: null })))(args));
-      // `public_community_discovery` is narrowed with PostgREST filters before it is awaited.
-      return Object.assign(reply, { eq: () => ({ maybeSingle: () => reply }) });
+      return reply;
     }
   };
   // Structural test double of the Supabase client: only the calls Home makes are implemented.
@@ -445,6 +444,45 @@ describe('readHome', () => {
     expect(home.communities).toEqual({ status: 'error' });
   });
 
+  it('keeps the names when the switcher rows cannot be read, and rejects a lost session', async () => {
+    const row = {
+      community_id: A,
+      name: 'Alpha',
+      relation: 'invited',
+      role: null,
+      member_count: null,
+      pending_count: null,
+      inviter_name: null,
+      since: '2030-01-01T00:00:00Z',
+      expires_at: '2030-01-08T00:00:00Z'
+    };
+    const read = (reply: Reply) =>
+      readHome(fakeClient({ rpc: { list_my_communities: () => reply } }).client, USER, {
+        community_id: null
+      });
+    expect((await read({ data: [row], error: null })).my_communities).toEqual([
+      {
+        id: A,
+        name: 'Alpha',
+        relation: 'invited',
+        inviter_name: null,
+        since: row.since,
+        expires_at: row.expires_at
+      }
+    ]);
+    for (const reply of [
+      { data: null, error: { message: 'boom' } },
+      { data: [{ ...row, relation: 'stranger' }], error: null }
+    ]) {
+      const home = await read(reply);
+      expect(home.my_communities).toBeNull();
+      expect(home.communities.status).toBe('ok');
+    }
+    await expect(read({ data: null, error: { code: 'PGRST301' } })).rejects.toThrow(
+      'UNAUTHENTICATED'
+    );
+  });
+
   it('keeps the unread count unknown instead of zero when its read fails', async () => {
     const { client } = fakeClient({
       rpc: { count_my_unread_notifications: () => ({ data: null, error: { message: 'boom' } }) }
@@ -616,13 +654,12 @@ describe('readHome', () => {
       });
       const home = await readHome(client, USER, { community_id: A });
       const pages = calls.filter(({ args }) => args.p_entry === 'available').length;
-      const counted = calls.some(({ name }) => name === 'public_community_discovery');
-      return { home, pages, counted };
+      return { home, pages };
     };
 
     it('returns the first two joinable matches and keeps the open list unfiltered', async () => {
       const rows = [ineligible(1), open(2), open(3), open(4)];
-      const { home, pages, counted } = await readWith(rows);
+      const { home, pages } = await readWith(rows);
       expect(home.places).toMatchObject({
         status: 'ok',
         value: [{ event_id: rows[1]!.event_id }, { event_id: rows[2]!.event_id }]
@@ -631,7 +668,7 @@ describe('readHome', () => {
         home.matches.status === 'ok' && home.matches.value.available?.map((card) => card.event_id)
       ).toEqual(rows.slice(0, 3).map((row) => row.event_id));
       expect(pages).toBe(1);
-      expect(counted).toBe(false);
+      expect(home.member_count).toBeNull();
       expect(home.member_count).toBeNull();
     });
 
@@ -666,7 +703,7 @@ describe('readHome', () => {
       const { home } = await readWith([nextGroup]);
       expect(home.places).toMatchObject({
         status: 'ok',
-        value: [{ seats: { kind: 'more_to_play', count: 4 } }]
+        value: [{ seats: { count: 4 } }]
       });
       expect(home.open_matches).toEqual({ count: 1, exact: true });
     });
@@ -739,20 +776,30 @@ describe('readHome', () => {
       expect(pages).toBe(2);
     });
 
+    const own = (community_id: string, member_count: number) => ({
+      community_id,
+      name: 'Alpha',
+      relation: 'member',
+      role: 'member',
+      member_count,
+      pending_count: null
+    });
+
     it('stops after three pages, then counts the members', async () => {
       const rows = [...Array.from({ length: 60 }, (_, i) => ineligible(i + 1)), open(61)];
-      const { home, pages, counted } = await readWith(rows);
+      const { home, pages } = await readWith(rows, {
+        list_my_communities: () => ({ data: [own(B, 7), own(A, 12)], error: null })
+      });
       expect(pages).toBe(3);
       expect(home.places).toEqual({ status: 'empty' });
-      expect(counted).toBe(true);
       expect(home.member_count).toBe(12);
     });
 
     it.each([
-      { data: null, error: null },
+      { data: [], error: null },
       { data: null, error: { message: 'boom' } }
-    ])('keeps the member count unknown for a private community or a failure', async (reply) => {
-      const { home } = await readWith([], { public_community_discovery: () => reply });
+    ])('keeps the member count unknown without the community or its read', async (reply) => {
+      const { home } = await readWith([], { list_my_communities: () => reply });
       expect(home.places).toEqual({ status: 'empty' });
       expect(home.member_count).toBeNull();
     });

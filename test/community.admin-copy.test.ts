@@ -42,7 +42,15 @@ describe('community admin clubhouse copy', () => {
       members: 'Members',
       settings: 'Settings',
       venues: 'Saved venues',
-      audit: 'Audit log'
+      audit: 'Activity log'
     });
+  });
+
+  it.each([
+    ['en', en],
+    ['es', es],
+    ['pt-BR', ptBR]
+  ])('titles the activity log in %s like the row that opens it', (_, copy) => {
+    expect(copy.communityAdmin.title.audit).toBe(copy.communitySurface.run.audit);
   });
 });

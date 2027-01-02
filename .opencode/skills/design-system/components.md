@@ -55,16 +55,18 @@ Folders are in `src/components/ui/` unless a path is given.
 | Group card | `L40TsO` | `src/features/matches/GroupCard.tsx` |
 | Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |
 | Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
-| List row | `r31op3` | `ListRow` |
-| Glyph tile | `F2EBnx` | `GlyphTile` |
+| List row | `r31op3` | `ListRow` (68px; `compact` for the 65px rows of `iyZrO`, `MrHkt`) |
+| Glyph tile | `F2EBnx` | `GlyphTile` (`greenSolid` is the tile of the current community) |
 | Set score | `u0j1tz` | `SetScore` |
 | Fact rows (frame only, `List card` of `List row`) | none | `FactList` |
 | Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
-| Community card | `Ryxgx` | `CommunityCard` |
-| Community switcher | `Q5yEwz` | `CommunitySwitcher` |
+| Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading; `ref` makes the card focusable for when its action goes) |
+| Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; `note` optional, `icon` instead of the initial; inside a `ListCard`; shares the row styles of `ListRow`) |
+| Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; a side with `tile` shows a community instead of a player; hidden unless `spokenText`) |
+| Community switcher | `Q5yEwz` | `CommunitySwitcher` (the trigger only; screens use `src/features/community/CommunitySwitcherSheet.tsx`, which adds the `BottomSheet` of frames `OdU52`, `A8FSXv`, `KjqMC`) |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
-| Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`) |
+| Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`; both take a `switcher`) |
 | Field label | `HbnBU` | `FieldLabel` (only over a control without its own label) |
 | Dark card shell (frames `LF907`, `cvn5j`, `DqWxH`) | none | `HeroCard` (figure, label, detail on `green-deep`) |
 | Rank row | `texFj` | `RankRow` (inside `ListCard render={<ol />}`) |

@@ -78,6 +78,23 @@ describe('AppShell', () => {
     expect(current.map((link) => link.textContent)).toEqual([label]);
   });
 
+  const chosen = '00000000-0000-4000-8000-0000000000c1';
+
+  it.each([
+    `/dashboard?community=${chosen}`,
+    `/matches/my?community=${chosen}`,
+    `/community?community=${chosen}`,
+    `/community/${chosen}/ranking`
+  ])('keeps the chosen community between Home, Matches and Community from %s', async (entry) => {
+    await mount(entry);
+    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(href('Home')).toBe(`/dashboard?community=${chosen}`);
+    expect(href('Matches')).toBe(`/matches?community=${chosen}`);
+    expect(href('Community')).toContain(chosen);
+    expect(href('Me')).toBe('/me');
+    expect(href('Create a match')).toBe(`/matches/create?communityId=${chosen}`);
+  });
+
   it('never marks the central Create action as current', async () => {
     await mount('/matches');
     expect(

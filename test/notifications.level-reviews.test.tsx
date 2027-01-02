@@ -6,8 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 const mocks = vi.hoisted(() => ({
   targetV3: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
   matchContext: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
-  markRead: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
-  accept: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>()
+  markRead: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>()
 }));
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -34,8 +33,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationTargetV3: mocks.targetV3,
   getMyMatchNotificationContext: mocks.matchContext,
-  markNotificationRead: mocks.markRead,
-  acceptMyNotificationInvitation: mocks.accept
+  markNotificationRead: mocks.markRead
 }));
 
 import { createI18n } from '../src/i18n/config';

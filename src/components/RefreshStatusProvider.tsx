@@ -9,6 +9,7 @@ import {
   type ReactNode
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { onRouteRead, rereadMounted, type RefreshStatus } from '../lib/authoritative-refresh';
 import { isOffline } from '../lib/connectivity';
@@ -31,7 +32,12 @@ type RefreshStatusApi = {
   retry: () => Promise<void>;
   /** "Not refreshed" is about the page that was on screen. */
   clearHeld: () => void;
+  /** Where the header's slot is, for a page notice drawn by somebody else. */
+  setNoticeSlot: (slot: NoticeSlot | null) => void;
 };
+
+/** An element below the header, or at the top of a page without one. */
+type NoticeSlot = { element: HTMLElement; placement: Placement };
 
 const RefreshApi = createContext<RefreshStatusApi | null>(null);
 type View = {
@@ -42,6 +48,7 @@ type View = {
   retrying: boolean;
   /** "Try again" read nothing: the page keeps what is typed or loaded on it. */
   held: boolean;
+  noticeSlot: NoticeSlot | null;
 };
 
 const RefreshView = createContext<View>({
@@ -49,7 +56,8 @@ const RefreshView = createContext<View>({
   pull: null,
   slot: null,
   retrying: false,
-  held: false
+  held: false,
+  noticeSlot: null
 });
 
 /** Where the notice sits: under a header, or at the top of a page without one. */
@@ -129,7 +137,48 @@ export function RefreshStatusSlot({ placement }: { placement?: Exclude<Placement
   const id = useId();
   const claim = api?.claim;
   useEffect(() => claim?.(id), [claim, id]);
-  return slot === id ? <RefreshBanner {...(placement && { placement })} /> : null;
+  return slot === id ? (
+    <>
+      <RefreshBanner {...(placement && { placement })} />
+      <NoticeTarget placement={placement ?? 'header'} />
+    </>
+  ) : null;
+}
+
+/** An empty place that takes no room until a notice is put in it. */
+function NoticeTarget({ placement }: { placement: Placement }) {
+  const setNoticeSlot = useContext(RefreshApi)?.setNoticeSlot;
+  const ref = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element) return undefined;
+      setNoticeSlot?.({ element, placement });
+      return () => setNoticeSlot?.(null);
+    },
+    [setNoticeSlot, placement]
+  );
+  return <div ref={ref} {...stylex.props(s.noticeTarget)} />;
+}
+
+/** Puts a page-level notice from anywhere below the header of the page on screen. */
+export function PageNotice({ children }: { children: ReactNode }) {
+  const slot = useContext(RefreshView).noticeSlot;
+  // Without the provider there is no header to follow.
+  if (!useContext(RefreshApi)) return children;
+  if (!slot) return null;
+  return createPortal(
+    <div
+      {...stylex.props(
+        s.gutter,
+        slot.placement === 'flush' && s.flush,
+        // Frame PHVO3: the brand header's own bottom space is the gap to the notice.
+        slot.placement === 'wide' && [s.wide, s.underHeader],
+        slot.placement === 'top' && s.top
+      )}
+    >
+      {children}
+    </div>,
+    slot.element
+  );
 }
 
 /** For an error screen with a retry of its own: the fallback notice would only repeat it. */
@@ -190,14 +239,15 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
   }, [clearHeld]);
   const failed = failures.size > 0;
   if (!failed && held) setHeld(false);
+  const [noticeSlot, setNoticeSlot] = useState<NoticeSlot | null>(null);
   const api = useMemo(
-    () => ({ report, setPull, claim, ownRetry, retry, clearHeld }),
+    () => ({ report, setPull, claim, ownRetry, retry, clearHeld, setNoticeSlot }),
     [report, claim, ownRetry, retry, clearHeld]
   );
   const slot = slots[0] ?? null;
   const view = useMemo(
-    () => ({ failed, pull, slot, retrying, held }),
-    [failed, pull, slot, retrying, held]
+    () => ({ failed, pull, slot, retrying, held, noticeSlot }),
+    [failed, pull, slot, retrying, held, noticeSlot]
   );
   // The pull and release hints follow the finger: only the read and its outcome are spoken.
   let announcement = failed ? t(held ? 'accessibility.held' : 'accessibility.stale') : '';
@@ -212,7 +262,12 @@ export function RefreshStatusProvider({ children }: { children: ReactNode }) {
             <span {...stylex.props(accessibilityStyles.visuallyHidden)}>{announcement}</span>
           )}
         </output>
-        {slot === null && <RefreshBanner placement="top" pullOnly={retries.length > 0} />}
+        {slot === null && (
+          <>
+            <RefreshBanner placement="top" pullOnly={retries.length > 0} />
+            <NoticeTarget placement="top" />
+          </>
+        )}
         {children}
       </RefreshView>
     </RefreshApi>

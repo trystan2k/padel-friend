@@ -4,11 +4,13 @@ import { observed } from './helpers/observed';
 
 const mocks = vi.hoisted(() => ({
   memberships: vi.fn<() => Promise<{ id: string; name: string }[]>>(),
-  unread: vi.fn<() => Promise<number | null>>()
+  unread: vi.fn<() => Promise<number | null>>(),
+  mine: vi.fn<() => Promise<unknown[]>>()
 }));
 vi.mock('../src/features/community/memberships.server', () => ({
   readMemberships: mocks.memberships,
-  readUnread: mocks.unread
+  readUnread: mocks.unread,
+  readMyCommunities: mocks.mine
 }));
 import { readMatchesChrome } from '../src/features/matches/matches-chrome.server';
 
@@ -27,12 +29,16 @@ const rated = client({ data: { display_level: 3.82 }, error: null });
 beforeEach(() => {
   mocks.memberships.mockReset().mockResolvedValue([{ id, name: 'Club' }]);
   mocks.unread.mockReset().mockResolvedValue(2);
+  mocks.mine
+    .mockReset()
+    .mockResolvedValue([{ id, name: 'Club', relation: 'requested', since: '' }]);
 });
 
 describe('matches chrome', () => {
   it('keeps a community of the caller and reports the level', async () => {
     expect(await readMatchesChrome(rated, 'user', { community_id: id })).toEqual({
       communities: [{ id, name: 'Club' }],
+      my_communities: [{ id, name: 'Club', relation: 'requested', since: '' }],
       community_id: id,
       unavailable: false,
       unread: 2,
@@ -55,6 +61,11 @@ describe('matches chrome', () => {
     );
     expect(value).toMatchObject({ unread: null, level: 3.82 });
     expect(lines).toMatchObject([{ code: 'PARTIAL', failure: 'UNKNOWN' }]);
+  });
+  it('keeps the names when the switcher rows cannot be read', async () => {
+    mocks.mine.mockRejectedValue(new Error('down'));
+    const result = await readMatchesChrome(rated, 'user', { community_id: id });
+    expect(result).toMatchObject({ my_communities: null, communities: [{ id, name: 'Club' }] });
   });
   it('tells a missing level from an unread one', async () => {
     const without = client({ data: null, error: null });

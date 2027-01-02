@@ -1,7 +1,7 @@
 ---
 description: Implements a unit of work — new behavior, bug fixes, review follow-ups or test-suite work (unit, integration, E2E) — with its tests, and returns with the fast gate green. Doesn't commit.
 mode: subagent
-model: claude-agent/sonnet
+model: claude-agent/opus
 ---
 
 # Implementation specialist

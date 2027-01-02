@@ -23,7 +23,6 @@ vi.mock('../src/features/auth/auth.server', () => ({
   })
 }));
 import {
-  acceptMyNotificationInvitation,
   getMyNotificationPreferences,
   getMyNotificationTarget,
   getMyNotificationTargetV3,
@@ -83,20 +82,6 @@ describe('notification server functions', () => {
       rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'no function' } })
     };
     await expect(listMyNotificationAttention({ data: {} })).rejects.toThrow('OPERATION_FAILED');
-  });
-  it('distinguishes definite invitation rejection from ambiguous transport failure', async () => {
-    const single = vi
-      .fn<() => Promise<unknown>>()
-      .mockResolvedValue({ data: null, error: { code: 'PJ004', message: 'revoked' } });
-    mocks.client = { rpc: () => ({ single }) };
-    await expect(acceptMyNotificationInvitation({ data: { notificationId: id } })).rejects.toThrow(
-      'NOTIFICATION_INVITATION_REJECTED'
-    );
-    const uncertain = { code: 'FETCH_ERROR', message: 'connection lost' };
-    single.mockResolvedValue({ data: null, error: uncertain });
-    await expect(acceptMyNotificationInvitation({ data: { notificationId: id } })).rejects.toThrow(
-      'OPERATION_FAILED'
-    );
   });
   it('returns only a safe client error when mark_notification_read fails (L-1 leak)', async () => {
     const leaked = {
@@ -307,9 +292,8 @@ describe('notification server functions', () => {
       markAllNotificationsRead,
       getMyNotificationPreferences,
       saveMyNotificationPreferences,
-      getMyNotificationTarget,
-      acceptMyNotificationInvitation
-    ]).toHaveLength(6);
+      getMyNotificationTarget
+    ]).toHaveLength(5);
   });
 
   it('preserves the legacy v1 community target resolver contract', async () => {

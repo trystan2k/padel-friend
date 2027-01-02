@@ -24,6 +24,17 @@ describe('GlyphTile', () => {
     expect(red).not.toBe(base);
   });
 
+  it('tints the solid green tile apart from the soft one', () => {
+    const { container } = render(
+      <>
+        <GlyphTile tone="green">N</GlyphTile>
+        <GlyphTile tone="greenSolid">N</GlyphTile>
+      </>
+    );
+    const [soft, solid] = [...container.children].map((node) => node.className);
+    expect(solid).not.toBe(soft);
+  });
+
   it('draws a named icon inside the hidden tile', () => {
     const { container } = render(<GlyphTile size="lg" tone="green" icon="trophy" />);
     expect(container.querySelector('svg')?.closest('span[aria-hidden="true"]')).not.toBeNull();

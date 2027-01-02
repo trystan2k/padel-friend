@@ -1,7 +1,7 @@
 import { toClientError } from '../../lib/client-error.server';
 import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
-import { readMemberships, readUnread } from '../community/memberships.server';
+import { readMemberships, readMyCommunities, readUnread } from '../community/memberships.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
 import { decodeLeagueStandings } from '../leagues/league-standings-decoders';
 import { decodeMatchCreationOptions, decodeMatchRpcListRows } from '../matches/match-decoders';
@@ -198,16 +198,6 @@ export async function readSelectedTimezone(
   }
 }
 
-/** Public communities only: a private one has no row, so its member count stays unknown. */
-async function readMemberCount(client: PlayerClient, communityId: string): Promise<number | null> {
-  const { data, error } = await client
-    .rpc('public_community_discovery')
-    .eq('id', communityId)
-    .maybeSingle();
-  assertSession(error);
-  return error || typeof data?.member_count !== 'number' ? null : data.member_count;
-}
-
 async function readRatingActivity(client: PlayerClient) {
   const result = await readRatingHistory(client, { limit: HOME_ACTIVITY_LIMIT });
   if (result.status === 'error') {
@@ -329,13 +319,20 @@ export async function readHome(
     return communities.length === 0 ? { status: 'empty' } : { status: 'ok', value: communities };
   });
   const unread = readUnread(client);
+  // Without it the switcher shows the names only.
+  const switcherRows = readMyCommunities(client).catch((error: unknown) => {
+    // guard-allow: raw-throw same as the unread read: a lost session rejects the whole view
+    if (isSessionLoss(error)) throw error;
+    noteFailure(error);
+    return null;
+  });
   const ratingActivity = guard(async () => ({
     status: 'ok' as const,
     value: await readRatingActivity(client)
   }));
 
   // Observed so a rejection is never unhandled while the memberships read is still in flight.
-  for (const pending of [unread, ratingActivity]) pending.catch(() => undefined);
+  for (const pending of [unread, switcherRows, ratingActivity]) pending.catch(() => undefined);
 
   const communities = await memberships;
   const selection = resolveSelection(
@@ -347,10 +344,15 @@ export async function readHome(
   const unavailable = unscoped ?? ({ status: 'unavailable' } as const);
 
   if (communityId === null) {
-    const [unreadCount, rating] = await Promise.all([unread, ratingActivity]);
+    const [unreadCount, myCommunities, rating] = await Promise.all([
+      unread,
+      switcherRows,
+      ratingActivity
+    ]);
     return {
       asOf,
       communities,
+      my_communities: myCommunities,
       selection,
       matches: unavailable,
       actions: unavailable,
@@ -402,9 +404,12 @@ export async function readHome(
     openMatches = found.open;
     return { status: 'ok', value: found.places };
   });
-  const memberCount = places.then(({ status }) =>
-    status === 'empty' ? readMemberCount(client, communityId) : null
-  );
+  // Also of a private community, which the public list has no row for.
+  const memberCount = Promise.all([places, switcherRows]).then(([{ status }, rows]) => {
+    if (status !== 'empty') return null;
+    const own = rows?.find(({ id }) => id === communityId);
+    return own?.relation === 'member' ? own.member_count : null;
+  });
 
   const actions = guard<HomeActions>(async () => {
     const [mine, queue] = await Promise.all([upcoming, reviewQueue]);
@@ -467,7 +472,8 @@ export async function readHome(
     placesSection,
     unreadCount,
     zone,
-    members
+    members,
+    myCommunities
   ] = await Promise.all([
     matches,
     actions,
@@ -476,11 +482,13 @@ export async function readHome(
     places,
     unread,
     timezone,
-    memberCount
+    memberCount,
+    switcherRows
   ]);
   return {
     asOf,
     communities,
+    my_communities: myCommunities,
     selection,
     matches: matchesSection,
     actions: actionsSection,

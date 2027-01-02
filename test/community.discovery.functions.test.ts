@@ -41,11 +41,14 @@ const row = {
   member_count: 1
 };
 
+type Membership = { community_id: string; status: string; valid_until: string | null };
+
 function client(
   claimed = true,
   rows: (typeof row)[] = [row],
   detail: typeof row | null = row,
-  error: Error | null = null
+  error: Error | null = null,
+  memberships: Membership[] = []
 ) {
   const query = {
     select: vi.fn<(columns: string) => unknown>(),
@@ -66,7 +69,22 @@ function client(
   query.order.mockReturnValue(query);
   query.range.mockResolvedValue({ data: rows, error });
   query.maybeSingle.mockResolvedValue({ data: detail, error });
-  const from = vi.fn<(table: string) => typeof query>();
+  const members = {
+    select: vi.fn<(columns: string) => unknown>(),
+    eq: vi.fn<(column: string, value: string) => unknown>(),
+    in: vi.fn<(column: string, values: string[]) => unknown>(),
+    or: vi.fn<(filters: string) => unknown>(),
+    order: vi.fn<(column: string) => unknown>(),
+    range: vi
+      .fn<() => Promise<{ data: Membership[]; error: null }>>()
+      .mockResolvedValue({ data: memberships, error: null })
+  };
+  members.select.mockReturnValue(members);
+  members.eq.mockReturnValue(members);
+  members.in.mockReturnValue(members);
+  members.or.mockReturnValue(members);
+  members.order.mockReturnValue(members);
+  const from = vi.fn<(table: string) => typeof members>().mockReturnValue(members);
   const rpc = vi.fn<(name: string, args?: unknown) => typeof query>().mockReturnValue(query);
   return {
     auth: {
@@ -85,7 +103,8 @@ function client(
     },
     from,
     rpc,
-    query
+    query,
+    members
   };
 }
 
@@ -100,6 +119,8 @@ describe('public community discovery server functions', () => {
       null,
       { created_by: id },
       { search: null },
+      { join_policy: 'open' },
+      { join_policy: undefined },
       { search: undefined },
       { search: 'x'.repeat(81) },
       { search: 'Pad\u0000el' },
@@ -142,7 +163,7 @@ describe('public community discovery server functions', () => {
     ]);
     mocks.getServerClient.mockReturnValue(authenticated);
     await expect(listPublicCommunities({ data: { offset: 10, limit: 1 } })).resolves.toEqual({
-      communities: [row],
+      communities: [{ ...row, relation: 'none' }],
       next_offset: 11
     });
     expect(authenticated.rpc).toHaveBeenCalledExactlyOnceWith('public_community_discovery');
@@ -159,7 +180,7 @@ describe('public community discovery server functions', () => {
     const authenticated = client(true, [row]);
     mocks.getServerClient.mockReturnValue(authenticated);
     await expect(listPublicCommunities({ data: { search: '   ' } })).resolves.toEqual({
-      communities: [row],
+      communities: [{ ...row, relation: 'none' }],
       next_offset: null
     });
     expect(authenticated.query.filter).not.toHaveBeenCalled();
@@ -190,6 +211,45 @@ describe('public community discovery server functions', () => {
     expect(authenticated.query.or).toHaveBeenLastCalledWith(
       `name.imatch."${'🎾'.repeat(80)}",city_label.imatch."${'🎾'.repeat(80)}"`
     );
+  });
+
+  it('filters by join policy together with the search', async () => {
+    const authenticated = client();
+    mocks.getServerClient.mockReturnValue(authenticated);
+    await listPublicCommunities({ data: { search: 'Pad', join_policy: 'instant' } });
+    expect(authenticated.query.or).toHaveBeenCalledOnce();
+    expect(authenticated.query.eq).toHaveBeenCalledExactlyOnceWith('join_policy', 'instant');
+  });
+
+  it('drops the communities a join would fail for and reads on until the page is full', async () => {
+    const rows = ['a', 'b', 'c', 'd', 'e', 'f'].map((letter) => ({ ...row, id: letter }));
+    const authenticated = client(true, rows, null, null, [
+      { community_id: 'a', status: 'active', valid_until: null },
+      { community_id: 'b', status: 'inactive', valid_until: '2026-10-01T00:00:00Z' },
+      { community_id: 'd', status: 'pending', valid_until: null },
+      // Reactivated: the open interval wins over the history.
+      { community_id: 'e', status: 'inactive', valid_until: '2026-10-01T00:00:00Z' },
+      { community_id: 'e', status: 'active', valid_until: null }
+    ]);
+    for (let from = 0; from < rows.length; from += 3)
+      authenticated.query.range.mockResolvedValueOnce({
+        data: rows.slice(from, from + 3),
+        error: null
+      });
+    mocks.getServerClient.mockReturnValue(authenticated);
+    await expect(listPublicCommunities({ data: { limit: 2 } })).resolves.toEqual({
+      communities: [
+        { ...row, id: 'c', relation: 'none' },
+        { ...row, id: 'd', relation: 'requested' }
+      ],
+      // The offset of 'f', the first community not returned.
+      next_offset: 5
+    });
+    expect(authenticated.query.range.mock.calls).toEqual([
+      [0, 2],
+      [3, 5]
+    ]);
+    expect(authenticated.members.eq).toHaveBeenCalledWith('user_id', id);
   });
 
   it('never advertises an offset beyond the validator cap', async () => {

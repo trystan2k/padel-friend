@@ -59,6 +59,7 @@ export const levelCardStyles = stylex.create({
   },
   // The 44px target reaches into the gap above and the card padding, so the row sits as drawn.
   // The block padding gives that reach back to a row that wraps.
+  hidden: { visibility: 'hidden' },
   rank: {
     display: 'flex',
     flexWrap: 'wrap',

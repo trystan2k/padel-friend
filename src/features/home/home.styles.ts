@@ -26,19 +26,6 @@ export const homeStyles = stylex.create({
     gap: 'var(--space-12)',
     scrollMarginBlockStart: 'var(--space-12)'
   },
-  // Activity (community surface) keeps its own heading row.
-  sectionHeading: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-6)'
-  },
-  sectionTitle: {
-    margin: 0,
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--font-size-18)',
-    fontWeight: 'var(--font-weight-extrabold)'
-  },
   rows: { gap: 0, margin: 0, padding: 0, listStyle: 'none', overflow: 'hidden' },
   rowItem: {
     ':not(:first-child)': {

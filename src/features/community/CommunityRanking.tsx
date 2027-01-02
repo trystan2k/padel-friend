@@ -27,7 +27,7 @@ import { styles } from './community-ranking.styles';
 import type { CommunitySurfaceData, RankingKind } from './community-surface';
 import { HowRankingWorks } from './HowRankingWorks';
 
-type Data = Extract<CommunitySurfaceData, { view: 'ranking' }>;
+type Data = Extract<CommunitySurfaceData, { view: 'ranking'; status: 'ready' }>;
 
 const rankLinkId = (playerId: string) => `rank-link-${playerId}`;
 

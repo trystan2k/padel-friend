@@ -14,8 +14,8 @@ vi.mock('@tanstack/react-start', () => ({
         return builder;
       },
       handler:
-        (fn: (context: { data: unknown }) => unknown) => async (options: { data: unknown }) =>
-          fn({ data: validate(options.data) })
+        (fn: (context: { data: unknown }) => unknown) => async (options?: { data: unknown }) =>
+          fn({ data: validate(options?.data) })
     };
     return builder;
   }
@@ -23,7 +23,9 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('@tanstack/react-start/server', () => ({ setResponseHeader: vi.fn<() => void>() }));
 vi.mock('../src/lib/supabase/server', () => ({ getServerClient: () => serverClient.current }));
 import {
+  getCommunityOverview,
   getCommunitySettings,
+  listMyCommunities,
   updateCommunitySettings
 } from '../src/features/community/community.functions';
 
@@ -139,6 +141,21 @@ describe.skipIf(environment.env === null)('community column isolation (local Sup
     expect(privateRow.error).toBeNull();
     expect((await outsider.client.from('communities').select('id').eq('id', id)).data).toEqual([]);
     await trustedClient().from('communities').update({ visibility: 'public' }).eq('id', id);
+
+    // The definer readers project only their own columns, to members only.
+    serverClient.current = member.client;
+    const seen = await getCommunityOverview({ data: { community_id: id } });
+    expect(seen).toMatchObject({ role: 'member', member_count: 2, pending_count: null });
+    expect(seen).not.toHaveProperty('settings');
+    expect(await listMyCommunities()).toMatchObject([{ id, relation: 'member', role: 'member' }]);
+    serverClient.current = outsider.client;
+    expect(await getCommunityOverview({ data: { community_id: id } })).toBeNull();
+    expect(await listMyCommunities()).toEqual([]);
+    expect(
+      await queryLocal(
+        `select has_function_privilege('authenticated', 'public.community_inviter_name(uuid)', 'EXECUTE') as open`
+      )
+    ).toContain('false');
 
     const memberRead = await member.client
       .rpc('get_community_settings', { p_community_id: id })

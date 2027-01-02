@@ -21,7 +21,7 @@ async function probe(page: Page, selectors: string[]) {
           issues.push(ordered[i]! + ' overlaps or precedes the previous region');
       }
       const links = document.querySelectorAll(
-        '[data-community-view] nav a, [data-community-view] h1 [role="combobox"]'
+        '[data-community-view] nav a, [data-community-view] h1 button'
       );
       for (const link of links) {
         const bounds = link.getBoundingClientRect();
@@ -80,6 +80,7 @@ test.describe('Community overview and ranking', () => {
       memberCount: 1
     });
     await f.createLeague(f.creator, { name: 'Club league', start: day(0) });
+    await f.publish(f.creator, { date: day(2), venue: 'Padel Indoor' });
   });
 
   test.afterAll(async () => {
@@ -88,11 +89,12 @@ test.describe('Community overview and ranking', () => {
   });
 
   test(
-    'overview follows Ex7RD, uses real counts and points to existing Leagues',
+    'overview follows Ex7RD, uses real counts and leads to the places',
     { tag: '@visual' },
     async () => {
       test.setTimeout(90_000);
       const page = await f.page(f.members[0]!);
+      await page.clock.setFixedTime(new Date());
       const communityNav = page
         .getByRole('navigation', { name: en.appShell.navigation })
         .getByRole('link', { name: en.appShell.nav.community });
@@ -111,20 +113,37 @@ test.describe('Community overview and ranking', () => {
         sections.getByRole('link', { name: en.communitySurface.leagues })
       ).toHaveAttribute('href', path() + '/leagues');
       await expect(communityNav).toHaveAttribute('aria-current', 'page');
-      await expect(page.getByRole('link', { name: en.communitySurface.settings })).toHaveCount(0);
-      const summary = page.locator('[data-community-summary]');
-      await expect(summary.locator('dd')).toHaveText(['2', en.communitySurface.unavailable]);
-      await expect(page.getByText(en.communitySurface.joinCountUnavailable)).toBeVisible();
+      const about = page.getByRole('region', { name: en.communitySurface.about });
+      await expect(about.locator('dd')).toHaveText(['2', '0', '1']);
+      const upcoming = page.getByRole('region', { name: en.communitySurface.upcoming });
+      await expect(upcoming.getByRole('article')).toHaveCount(1);
+      await expect(upcoming.getByRole('link', { name: en.home.available.all })).toHaveAttribute(
+        'href',
+        `/matches?community=${f.community}`
+      );
+      const places = page.getByRole('region', { name: en.communitySurface.place.title });
+      await expect(places.getByRole('link', { name: 'Club league' })).toBeVisible();
+      await expect(
+        places.getByRole('link', { name: en.communitySurface.place.statistics })
+      ).toHaveAttribute('href', path() + '/statistics');
+      await expect(page.getByRole('region', { name: en.communitySurface.run.title })).toHaveCount(
+        0
+      );
+      await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
       await expect(page.getByRole('region', { name: en.home.activity.title })).toBeAttached();
-      await expect(page.locator('[data-rank-row]')).toHaveCount(0);
       await expectSelectedInk(page, sections, en.communitySurface.overview);
       await probe(page, [
         '[data-community-view] h1',
         '[data-community-view] nav',
-        '[data-community-summary]',
-        'section[aria-labelledby="community-upcoming"]'
+        'section[aria-label="' + en.communitySurface.about + '"]',
+        'section[aria-labelledby="community-upcoming"]',
+        'section[aria-labelledby="community-places"]'
       ]);
-      await expect(page).toHaveScreenshot('overview-light.png', screenshotOptions);
+      await expect(page).toHaveScreenshot('overview-light.png', {
+        ...screenshotOptions,
+        // The match is published a few days from the day of the run.
+        mask: [upcoming.locator('time')]
+      });
     }
   );
 
@@ -157,35 +176,24 @@ test.describe('Community overview and ranking', () => {
     await expect(page.getByRole('link', { name: ranking.league.standings })).toBeVisible();
   });
 
-  test('admins see the real join-request count and a link to Requests; members never read it', async () => {
+  test('admins run the community from the overview; members get none of it', async () => {
     test.setTimeout(90_000);
     const admin = await f.page(f.creator);
     await admin.goto(path());
     await waitForHydratedPage(admin);
-    // No pending requests: an exact zero (one authorized page proves it), linked to the queue.
-    const zero = admin.getByRole('link', { name: en.communitySurface.joinRequestsNone });
-    await expect(zero).toHaveAttribute('href', path() + '/admin/requests');
-    await expect(admin.getByText(en.communitySurface.joinCountUnavailable)).toHaveCount(0);
-    // The temporary gear sits beside the bell and does not move the tabs.
+    // Nobody is waiting: no row about requests.
+    await expect(
+      admin.getByRole('region', { name: en.communitySurface.requestsLabel })
+    ).toHaveCount(0);
     const tabs = admin.getByRole('navigation', { name: en.communitySurface.navigation });
     const overviewTabs = await tabs.boundingBox();
-    const gear = admin.getByRole('link', { name: en.communitySurface.settings });
-    const gearBox = await gear.boundingBox();
-    expect(Math.min(gearBox!.width, gearBox!.height)).toBeGreaterThanOrEqual(minTarget);
     await tabs.getByRole('link', { name: en.home.ranking.title }).click();
-    await expect(gear).toHaveCount(0);
+    await expect(admin).toHaveURL(/\/ranking$/);
     expect((await tabs.boundingBox())!.y).toBe(overviewTabs!.y);
-    await admin.goto(path());
-    await waitForHydratedPage(admin);
-    const member = await f.page(f.members[0]!);
-    await member.goto(path());
-    await waitForHydratedPage(member);
-    await expect(member.getByText(en.communitySurface.joinCountUnavailable)).toBeVisible();
-    await expect(
-      member.getByRole('link', { name: en.communitySurface.joinRequestsNone })
-    ).toHaveCount(0);
+    await tabs.getByRole('link', { name: en.communitySurface.overview }).click();
+    const run = admin.getByRole('region', { name: en.communitySurface.run.title });
+    await expect(run.getByRole('link')).toHaveCount(5);
+    await run.getByRole('link', { name: en.communitySurface.run.settings }).click();
+    await expect(admin).toHaveURL(path() + '/admin/settings');
   });
 });
-
-// A scoped entry hands the selected community to Create match; the unscoped entry keeps the first
-// membership. The member belongs to two communities and browses the SECOND one.

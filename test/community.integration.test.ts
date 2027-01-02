@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { acceptInvitationToken } from './helpers/accept-invitation-token';
 import { assertLocalSupabaseEnvInCi, localSupabaseEnv } from './helpers/local-supabase-env';
 
 const serverClient = vi.hoisted(() => ({ current: null as SupabaseClient | null }));
@@ -28,7 +29,6 @@ vi.mock('../src/lib/supabase/server', () => ({
   }
 }));
 import {
-  acceptInvitation,
   createCommunity,
   getPublicCommunity,
   getMyMembershipTimeline,
@@ -519,15 +519,19 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       const literalSearch = await listPublicCommunities({
         data: { search: literalName.toUpperCase() }
       });
-      expect(literalSearch.communities.map((community) => community.id)).toContain(literal.data);
+      // Discovery leaves out the caller's own communities; the admin created all of these.
+      const offered = (ids: string[]) => ids.filter(() => user !== admin);
+      expect(literalSearch.communities.map((community) => community.id)).toEqual(
+        offered([literal.data])
+      );
       const listing = await listPublicCommunities({ data: {} });
       // Other files leave public communities behind, so the shared DB can exceed one page:
       // presence of publicId is asserted through its unique-name search below, not page one.
       expect(listing.communities.some((community) => community.id === privateId)).toBe(false);
       for (const community of listing.communities)
-        expect(Object.keys(community).sort()).toEqual(safeKeys);
+        expect(Object.keys(community).sort()).toEqual([...safeKeys, 'relation'].sort());
       const searched = await listPublicCommunities({ data: { search: publicName.toUpperCase() } });
-      expect(searched.communities.map((community) => community.id)).toContain(publicId);
+      expect(searched.communities.map((community) => community.id)).toEqual(offered([publicId]));
       expect(searched.communities.every((community) => community.visibility === 'public')).toBe(
         true
       );
@@ -655,6 +659,61 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
 
     serverClient.current = null;
   }, 15000);
+
+  it('offers only communities the caller can join, page by page', async () => {
+    const owner = await actor('offer-owner');
+    const player = await actor('offer-player');
+    const marker = `Offer ${crypto.randomUUID().slice(0, 8)}`;
+    testCleanup = createTestCleanup();
+    registerActorScope(testCleanup, owner.id);
+    registerActorScope(testCleanup, player.id);
+    const made: Record<string, string> = {};
+    // Listed newest first. Seeded directly: creating six would hit the rate limit.
+    for (const [key, policy] of [
+      ['open', 'instant'],
+      ['archived', 'instant'],
+      ['left', 'instant'],
+      ['asked', 'admin_approval'],
+      ['joined', 'instant'],
+      ['approval', 'admin_approval']
+    ] as const) {
+      const { data: id } = await seedHistoricalCommunity(owner.id, {
+        p_name: `${marker} ${key}`,
+        p_visibility: 'public',
+        p_join_policy: policy
+      });
+      made[key] = id;
+      registerCommunityRows(testCleanup, id);
+    }
+    await queryTrustedSql(`update public.communities set archived_at = now() where id = $1::uuid`, {
+      values: [made['archived']!]
+    });
+    serverClient.current = player.client;
+    for (const key of ['left', 'asked', 'joined'])
+      await joinCommunity({ data: { community_id: made[key]! } });
+    await leaveCommunity({ data: { community_id: made['left']! } });
+
+    const page = async (offset: number, join_policy?: 'instant') => {
+      const result = await listPublicCommunities({
+        data: { search: marker, offset, limit: 1, ...(join_policy ? { join_policy } : {}) }
+      });
+      return {
+        shown: result.communities.map(({ id, relation }) => [id, relation]),
+        next: result.next_offset
+      };
+    };
+    const first = await page(0);
+    expect(first.shown).toEqual([[made['approval'], 'none']]);
+    // Joining a community already shown must not make the next page skip one.
+    await joinCommunity({ data: { community_id: made['approval']! } });
+    const second = await page(first.next!);
+    expect(second.shown).toEqual([[made['asked'], 'requested']]);
+    const third = await page(second.next!);
+    expect(third).toEqual({ shown: [[made['open'], 'none']], next: null });
+    // With the filter, only joined, left and archived communities precede the open one.
+    expect(await page(0, 'instant')).toEqual({ shown: [[made['open'], 'none']], next: null });
+    serverClient.current = null;
+  });
 
   it('denies anonymous RPC execution and never serializes private fields', async () => {
     const anonymousRole = await anon().rpc('public_community_discovery');
@@ -1737,7 +1796,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
 
     const bound = await invitation(privateInstant, invitee);
     serverClient.current = thief.client;
-    await expect(acceptInvitation({ data: { token: bound.raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, bound.raw)).rejects.toThrow(
       'INVITATION_NOT_FOR_USER'
     );
     expect(
@@ -1751,7 +1810,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     ).toBeNull();
     expect(await membership(privateInstant, thief)).toHaveLength(0);
     serverClient.current = invitee.client;
-    expect(await acceptInvitation({ data: { token: bound.raw } })).toEqual({
+    expect(await acceptInvitationToken(serverClient.current, bound.raw)).toEqual({
       community_id: privateInstant,
       status: 'active'
     });
@@ -1772,7 +1831,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     const redeemedAt = Date.parse(redeemed.data!.redeemed_at ?? '');
     expect(Number.isNaN(redeemedAt)).toBe(false);
     expect(redeemedAt).toBeGreaterThanOrEqual(Date.parse(bound.createdAt));
-    await expect(acceptInvitation({ data: { token: bound.raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, bound.raw)).rejects.toThrow(
       'INVITATION_USED'
     );
     const afterReuse = await owner.client
@@ -1785,7 +1844,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
 
     const approvalToken = await invitation(privateApproval, secondInvitee);
     serverClient.current = secondInvitee.client;
-    expect(await acceptInvitation({ data: { token: approvalToken.raw } })).toEqual({
+    expect(await acceptInvitationToken(serverClient.current, approvalToken.raw)).toEqual({
       community_id: privateApproval,
       status: 'pending'
     });
@@ -1840,7 +1899,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     ).toBe('42501');
 
     const duplicate = await invitation(privateApproval, secondInvitee);
-    await expect(acceptInvitation({ data: { token: duplicate.raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, duplicate.raw)).rejects.toThrow(
       'ALREADY_MEMBER_OR_PENDING'
     );
     expect(
@@ -1854,7 +1913,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     ).toBeNull();
     serverClient.current = thief.client;
     await expect(
-      acceptInvitation({ data: { token: crypto.randomUUID().replaceAll('-', '').repeat(2) } })
+      acceptInvitationToken(serverClient.current, crypto.randomUUID().replaceAll('-', '').repeat(2))
     ).rejects.toThrow('INVITATION_INVALID');
     expect(
       (await thief.client.rpc('accept_community_invitation', { p_token: 'bad' })).error?.code
@@ -1872,7 +1931,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
           .eq('id', revoked.id)
       ).error
     ).toBeNull();
-    await expect(acceptInvitation({ data: { token: revoked.raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, revoked.raw)).rejects.toThrow(
       'INVITATION_REVOKED'
     );
 
@@ -1899,9 +1958,6 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     expect(await membership(publicRace, thief)).toHaveLength(1);
     serverClient.current = anon();
     await expect(joinCommunity({ data: { community_id: publicRace } })).rejects.toThrow(
-      'UNAUTHENTICATED'
-    );
-    await expect(acceptInvitation({ data: { token: racing.raw } })).rejects.toThrow(
       'UNAUTHENTICATED'
     );
     expect(
@@ -2114,7 +2170,9 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     const venueSnapshot = venue.data;
     const originalInvitation = await invite(lifecyclePrivateId, invitee);
     serverClient.current = invitee.client;
-    await expect(acceptInvitation({ data: { token: originalInvitation.raw } })).resolves.toEqual({
+    await expect(
+      acceptInvitationToken(serverClient.current, originalInvitation.raw)
+    ).resolves.toEqual({
       community_id: lifecyclePrivateId,
       status: 'pending'
     });
@@ -2166,9 +2224,9 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
 
     const blockedInvitation = await invite(lifecyclePrivateId, invitee);
     serverClient.current = invitee.client;
-    await expect(acceptInvitation({ data: { token: blockedInvitation.raw } })).rejects.toThrow(
-      'MEMBERSHIP_INACTIVE'
-    );
+    await expect(
+      acceptInvitationToken(serverClient.current, blockedInvitation.raw)
+    ).rejects.toThrow('MEMBERSHIP_INACTIVE');
     expect(
       (
         await invitee.client.rpc('accept_community_invitation', {
@@ -2219,9 +2277,9 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
         .data
     ).toEqual([venueSnapshot]);
     serverClient.current = invitee.client;
-    await expect(acceptInvitation({ data: { token: blockedInvitation.raw } })).rejects.toThrow(
-      'ALREADY_MEMBER_OR_PENDING'
-    );
+    await expect(
+      acceptInvitationToken(serverClient.current, blockedInvitation.raw)
+    ).rejects.toThrow('ALREADY_MEMBER_OR_PENDING');
     expect(
       (
         await owner.client
@@ -2368,7 +2426,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
     ).find((row) => row.id === seededMembership.data!.id)!;
     const privateSnapshot = { ...privateClosedRow };
     serverClient.current = privateFormer.client;
-    await expect(acceptInvitation({ data: { token: freshToken.raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, freshToken.raw)).rejects.toThrow(
       'MEMBERSHIP_INACTIVE'
     );
     const privateHistory = (
@@ -2444,7 +2502,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       .eq('id', communityId);
     expect(flipped.error).toBeNull();
     serverClient.current = invitee.client;
-    await expect(acceptInvitation({ data: { token: raw } })).rejects.toThrow(
+    await expect(acceptInvitationToken(serverClient.current, raw)).rejects.toThrow(
       'COMMUNITY_NOT_ELIGIBLE'
     );
     const invitationAfterReject = await owner.client
@@ -2475,7 +2533,7 @@ describe.skipIf(environment.env === null)('community domain (local Supabase inte
       .update({ visibility: 'private' })
       .eq('id', communityId);
     expect(flippedBack.error).toBeNull();
-    await expect(acceptInvitation({ data: { token: raw } })).resolves.toMatchObject({
+    await expect(acceptInvitationToken(serverClient.current, raw)).resolves.toMatchObject({
       community_id: communityId,
       status: 'active'
     });

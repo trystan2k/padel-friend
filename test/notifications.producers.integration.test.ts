@@ -258,6 +258,19 @@ describe.skipIf(!environment.env)('community notification producers (local Supab
     ).toHaveLength(2);
   }, 30000);
 
+  it('sends no "declined" alert when the player withdraws their own request', async () => {
+    const admin = await actor('Withdraw Admin');
+    const member = await actor('Withdraw Member');
+    const communityId = await community(admin);
+    const memberId = await membership(admin, communityId, member, 'pending');
+    expect(
+      (await member.client.rpc('leave_community', { p_community_id: communityId })).error
+    ).toBeNull();
+    expect(
+      (await member.client.from('notifications').select('id').eq('target_id', memberId)).data
+    ).toEqual([]);
+  }, 30000);
+
   it('rolls back domain transitions when an existing event key has conflicting semantics', async () => {
     const admin = await actor('Atomic Admin');
     const member = await actor('Atomic Member');

@@ -84,6 +84,7 @@ export type SeatSummary = {
   you: boolean;
   label:
     | { kind: 'playing' | 'full' | 'reserve_open' }
+    /** `places_left` is for who can take one; `more_to_play` for who waits in that group. */
     | { kind: 'places_left' | 'more_to_play'; count: number };
 };
 
@@ -127,14 +128,7 @@ export function seatSummary({
     return { taken: 4, you: false, label: { kind: 'reserve_open' } };
   if (filling !== null) {
     const taken = seats(filling.taken);
-    const free = 4 - taken;
-    // Equality, not "at most": players who must reconfirm are accepted but hold no seat.
-    const last = playableSeats(maximum) - accepted === free;
-    return {
-      taken,
-      you: false,
-      label: { kind: last ? 'places_left' : 'more_to_play', count: free }
-    };
+    return { taken, you: false, label: { kind: 'places_left', count: 4 - taken } };
   }
   // Registration is closed, or the maximum is under four.
   return !registrationOpen && playing >= 4

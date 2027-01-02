@@ -1,24 +1,19 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { CommunityOnboarding } from '../features/community/CommunityOnboarding';
 import { listPublicCommunities } from '../features/community/community.functions';
+import { readSearchText } from '../features/community/discovery-search';
 import { getOnboardingStatus } from '../features/player/player.functions';
 import { normalizeReturnPath, optionalReturnPath } from '../features/auth/return-path';
 
 export const Route = createFileRoute('/onboarding_/community')({
+  // Every key is set, so an unknown value in the address does not get through.
   validateSearch: (
     search: Record<string, unknown>
-  ): { q?: string; view?: 'create'; next?: string } => {
-    const q = typeof search.q === 'string' ? search.q.trim() : '';
-    return {
-      ...(q &&
-      Array.from(q).length <= 80 &&
-      !Array.from(q).some((char) => char.charCodeAt(0) === 0 || /^[\uD800-\uDFFF]$/u.test(char))
-        ? { q }
-        : {}),
-      ...(search.view === 'create' ? { view: 'create' as const } : {}),
-      ...(search.next !== undefined ? { next: normalizeReturnPath(search.next) } : {})
-    };
-  },
+  ): { q?: string; view?: 'create'; next?: string } => ({
+    q: readSearchText(search.q),
+    view: search.view === 'create' ? 'create' : undefined,
+    next: search.next === undefined ? undefined : normalizeReturnPath(search.next)
+  }),
   beforeLoad: async ({ search }) => {
     const status = await getOnboardingStatus();
     if (!status.authenticated)

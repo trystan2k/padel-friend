@@ -1,28 +1,24 @@
-import { Select } from '@base-ui/react/select';
+import { Button } from '@base-ui/react/button';
 import * as stylex from '@stylexjs/stylex';
+import type { Ref } from 'react';
 import { controlStyles } from '../control.styles';
 import { Icon } from '../Icon/Icon';
 import { styles } from './community-switcher.styles';
 
-// Base UI reads a null value as "nothing selected", so the "all" item needs a value of its own.
-const ALL = 'all';
-
 type CommunitySwitcherProps = {
+  /** The community on screen, or the "all communities" label. */
+  name: string;
+  /** The accessible name: the current community and what the button does. */
   label: string;
-  communities: readonly { id: string; name: string }[];
-  value: string | null;
-  /** Tightens on narrow screens, for a switcher that shares its row with header controls. */
-  compact?: boolean;
+  /** Draws the `users` icon instead of an initial. */
+  all?: boolean;
   /** `heading` is the page title of `TabPageHead`: a large tile and name without the pill. */
   look?: 'pill' | 'heading';
-} & (
-  | { allItem?: undefined; onSelect: (communityId: string) => void }
-  | {
-      /** Offers every community at once; a `value` of null means it is selected. */
-      allItem: { label: string };
-      onSelect: (communityId: string | null) => void;
-    }
-);
+  /** Its dialog is open. */
+  expanded: boolean;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+};
 
 const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '').toUpperCase();
 
@@ -38,88 +34,41 @@ export function CommunityHeading({ name }: { name: string }) {
   );
 }
 
-/** Selecting only changes which community is shown; it never grants access to anything. */
-export function CommunitySwitcher(props: CommunitySwitcherProps) {
-  const { label, communities, compact = false, look = 'pill', allItem } = props;
+/** The button that opens the list of communities. It holds no list of its own. */
+export function CommunitySwitcher({
+  name,
+  label,
+  all = false,
+  look = 'pill',
+  expanded,
+  onClick,
+  ref
+}: CommunitySwitcherProps) {
   const heading = look === 'heading';
-  // Inside an `h1` only phrasing content is allowed.
-  const wrapper = heading ? { render: <span /> } : {};
-  const value = allItem && props.value === null ? ALL : props.value;
-  const items = [
-    ...(allItem ? [{ value: ALL, label: allItem.label }] : []),
-    ...communities.map((community) => ({ value: community.id, label: community.name }))
-  ];
-  const selected = items.find((item) => item.value === value);
-  const initial = selected ? initialOf(selected.label) : '';
-  const Root = heading ? 'span' : 'div';
   return (
-    <Select.Root
-      items={items}
-      value={value}
-      onValueChange={(next) => {
-        if (typeof next !== 'string' || next === value) return;
-        if (props.allItem) props.onSelect(next === ALL ? null : next);
-        else props.onSelect(next);
-      }}
+    <Button
+      ref={ref}
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      onClick={onClick}
+      {...stylex.props(styles.trigger, heading && styles.headingTrigger, controlStyles.focusRing)}
     >
-      <Root {...stylex.props(styles.root)}>
-        <Select.Label {...wrapper} {...stylex.props(styles.label)}>
-          {label}
-        </Select.Label>
-        <Select.Trigger
-          {...stylex.props(
-            styles.trigger,
-            compact && styles.compactTrigger,
-            heading && styles.headingTrigger,
-            controlStyles.focusRing
-          )}
-        >
-          <span
-            aria-hidden="true"
-            {...stylex.props(
-              styles.initial,
-              compact && styles.compactInitial,
-              heading && styles.headingInitial
-            )}
-          >
-            {allItem && value === ALL ? (
-              <span {...stylex.props(styles.allIcon)}>
-                <Icon name="users" />
-              </span>
-            ) : (
-              initial
-            )}
+      <span aria-hidden="true" {...stylex.props(styles.initial, heading && styles.headingInitial)}>
+        {all ? (
+          <span {...stylex.props(styles.allIcon)}>
+            <Icon name="users" />
           </span>
-          <span {...stylex.props(heading ? styles.headingName : styles.nameSlot)}>
-            <span {...stylex.props(styles.name)}>
-              <Select.Value placeholder={label} />
-            </span>
-            <Select.Icon
-              aria-hidden="true"
-              {...stylex.props(styles.caret, heading && styles.headingCaret)}
-            >
-              <Icon name="chevron-down" />
-            </Select.Icon>
-          </span>
-        </Select.Trigger>
-      </Root>
-      <Select.Portal>
-        <Select.Positioner sideOffset={4} {...stylex.props(styles.positioner)}>
-          <Select.Popup {...stylex.props(styles.popup)}>
-            <Select.List>
-              {items.map((item) => (
-                <Select.Item
-                  key={item.value}
-                  value={item.value}
-                  {...stylex.props(styles.item, controlStyles.focusRing)}
-                >
-                  <Select.ItemText>{item.label}</Select.ItemText>
-                </Select.Item>
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
-    </Select.Root>
+        ) : (
+          initialOf(name)
+        )}
+      </span>
+      <span {...stylex.props(heading ? styles.headingName : styles.nameSlot)}>
+        <span {...stylex.props(styles.name)}>{name}</span>
+        <span aria-hidden="true" {...stylex.props(styles.caret, heading && styles.headingCaret)}>
+          <Icon name="chevron-down" />
+        </span>
+      </span>
+    </Button>
   );
 }
