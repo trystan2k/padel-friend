@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.0](https://github.com/trystan2k/padel-friend/compare/v0.23.1...v0.24.0) (2027-01-02)
+
+
+### Features
+
+* redesign place requests and match invitations around what a yes does ([#141](https://github.com/trystan2k/padel-friend/issues/141)) ([d787516](https://github.com/trystan2k/padel-friend/commit/d7875163cd7a3c1c169d4e461476adbc3e1d2182))
+* redesign ranking and leagues with the full member ranking ([#143](https://github.com/trystan2k/padel-friend/issues/143)) ([845ae77](https://github.com/trystan2k/padel-friend/commit/845ae77850a2189b75405ffc65b9114143bdb898))
+
 ## [0.23.1](https://github.com/trystan2k/padel-friend/compare/v0.23.0...v0.23.1) (2027-01-01)
 
 
