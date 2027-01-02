@@ -26,7 +26,7 @@ test('10: community home, admin', async ({ actor, shot }) => {
     ['Members', '/admin/members', 'Members'],
     ['Saved venues', '/admin/venues', 'Saved venues'],
     ['Settings', '/admin/settings', 'Settings'],
-    ['Activity log', '/admin/audit', 'Audit log'],
+    ['Activity log', '/admin/audit', 'Activity log'],
     ['Result repairs', '/repairs', /.+/]
   ] as const) {
     await run.getByRole('link', { name: row, exact: true }).click();
