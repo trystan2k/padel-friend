@@ -761,9 +761,7 @@
     "levelSummary": {
       "rankOf": "de {{total}}"
     },
-    "switcherLabel": "Cambiar de comunidad",
     "selectionUnavailable": "Esa comunidad no está disponible para ti. Mostrando tu comunidad predeterminada.",
-    "switching": "Cargando comunidad…",
     "error": "No se pudo cargar el inicio.",
     "retry": "Reintentar",
     "communitiesError": "No se pudieron cargar tus comunidades.",
@@ -2567,7 +2565,6 @@
     "allCommunities": "Todas las comunidades",
     "communityUnavailable": "Esa comunidad no está disponible para ti. Se muestran todas las comunidades.",
     "communitiesError": "No se han podido cargar tus comunidades.",
-    "switcherLabel": "Cambiar de comunidad",
     "filters": {
       "label": "Filtrar partidos",
       "myLevel": "Mi nivel",
@@ -4878,5 +4875,31 @@
     "title": "No se ha podido cargar",
     "body": "No se ha perdido nada. Comprueba tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "communitySwitcher": {
+    "trigger": "{{community}}, cambiar de comunidad",
+    "choose": "Cambiar de comunidad",
+    "title": "Tus comunidades",
+    "description": "Partidos, rankings y ligas siguen tu elección.",
+    "members_one": "{{formatted}} miembro",
+    "members_other": "{{formatted}} miembros",
+    "admin": "{{members}} · Admin",
+    "toReview_one": "{{formatted}} por revisar",
+    "toReview_other": "{{formatted}} por revisar",
+    "notInYet": "Aún fuera",
+    "invitedBy": "{{name}} te ha invitado",
+    "invited": "Tienes una invitación",
+    "invitedPill": "Invitación",
+    "asked": "Solicitado {{when}}",
+    "requestedPill": "Solicitado",
+    "find": "Buscar una comunidad",
+    "findNote": "Busca por nombre o ciudad",
+    "start": "Crear una comunidad",
+    "startNote": "Serás el primer admin",
+    "close": "Cerrar",
+    "failed": "No se pudo abrir {{name}}. Sigues en {{current}}. Tócala para volver a intentarlo.",
+    "offline": "No tienes conexión y no se pudo abrir {{name}}. Sigues en {{current}}. Conéctate y tócala para volver a intentarlo.",
+    "notMember": "Ya no eres miembro de {{name}}. Sigues en {{current}}.",
+    "nowShowing": "Ahora ves {{community}}"
   }
 }

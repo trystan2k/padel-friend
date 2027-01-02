@@ -761,9 +761,7 @@
     "levelSummary": {
       "rankOf": "of {{total}}"
     },
-    "switcherLabel": "Switch community",
     "selectionUnavailable": "That community is not available to you. Showing your default community instead.",
-    "switching": "Loading community…",
     "error": "Home could not be loaded.",
     "retry": "Try again",
     "communitiesError": "Your communities could not be loaded.",
@@ -2567,7 +2565,6 @@
     "allCommunities": "All communities",
     "communityUnavailable": "That community is not available to you. Showing all communities instead.",
     "communitiesError": "Your communities could not be loaded.",
-    "switcherLabel": "Switch community",
     "filters": {
       "label": "Filter matches",
       "myLevel": "My level",
@@ -4878,5 +4875,31 @@
     "title": "This didn't load",
     "body": "Nothing was lost. Check your connection and try again.",
     "retry": "Try again"
+  },
+  "communitySwitcher": {
+    "trigger": "{{community}}, switch community",
+    "choose": "Switch community",
+    "title": "Your communities",
+    "description": "Matches, rankings and leagues follow your pick.",
+    "members_one": "{{formatted}} member",
+    "members_other": "{{formatted}} members",
+    "admin": "{{members}} · Admin",
+    "toReview_one": "{{formatted}} to review",
+    "toReview_other": "{{formatted}} to review",
+    "notInYet": "Not in yet",
+    "invitedBy": "{{name}} invited you",
+    "invited": "You're invited",
+    "invitedPill": "Invited",
+    "asked": "Asked {{when}}",
+    "requestedPill": "Requested",
+    "find": "Find a community",
+    "findNote": "Search by name or city",
+    "start": "Start a community",
+    "startNote": "You'll be the first admin",
+    "close": "Close",
+    "failed": "Couldn't open {{name}}. You're still in {{current}}. Tap it to try again.",
+    "offline": "You're offline, so {{name}} couldn't open. You're still in {{current}}. Reconnect and tap it to try again.",
+    "notMember": "You're no longer a member of {{name}}. You're still in {{current}}.",
+    "nowShowing": "Now showing {{community}}"
   }
 }

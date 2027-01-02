@@ -21,7 +21,7 @@ async function probe(page: Page, selectors: string[]) {
           issues.push(ordered[i]! + ' overlaps or precedes the previous region');
       }
       const links = document.querySelectorAll(
-        '[data-community-view] nav a, [data-community-view] h1 [role="combobox"]'
+        '[data-community-view] nav a, [data-community-view] h1 button'
       );
       for (const link of links) {
         const bounds = link.getBoundingClientRect();

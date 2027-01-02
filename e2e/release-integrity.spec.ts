@@ -120,9 +120,9 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const observerPage = await w.openAs(w.observer);
   await observerPage.goto(`/dashboard?community=${w.f.community}`);
   await waitForHydratedPage(observerPage);
-  await expect(
-    observerPage.getByRole('combobox', { name: new RegExp(home.switcherLabel) })
-  ).toContainText('Release Club');
+  await expect(observerPage.getByRole('button', { name: /switch community$/ })).toContainText(
+    'Release Club'
+  );
   const outsiderPage = await w.openAs(w.outsider);
   await outsiderPage.goto(`/dashboard?community=${w.f.community}`);
   await waitForHydratedPage(outsiderPage);

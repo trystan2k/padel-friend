@@ -62,11 +62,11 @@ Folders are in `src/components/ui/` unless a path is given.
 | Value rows (frame only, `List card` of label and value rows, in `Dqhpx`) | none | `FactRows` |
 | Divider | `f7cOJy` | `Divider` |
 | Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading) |
-| Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; inside a `ListCard`; shares the row styles of `ListRow`) |
+| Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; `note` optional, `icon` instead of the initial; inside a `ListCard`; shares the row styles of `ListRow`) |
 | Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; hidden unless `spokenText`) |
-| Community switcher | `Q5yEwz` | `CommunitySwitcher` |
+| Community switcher | `Q5yEwz` | `CommunitySwitcher` (the trigger only; screens use `src/features/community/CommunitySwitcherSheet.tsx`, which adds the `BottomSheet` of frames `OdU52`, `A8FSXv`, `KjqMC`) |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
-| Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`) |
+| Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`; both take a `switcher`) |
 | Field label | `HbnBU` | `FieldLabel` (only over a control without its own label) |
 | Dark card shell (frames `LF907`, `cvn5j`, `DqWxH`) | none | `HeroCard` (figure, label, detail on `green-deep`) |
 | Rank row | `texFj` | `RankRow` (inside `ListCard render={<ol />}`) |

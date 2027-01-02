@@ -1,12 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { Button } from '../../components/ui/Button/Button';
 import { Card } from '../../components/ui/Card/Card';
-import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { TextLink } from '../../components/ui/TextLink/TextLink';
+import { CommunitySwitcherSheet, SwitchingContent } from '../community/CommunitySwitcherSheet';
+import { useCommunitySwitch } from '../community/use-community-switch';
 import { NotificationBadge } from '../notifications/NotificationBadge';
 import type { HomeData, HomeLevelTrend, HomeSkillRank } from './home-contracts';
 import { dayPart, greetingDate } from './home-format';
@@ -40,9 +40,6 @@ function rankOf(
   };
 }
 
-/** Switch in flight: community sections stay reset until a response with a newer `asOf` lands. */
-type PendingSwitch = { target: string; since: string };
-
 /**
  * Home (frames hKncV, UESso, tcgh1): header, greeting, next match, attention, places and level.
  * The bottom navigation is the protected shell's.
@@ -53,7 +50,6 @@ export function HomeDashboard({
   displayName,
   level,
   levelTrend = null,
-  onSelect,
   onRetry
 }: {
   /** Null when the Home read failed: shown as an error, never as empty sections. */
@@ -63,15 +59,13 @@ export function HomeDashboard({
   level?: { display_level: number; reliability_percent: number };
   /** Null when the rating history is unknown. */
   levelTrend?: HomeLevelTrend | null;
-  onSelect: (communityId: string) => void;
   onRetry: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [pending, setPending] = useState<PendingSwitch | null>(null);
-  const switching = pending !== null && home !== null && home.asOf === pending.since;
+  const { pending } = useCommunitySwitch();
   const communities = home?.communities;
   const list = communities?.status === 'ok' ? communities.value : [];
-  const selectedId = pending && switching ? pending.target : (home?.selection.selectedId ?? null);
+  const selectedId = home?.selection.selectedId ?? null;
 
   // Falsy children leave no gap in the content column.
   const states =
@@ -108,14 +102,8 @@ export function HomeDashboard({
             {t('home.selectionUnavailable')}
           </Notice>
         )}
-        {switching && (
-          <Notice tone="neutral" render={<output />}>
-            {t('home.switching')}
-          </Notice>
-        )}
       </>
     );
-  const ready = home !== null && !switching;
 
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const zone = home?.timezone ?? null;
@@ -135,29 +123,32 @@ export function HomeDashboard({
           title={displayName ? t(greeting, { name: displayName }) : t('home.title')}
           switcher={
             home &&
-            selectedId !== null &&
-            list.length > 0 && (
-              <CommunitySwitcher
-                label={t('home.switcherLabel')}
+            selectedId !== null && (
+              <CommunitySwitcherSheet
                 communities={list}
-                value={selectedId}
-                onSelect={(target) => {
-                  setPending({ target, since: home.asOf });
-                  onSelect(target);
+                myCommunities={home.my_communities}
+                selectedId={selectedId}
+                destination={(community) => ({
+                  to: '/dashboard',
+                  search: { community: community ?? undefined }
+                })}
+                read={(data: { home: HomeData | null }) => {
+                  if (!data.home || data.home.communities.status === 'error') return 'failed';
+                  return data.home.selection.requestedUnavailable ? 'notMember' : 'ok';
                 }}
               />
             )
           }
         />
         {states}
-        {ready && (
-          <>
+        {home && (
+          <SwitchingContent switching={pending !== null}>
             <NextMatchSection home={home} playerName={displayName} />
             <ActionsSection section={home.actions} timezone={zone} />
             {home.matches.status !== 'error' && (
               <PlacesSection section={home.places} timezone={zone} />
             )}
-          </>
+          </SwitchingContent>
         )}
         <HomeRegion
           id="home-level"
@@ -173,13 +164,13 @@ export function HomeDashboard({
               level={level}
               trend={levelTrend}
               rank={
-                ready
-                  ? rankOf(
-                      home,
-                      list.find(({ id }) => id === selectedId)
-                    )
-                  : null
+                home &&
+                rankOf(
+                  home,
+                  list.find(({ id }) => id === selectedId)
+                )
               }
+              rankHidden={pending !== null}
             />
           )}
         </HomeRegion>

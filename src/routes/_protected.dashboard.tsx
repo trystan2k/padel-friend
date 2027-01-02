@@ -1,6 +1,6 @@
 import { trackReads } from '../lib/read-failures';
 import type { HomeData } from '../features/home/home-contracts';
-import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { getMyPlayerProfile } from '../features/player/player.functions';
 import { loadRatingView } from '../features/player/rating-view';
 import { LoadingProfile, ProfileError } from '../features/player/ProfileStates';
@@ -50,7 +50,6 @@ export const Route = createFileRoute('/_protected/dashboard')({
 
 function Dashboard() {
   const router = useRouter();
-  const navigate = useNavigate();
   const { profile, rating, home } = Route.useLoaderData();
   useRouteRefresh({ scope: `home:${profile.user_id}:${home?.selection.selectedId ?? 'none'}` });
   return (
@@ -61,7 +60,6 @@ function Dashboard() {
         displayName={profile.display_name}
         level={(rating.status === 'ok' ? rating.summary.summary : null) ?? profile}
         levelTrend={levelTrendOf(rating)}
-        onSelect={(community) => void navigate({ to: '/dashboard', search: { community } })}
         onRetry={() => void router.invalidate()}
       />
     </main>

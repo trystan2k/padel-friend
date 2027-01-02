@@ -140,7 +140,7 @@ describe.skipIf(!environment.env)('my communities and community overview (local 
     // A pending member cannot read the private community itself, but is told its name.
     expect((await pending.client.from('communities').select('id').eq('id', id)).data).toEqual([]);
     expect(await mine(pending)).toEqual([
-      { ...own, relation: 'requested', since: expect.any(String) }
+      { ...own, relation: 'requested', since: expect.any(String), days_ago: 0 }
     ]);
     expect(await mine(invited)).toEqual([
       {

@@ -198,16 +198,6 @@ export async function readSelectedTimezone(
   }
 }
 
-/** Public communities only: a private one has no row, so its member count stays unknown. */
-async function readMemberCount(client: PlayerClient, communityId: string): Promise<number | null> {
-  const { data, error } = await client
-    .rpc('public_community_discovery')
-    .eq('id', communityId)
-    .maybeSingle();
-  assertSession(error);
-  return error || typeof data?.member_count !== 'number' ? null : data.member_count;
-}
-
 async function readRatingActivity(client: PlayerClient) {
   const result = await readRatingHistory(client, { limit: HOME_ACTIVITY_LIMIT });
   if (result.status === 'error') {
@@ -414,9 +404,12 @@ export async function readHome(
     openMatches = found.open;
     return { status: 'ok', value: found.places };
   });
-  const memberCount = places.then(({ status }) =>
-    status === 'empty' ? readMemberCount(client, communityId) : null
-  );
+  // Also of a private community, which the public list has no row for.
+  const memberCount = Promise.all([places, switcherRows]).then(([{ status }, rows]) => {
+    if (status !== 'empty') return null;
+    const own = rows?.find(({ id }) => id === communityId);
+    return own?.relation === 'member' ? own.member_count : null;
+  });
 
   const actions = guard<HomeActions>(async () => {
     const [mine, queue] = await Promise.all([upcoming, reviewQueue]);

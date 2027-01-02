@@ -761,9 +761,7 @@
     "levelSummary": {
       "rankOf": "de {{total}}"
     },
-    "switcherLabel": "Trocar de comunidade",
     "selectionUnavailable": "Essa comunidade não está disponível para você. Mostrando sua comunidade padrão.",
-    "switching": "Carregando comunidade…",
     "error": "Não foi possível carregar o início.",
     "retry": "Tentar novamente",
     "communitiesError": "Não foi possível carregar suas comunidades.",
@@ -2567,7 +2565,6 @@
     "allCommunities": "Todas as comunidades",
     "communityUnavailable": "Essa comunidade não está disponível para você. Mostrando todas as comunidades.",
     "communitiesError": "Não foi possível carregar suas comunidades.",
-    "switcherLabel": "Trocar de comunidade",
     "filters": {
       "label": "Filtrar partidas",
       "myLevel": "Meu nível",
@@ -4878,5 +4875,31 @@
     "title": "Não foi possível carregar",
     "body": "Nada foi perdido. Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente"
+  },
+  "communitySwitcher": {
+    "trigger": "{{community}}, trocar de comunidade",
+    "choose": "Trocar de comunidade",
+    "title": "Suas comunidades",
+    "description": "Partidas, rankings e ligas seguem sua escolha.",
+    "members_one": "{{formatted}} membro",
+    "members_other": "{{formatted}} membros",
+    "admin": "{{members}} · Admin",
+    "toReview_one": "{{formatted}} para revisar",
+    "toReview_other": "{{formatted}} para revisar",
+    "notInYet": "Ainda fora",
+    "invitedBy": "{{name}} convidou você",
+    "invited": "Você tem um convite",
+    "invitedPill": "Convite",
+    "asked": "Pedido {{when}}",
+    "requestedPill": "Pedido",
+    "find": "Encontrar uma comunidade",
+    "findNote": "Busque por nome ou cidade",
+    "start": "Criar uma comunidade",
+    "startNote": "Você será o primeiro admin",
+    "close": "Fechar",
+    "failed": "Não foi possível abrir {{name}}. Você continua em {{current}}. Toque para tentar de novo.",
+    "offline": "Sem conexão, não foi possível abrir {{name}}. Você continua em {{current}}. Conecte-se e toque para tentar de novo.",
+    "notMember": "Você não é mais membro de {{name}}. Você continua em {{current}}.",
+    "nowShowing": "Mostrando {{community}}"
   }
 }

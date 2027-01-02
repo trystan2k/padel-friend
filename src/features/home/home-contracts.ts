@@ -216,7 +216,7 @@ export type HomeData = {
   places: HomeSection<HomePlace[]>;
   /** Null unless `places` was read and lists something. */
   open_matches: HomeOpenMatches | null;
-  /** Read only when there is no next match and no open place; null when unknown or private. */
+  /** Given only when there is no next match and no open place; null when unknown. */
   member_count: number | null;
   /** Account-wide unread count, null when unknown. */
   unread: number | null;

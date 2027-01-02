@@ -2,15 +2,17 @@ import { useRender } from '@base-ui/react/use-render';
 import * as stylex from '@stylexjs/stylex';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { GlyphTile, type GlyphTileTone } from '../GlyphTile/GlyphTile';
-import { Icon } from '../Icon/Icon';
+import { Icon, type IconName } from '../Icon/Icon';
 import { styles as rowStyles } from '../ListRow/list-row.styles';
 import { styles } from './community-row.styles';
 
 type CommunityRowProps = {
   name: string;
-  note: ReactNode;
+  note?: ReactNode;
   /** Decorative initial in the leading tile. */
-  glyph: string;
+  glyph?: string;
+  /** Takes the place of the initial, such as for all communities at once. */
+  icon?: IconName;
   /** `current` is the community on screen; `waiting` is an invitation or request to open. */
   state?: 'other' | 'current' | 'waiting';
   /** A `StatusBadge`. Part of the row, not a control of its own. */
@@ -32,6 +34,7 @@ export function CommunityRow({
   name,
   note,
   glyph,
+  icon,
   state = 'other',
   status,
   busy = false,
@@ -42,26 +45,32 @@ export function CommunityRow({
   const statusId = useId();
   const current = state === 'current';
   const hasStatus = Boolean(status);
+  const hasNote = note !== undefined && note !== null;
+  const describedBy = [hasNote && noteId, hasStatus && statusId].filter(Boolean).join(' ');
   return useRender({
     defaultTagName: 'button',
     render,
     props: {
       ...stylex.props(rowStyles.row, styles.row, current && styles.current),
       'aria-labelledby': nameId,
-      'aria-describedby': hasStatus ? `${noteId} ${statusId}` : noteId,
+      'aria-describedby': describedBy || undefined,
       'aria-current': current ? 'true' : undefined,
       'aria-busy': busy || undefined,
       children: (
         <>
-          <GlyphTile tone={tones[state]}>{glyph}</GlyphTile>
+          <GlyphTile tone={tones[state]} icon={icon}>
+            {glyph}
+          </GlyphTile>
           <span {...stylex.props(styles.body)}>
             <span {...stylex.props(rowStyles.text, styles.text)}>
               <span id={nameId} {...stylex.props(rowStyles.title, styles.name)}>
                 {name}
               </span>
-              <span id={noteId} {...stylex.props(rowStyles.meta, current && styles.currentNote)}>
-                {note}
-              </span>
+              {hasNote && (
+                <span id={noteId} {...stylex.props(rowStyles.meta, current && styles.currentNote)}>
+                  {note}
+                </span>
+              )}
             </span>
             {hasStatus && (
               <span id={statusId} {...stylex.props(styles.status)}>

@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { accessibilityStyles } from '../../components/accessibility.styles';
 import { AppHeader } from '../../components/ui/AppHeader/AppHeader';
 import { Button } from '../../components/ui/Button/Button';
-import { CommunitySwitcher } from '../../components/ui/CommunitySwitcher/CommunitySwitcher';
 import { Notice } from '../../components/ui/Notice/Notice';
 import { SegmentedNav } from '../../components/ui/SegmentedControl/SegmentedNav';
 import { TabPageHead } from '../../components/ui/TabPageHead/TabPageHead';
+import { CommunitySwitcherSheet, SwitchingContent } from '../community/CommunitySwitcherSheet';
+import { useCommunitySwitch, type SwitchVerdict } from '../community/use-community-switch';
 import { NotificationBadge } from '../notifications/NotificationBadge';
 import { AvailableMatches } from './AvailableMatches';
 import type { MatchEntry, MatchesData } from './load-matches';
@@ -19,6 +20,16 @@ import { searchKey } from './matches-search';
 import { useMatchesLocation } from './use-matches-location';
 
 const TAB_PATHS = { available: '/matches', my: '/matches/my', past: '/matches/past' } as const;
+
+/** What each tab's loader answers; Past wraps the list in `data`. */
+type TabData = MatchesData | { data: MatchesData; past: PastData };
+
+function readSwitch(loaded: TabData): SwitchVerdict {
+  const { chrome, list } = 'data' in loaded ? loaded.data : loaded;
+  if (!chrome?.communities || list.failed || list.lost) return 'failed';
+  if (chrome.unavailable) return 'notMember';
+  return 'past' in loaded && loaded.past.history.status === 'error' ? 'failed' : 'ok';
+}
 
 /** The frame shared by the three tabs: header, title with community switcher, and page views. */
 export function MatchesPage({
@@ -42,6 +53,10 @@ export function MatchesPage({
   const communities = chrome?.communities ?? [];
   const busy = location.loading && searchKey(location.search) !== searchKey(read.list.requested);
   const selected = busy ? (location.search.community ?? null) : list.filters.community_id;
+  const { pending } = useCommunitySwitch();
+  // Also after Back: the old community's list never stays under the new name.
+  const switching =
+    pending !== null || (busy && location.search.community !== read.list.requested.community);
   /** `reread` is the tab's own: Retry is asked for on purpose, so it replaces added pages. */
   const notices = (reread: () => Promise<boolean>) => (
     <>
@@ -81,17 +96,18 @@ export function MatchesPage({
         title={t('matches.title')}
         titleRef={title}
         switcher={
-          communities.length > 0 && (
-            <CommunitySwitcher
-              label={t('matches.switcherLabel')}
-              communities={communities}
-              value={selected}
-              allItem={{ label: t('matches.allCommunities') }}
-              onSelect={(community: string | null) =>
-                location.setSearch({ ...location.search, community: community ?? undefined })
-              }
-            />
-          )
+          <CommunitySwitcherSheet
+            communities={communities}
+            myCommunities={chrome?.my_communities ?? null}
+            selectedId={selected}
+            allowAll
+            destination={(community) => ({
+              to: TAB_PATHS[entry],
+              search: { ...location.search, community: community ?? undefined },
+              resetScroll: false
+            })}
+            read={readSwitch}
+          />
         }
       >
         <SegmentedNav
@@ -111,13 +127,15 @@ export function MatchesPage({
         {busy && t('matches.loading')}
       </div>
       <div aria-busy={busy || undefined}>
-        {entry === 'available' ? (
-          <AvailableMatches data={data} latest={read.list} notices={notices} />
-        ) : entry === 'my' ? (
-          <MyMatches data={data} latest={read.list} notices={notices} titleRef={title} />
-        ) : (
-          past && <PastMatches data={data} latest={read.list} past={past} notices={notices} />
-        )}
+        <SwitchingContent switching={switching}>
+          {entry === 'available' ? (
+            <AvailableMatches data={data} latest={read.list} notices={notices} />
+          ) : entry === 'my' ? (
+            <MyMatches data={data} latest={read.list} notices={notices} titleRef={title} />
+          ) : (
+            past && <PastMatches data={data} latest={read.list} past={past} notices={notices} />
+          )}
+        </SwitchingContent>
       </div>
     </main>
   );

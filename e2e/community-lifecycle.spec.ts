@@ -395,12 +395,11 @@ test('real lifecycle journey: UI membership controls, RPC-only leave/redemption,
     ).toBe('PJ008');
     await joinerPage.goto(`/onboarding/community?q=${encodeURIComponent(publicName)}`);
     await waitForHydratedPage(joinerPage);
-    await joinerPage.getByRole('button', { name: en.communityOnboarding.join }).click();
-    await expect(joinerPage.getByText(en.communityOnboarding.membershipInactive)).toBeVisible();
-    const inactiveJoinButton = joinerPage.getByRole('button', {
-      name: en.communityOnboarding.join
-    });
-    await expect(inactiveJoinButton).toBeDisabled();
+    // Discovery leaves out a community whose membership ended.
+    await expect(joinerPage.getByRole('heading', { name: publicName })).toHaveCount(0);
+    await expect(joinerPage.getByRole('button', { name: en.communityOnboarding.join })).toHaveCount(
+      0
+    );
 
     await ownerPage.goto(`/community/${publicId}/admin/members`);
     await waitForHydratedPage(ownerPage);

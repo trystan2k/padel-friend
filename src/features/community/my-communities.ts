@@ -15,7 +15,12 @@ export type MyCommunity = {
       /** Null when the player is not an admin of it. */
       pending_count: number | null;
     }
-  | { relation: 'requested'; since: string }
+  | {
+      relation: 'requested';
+      since: string;
+      /** Whole days since the request, by the server's clock. */
+      days_ago: number;
+    }
   | {
       relation: 'invited';
       /** Null for a withdrawn or deleted account. */
@@ -59,7 +64,12 @@ const optionalCount = (value: unknown) => (value === null ? null : count(value))
 const role = (value: unknown): Role =>
   value === 'admin' || value === 'member' ? value : unreadable();
 
-function decodeMyCommunity(value: unknown): MyCommunity {
+const daysSince = (since: string, now: number) => {
+  const days = Math.floor((now - Date.parse(since)) / 86_400_000);
+  return Number.isFinite(days) ? Math.max(0, days) : 0;
+};
+
+function decodeMyCommunity(value: unknown, now: number): MyCommunity {
   const row = record(value);
   const base = { id: text(row.community_id), name: text(row.name) };
   switch (row.relation) {
@@ -71,8 +81,10 @@ function decodeMyCommunity(value: unknown): MyCommunity {
         member_count: count(row.member_count),
         pending_count: optionalCount(row.pending_count)
       };
-    case 'requested':
-      return { ...base, relation: 'requested', since: text(row.since) };
+    case 'requested': {
+      const since = text(row.since);
+      return { ...base, relation: 'requested', since, days_ago: daysSince(since, now) };
+    }
     case 'invited':
       return {
         ...base,
@@ -87,8 +99,8 @@ function decodeMyCommunity(value: unknown): MyCommunity {
 }
 
 /** Keeps the server's order. */
-export function decodeMyCommunities(value: unknown): MyCommunity[] {
-  return Array.isArray(value) ? value.map(decodeMyCommunity) : unreadable();
+export function decodeMyCommunities(value: unknown, now = Date.now()): MyCommunity[] {
+  return Array.isArray(value) ? value.map((row) => decodeMyCommunity(row, now)) : unreadable();
 }
 
 export function decodeCommunityOverview(value: unknown): CommunityOverviewFacts {

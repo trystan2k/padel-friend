@@ -17,6 +17,8 @@ import { CommunityAdminEntries } from './CommunityAdmin';
 import { CommunityHead } from './CommunityHead';
 import { CommunityInbox } from './CommunityInbox';
 import { CommunityRanking } from './CommunityRanking';
+import { SwitchingContent } from './CommunitySwitcherSheet';
+import { useCommunitySwitch } from './use-community-switch';
 import { InvitationDiscoverability } from './InvitationDiscoverability';
 import { communityStyles as s } from './community-surface.styles';
 import type { CommunitySurfaceData, CommunityView, RankingKind } from './community-surface';
@@ -204,6 +206,7 @@ export function CommunitySurface({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const switching = useCommunitySwitch().pending !== null;
   const communityId = data.status === 'ready' ? data.selected.id : null;
   const admin =
     'adminCommunities' in data && data.adminCommunities.some(({ id }) => id === communityId);
@@ -216,6 +219,7 @@ export function CommunitySurface({
         communityId={communityId}
         name={data.status === 'ready' ? data.selected.name : undefined}
         communities={'communities' in data ? data.communities : undefined}
+        myCommunities={'my_communities' in data ? data.my_communities : null}
         unread={data.unread}
         by={ranking === 'league' ? 'league' : undefined}
         action={
@@ -233,29 +237,31 @@ export function CommunitySurface({
           )
         }
       />
-      {'view' in data && data.view === 'ranking' ? (
-        <CommunityRanking data={data} kind={ranking} />
-      ) : (
-        <div {...stylex.props(s.content)}>
-          {data.status === 'error' && (
-            <Card xstyle={s.card}>
-              <p role="alert" {...stylex.props(s.body)}>
-                {t('home.communitiesError')}
-              </p>
-              <Button variant="secondary" onClick={() => void router.invalidate()}>
-                {t('home.retry')}
-              </Button>
-            </Card>
-          )}
-          {data.status === 'denied' && (
-            <Card xstyle={s.card}>
-              <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
-              <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
-            </Card>
-          )}
-          {'view' in data && data.view === 'overview' && <CommunityOverview data={data} />}
-        </div>
-      )}
+      <SwitchingContent switching={switching}>
+        {'view' in data && data.view === 'ranking' ? (
+          <CommunityRanking data={data} kind={ranking} />
+        ) : (
+          <div {...stylex.props(s.content)}>
+            {data.status === 'error' && (
+              <Card xstyle={s.card}>
+                <p role="alert" {...stylex.props(s.body)}>
+                  {t('home.communitiesError')}
+                </p>
+                <Button variant="secondary" onClick={() => void router.invalidate()}>
+                  {t('home.retry')}
+                </Button>
+              </Card>
+            )}
+            {data.status === 'denied' && (
+              <Card xstyle={s.card}>
+                <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
+                <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
+              </Card>
+            )}
+            {'view' in data && data.view === 'overview' && <CommunityOverview data={data} />}
+          </div>
+        )}
+      </SwitchingContent>
     </main>
   );
 }

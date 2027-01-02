@@ -89,7 +89,7 @@ describe('control sizing and focus', () => {
     ],
     [
       'CommunitySwitcher/community-switcher.styles.ts',
-      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target[\s\S]*item: \{[\s\S]*?minHeight: target/
+      /const target = 'calc\(var\(--space-40\) \+ var\(--space-4\)\)';[\s\S]*trigger: \{[\s\S]*?minHeight: target/
     ]
   ])('%s keeps a touch target of at least 44px', (name, floor) => {
     expect(read(name)).toMatch(floor);

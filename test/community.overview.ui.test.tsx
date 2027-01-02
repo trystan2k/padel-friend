@@ -3,9 +3,18 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import type { ComponentProps } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../src/i18n/config';
 
+// One router per test: the switch in flight is kept by router.
+const mocks = vi.hoisted(() => ({
+  router: {} as Record<string, unknown>,
+  communityId: 'c1' as string | undefined
+}));
+vi.mock('../src/features/community/community.functions', () => ({
+  listMyCommunities: () => Promise.reject(new Error('OPERATION_FAILED'))
+}));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
@@ -25,9 +34,8 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => '/community/c1',
-  useParams: () => ({ communityId: 'c1' }),
-  useNavigate: () => vi.fn<() => void>(),
-  useRouter: () => ({ invalidate: vi.fn<() => void>() })
+  useParams: () => ({ communityId: mocks.communityId }),
+  useRouter: () => mocks.router
 }));
 vi.mock('../src/features/notifications/NotificationBadge', () => ({
   NotificationBadge: () => null
@@ -41,10 +49,30 @@ vi.mock('../src/features/community/InvitationDiscoverability', () => ({
   InvitationDiscoverability: () => null
 }));
 
+import { CommunityHead } from '../src/features/community/CommunityHead';
 import { CommunityPending, CommunitySurface } from '../src/features/community/CommunitySurface';
 import type { CommunitySurfaceData } from '../src/features/community/community-surface';
 
 afterEach(cleanup);
+
+/** The router the switcher uses; `preloadRoute` is what the destination's loader answered. */
+function makeRouter() {
+  const state = { location: { pathname: '/community/c1', searchStr: '' } };
+  return {
+    state,
+    invalidate: vi.fn<() => void>(),
+    clearCache: vi.fn<() => void>(),
+    preloadRoute: vi.fn<(destination: unknown) => Promise<unknown>>(),
+    buildLocation: () => state.location,
+    navigate: vi.fn<(destination: unknown) => Promise<void>>(async () => {})
+  };
+}
+let router = makeRouter();
+beforeEach(() => {
+  router = makeRouter();
+  mocks.router = router;
+  mocks.communityId = 'c1';
+});
 
 function mount(total = 3, matches?: unknown, overrides: Record<string, unknown> = {}) {
   // Only the fields the overview reads.
@@ -103,7 +131,9 @@ describe('community head', () => {
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]!.getAttribute('aria-label')).toBe('Northside Padel');
-    expect(within(headings[0]!).getByRole('combobox')).toBeTruthy();
+    expect(
+      within(headings[0]!).getByRole('button', { name: 'Northside Padel, switch community' })
+    ).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Community sections' });
     expect(
       within(tabs)
@@ -132,6 +162,96 @@ describe('community head', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Ranking' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('status')).toBeTruthy();
+  });
+});
+
+describe('switching the community on Community', () => {
+  const clubs = [
+    { id: 'c1', name: 'Northside Padel' },
+    { id: 'c2', name: 'Southside' }
+  ];
+  const ready = (extra: Record<string, unknown> = {}) => [
+    { loaderData: { status: 'ready', selected: clubs[1], ...extra } }
+  ];
+  async function pick() {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /, switch community$/ }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Southside' })
+    );
+  }
+
+  it('stays on the tab of one community', async () => {
+    mount(0, undefined, { communities: clubs });
+    router.preloadRoute.mockResolvedValue(ready());
+    await pick();
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/community/$communityId',
+      params: { communityId: 'c2' }
+    });
+  });
+
+  it('keeps the index address where the head is on it', async () => {
+    mocks.communityId = undefined;
+    mount(0, undefined, { communities: clubs });
+    router.preloadRoute.mockResolvedValue(ready());
+    await pick();
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/community',
+      search: { community: 'c2' }
+    });
+  });
+
+  it.each([
+    ['ok', { to: '/community/$communityId/ranking', search: { by: 'league' } }],
+    ['empty', { to: '/community/$communityId/ranking' }]
+  ])('keeps "by league" only with an active league: %s', async (league, destination) => {
+    render(
+      <I18nextProvider i18n={createI18n('en')}>
+        <CommunityHead
+          view="ranking"
+          communityId="c1"
+          name="Northside Padel"
+          communities={clubs}
+          unread={0}
+          by="league"
+        />
+      </I18nextProvider>
+    );
+    router.preloadRoute.mockResolvedValue(
+      ready({
+        view: 'ranking',
+        ranking: { status: 'ok', value: { league: { status: league } } }
+      })
+    );
+    await pick();
+    const [to] = router.navigate.mock.calls[0]!;
+    expect(to).toEqual({ ...destination, params: { communityId: 'c2' } });
+  });
+
+  it.each([
+    ['failed', { status: 'error' }, "Couldn't open Southside."],
+    ['denied', { status: 'denied' }, "You're no longer a member of Southside."],
+    ['refused', { refused: 'LEAGUE_FORBIDDEN' }, "You're no longer a member of Southside."]
+  ])('keeps the community on screen when the answer is %s', async (_name, data, message) => {
+    mount(0, undefined, { communities: clubs });
+    router.preloadRoute.mockResolvedValue([{ loaderData: data }]);
+    await pick();
+    expect((await screen.findByRole('alert')).textContent).toContain(message);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { level: 1, hidden: true }).getAttribute('aria-label')).toBe(
+      'Northside Padel'
+    );
+  });
+
+  it('names the new community at once and hides the old content', async () => {
+    const { container } = mount(0, undefined, { communities: clubs });
+    router.preloadRoute.mockReturnValue(new Promise(() => {}));
+    await pick();
+    expect(screen.getByRole('heading', { level: 1 }).getAttribute('aria-label')).toBe('Southside');
+    expect(
+      container.querySelector('[data-community-summary]')?.closest('[aria-busy]')
+    ).not.toBeNull();
   });
 });
 
