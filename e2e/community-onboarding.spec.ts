@@ -146,7 +146,14 @@ test('a player finds a community, joins it, opens it and switches back', async (
       await joiner.getByRole('button', { name: `${name}, switch community` }).click();
       return joiner.getByRole('dialog', { name: en.communitySwitcher.title });
     };
-    await joiner.goto('/community');
+    // The page counts a membership from `valid_from`, which the database stamps with its own clock.
+    // A database a few milliseconds ahead hides one created just now, so read the page again.
+    await expect(async () => {
+      await joiner.goto('/community');
+      await expect(joiner.getByRole('heading', { level: 1, name: own })).toBeVisible({
+        timeout: 2000
+      });
+    }).toPass();
     await waitForHydratedPage(joiner);
     const sheet = await switchFrom(own);
     await sheet.getByRole('link', { name: en.communitySwitcher.find }).click();
