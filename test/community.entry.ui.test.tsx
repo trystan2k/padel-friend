@@ -408,6 +408,18 @@ describe('community invitation', () => {
 });
 
 describe('waiting for approval', () => {
+  it.each([
+    { zone: 'Europe/Madrid', time: /, 11:02(\s?AM)?$/ },
+    { zone: null, time: /, 10:02(\s?AM)? UTC$/ }
+  ])('joins the day and time of the request in zone $zone', async ({ zone, time }) => {
+    mocks.entry.mockResolvedValue(waiting);
+    mocks.zone.mockResolvedValue(zone);
+    await mount();
+
+    await title(copy.waitingTitle);
+    expect(screen.getByText(time)).toBeTruthy();
+  });
+
   it('says in text which step is done, current and next', async () => {
     mocks.entry.mockResolvedValue(waiting);
     await mount();
