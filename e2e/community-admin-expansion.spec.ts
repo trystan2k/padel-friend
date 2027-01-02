@@ -18,6 +18,7 @@ const en: {
     searchLabel: string;
     invite: string;
     issued: string;
+    shareHelp: string;
     noResults: string;
     discoverableLabel: string;
   };
@@ -179,9 +180,11 @@ test('private Admin invites an opted-in player; withdrawal removes directory res
   await result.check({ timeout: 3_000 });
   await expect(result).toBeChecked({ timeout: 3_000 });
   await dialog.getByRole('button', { name: en.communityInvites.invite }).click();
-  await expect(dialog.getByText(en.communityInvites.issued)).toBeVisible();
-  const rawToken = await dialog.locator('code').textContent();
-  expect(rawToken).toMatch(/^[a-f0-9]{64}$/);
+  await expect(
+    dialog.getByText(en.communityInvites.issued.replace('{{name}}', inviteeName))
+  ).toBeVisible();
+  await expect(dialog.getByText(en.communityInvites.shareHelp)).toBeVisible();
+  await expect(dialog.locator('code')).toHaveCount(0);
   expect(
     (
       await invitee.client
@@ -213,6 +216,6 @@ test('private Admin invites an opted-in player; withdrawal removes directory res
   await waitForHydratedPage(page);
   page.off('response', capture);
   const unauthorizedPayload = observed.join('\n');
-  for (const sentinel of [inviteeName, rawToken!, 'PHOTO_SENTINEL', 'MESSAGE_SENTINEL'])
+  for (const sentinel of [inviteeName, 'PHOTO_SENTINEL', 'MESSAGE_SENTINEL'])
     expect(unauthorizedPayload).not.toContain(sentinel);
 });

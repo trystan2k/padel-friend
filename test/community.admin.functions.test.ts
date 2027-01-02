@@ -438,7 +438,6 @@ describe('admin function boundary', () => {
     };
     await expect(attemptIssue(null)).resolves.toEqual({
       invitation_id: 'inv-1',
-      token: 'raw-token',
       expires_at: 'later'
     });
     for (const code of [

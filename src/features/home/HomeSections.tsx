@@ -12,6 +12,7 @@ import { TextLink } from '../../components/ui/TextLink/TextLink';
 import type { HomeAction, HomeActivity, HomeData, HomePlace, HomeSection } from './home-contracts';
 import { dateTimeLabel, dueLabel } from './home-format';
 import { homeStyles as s } from './home.styles';
+import { PlaceRow } from './PlaceRow';
 import { NextMatchCard } from './NextMatchCard';
 import { nextMatchStyles } from './next-match-card.styles';
 
@@ -174,7 +175,7 @@ export function PlacesSection({
   section: HomeSection<HomePlace[]>;
   timezone: string | null;
 }) {
-  const { t, locale } = useFormat();
+  const { t } = useFormat();
   if (section.status === 'empty' || section.status === 'unavailable') return null;
   return (
     <HomeRegion id="home-places" title={t('home.places.title')} link={<AllMatches />}>
@@ -183,29 +184,7 @@ export function PlacesSection({
           <Card render={<ul />} xstyle={s.rows}>
             {places.map((place) => (
               <li key={place.event_id} {...stylex.props(s.rowItem)}>
-                <ListRow
-                  title={place.venue_name}
-                  meta={[
-                    dateTimeLabel(
-                      place.starts_at,
-                      locale,
-                      place.timezone,
-                      place.timezone !== timezone
-                    ),
-                    place.seats &&
-                      t(
-                        place.seats.kind === 'places_left'
-                          ? 'home.places.left'
-                          : 'home.places.moreToPlay',
-                        { count: place.seats.count }
-                      )
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  icon="calendar-plus"
-                  tone="green"
-                  render={<Link to="/matches/$eventId" params={{ eventId: place.event_id }} />}
-                />
+                <PlaceRow place={place} timezone={timezone} />
               </li>
             ))}
           </Card>

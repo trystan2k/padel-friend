@@ -9,23 +9,17 @@ import { detailStyles as d } from './notification-detail.styles';
 export function NotificationDetailShell({
   status,
   actions,
-  children,
-  communityInvitation
+  children
 }: {
   /** Live regions and alerts between the bar and the content. */
   status: ReactNode;
   /** Primary button first, then the ghost one; no bar without any. */
   actions?: ReactNode;
   children: ReactNode;
-  communityInvitation?: string | undefined;
 }) {
   const { t } = useTranslation();
   return (
-    <main
-      {...stylex.props(d.page)}
-      data-route-chrome="navigation"
-      data-community-invitation={communityInvitation}
-    >
+    <main {...stylex.props(d.page)} data-route-chrome="navigation">
       <TopBar
         titleAs="p"
         title={t('notifications.title')}

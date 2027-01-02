@@ -184,7 +184,7 @@ beforeEach(() => {
   mocks.sendRequestMessage.mockResolvedValue({ message_id: 'message-id' });
   mocks.listNotifications.mockResolvedValue([]);
   mocks.markRead.mockResolvedValue({ read_at: '2026-01-01T00:00:00Z' });
-  mocks.issueInvitation.mockResolvedValue({ token: 'invite-token' });
+  mocks.issueInvitation.mockResolvedValue({ invitation_id: 'invitation-id' });
   mocks.searchInvitees.mockResolvedValue([]);
   mocks.getDiscoverability.mockResolvedValue({ enabled: false });
   mocks.setDiscoverability.mockResolvedValue({ enabled: true });
@@ -193,22 +193,6 @@ afterEach(() => {
   cleanup();
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
 });
-
-function mockClipboard() {
-  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-  const writeText = vi.fn<(token: string) => Promise<void>>().mockResolvedValue(undefined);
-  Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText }
-  });
-  return {
-    writeText,
-    restore() {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else Reflect.deleteProperty(navigator, 'clipboard');
-    }
-  };
-}
 
 async function searchInvitees(
   input: HTMLElement,
@@ -408,7 +392,7 @@ describe('community admin UI', () => {
     mocks.issueInvitation.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
     expect(await within(dialog).findByText(/couldn't confirm the invitation/)).toBeTruthy();
-    expect(within(dialog).queryByText('invite-token')).toBeNull();
+    expect(within(dialog).queryByText(/Invitation sent/)).toBeNull();
   });
   it('sends no community settings write offline and reports an unconfirmed lost response', async () => {
     const user = userEvent.setup();
@@ -748,41 +732,25 @@ describe('community admin UI', () => {
     expect(screen.queryByText('stale0')).toBeNull();
     expect(screen.getAllByRole('article')).toHaveLength(20);
   });
-  it('does not carry copied confirmation from applicant A to applicant B', async () => {
-    let clipboard: ReturnType<typeof mockClipboard> | undefined;
-    try {
-      const { user, dialog } = await openInviteeSearch([
-        { user_id: 'applicant-a', display_name: 'Applicant A' },
-        { user_id: 'applicant-b', display_name: 'Applicant B' }
-      ]);
-      clipboard = mockClipboard();
-      await user.click(within(dialog).getByRole('radio', { name: /Applicant A/ }));
-      mocks.issueInvitation.mockResolvedValueOnce({ token: 'token-a' });
-      await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
-      expect(await within(dialog).findByText('token-a')).toBeTruthy();
-      await user.click(within(dialog).getByRole('button', { name: 'Copy token' }));
-      expect(await within(dialog).findByText('Copied')).toBeTruthy();
+  const sent = (name: string) => `Invitation sent to ${name}`;
+  const explained = 'They got a notification. The invitation lasts seven days.';
 
-      await user.click(within(dialog).getByRole('radio', { name: /Applicant B/ }));
-      expect(within(dialog).queryByText('Copied')).toBeNull();
-      mocks.issueInvitation.mockResolvedValueOnce({ token: 'token-b' });
-      await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
+  it('says who was notified and for how long, and shows no token', async () => {
+    const { user, dialog } = await openInviteeSearch([
+      { user_id: 'applicant-a', display_name: 'Applicant A' }
+    ]);
+    await user.click(within(dialog).getByRole('radio', { name: /Applicant A/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
 
-      expect(await within(dialog).findByText('token-b')).toBeTruthy();
-      expect(within(dialog).queryByText('token-a')).toBeNull();
-      expect(within(dialog).queryByText('Copied')).toBeNull();
-      expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-      expect(clipboard.writeText).toHaveBeenCalledWith('token-a');
-    } finally {
-      clipboard?.restore();
-    }
+    expect(await within(dialog).findByText(sent('Applicant A'))).toBeTruthy();
+    expect(within(dialog).getByText(explained, { exact: false })).toBeTruthy();
+    expect(dialog.querySelector('code')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /copy/i })).toBeNull();
   });
 
   it('preserves a successful invitation response for its original applicant after selection changes', async () => {
-    let resolveInvitation!: (result: { token: string }) => void;
-    const pendingInvitation = new Promise<{ token: string }>(
-      (resolve) => (resolveInvitation = resolve)
-    );
+    let resolveInvitation!: (result: object) => void;
+    const pendingInvitation = new Promise<object>((resolve) => (resolveInvitation = resolve));
     const { user, dialog } = await openInviteeSearch([
       { user_id: 'applicant-a', display_name: 'Applicant A' },
       { user_id: 'applicant-b', display_name: 'Applicant B' }
@@ -795,22 +763,15 @@ describe('community admin UI', () => {
     });
 
     await user.click(within(dialog).getByRole('radio', { name: /Applicant B/ }));
-    await act(async () => resolveInvitation({ token: 'stale-token-a' }));
+    await act(async () => resolveInvitation({}));
 
-    expect(within(dialog).getByText('stale-token-a')).toBeTruthy();
-    const issuedOutput = within(dialog).getByText(
-      (_, element) =>
-        element?.tagName === 'OUTPUT' && element.textContent?.includes('stale-token-a')
-    );
-    expect(issuedOutput.textContent).toContain('Applicant A');
-    expect(issuedOutput.textContent).not.toContain('Applicant B');
+    expect(within(dialog).getByText(sent('Applicant A'))).toBeTruthy();
+    expect(within(dialog).queryByText(sent('Applicant B'))).toBeNull();
   });
 
-  it('prevents duplicate invitation requests and preserves the single returned token', async () => {
-    let resolveInvitation!: (result: { token: string }) => void;
-    const pendingInvitation = new Promise<{ token: string }>(
-      (resolve) => (resolveInvitation = resolve)
-    );
+  it('prevents duplicate invitation requests', async () => {
+    let resolveInvitation!: (result: object) => void;
+    const pendingInvitation = new Promise<object>((resolve) => (resolveInvitation = resolve));
     const { user, dialog } = await openInviteeSearch([
       { user_id: 'applicant-a', display_name: 'Applicant A' }
     ]);
@@ -826,82 +787,45 @@ describe('community admin UI', () => {
     expect(mocks.issueInvitation).toHaveBeenCalledTimes(1);
     expect(issueButton.hasAttribute('disabled')).toBe(true);
     expect(issueButton.getAttribute('aria-busy')).toBe('true');
-    await act(async () => resolveInvitation({ token: 'single-token-a' }));
+    await act(async () => resolveInvitation({}));
 
-    expect(within(dialog).getByText('single-token-a')).toBeTruthy();
+    expect(within(dialog).getByText(sent('Applicant A'))).toBeTruthy();
     expect(mocks.issueInvitation).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a retryable issuance error without displaying a token after failure', async () => {
+  it('shows a retryable issuance error without claiming success after failure', async () => {
     const { user, dialog } = await openInviteeSearch([
       { user_id: 'applicant-a', display_name: 'Applicant A' }
     ]);
     await user.click(within(dialog).getByRole('radio', { name: /Applicant A/ }));
-    mocks.issueInvitation
-      .mockRejectedValueOnce(new Error('issuance failed'))
-      .mockResolvedValueOnce({ token: 'retry-token-a' });
+    mocks.issueInvitation.mockRejectedValueOnce(new Error('issuance failed'));
     const issueButton = within(dialog).getByRole('button', { name: 'Issue invitation' });
 
     await user.click(issueButton);
     expect(await within(dialog).findByRole('alert')).toBeTruthy();
-    expect(within(dialog).queryByText('retry-token-a')).toBeNull();
+    expect(within(dialog).queryByText(sent('Applicant A'))).toBeNull();
     expect(issueButton.hasAttribute('disabled')).toBeFalsy();
 
     await user.click(issueButton);
 
-    expect(await within(dialog).findByText('retry-token-a')).toBeTruthy();
+    expect(await within(dialog).findByText(sent('Applicant A'))).toBeTruthy();
     expect(mocks.issueInvitation).toHaveBeenCalledTimes(2);
   });
 
-  it('confirms copying only after the current applicant token is copied', async () => {
-    let clipboard: ReturnType<typeof mockClipboard> | undefined;
-    try {
-      const { user, dialog } = await openInviteeSearch([
-        { user_id: 'applicant-b', display_name: 'Applicant B' }
-      ]);
-      clipboard = mockClipboard();
-      await user.click(within(dialog).getByRole('radio', { name: /Applicant B/ }));
-      mocks.issueInvitation.mockResolvedValueOnce({ token: 'token-b' });
-      await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
-      expect(await within(dialog).findByText('token-b')).toBeTruthy();
-      expect(within(dialog).queryByText('Copied')).toBeNull();
+  it('clears the sent confirmation when starting a new invitee search', async () => {
+    const { user, dialog, input } = await openInviteeSearch([
+      { user_id: 'applicant-a', display_name: 'Applicant A' }
+    ]);
+    await user.click(within(dialog).getByRole('radio', { name: /Applicant A/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
+    await within(dialog).findByText(sent('Applicant A'));
 
-      await user.click(within(dialog).getByRole('button', { name: 'Copy token' }));
+    await searchInvitees(input, 'new applicants', [
+      { user_id: 'applicant-b', display_name: 'Applicant B' }
+    ]);
 
-      expect(await within(dialog).findByText('Copied')).toBeTruthy();
-      expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-      expect(clipboard.writeText).toHaveBeenCalledWith('token-b');
-    } finally {
-      clipboard?.restore();
-    }
-  });
-
-  it('clears copied confirmation and token when starting a new invitee search', async () => {
-    let clipboard: ReturnType<typeof mockClipboard> | undefined;
-    try {
-      const { user, dialog, input } = await openInviteeSearch([
-        { user_id: 'applicant-a', display_name: 'Applicant A' }
-      ]);
-      clipboard = mockClipboard();
-      await user.click(within(dialog).getByRole('radio', { name: /Applicant A/ }));
-      mocks.issueInvitation.mockResolvedValueOnce({ token: 'token-a' });
-      await user.click(within(dialog).getByRole('button', { name: 'Issue invitation' }));
-      await within(dialog).findByText('token-a');
-      await user.click(within(dialog).getByRole('button', { name: 'Copy token' }));
-      expect(await within(dialog).findByText('Copied')).toBeTruthy();
-
-      await searchInvitees(input, 'new applicants', [
-        { user_id: 'applicant-b', display_name: 'Applicant B' }
-      ]);
-
-      expect(within(dialog).queryByText('Copied')).toBeNull();
-      expect(within(dialog).queryByText('token-a')).toBeNull();
-      expect(within(dialog).getByRole('radio', { name: /Applicant B/ })).toBeTruthy();
-      expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-      expect(clipboard.writeText).toHaveBeenCalledWith('token-a');
-    } finally {
-      clipboard?.restore();
-    }
+    expect(within(dialog).queryByText(sent('Applicant A'))).toBeNull();
+    expect(within(dialog).getByRole('radio', { name: /Applicant B/ })).toBeTruthy();
   });
 
   it('clears a failed invitee search before rendering results for the next query', async () => {

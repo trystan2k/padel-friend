@@ -614,3 +614,16 @@ export function notificationRosterPosition(context: MatchNotificationContext): n
       : context.caller_roster_position;
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
 }
+
+const COMMUNITY_ENTRY_KINDS = new Set([
+  'community_invitation',
+  'community_membership_approved',
+  'community_membership_denied'
+]);
+
+/** An invitation, an approval or a refusal: the community's own screen answers it. */
+export function isCommunityEntryTarget(target: NotificationTarget): boolean {
+  return (
+    target.target_status === 'invitation_available' || COMMUNITY_ENTRY_KINDS.has(target.kind ?? '')
+  );
+}

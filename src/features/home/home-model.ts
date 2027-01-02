@@ -127,8 +127,25 @@ export function lineUpOf(
   };
 }
 
+type PlaceSource = Pick<
+  MatchEventRpcListRow,
+  | 'event_id'
+  | 'venue_name'
+  | 'starts_at'
+  | 'timezone'
+  | 'status'
+  | 'registration_open'
+  | 'caller_eligibility'
+  | 'caller_requires_approval'
+  | 'caller_badge'
+  | 'playing_count'
+  | 'reserve_count'
+  | 'accepted_count'
+  | 'maximum_registrations'
+>;
+
 /** Open matches the caller can join straight away and has no part in yet. */
-export function openPlacesOf(rows: MatchEventRpcListRow[]): HomePlace[] {
+export function openPlacesOf(rows: PlaceSource[]): HomePlace[] {
   return rows
     .filter(
       (row) =>

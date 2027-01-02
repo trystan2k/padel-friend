@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   targetV3: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
   matchContext: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
   markRead: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
-  accept: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
+  community: vi.fn<(input: { data: { notificationId: string } }) => Promise<unknown>>(),
+  entry: vi.fn<(input: { data: { community_id: string } }) => Promise<unknown>>(),
   invalidate: vi.fn<() => Promise<void>>(),
   timeZone: vi.fn<() => Promise<string | null>>()
 }));
@@ -17,6 +18,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ invalidate: mocks.invalidate }),
+  useCanGoBack: () => false,
+  useNavigate: () => () => undefined,
   Link: ({
     children,
     params: _params,
@@ -36,15 +39,25 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('../src/features/notifications/notifications.functions', () => ({
   getMyNotificationTargetV3: mocks.targetV3,
   getMyMatchNotificationContext: mocks.matchContext,
-  markNotificationRead: mocks.markRead,
-  acceptMyNotificationInvitation: mocks.accept
+  markNotificationRead: mocks.markRead
+}));
+vi.mock('../src/features/community/community-entry.functions', () => ({
+  getMyNotificationCommunity: mocks.community,
+  getMyCommunityEntry: mocks.entry,
+  acceptMyCommunityInvitation: vi.fn<() => Promise<unknown>>()
+}));
+vi.mock('../src/features/community/community.functions', () => ({
+  listMyCommunities: () => Promise.resolve([]),
+  listPublicCommunities: () => Promise.resolve({ communities: [], next_offset: null }),
+  joinCommunity: vi.fn<() => Promise<unknown>>()
 }));
 
 vi.mock('../src/features/notifications/notification-inbox.functions', () => ({
   getMyInboxTimezone: mocks.timeZone
 }));
 
-import { isUpdateBlocked } from '../src/features/pwa/update-guard';
+import { entryView } from '../src/features/community/community-entry-view';
+import type { CommunityEntryState } from '../src/features/community/community-entry';
 import { createI18n } from '../src/i18n/config';
 import en from '../src/locales/en/translation.json';
 import {
@@ -68,7 +81,6 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 const notificationId = '9f1c3b2a-7d4e-4c8a-9b2f-1e6d5a7c3b40';
 const communityId = '11111111-1111-4111-8111-111111111111';
-const invitationId = '22222222-2222-4222-8222-222222222222';
 const communityName = 'Padel Norte';
 
 const unavailable: NotificationTarget = {
@@ -79,22 +91,16 @@ const unavailable: NotificationTarget = {
   invitation_id: null,
   membership_status: null
 };
-const invited: NotificationTarget = {
-  kind: 'community_invitation',
-  target_status: 'invitation_available',
-  community_id: communityId,
-  community_name: communityName,
-  invitation_id: invitationId,
-  membership_status: null
+const invited: CommunityEntryState = {
+  state: 'invited',
+  name: communityName,
+  visibility: 'private',
+  join_policy: 'admin_approval',
+  member_count: 3,
+  inviter_name: 'Sofia',
+  expires_at: '2030-01-08T00:00:00Z'
 };
-const membership = (status: string): NotificationTarget => ({
-  kind: 'community_invitation',
-  target_status: 'membership_available',
-  community_id: communityId,
-  community_name: communityName,
-  invitation_id: null,
-  membership_status: status
-});
+const invitedTitle = `Sofia wants you in ${communityName}`;
 const availableMatch: NotificationTarget = {
   target_status: 'match_available',
   community_id: communityId,
@@ -242,6 +248,18 @@ function mountPage(target: NotificationTarget, context?: MatchNotificationContex
   );
 }
 
+function mountCommunity(state: CommunityEntryState) {
+  return render(
+    <I18nextProvider i18n={createI18n('en')}>
+      <NotificationDetailPage
+        notificationId={notificationId}
+        target={unavailable}
+        community={entryView(communityId, state)}
+      />
+    </I18nextProvider>
+  );
+}
+
 function setOnline(online: boolean) {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: online });
 }
@@ -250,14 +268,14 @@ beforeEach(() => {
   mocks.targetV3.mockReset();
   mocks.matchContext.mockReset();
   mocks.markRead.mockReset();
-  mocks.accept.mockReset();
+  mocks.community.mockReset().mockResolvedValue({ community_id: communityId });
+  mocks.entry.mockReset().mockResolvedValue({ state: 'unavailable' });
   mocks.timeZone.mockReset().mockResolvedValue('Europe/Madrid');
   mocks.invalidate.mockReset().mockResolvedValue(undefined);
   setOnline(true);
   mocks.targetV3.mockResolvedValue(unavailable);
   mocks.matchContext.mockResolvedValue(null);
   mocks.markRead.mockResolvedValue('2026-10-15T00:00:00.000Z');
-  mocks.accept.mockResolvedValue({ community_id: communityId, status: 'active' });
 });
 afterEach(cleanup);
 
@@ -433,40 +451,8 @@ describe('notification detail page', () => {
       );
       expect(screen.queryByText(communityName)).toBeNull();
       await waitFor(() => expect(mocks.markRead).toHaveBeenCalledOnce());
-      expect(mocks.accept).not.toHaveBeenCalled();
     }
   );
-  it('rejects invitation acceptance at invocation when connectivity event has not fired', async () => {
-    mountPage(invited);
-    setOnline(false);
-    await userEvent.click(screen.getByRole('button', { name: copy.accept }));
-    expect(mocks.accept).not.toHaveBeenCalled();
-    expect(screen.getByText(copy.offline)).toBeTruthy();
-  });
-  it('keeps a single ordinary error for an authoritative invitation rejection', async () => {
-    mocks.accept.mockRejectedValueOnce(new Error('NOTIFICATION_INVITATION_REJECTED'));
-    mountPage(invited);
-    await userEvent.click(screen.getByRole('button', { name: copy.accept }));
-    await screen.findByText(copy.targetError);
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.queryByText(en.pwa.offline.unconfirmed)).toBeNull();
-  });
-  it('shows uncertain invitation response without false membership success or reconnect replay', async () => {
-    mocks.accept.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    mountPage(invited);
-    await userEvent.click(screen.getByRole('button', { name: copy.accept }));
-    const unconfirmed = await screen.findByText(en.pwa.offline.unconfirmed);
-    // Boxed as a warning, still announced.
-    expect(unconfirmed.closest('[role="alert"]')?.querySelector('[aria-hidden]')?.textContent).toBe(
-      '!'
-    );
-    expect(isUpdateBlocked()).toBe(true);
-    expect(screen.queryByText(copy.accepted)).toBeNull();
-    await act(async () => {
-      window.dispatchEvent(new Event('online'));
-    });
-    expect(mocks.accept).toHaveBeenCalledOnce();
-  });
   it('accepts safe cancellation targets and rejects malformed match links', () => {
     expect(
       decodeNotificationTarget({ ...availableMatch, kind: 'match_event_cancelled' })
@@ -537,63 +523,53 @@ describe('notification detail page', () => {
     expect(await screen.findByText(copy.result.pill.confirmed)).toBeTruthy();
     expect(screen.queryByText(copy.result.pill.won)).toBeNull();
   });
-  it('renders the localized unavailable state with a back link to the notification center', async () => {
-    mountPage(unavailable);
+  it('shows an unusable invitation as expired, naming nothing, and marks it read', async () => {
+    mountCommunity({ state: 'unavailable' });
 
-    expect(await screen.findByRole('heading', { name: copy.targetUnavailable })).toBeTruthy();
-    expect(screen.getByRole('main').dataset.communityInvitation).toBe('unavailable');
-    expect(screen.getByText(en.communityInvites.unavailableHelp)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: en.communityEntry.expiredTitle })
+    ).toBeTruthy();
     expect(screen.queryByText(communityName)).toBeNull();
     const back = screen.getByRole('link', { name: copy.back });
     expect(back.getAttribute('href')).toBe('/notifications');
-    expect(screen.queryByRole('button')).toBeNull();
     await waitFor(() => expect(mocks.markRead).toHaveBeenCalledTimes(1));
+    expect(mocks.targetV3).not.toHaveBeenCalled();
   });
 
-  it('renders the invited state and accepts through the server function using the notification id', async () => {
-    let resolveAccept!: (result: unknown) => void;
-    mocks.accept.mockReturnValueOnce(new Promise((resolve) => (resolveAccept = resolve)));
-    mocks.targetV3.mockResolvedValueOnce(membership('active'));
-    const user = userEvent.setup();
-    mountPage(invited);
+  it.each(['community_invitation', 'community_membership_approved', 'community_membership_denied'])(
+    'loads the current state of the community behind %s',
+    async (kind) => {
+      mocks.targetV3.mockResolvedValueOnce({ ...unavailable, kind });
+      mocks.entry.mockResolvedValue(invited);
 
-    expect(await screen.findByRole('heading', { name: communityName })).toBeTruthy();
-    expect(screen.getByRole('main').dataset.communityInvitation).toBe('available');
-    expect(screen.getByText(copy.invitationContext)).toBeTruthy();
-    expect(screen.getByText(en.communityInvites.memberCountUnavailable)).toBeTruthy();
-    const acceptButton = screen.getByRole('button', { name: copy.accept });
-    await user.click(acceptButton);
-    expect(mocks.accept).toHaveBeenCalledWith({ data: { notificationId } });
-    expect(await screen.findByRole('button', { name: copy.accepting })).toBeTruthy();
-    resolveAccept({ community_id: communityId, status: 'active' });
-    expect(await screen.findByText(copy.accepted)).toBeTruthy();
-    expect(screen.getByRole('status').getAttribute('aria-live')).toBe('polite');
-    expect(await screen.findByText(copy.activeMembership)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.accept })).toBeNull();
-    expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
-    await waitFor(() => expect(mocks.markRead).toHaveBeenCalledTimes(1));
-  });
+      await expect(detailLoader({ notificationId })).resolves.toMatchObject({
+        community: { communityId, entry: invited }
+      });
+      expect(mocks.community).toHaveBeenCalledWith({ data: { notificationId } });
+    }
+  );
 
-  it('renders the localized current membership status copy', async () => {
-    mountPage(membership('active'));
+  it('leaves a removal with its own content', async () => {
+    const removed = {
+      ...unavailable,
+      kind: 'community_membership_removed',
+      target_status: 'membership_available' as const,
+      community_id: communityId,
+      community_name: communityName,
+      membership_status: 'inactive'
+    };
+    mocks.targetV3.mockResolvedValueOnce(removed);
 
-    expect(await screen.findByText(copy.activeMembership)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.accept })).toBeNull();
-    cleanup();
-
-    mountPage(membership('pending'));
-    expect(screen.getByRole('main').dataset.communityInvitation).toBe('pending');
-    expect(screen.getByRole('heading', { name: en.communityInvites.pendingTitle })).toBeTruthy();
-    expect(await screen.findByText(copy.pendingMembership)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.accept })).toBeNull();
+    await expect(detailLoader({ notificationId })).resolves.toMatchObject({ community: null });
+    expect(mocks.community).not.toHaveBeenCalled();
   });
 
   it('retries a failed mark-read mutation instead of only refreshing the target', async () => {
     mocks.markRead.mockRejectedValueOnce(new Error('read marking failed'));
     const user = userEvent.setup();
-    mountPage(invited);
+    mountCommunity(invited);
 
-    expect(await screen.findByRole('heading', { name: communityName })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: invitedTitle })).toBeTruthy();
     expect((await screen.findByRole('alert')).textContent).toBe(copy.targetError);
     expect(mocks.targetV3).not.toHaveBeenCalled();
 
@@ -606,20 +582,22 @@ describe('notification detail page', () => {
 
   it('shows offline state, skips read writes, disables acceptance and reconciles on reconnect', async () => {
     setOnline(false);
-    mocks.targetV3.mockResolvedValue(invited);
-    mountPage(invited);
+    mocks.entry.mockResolvedValue(invited);
+    mountCommunity(invited);
 
     const offline = await screen.findByText(copy.offline);
     // Boxed as a warning, inside the live region.
     expect(offline.closest('output')?.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
     expect(mocks.markRead).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: copy.accept })).toHaveProperty('disabled', true);
+    const acceptButton = () => screen.getByRole('button', { name: copy.accept });
+    expect(acceptButton().getAttribute('aria-disabled')).toBe('true');
 
     setOnline(true);
-    window.dispatchEvent(new Event('online'));
+    await act(async () => window.dispatchEvent(new Event('online')));
     await waitFor(() => expect(mocks.markRead).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(mocks.targetV3).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: copy.accept })).toHaveProperty('disabled', false);
+    await waitFor(() => expect(mocks.entry).toHaveBeenCalled());
+    expect(acceptButton().getAttribute('aria-disabled')).not.toBe('true');
+    expect(mocks.targetV3).not.toHaveBeenCalled();
   });
 
   it('refreshes the authorized match target and context together after reconnect', async () => {
@@ -697,13 +675,13 @@ describe('notification detail page', () => {
   it('marks unread notifications read after mount only, never inside the loader', async () => {
     const loaded = await detailLoader({ notificationId });
 
-    expect(loaded).toEqual({ ...unavailable, matchContext: null, timeZone: 'Europe/Madrid' });
+    expect(loaded).toMatchObject({ ...unavailable, timeZone: 'Europe/Madrid' });
     expect(mocks.targetV3).toHaveBeenCalledTimes(1);
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.markRead).not.toHaveBeenCalled();
 
     if (!isTarget(loaded)) throw new Error('Loader returned no notification target');
-    mountPage(loaded);
+    mountCommunity({ state: 'unavailable' });
 
     await waitFor(() => expect(mocks.markRead).toHaveBeenCalledTimes(1));
     expect(mocks.markRead).toHaveBeenCalledWith({ data: { notificationId } });
@@ -718,7 +696,8 @@ describe('notification detail page', () => {
     await expect(detailLoader({ notificationId })).resolves.toEqual({
       ...availableMatch,
       matchContext: context,
-      timeZone: 'Europe/Madrid'
+      timeZone: 'Europe/Madrid',
+      community: null
     });
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.matchContext).toHaveBeenCalledWith({ data: { notificationId } });
@@ -730,7 +709,8 @@ describe('notification detail page', () => {
     await expect(detailLoader({ notificationId })).resolves.toEqual({
       ...resultTarget,
       matchContext: null,
-      timeZone: 'Europe/Madrid'
+      timeZone: 'Europe/Madrid',
+      community: null
     });
     expect(mocks.targetV3).toHaveBeenCalledWith({ data: { notificationId } });
     expect(mocks.matchContext).not.toHaveBeenCalled();

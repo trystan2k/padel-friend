@@ -3,6 +3,7 @@ import type { StyleXStyles } from '@stylexjs/stylex';
 import { accessibilityStyles } from '../../accessibility.styles';
 import { Avatar } from '../Avatar/Avatar';
 import { styles as courtStyles } from '../CourtLineup/court-lineup.styles';
+import { GlyphTile } from '../GlyphTile/GlyphTile';
 import { HeroCard } from '../HeroCard/HeroCard';
 import { styles } from './duel-court.styles';
 
@@ -19,8 +20,15 @@ export type DuelSide = {
     }
   | {
       claim?: false;
+      tile?: false;
       /** The player's name, for the initials. */
       name: string | null;
+    }
+  | {
+      claim?: false;
+      /** A community instead of a player: its tile, with the first letter. */
+      tile: true;
+      name: string;
     }
 );
 
@@ -50,6 +58,10 @@ function Side({
     <span {...stylex.props(styles.side, styles[column])}>
       {side.claim ? (
         <Avatar size="lg" tone="claim" />
+      ) : side.tile ? (
+        <GlyphTile size="lg" tone="green">
+          {Array.from(side.name.trim())[0]?.toLocaleUpperCase()}
+        </GlyphTile>
       ) : (
         <Avatar size="lg" tone={highlight ? 'self' : 'court'} name={side.name} />
       )}

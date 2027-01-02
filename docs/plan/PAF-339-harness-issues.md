@@ -18,3 +18,9 @@
 - StyleX is not applied in jsdom, so a unit test cannot see `visibility: hidden`; hiding is proven in the browser only.
 - Failing one server function in a Playwright visual check is awkward: the URLs are hashed ids, and the protected guard tolerates a lost read, so aborting the first request does nothing.
 - `e2e/community-lifecycle.spec.ts` broke in PAF-342 (discovery hides communities with an ended membership) and was only found by PAF-343's full E2E run: the unit fast gate does not run E2E. The failure shows as a 3-minute test timeout on `context.close()`; `DEBUG=pw:api` was needed to find the step.
+
+# PAF-345 harness issues
+
+- A visual check that seeds several communities hits `COMMUNITY_CREATE_RATE_LIMITED`; the temporary spec had to age `communities.created_at` with SQL between creations.
+- `issueInvitation` no longer returns the token, so a test that redeems a token has to issue it with the `issue_community_invitation` database function.
+- `e2e/*.spec.ts` read copy with placeholders straight from the locale files; a key that gains `{{name}}` still type-checks and only fails in the full E2E run.

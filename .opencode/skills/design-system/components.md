@@ -63,7 +63,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Divider | `f7cOJy` | `Divider` |
 | Community card | `Ryxgx` | `CommunityCard` (`status` pill replaces the action; `headingLevel` 3 under a section heading; `ref` makes the card focusable for when its action goes) |
 | Community row | `iYTtw` | `CommunityRow` (`other`, `current`, `waiting`; `note` optional, `icon` instead of the initial; inside a `ListCard`; shares the row styles of `ListRow`) |
-| Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; hidden unless `spokenText`) |
+| Duel court | `hylRj` | `DuelCourt` (on `HeroCard`, court of `CourtLineup`; wins and draws optional; a side with `tile` shows a community instead of a player; hidden unless `spokenText`) |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` (the trigger only; screens use `src/features/community/CommunitySwitcherSheet.tsx`, which adds the `BottomSheet` of frames `OdU52`, `A8FSXv`, `KjqMC`) |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
 | Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`; both take a `switcher`) |
