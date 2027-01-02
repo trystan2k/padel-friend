@@ -30,3 +30,6 @@
 | V1 | major | required | src/components/ui/RankHero, src/features/leagues/standings-table.styles.ts | Names break mid-word (PAF-430) | fixed | implementer | 6 | Verify scenario 12 |
 | V2 | major | related | src/routes (league pages) | Refused league page answers HTTP 500 (PAF-431, also on main) | fixed | implementer | 6 | Verify scenario 02; loader test |
 | V3 | minor | required | src/features/leagues | Information the frames do not have (PAF-432) | fixed | implementer | 6 | Owner: follow the frames |
+| OC6 | minor | optional | src/features/leagues/leagues-tab.ts:27 | Refused league pages answer 200, not 404 | dismissed | orchestrator | 7 | Same convention as the ranking and other community pages; pages are behind sign-in |
+| OC7 | minor | required | src/components/ui/RankHero/gap-positions.ts:27 | Middle stop could overlap below a 220px line | dismissed | orchestrator | 7 | At the 272px minimum container the line is 232px (20px card padding each side) |
+| OC8 | minor | optional | src/features/leagues/LeagueFinalPage.tsx:210 | Statistics row shows when the standings read failed | dismissed | orchestrator | 7 | Intended: parts fail alone; the row is hidden only when the table is known to have no results |
