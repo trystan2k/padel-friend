@@ -125,7 +125,7 @@ function Invited({ entry, headingRef }: { entry: Entry<'invited'>; headingRef: H
       </div>
       <section aria-labelledby="entry-if-accept" {...stylex.props(styles.group)}>
         <SectionHeader level={2} id="entry-if-accept" title={t('communityEntry.ifAccept')} />
-        <FactList facts={facts} />
+        <FactList compact facts={facts} />
       </section>
     </>
   );
@@ -163,6 +163,7 @@ function Waiting({
         <ListRow
           key="sent"
           isStatic
+          compact
           icon="check"
           tone="green"
           title={step(
@@ -177,6 +178,7 @@ function Waiting({
         <ListRow
           key="admin"
           isStatic
+          compact
           icon="hourglass"
           tone="amber"
           title={step(t('communityEntry.waitingAdmin'), 'current')}
@@ -185,6 +187,7 @@ function Waiting({
         <ListRow
           key="open"
           isStatic
+          compact
           icon="lock"
           title={step(t('communityEntry.opensUp'), 'next')}
           meta={t(
@@ -315,7 +318,7 @@ export function CommunityEntry({ initial, back, notice }: CommunityEntryProps) {
             >
               {t(pending ? 'notifications.accepting' : 'notifications.accept')}
             </Button>
-            <Button variant="ghost" disabled={pending} onClick={goBack}>
+            <Button variant="ghost" size="md" disabled={pending} onClick={goBack}>
               {t('communityEntry.notNow')}
             </Button>
           </>
@@ -327,7 +330,12 @@ export function CommunityEntry({ initial, back, notice }: CommunityEntryProps) {
               {t('communityFind.goTo', { name: entry.name })}
             </ButtonLink>
             {view.other && (
-              <ButtonLink variant="ghost" to="/dashboard" search={{ community: view.other.id }}>
+              <ButtonLink
+                variant="ghost"
+                size="md"
+                to="/dashboard"
+                search={{ community: view.other.id }}
+              >
                 {t('communityEntry.stay', { name: view.other.name })}
               </ButtonLink>
             )}

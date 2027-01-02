@@ -55,7 +55,7 @@ Folders are in `src/components/ui/` unless a path is given.
 | Group card | `L40TsO` | `src/features/matches/GroupCard.tsx` |
 | Venue card | `h4lZoj` | `src/features/matches/VenueCard.tsx` |
 | Details block (frame only, in `fo8Zn`) | none | `src/features/matches/MatchDetailsCard.tsx` (`SectionHeader` above a `ListCard` of label and value rows) |
-| List row | `r31op3` | `ListRow` |
+| List row | `r31op3` | `ListRow` (68px; `compact` for the 65px rows of `iyZrO`, `MrHkt`) |
 | Glyph tile | `F2EBnx` | `GlyphTile` (`greenSolid` is the tile of the current community) |
 | Set score | `u0j1tz` | `SetScore` |
 | Fact rows (frame only, `List card` of `List row`) | none | `FactList` |

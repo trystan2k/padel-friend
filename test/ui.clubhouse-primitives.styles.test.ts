@@ -84,6 +84,10 @@ describe('control sizing and focus', () => {
       /minHeight: 'calc\(var\(--space-40\) \+ var\(--space-20\) \+ var\(--space-8\)\)'/
     ],
     [
+      'ListRow/list-row.styles.ts',
+      /compact: \{[^}]*minHeight: 'calc\(var\(--space-40\) \+ var\(--space-24\)\)'/
+    ],
+    [
       'OptionCard/option-card.styles.ts',
       /card: \{[\s\S]*?minHeight: 'calc\(var\(--space-40\) \+ var\(--space-4\)\)'/
     ],

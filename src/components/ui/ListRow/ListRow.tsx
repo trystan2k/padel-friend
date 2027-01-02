@@ -19,6 +19,8 @@ type ListRowProps = {
   render?: ReactElement<Record<string, unknown>>;
   /** A fact rather than a link or button: a plain `div` without chevron. */
   isStatic?: boolean;
+  /** The 65px row of the community invitation frames; the default is 68px. */
+  compact?: boolean;
   /** Layout only: margins, dividers, grid placement. */
   xstyle?: StyleXStyles;
 };
@@ -33,6 +35,7 @@ export function ListRow({
   chevron = true,
   render,
   isStatic = false,
+  compact = false,
   xstyle
 }: ListRowProps) {
   const titleId = useId();
@@ -42,7 +45,7 @@ export function ListRow({
     defaultTagName: isStatic ? 'div' : 'button',
     render,
     props: {
-      ...stylex.props(styles.row, isStatic && styles.static, xstyle),
+      ...stylex.props(styles.row, compact && styles.compact, isStatic && styles.static, xstyle),
       // A plain div takes no name; its text is read as it is.
       'aria-labelledby': isStatic ? undefined : titleId,
       'aria-describedby': !isStatic && hasMeta ? metaId : undefined,

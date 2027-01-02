@@ -23,6 +23,8 @@ export const communityStyles = stylex.create({
     paddingBlockEnd: 'var(--space-32)'
   },
   body: { margin: 0, color: 'var(--color-muted)', fontSize: 'var(--font-size-14)' },
+  // Frame cd6KO.
+  notMember: { lineHeight: 'var(--font-line-height-comfortable)' },
   card: { display: 'grid', gap: 'var(--space-10)' },
   // A region: its heading or first line, then its cards.
   group: {

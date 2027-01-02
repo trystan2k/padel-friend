@@ -28,6 +28,11 @@ export const styles = stylex.create({
       outlineOffset: 'calc(-1 * var(--space-4))'
     }
   },
+  // Frame iyZrO: 12px block padding and the height of its content, 65px with one meta line.
+  compact: {
+    minHeight: 'calc(var(--space-40) + var(--space-24))',
+    paddingBlock: 'var(--space-12)'
+  },
   static: { cursor: 'auto' },
   text: {
     display: 'flex',

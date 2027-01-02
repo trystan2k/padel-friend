@@ -62,8 +62,8 @@ export function CommunitySurface({
               </Card>
             )}
             {data.status === 'denied' && (
-              <Card xstyle={s.card}>
-                <p {...stylex.props(s.body)}>{t('home.ranking.notMember')}</p>
+              <Card>
+                <p {...stylex.props(s.body, s.notMember)}>{t('home.ranking.notMember')}</p>
                 <TextLink to="/community">{t('communitySurface.overview')}</TextLink>
               </Card>
             )}
