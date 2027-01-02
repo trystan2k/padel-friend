@@ -910,9 +910,7 @@
     "places": {
       "title": "Plazas para tu nivel",
       "left_one": "queda {{count}} plaza",
-      "left_other": "quedan {{count}} plazas",
-      "moreToPlay_one": "falta {{count}} para jugar",
-      "moreToPlay_other": "faltan {{count}} para jugar"
+      "left_other": "quedan {{count}} plazas"
     },
     "level": {
       "change": "{{delta}} último partido",

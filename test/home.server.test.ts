@@ -703,7 +703,7 @@ describe('readHome', () => {
       const { home } = await readWith([nextGroup]);
       expect(home.places).toMatchObject({
         status: 'ok',
-        value: [{ seats: { kind: 'more_to_play', count: 4 } }]
+        value: [{ seats: { count: 4 } }]
       });
       expect(home.open_matches).toEqual({ count: 1, exact: true });
     });

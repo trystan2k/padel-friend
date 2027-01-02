@@ -910,9 +910,7 @@
     "places": {
       "title": "Vagas no seu nível",
       "left_one": "{{count}} vaga",
-      "left_other": "{{count}} vagas",
-      "moreToPlay_one": "falta {{count}} para jogar",
-      "moreToPlay_other": "faltam {{count}} para jogar"
+      "left_other": "{{count}} vagas"
     },
     "level": {
       "change": "{{delta}} na última partida",

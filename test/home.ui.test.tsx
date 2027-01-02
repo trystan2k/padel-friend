@@ -260,17 +260,12 @@ describe('Home dashboard', () => {
       places: { status: 'empty' },
       ...rest
     });
-  const place = (
-    event_id: string,
-    venue_name: string,
-    count: number | null,
-    kind: 'places_left' | 'more_to_play' = 'places_left'
-  ) => ({
+  const place = (event_id: string, venue_name: string, count: number | null) => ({
     event_id,
     venue_name,
     starts_at: '2030-06-08T10:00:00.000Z',
     timezone: 'Europe/Madrid',
-    seats: count === null ? null : { kind, count }
+    seats: count === null ? null : { count }
   });
   const region = (name: string) => screen.getByRole('region', { name });
   const nextCard = () => screen.getByRole('article');
@@ -480,18 +475,19 @@ describe('Home dashboard', () => {
   });
 
   it.each([
-    ['en', '4 more to play'],
-    ['es', 'faltan 4 para jugar'],
-    ['pt-BR', 'faltam 4 para jogar']
-  ] as const)('says in %s how many more a match with no maximum needs', (locale, text) => {
+    ['en', '4 places left', '1 place left'],
+    ['es', 'quedan 4 plazas', 'queda 1 plaza'],
+    ['pt-BR', '4 vagas', '1 vaga']
+  ] as const)('says in %s how many places a match has left', (locale, many, one) => {
     view(
       noMatch({
-        places: { status: 'ok', value: [place(EVENT, 'North Club', 4, 'more_to_play')] }
+        places: { status: 'ok', value: [place(EVENT, 'North Club', 4), place(B, 'Arena', 1)] }
       }),
       {},
       locale
     );
-    expect(screen.getByText(text, { exact: false })).toBeTruthy();
+    const rows = screen.getAllByText(/ · /);
+    expect(rows.map((row) => row.textContent?.split(' · ')[1])).toEqual([many, one]);
   });
 
   it.each([

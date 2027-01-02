@@ -223,7 +223,7 @@ describe('match list surfaces', () => {
     expect(card.textContent).toContain('8:30 PM');
     expect(card.textContent).toContain('Level 2.5–5.0 · ');
     expect(card.textContent).toContain(`${copy.card.pricePerPlayer}: €12.50`);
-    expect(card.textContent).toContain('3 more to play');
+    expect(card.textContent).toContain('3 places left');
     expect(card.querySelectorAll('[data-seat="taken"]')).toHaveLength(1);
     expect(card.querySelectorAll('[data-seat="free"]')).toHaveLength(3);
     expect(card.textContent).not.toContain('Europe/Madrid');
@@ -242,9 +242,12 @@ describe('match list surfaces', () => {
     expect(lisbon?.textContent).toContain('Europe/Lisbon');
   });
   it.each([
-    ['en', 0, '4 more to play'],
-    ['pt-BR', 3, 'Falta 1 para jogar'],
-    ['es', 2, 'Faltan 2 para jugar']
+    ['en', 0, '4 places left'],
+    ['en', 3, '1 place left'],
+    ['pt-BR', 2, '2 vagas'],
+    ['pt-BR', 3, '1 vaga'],
+    ['es', 2, 'Quedan 2 plazas'],
+    ['es', 3, 'Queda 1 plaza']
   ] as const)('formats seat plurals in %s', (locale, count, expected) => {
     mount({ items: [event(2, count)] }, locale);
     expect(screen.getByRole('article').textContent).toContain(expected);
@@ -529,7 +532,7 @@ describe('match list surfaces', () => {
     });
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('article').textContent).toContain('Reserve open');
-    expect(screen.queryByText('4 more to play')).toBeNull();
+    expect(screen.queryByText('4 places left')).toBeNull();
 
     // A loadMore under the refreshed generation proves the snapshot and cursor
     // really are the new ones and that appends still work.
@@ -1045,7 +1048,7 @@ describe('available filters', () => {
     mount({ filters, suggestions: [event(5, 2)] });
     const section = screen.getByRole('region', { name: heading });
     const row = within(section).getByRole('link', { name: 'Court Central' });
-    expect(row.textContent).toContain('Tue, Oct 20, 8:30 PM · 2 more to play');
+    expect(row.textContent).toContain('Tue, Oct 20, 8:30 PM · 2 places left');
   });
   it('shows an unavailable community and failed memberships as notices', () => {
     mount({ chrome: { unavailable: true } });

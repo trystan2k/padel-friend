@@ -76,7 +76,7 @@ export type HomeOpenMatches = { count: number; exact: boolean };
 export type HomePlace = Pick<
   HomeMatchCard,
   'event_id' | 'venue_name' | 'starts_at' | 'timezone'
-> & { seats: { kind: 'places_left' | 'more_to_play'; count: number } | null };
+> & { seats: { count: number } | null };
 
 export type HomeActionKind =
   | 'result_review'

@@ -910,9 +910,7 @@
     "places": {
       "title": "Places at your level",
       "left_one": "{{count}} place left",
-      "left_other": "{{count}} places left",
-      "moreToPlay_one": "{{count}} more to play",
-      "moreToPlay_other": "{{count}} more to play"
+      "left_other": "{{count}} places left"
     },
     "level": {
       "change": "{{delta}} last match",

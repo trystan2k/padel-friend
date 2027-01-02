@@ -170,7 +170,7 @@ export function openPlacesOf(rows: PlaceSource[]): HomePlace[] {
         venue_name: row.venue_name,
         starts_at: row.starts_at,
         timezone: row.timezone,
-        seats: label && 'count' in label ? label : null
+        seats: label && 'count' in label ? { count: label.count } : null
       };
     });
 }

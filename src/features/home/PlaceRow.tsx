@@ -17,10 +17,7 @@ export function PlaceRow({ place, timezone }: { place: HomePlace; timezone: stri
           place.timezone,
           place.timezone !== timezone
         ),
-        place.seats &&
-          t(place.seats.kind === 'places_left' ? 'home.places.left' : 'home.places.moreToPlay', {
-            count: place.seats.count
-          })
+        place.seats && t('home.places.left', { count: place.seats.count })
       ]
         .filter(Boolean)
         .join(' · ')}

@@ -476,7 +476,7 @@ describe('you’re in', () => {
     expect(
       within(places).getByRole('link', { name: 'Padel Indoor' }).getAttribute('href')
     ).toContain('/matches/m1');
-    expect(places.textContent).toContain(en.home.places.moreToPlay_other.replace('{{count}}', '4'));
+    expect(places.textContent).toContain(en.home.places.left_other.replace('{{count}}', '4'));
     expect(mocks.matches).toHaveBeenCalledExactlyOnceWith({
       data: { entry: 'available', community_id: communityId, my_level: true, limit: 20 }
     });
