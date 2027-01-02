@@ -2447,15 +2447,23 @@ These are secondary to core player statistics but valuable for engagement.
 
 Within a selected community, members can be ordered by their **app-wide current level**.
 
+Order:
+
+- Active members are ranked by app-wide level only, highest first.
+- Equal levels share a place (1, 2, 2, 4).
+- Reliability does not change the order.
+- A member without a level has no place. The others are still ranked.
+
 Columns/cards:
 
 - Community skill rank.
 - Player.
 - App-wide level.
-- Reliability.
+- Provisional mark (reliability below 50%); the exact reliability of other players is not shown.
 - Competitive Game Groups.
-- W-L-D.
-- Rating trend.
+- Places moved since the previous recorded place.
+
+W-L-D and rating trend are not part of this list.
 
 This is a view of long-term/global skill among community members.
 

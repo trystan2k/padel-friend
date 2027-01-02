@@ -53,8 +53,8 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
   await page
     .getByRole('link', { name: fill(l.entries.link, { community: 'League Club' }) })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: l.title })).toBeVisible();
-  await expect(page.getByText(l.list.empty, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'League Club' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.list.emptyTitle })).toBeVisible();
 
   await page.getByRole('link', { name: l.list.create, exact: true }).click();
   await waitForHydratedPage(page);
@@ -66,7 +66,8 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
 
   await expect(page).toHaveURL(/\/leagues\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeVisible();
-  await expect(page.getByText(l.status.upcoming, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.page.notStartedTitle })).toBeVisible();
+  await page.getByRole('button', { name: l.about.title }).click();
   await expect(page.getByText(l.detail.owner, { exact: true })).toBeVisible();
   const [row] = await sql(
     `select owner_id::text, end_mode::text, status::text, minimum_matches_for_final_award::text as minimum,
@@ -82,7 +83,7 @@ test('member creates an Upcoming Fixed End Date League and sees it in list and d
 
   await page.goto(listUrl());
   await waitForHydratedPage(page);
-  const upcoming = page.getByRole('region', { name: l.list.sections.upcoming });
+  const upcoming = page.getByRole('region', { name: l.list.upNext });
   await expect(upcoming.getByRole('link', { name: /Autumn League/ })).toBeVisible();
 });
 
@@ -97,12 +98,9 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
 
   const page = await f.page(member);
   await openCreate(page);
-  const note = page.getByRole('note');
-  await expect(note).toContainText(fill(l.form.conflict.title, { name: 'Current League' }));
-  await expect(note).toContainText(fill(l.form.conflict.body, { name: 'Current League' }));
   await expect(
-    note.getByRole('link', { name: fill(l.form.conflict.review, { name: 'Current League' }) })
-  ).toBeVisible();
+    page.getByRole('link', { name: fill(l.form.active.title, { name: 'Current League' }) })
+  ).toHaveAccessibleDescription(l.form.active.untilEnded);
 
   // A second League starting now cannot activate while the first remains Active: it is
   // created Upcoming and the blocked reason is visible in the list and on its detail.
@@ -111,8 +109,9 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   await page.getByLabel(l.form.endDateLabel, { exact: true }).fill(day(20));
   await submitCreate(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Waiting League' })).toBeVisible();
-  await expect(page.getByText(l.status.upcoming, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: l.page.notStartedTitle })).toBeVisible();
   await expect(page.getByText(l.blocked.active_league_exists, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
   await expect(page.getByText(l.detail.activateHint, { exact: true })).toBeVisible();
   expect(
     await sql(
@@ -121,20 +120,19 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   ).toEqual([{ name: 'Current League' }]);
   const waiting = page.url().split('/').pop()!;
 
-  // List sections: Active first, then Upcoming with the blocked reason.
+  // The active League first, then Up next with the blocked reason.
   await page.goto(listUrl());
   await waitForHydratedPage(page);
   const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
-  expect(headings.indexOf(l.list.sections.active)).toBeLessThan(
-    headings.indexOf(l.list.sections.upcoming)
-  );
-  const upcoming = page.getByRole('region', { name: l.list.sections.upcoming });
+  expect(headings.indexOf('Current League')).toBeLessThan(headings.indexOf(l.list.upNext));
+  const upcoming = page.getByRole('region', { name: l.list.upNext });
   await expect(upcoming.getByText(l.blocked.active_league_exists, { exact: true })).toBeVisible();
 
   // Closing the Active League frees the slot; the waiting one is NOT auto-promoted.
   await page.goto(`${listUrl()}/${activeId}`);
   await waitForHydratedPage(page);
-  await page.getByRole('button', { name: l.detail.close, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.close }).click();
   await page
     .getByRole('alertdialog')
     .getByRole('button', { name: l.detail.closeConfirm.confirm, exact: true })
@@ -146,9 +144,10 @@ test('one Active League: conflict guidance, rejection and blocked-conflict resol
   await expect(
     page.getByText(l.blocked.explicit_activation_required, { exact: true })
   ).toBeVisible();
-  await page.getByRole('button', { name: l.detail.activate, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.manage, exact: true }).click();
+  await page.getByRole('button', { name: l.detail.activate }).click();
   await expect(page.getByText(l.detail.activated, { exact: true })).toBeVisible();
-  await expect(page.getByText(l.status.active, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(l.page.everyoneZero);
   expect(
     await sql(
       `select name from public.leagues where community_id='${f.community}' and status='active'`

@@ -17,11 +17,19 @@ type AppHeaderProps = {
    * language and theme controls.
    */
   actions?: ReactNode;
+  /** Steps the wordmark down on the smallest phones, for a header with two controls. */
+  compact?: boolean;
   xstyle?: StyleXStyles;
 };
 
 /** Brand row: public and welcome screens, or signed-in screens when it carries `actions`. */
-export function AppHeader({ brand, as: Root = 'header', actions, xstyle }: AppHeaderProps) {
+export function AppHeader({
+  brand,
+  as: Root = 'header',
+  actions,
+  compact = false,
+  xstyle
+}: AppHeaderProps) {
   const { ref, scrolled } = useStickyHeader<HTMLDivElement>();
   return (
     <>
@@ -29,7 +37,13 @@ export function AppHeader({ brand, as: Root = 'header', actions, xstyle }: AppHe
         ref={ref}
         {...stylex.props(styles.header, sticky.header, scrolled && sticky.scrolled, xstyle)}
       >
-        <div {...stylex.props(styles.brand, !actions && styles.beforeControls)}>
+        <div
+          {...stylex.props(
+            styles.brand,
+            !actions && styles.beforeControls,
+            compact && styles.compact
+          )}
+        >
           <img src={brandIcon} alt="" aria-hidden="true" {...stylex.props(styles.logo)} />
           <span>{brand}</span>
         </div>

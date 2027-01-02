@@ -59,7 +59,7 @@ describe('release oracle', () => {
       '1',
       '0',
       '2',
-      '-2'
+      '\u22122'
     ]);
     const split = [
       [6, 4],

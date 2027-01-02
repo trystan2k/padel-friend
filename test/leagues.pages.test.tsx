@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  Link: ({ children, to, params, ...rest }: any) => (
+  Link: ({ children, to, params, search: _search, activeOptions: _options, ...rest }: any) => (
     <a
       href={String(to)
         .replace('$communityId', params?.communityId ?? '')
@@ -28,8 +28,11 @@ vi.mock('@tanstack/react-router', async (original) => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ invalidate: mocks.invalidate, navigate: mocks.navigate })
+  useRouter: () => ({ invalidate: mocks.invalidate, navigate: mocks.navigate }),
+  useNavigate: () => mocks.navigate,
+  useParams: () => ({ communityId: '11111111-1111-4111-8111-111111111111' })
 }));
+vi.mock('../src/lib/use-route-refresh', () => ({ useRouteRefresh: () => undefined }));
 vi.mock('../src/features/leagues/league.functions', () => ({
   updateLeague: mocks.updateLeague,
   activateLeague: mocks.activateLeague,
@@ -40,7 +43,13 @@ vi.mock('../src/features/leagues/league.functions', () => ({
 
 import { LeagueDetailPage } from '../src/features/leagues/LeagueDetailPage';
 import { LeagueEntries } from '../src/features/leagues/LeagueEntries';
-import { LeagueListPage } from '../src/features/leagues/LeagueListPage';
+import {
+  LeagueListPage,
+  LeaguesTabError,
+  LeaguesTabPending
+} from '../src/features/leagues/LeagueListPage';
+import { LeagueRefused } from '../src/features/leagues/LeagueRouteStates';
+import type { LeaguesTabData } from '../src/features/leagues/leagues-tab';
 import {
   LEAGUE_COMMUNITY_ID,
   makeFormerParticipantDetail,
@@ -50,7 +59,10 @@ import {
   makeLeagueList,
   makeLiveStandings,
   makeManualLeagueDto,
-  makeStandingEntry
+  makeStandingEntry,
+  STANDING_USER_A,
+  STANDING_USER_B,
+  STANDING_USER_C
 } from './helpers/league-dto-fixtures';
 
 /** The detail page with an empty, matching standings read unless a test passes its own. */
@@ -61,6 +73,8 @@ function Detail({
   audit = null,
   auditFailed = false,
   viewerId = null,
+  viewer = null,
+  asOf = '2030-10-16T12:00:00.000Z',
   ...props
 }: Partial<ComponentProps<typeof LeagueDetailPage>> &
   Pick<ComponentProps<typeof LeagueDetailPage>, 'data'>) {
@@ -80,6 +94,8 @@ function Detail({
       audit={audit}
       auditFailed={auditFailed}
       viewerId={viewerId}
+      viewer={viewer}
+      asOf={asOf}
     />
   );
 }
@@ -88,82 +104,258 @@ const wrap = (node: React.ReactNode, locale: 'en' | 'pt-BR' | 'es' = 'en') => (
   <I18nextProvider i18n={createI18n(locale)}>{node}</I18nextProvider>
 );
 
+/** The Leagues tab around one page of the list; nothing else read unless a test passes it. */
+function List({
+  data,
+  ...tab
+}: { data: LeagueListResult } & Partial<Omit<LeaguesTabData, 'list'>>) {
+  return (
+    <LeagueListPage
+      data={{
+        list: data,
+        communities: null,
+        unread: 0,
+        positions: [],
+        standings: null,
+        viewer: null,
+        viewerId: null,
+        asOf: '2030-10-16T12:00:00.000Z',
+        ...tab
+      }}
+    />
+  );
+}
+
+const ACTIVE_ID = 'a1111111-1111-4111-8111-111111111111';
+const CLOSED_ID = 'c1111111-1111-4111-8111-111111111111';
+const activeLeague = (overrides: Partial<LeagueDto> = {}) =>
+  makeLeagueDto({ id: ACTIVE_ID, name: 'Autumn League', status: 'active', ...overrides });
+const closedLeague = (overrides: Partial<LeagueDto> = {}) =>
+  makeLeagueDto({
+    id: CLOSED_ID,
+    name: 'Old Cup',
+    status: 'closed',
+    closed_at: '2030-07-31T20:00:00.000000Z',
+    closed_reason: 'fixed_end_reached',
+    start_date: '2030-05-01',
+    end_date: '2030-07-31',
+    ...overrides
+  });
+/** Carlos leads with 3 wins, the viewer is second with 2. */
+const table = (self: Parameters<typeof makeStandingEntry>[0] = {}) =>
+  makeLiveStandings(
+    [
+      makeStandingEntry({
+        user_id: STANDING_USER_A,
+        display_name: 'Carlos Díaz',
+        wins: 3,
+        losses: 0
+      }),
+      makeStandingEntry({ user_id: STANDING_USER_B, position: 2, ...self })
+    ],
+    { league_id: ACTIVE_ID }
+  );
+const hero = () =>
+  screen.getByRole('heading', { name: 'Autumn League' }).closest('div')!.parentElement!;
+
 describe('League list and entries', () => {
+  beforeEach(() => {
+    mocks.listMore.mockReset();
+  });
   afterEach(cleanup);
 
-  it('guides toward an Active League when only other Leagues exist', () => {
+  it('shows the place, the sentence and the season of the active League', () => {
     render(
       wrap(
-        <LeagueListPage
-          data={makeLeagueList([makeLeagueDto({ status: 'closed', name: 'Old Cup' })])}
+        <List
+          data={makeLeagueList([activeLeague()])}
+          standings={table()}
+          viewerId={STANDING_USER_B}
         />
       )
     );
-    expect(screen.getByText('No Active League')).toBeTruthy();
-    cleanup();
-    render(
-      wrap(<LeagueListPage data={makeLeagueList([makeManualLeagueDto({ status: 'active' })])} />)
+    const text = hero().textContent;
+    expect(text).toContain('Active');
+    expect(text).toContain('#2of 2 players1 win behind Carlos');
+    expect(text).toContain('Season from Oct 1 to Dec 20. 9 weeks left.');
+    expect(screen.getByRole('link', { name: 'Open standings' }).getAttribute('href')).toBe(
+      `/community/${LEAGUE_COMMUNITY_ID}/leagues/${ACTIVE_ID}`
     );
-    expect(screen.queryByText('No Active League')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Leagues' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('main').getAttribute('data-route-chrome')).toBe('navigation');
   });
 
-  it('groups Leagues by status and shows why a due Upcoming League is waiting', () => {
+  it.each([
+    ['has not played', { matches: 0, wins: 0, losses: 0 }, 'Play your first league match'],
+    ['is not in the table', { user_id: STANDING_USER_C }, '2playersYou have no row in this table.']
+  ])('says so when the viewer %s', (_case, self, expected) => {
     render(
       wrap(
-        <LeagueListPage
+        <List
+          data={makeLeagueList([activeLeague()])}
+          standings={table(self)}
+          viewerId={STANDING_USER_B}
+        />
+      )
+    );
+    expect(hero().textContent).toContain(expected);
+    expect(hero().textContent).not.toContain('#');
+  });
+
+  it('keeps name, season and the list when the table could not be read', () => {
+    render(
+      wrap(
+        <List data={makeLeagueList([activeLeague(), closedLeague()])} viewerId={STANDING_USER_B} />
+      )
+    );
+    expect(hero().textContent).toContain('Oct 1');
+    expect(hero().textContent).not.toContain('#');
+    expect(hero().textContent).not.toContain('player');
+    expect(screen.getByRole('link', { name: 'Open standings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Old Cup' })).toBeTruthy();
+  });
+
+  it('shows only the start of an open-ended season, and the year across two years', () => {
+    render(wrap(<List data={makeLeagueList([activeLeague({ end_date: null, end_at: null })])} />));
+    expect(hero().textContent).toContain('Started Oct 1');
+    expect(hero().textContent).not.toContain('left');
+    cleanup();
+    render(wrap(<List data={makeLeagueList([activeLeague({ end_date: '2031-02-01' })])} />));
+    expect(hero().textContent).toContain('from Oct 1, 2030 to Feb 1, 2031');
+  });
+
+  it('shows the active League once, however many pages repeat it', async () => {
+    const older = closedLeague();
+    render(
+      wrap(
+        <List
+          data={makeLeagueList(
+            [activeLeague()],
+            {},
+            { total: 2, truncated: true, next_cursor: pageCursor }
+          )}
+        />
+      )
+    );
+    mocks.listMore.mockResolvedValueOnce(makeLeagueList([activeLeague(), older], {}, { total: 2 }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show more Leagues' }));
+    await screen.findByRole('link', { name: 'Old Cup' });
+    expect(screen.getAllByRole('heading', { name: 'Autumn League' })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Autumn League' })).toBeNull();
+  });
+
+  it('lists Up next and Finished, with why a League waits and where the viewer finished', () => {
+    render(
+      wrap(
+        <List
           data={makeLeagueList([
-            makeManualLeagueDto({
-              id: 'a1111111-1111-4111-8111-111111111111',
-              name: 'Summer Ladder',
-              status: 'active'
-            }),
             makeLeagueDto({
               id: 'b1111111-1111-4111-8111-111111111111',
-              name: 'Autumn League',
+              name: 'Winter League',
               blocked_reason: 'active_league_exists'
             }),
             makeLeagueDto({
-              id: 'c1111111-1111-4111-8111-111111111111',
-              name: 'Old Cup',
-              status: 'closed',
-              closed_at: '2030-02-01T00:00:00.000000Z',
-              closed_reason: 'fixed_end_reached'
+              id: 'b2222222-1111-4111-8111-111111111111',
+              name: 'Spring League',
+              start_date: '2030-11-01',
+              end_date: null,
+              end_at: null,
+              end_mode: 'manual',
+              blocked_reason: 'explicit_activation_required'
+            }),
+            closedLeague(),
+            closedLeague({
+              id: 'c2222222-1111-4111-8111-111111111111',
+              name: 'Unplayed Cup',
+              end_date: null,
+              closed_at: '2030-04-30T20:00:00.000000Z',
+              start_date: '2030-02-01'
             })
           ])}
+          positions={[{ league_id: CLOSED_ID, position: 3 }]}
         />
       )
     );
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(['Active leagues', 'Upcoming leagues', 'Closed leagues']);
-    const upcoming = screen.getByRole('link', { name: /Autumn League/ });
-    expect(upcoming.getAttribute('href')).toBe(
-      `/community/${LEAGUE_COMMUNITY_ID}/leagues/b1111111-1111-4111-8111-111111111111`
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    ).toEqual(['Up next', 'Finished']);
+    const describedBy = (name: string) =>
+      document.getElementById(screen.getByRole('link', { name }).getAttribute('aria-describedby')!)!
+        .textContent;
+    expect(describedBy('Winter League')).toBe(
+      'Oct 1 – Dec 20Waiting: this community already has an active league.'
     );
-    expect(
-      within(upcoming).getByText('Waiting: this community already has an Active League.')
-    ).toBeTruthy();
-    expect(within(upcoming).getByText('Oct 01, 2030 → Dec 20, 2030')).toBeTruthy();
-    expect(
-      within(screen.getByRole('link', { name: /Summer Ladder/ })).getByText(
-        'From Oct 01, 2030 · no end date'
+    expect(describedBy('Spring League')).toBe(
+      'Starts Nov 1Ready to start: an owner or admin must activate it.'
+    );
+    expect(describedBy('Old Cup')).toBe('May 1 – Jul 31 · You finished 3rd');
+    expect(describedBy('Unplayed Cup')).toBe('Feb 1 – Apr 30');
+  });
+
+  it.each([
+    [1, 'en', 'You finished 1st'],
+    [2, 'en', 'You finished 2nd'],
+    [11, 'en', 'You finished 11th'],
+    [3, 'es', 'Quedaste en 3.º puesto'],
+    [3, 'pt-BR', 'Você terminou em 3º']
+  ] as const)('writes place %i as an ordinal in %s', (position, locale, expected) => {
+    render(
+      wrap(
+        <List
+          data={makeLeagueList([closedLeague()])}
+          positions={[{ league_id: CLOSED_ID, position }]}
+        />,
+        locale
       )
-    ).toBeTruthy();
+    );
+    expect(screen.getByRole('main').textContent).toContain(expected);
+  });
+
+  it('offers the first League from an empty community, and no button to others', () => {
+    render(wrap(<List data={makeLeagueList([])} />));
+    expect(screen.getByRole('heading', { name: 'Start the first league' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Create league' })).toHaveLength(1);
+    cleanup();
+    render(wrap(<List data={makeLeagueList([], { can_create: false })} />));
+    expect(screen.getByText('An admin can start the first league.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
+    cleanup();
+    render(
+      wrap(<List data={makeLeagueList([activeLeague(), closedLeague()], { can_create: false })} />)
+    );
+    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
+    expect(screen.getByText(/League creation is turned off for members/)).toBeTruthy();
+  });
+
+  it('starts with Finished and keeps the create button without an open League', () => {
+    render(wrap(<List data={makeLeagueList([closedLeague()])} />));
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    ).toEqual(['Finished']);
     expect(screen.getByRole('link', { name: 'Create league' }).getAttribute('href')).toBe(
       `/community/${LEAGUE_COMMUNITY_ID}/leagues/create`
     );
   });
 
-  it('offers creation only when allowed and explains an empty community', () => {
-    render(
-      wrap(
-        <LeagueListPage data={makeLeagueList([], { can_create: false, creation_enabled: false })} />
-      )
-    );
-    expect(screen.queryByRole('link', { name: 'Create league' })).toBeNull();
-    expect(screen.getByText(/League creation is turned off for members/)).toBeTruthy();
-    expect(screen.getByText('No Leagues yet.')).toBeTruthy();
+  it('keeps the Community head while loading and after a failed read', async () => {
+    render(wrap(<LeaguesTabPending />));
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByText('Loading Leagues…')).toBeTruthy();
+    cleanup();
+    const reset = vi.fn<() => void>();
+    render(wrap(<LeaguesTabError error={new Error('LEAGUE_UNAVAILABLE')} reset={reset} />));
+    expect(screen.getByRole('link', { name: 'Leagues' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    cleanup();
+  });
+
+  it('shows a refused reader no Community head and nothing to retry', () => {
+    render(wrap(<LeagueRefused code="LEAGUE_FORBIDDEN" />));
+    expect(screen.getByRole('heading', { name: 'League not available' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Leagues' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('orders Upcoming by start and Closed by most recent close, whatever order the server sends', () => {
@@ -179,7 +371,7 @@ describe('League list and entries', () => {
       });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([
             closed(
               'c1111111-1111-4111-8111-111111111111',
@@ -220,19 +412,19 @@ describe('League list and entries', () => {
       {},
       { total: 201, truncated: true, next_cursor: pageCursor }
     );
-    render(wrap(<LeagueListPage data={cut} />));
+    render(wrap(<List data={cut} />));
     expect(screen.getByRole('status').textContent).toBe('Showing 1 of 201 Leagues.');
     expect(screen.getByRole('button', { name: 'Show more Leagues' })).toBeTruthy();
     cleanup();
-    render(wrap(<LeagueListPage data={makeLeagueList(leagues)} />));
+    render(wrap(<List data={makeLeagueList(leagues)} />));
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
     cleanup();
-    render(wrap(<LeagueListPage data={cut} />, 'pt-BR'));
+    render(wrap(<List data={cut} />, 'pt-BR'));
     expect(screen.getByRole('status').textContent).toBe('Mostrando 1 de 201 Ligas.');
     expect(screen.getByRole('button', { name: 'Mostrar mais Ligas' })).toBeTruthy();
     cleanup();
-    render(wrap(<LeagueListPage data={cut} />, 'es'));
+    render(wrap(<List data={cut} />, 'es'));
     expect(screen.getByRole('button', { name: 'Mostrar más Ligas' })).toBeTruthy();
   });
 
@@ -244,7 +436,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -278,7 +470,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -312,7 +504,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList(
             [active],
             {},
@@ -352,7 +544,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([shown], {}, { total: 4, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -374,7 +566,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([first], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -408,7 +600,7 @@ describe('League list and entries', () => {
       });
       render(
         wrap(
-          <LeagueListPage
+          <List
             data={makeLeagueList(
               [shown],
               {},
@@ -445,7 +637,7 @@ describe('League list and entries', () => {
   it('keeps focus on the button when loading more fails', async () => {
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList(
             [makeLeagueDto()],
             {},
@@ -476,7 +668,7 @@ describe('League list and entries', () => {
     });
     render(
       wrap(
-        <LeagueListPage
+        <List
           data={makeLeagueList([late], {}, { total: 2, truncated: true, next_cursor: pageCursor })}
         />
       )
@@ -527,6 +719,22 @@ describe('League detail management', () => {
   });
   afterEach(cleanup);
 
+  const manage = () => screen.getByRole('button', { name: 'Manage' });
+  const heading = () => screen.getByRole('heading', { level: 1 });
+  /** Opens "Manage" and returns its sheet. */
+  const openManage = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(manage());
+    return screen.findByRole('dialog', { name: 'Manage league' });
+  };
+  const choose = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
+    user.click(within(await openManage(user)).getByRole('button', { name }));
+  const actionsOf = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-labelledby'))
+      .filter((id): id is string => id !== null)
+      .map((id) => document.getElementById(id)!.textContent);
+
   it('hides every control from someone who cannot manage the League', () => {
     render(
       wrap(
@@ -539,12 +747,66 @@ describe('League detail management', () => {
         />
       )
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Autumn League' })).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Ready to start: an owner or Admin must activate it.')).toBeTruthy();
+    expect(heading().textContent).toBe('Autumn League');
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+    expect(screen.getByText('Ready to start: an owner or admin must activate it.')).toBeTruthy();
+    expect(screen.getByText('Starts Oct 1, 2030 · ends Dec 20, 2030')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Not started yet' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('activates a blocked or due Upcoming League with the expected version', async () => {
+  it('keeps description, owner, dates, time zone and award in "About"', async () => {
+    render(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            description: 'Our autumn season.',
+            minimum_matches_for_final_award: 8
+          })}
+        />
+      )
+    );
+    const about = screen.getByRole('button', { name: 'About this league' });
+    expect(about.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(about);
+    expect(screen.getByText('Our autumn season.')).toBeTruthy();
+    const facts = screen
+      .getAllByRole('term')
+      .map((term) => `${term.textContent}: ${term.nextElementSibling!.textContent}`);
+    expect(facts).toEqual([
+      'Owner: Alex Rivera',
+      'Dates: Oct 1 – Dec 20',
+      'Time zone: Europe/Madrid',
+      'Matches for award: 8'
+    ]);
+    expect(screen.queryByText(/Skill level is never used/)).toBeNull();
+  });
+
+  it.each([
+    ['an Upcoming League that can start', {}, ['Edit league']],
+    ['a due Upcoming League', { activation_due: true }, ['Edit league', 'Activate league']],
+    ['an Active League with a fixed end date', { status: 'active' as const }, ['Edit league']],
+    [
+      'an Active League that is ended by hand',
+      { status: 'active' as const, end_mode: 'manual' as const, end_date: null, end_at: null },
+      ['Edit league', 'End league']
+    ]
+  ])('offers in "Manage" what %s allows', async (_case, league, expected) => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail(league)} />));
+    expect(actionsOf(await openManage(user))).toEqual(expected);
+  });
+
+  it('returns focus to "Manage" when the sheet is closed', async () => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail()} />));
+    const sheet = await openManage(user);
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(manage()));
+  });
+
+  it('activates a blocked Upcoming League with the expected version', async () => {
     const user = userEvent.setup();
     mocks.activateLeague.mockResolvedValue(makeLeagueDto({ status: 'active', version: 4 }));
     render(
@@ -554,66 +816,61 @@ describe('League detail management', () => {
         />
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    await choose(user, 'Activate league');
     expect(mocks.activateLeague).toHaveBeenCalledWith({
       data: { league_id: makeLeagueDto().id, expected_version: 3 }
     });
     expect(await screen.findByText('League activated.')).toBeTruthy();
-    expect(screen.getByText('Active')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Activate League' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('heading', { name: 'Not started yet' })).toBeNull();
     expect(mocks.invalidate).toHaveBeenCalled();
-  });
-
-  it('offers activation for a due League and none for one that is not due', () => {
-    render(wrap(<Detail data={makeLeagueDetail({ activation_due: true })} />));
-    expect(screen.getByRole('button', { name: 'Activate League' })).toBeTruthy();
-    cleanup();
-    render(wrap(<Detail data={makeLeagueDetail({ activation_due: false })} />));
-    expect(screen.queryByRole('button', { name: 'Activate League' })).toBeNull();
   });
 
   it('explains an activation refused because another League is Active', async () => {
     const user = userEvent.setup();
     mocks.activateLeague.mockRejectedValue(new Error('LEAGUE_ACTIVE_EXISTS'));
     render(wrap(<Detail data={makeLeagueDetail({ blocked_reason: 'active_league_exists' })} />));
-    expect(screen.getByText(/Another League is Active/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    expect(screen.getByText('Waiting: this community already has an active league.')).toBeTruthy();
+    const sheet = await openManage(user);
+    const row = within(sheet).getByRole('button', { name: 'Activate league' });
+    expect(document.getElementById(row.getAttribute('aria-describedby')!)!.textContent).toMatch(
+      /Another league is active/
+    );
+    await user.click(row);
     expect((await screen.findByRole('alert')).textContent).toBe(
       'This community already has one Active League. Close it or wait until it ends.'
     );
   });
 
-  it('closes an open-ended League only after an explicit confirmation', async () => {
+  const manual = (overrides: Partial<LeagueDto> = {}) =>
+    makeLeagueDetail({ ...makeManualLeagueDto({ status: 'active', version: 2, ...overrides }) });
+  const closedManual = () =>
+    makeManualLeagueDto({
+      status: 'closed',
+      version: 3,
+      closed_at: '2030-05-01T10:00:00.000000Z',
+      closed_reason: 'manual'
+    });
+
+  it('ends an open-ended League only after an explicit confirmation', async () => {
     const user = userEvent.setup();
-    mocks.closeLeague.mockResolvedValue(
-      makeManualLeagueDto({
-        status: 'closed',
-        version: 3,
-        closed_at: '2030-05-01T10:00:00.000000Z',
-        closed_reason: 'manual'
-      })
-    );
-    render(
-      wrap(
-        <Detail
-          data={makeLeagueDetail({ ...makeManualLeagueDto({ status: 'active', version: 2 }) })}
-        />
-      )
-    );
-    await user.click(screen.getByRole('button', { name: 'End league' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText('End Autumn League now?')).toBeTruthy();
-    // Frame d6ANDN: End league above Keep it, while the safe action holds initial focus.
-    const confirm = within(dialog).getByRole('button', { name: 'End league' });
-    const keep = within(dialog).getByRole('button', { name: 'Keep it' });
+    mocks.closeLeague.mockResolvedValue(closedManual());
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    expect(within(sheet).getByText('End Autumn League now?')).toBeTruthy();
+    expect(within(sheet).getByText(/confirmed later still counts/)).toBeTruthy();
+    // Frame d6ANDN: "End league" above "Keep it going", while the safe action holds first focus.
+    const confirm = within(sheet).getByRole('button', { name: 'End league' });
+    const keep = within(sheet).getByRole('button', { name: 'Keep it going' });
     expect(confirm.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(keep));
-    expect(mocks.closeLeague).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    await user.click(keep);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(manage()));
     expect(mocks.closeLeague).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'End league' }));
+    await choose(user, 'End league');
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'End league' })
     );
@@ -621,14 +878,148 @@ describe('League detail management', () => {
       data: { league_id: makeLeagueDto().id, expected_version: 2 }
     });
     expect(await screen.findByText('League closed.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(screen.getByText(/closed manually/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Edit League' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
   });
 
-  it('never offers a manual close for a Fixed League', () => {
+  it('cannot be closed while the command runs, and a double tap ends the League once', async () => {
+    const user = userEvent.setup();
+    let finish: (league: LeagueDto) => void = () => undefined;
+    mocks.closeLeague.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    await user.dblClick(within(sheet).getByRole('button', { name: 'End league' }));
+    await user.keyboard('{Escape}');
+    expect(
+      within(sheet).getByRole('button', { name: 'Keep it going' }).hasAttribute('disabled')
+    ).toBe(true);
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(mocks.closeLeague).toHaveBeenCalledTimes(1);
+    finish(closedManual());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('keeps a failure in the sheet and reloads when somebody else changed the League', async () => {
+    const user = userEvent.setup();
+    mocks.closeLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    render(wrap(<Detail data={manual()} />));
+    await choose(user, 'End league');
+    const sheet = await screen.findByRole('alertdialog');
+    await user.click(within(sheet).getByRole('button', { name: 'End league' }));
+    expect((await within(sheet).findByRole('alert')).textContent).toContain(
+      'This League changed in the meantime'
+    );
+    expect(mocks.invalidate).toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+  });
+
+  it('says so on the page when the other manager already ended the League', async () => {
+    const user = userEvent.setup();
+    mocks.closeLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    const detail = manual();
+    const view = render(wrap(<Detail data={detail} />));
+    await choose(user, 'End league');
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'End league' })
+    );
+    await screen.findByRole('alert');
+    view.rerender(wrap(<Detail data={{ ...detail, league: closedManual() }} />));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContainEqual(
+      expect.stringContaining('This League changed in the meantime')
+    );
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
+  const ending = async (
+    entries: ReturnType<typeof makeStandingEntry>[],
+    awaiting: number | null = null
+  ) => {
+    const user = userEvent.setup();
+    render(
+      wrap(
+        <Detail
+          data={manual()}
+          standings={makeLiveStandings(entries)}
+          viewer={{
+            league_id: makeLeagueDto().id,
+            next_match: null,
+            awaiting_results: awaiting,
+            own_positions: []
+          }}
+        />
+      )
+    );
+    await choose(user, 'End league');
+    return screen.findByRole('alertdialog');
+  };
+  const laura = (overrides = {}) =>
+    makeStandingEntry({
+      user_id: STANDING_USER_A,
+      display_name: 'Laura Martín',
+      wins: 8,
+      ...overrides
+    });
+  const javier = (overrides = {}) =>
+    makeStandingEntry({
+      user_id: STANDING_USER_B,
+      display_name: 'Javier Soto',
+      position: 2,
+      wins: 6,
+      ...overrides
+    });
+  const factsOf = (sheet: HTMLElement) =>
+    within(sheet)
+      .queryAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it.each([
+    ['the winner', [laura(), javier()], ['Laura wins the league8 wins, ahead of Javier with 6']],
+    [
+      'a winner on tiebreaks',
+      [laura(), javier({ wins: 8 })],
+      ['Laura wins the league8 wins, ahead of Javier on tiebreaks']
+    ],
+    [
+      'the first player above the minimum',
+      [laura({ award_eligible: false }), javier()],
+      ['Javier wins the league6 wins']
+    ],
+    [
+      'everyone in a shared first place',
+      [laura(), javier({ position: 1, wins: 8 })],
+      ['Laura and Javier share first place8 wins each']
+    ],
+    [
+      'nobody',
+      [laura({ award_eligible: false })],
+      ['Nobody has enough matches to win yet.Play 2 matches to qualify for the award.']
+    ]
+  ])('says before ending that %s would win', async (_case, entries, expected) => {
+    expect(factsOf(await ending(entries))).toEqual(expected);
+  });
+
+  it.each([
+    [1, '1 result waiting for reviewIt still counts if it was played before you end the league.'],
+    [
+      2,
+      '2 results waiting for reviewThey still count if they were played before you end the league.'
+    ],
+    [0, undefined],
+    [null, undefined]
+  ])('names %s waiting results', async (awaiting, expected) => {
+    expect(factsOf(await ending([laura()], awaiting))[1]).toBe(expected);
+  });
+
+  it('never offers to end a League with a fixed end date', async () => {
+    const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail({ status: 'active' })} />));
-    expect(screen.queryByRole('button', { name: 'End league' })).toBeNull();
+    const sheet = await openManage(user);
+    expect(within(sheet).queryByRole('button', { name: 'End league' })).toBeNull();
   });
 
   it('sends no lifecycle command while offline and says nothing was sent', async () => {
@@ -642,7 +1033,7 @@ describe('League detail management', () => {
           />
         )
       );
-      await user.click(screen.getByRole('button', { name: 'Activate League' }));
+      await choose(user, 'Activate league');
       expect((await screen.findByRole('alert')).textContent).toContain('You are offline');
       expect(mocks.activateLeague).not.toHaveBeenCalled();
       expect(screen.queryByText('League activated.')).toBeNull();
@@ -661,7 +1052,7 @@ describe('League detail management', () => {
         />
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Activate League' }));
+    await choose(user, 'Activate league');
     expect((await screen.findByRole('alert')).textContent).toContain("couldn't confirm");
     expect(screen.queryByText('League activated.')).toBeNull();
     expect(mocks.activateLeague).toHaveBeenCalledTimes(1);
@@ -672,7 +1063,7 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     const name = screen.getByLabelText('League name');
     await user.clear(name);
     await user.type(name, 'Renamed');
@@ -683,11 +1074,41 @@ describe('League detail management', () => {
     expect(mocks.invalidate).toHaveBeenCalled();
   });
 
+  it('leaves the editor and says why when the League closed underneath it', async () => {
+    const user = userEvent.setup();
+    mocks.updateLeague.mockRejectedValue(new Error('LEAGUE_VERSION_CONFLICT'));
+    const detail = makeLeagueDetail({ status: 'active' });
+    const view = render(wrap(<Detail data={detail} />));
+    await choose(user, 'Edit league');
+    const name = screen.getByLabelText('League name');
+    await user.clear(name);
+    await user.type(name, 'Renamed');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('alert');
+    view.rerender(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            status: 'closed',
+            version: 2,
+            closed_at: '2030-10-16T10:00:00.000000Z',
+            closed_reason: 'manual'
+          })}
+        />
+      )
+    );
+    expect(screen.queryByLabelText('League name')).toBeNull();
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain(
+      "This league has ended, so your changes weren't saved."
+    );
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
   it('edits only what changed and keeps the period untouched on a rename', async () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockResolvedValue(makeLeagueDto({ name: 'Renamed', version: 2 }));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
+    await choose(user, 'Edit league');
     const name = screen.getByLabelText('League name');
     await user.clear(name);
     await user.type(name, 'Renamed');
@@ -704,8 +1125,8 @@ describe('League detail management', () => {
     const user = userEvent.setup();
     mocks.updateLeague.mockResolvedValue(makeManualLeagueDto({ version: 2 }));
     render(wrap(<Detail data={makeLeagueDetail()} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
-    await user.click(screen.getByRole('radio', { name: /Manual/ }));
+    await choose(user, 'Edit league');
+    await user.click(screen.getByRole('radio', { name: 'When I end it' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(mocks.updateLeague).toHaveBeenCalledWith({
       data: {
@@ -719,16 +1140,60 @@ describe('League detail management', () => {
   it('locks the period fields once events use the League but keeps naming editable', async () => {
     const user = userEvent.setup();
     render(wrap(<Detail data={makeLeagueDetail({ period_locked: true })} />));
-    await user.click(screen.getByRole('button', { name: 'Edit League' }));
-    expect(screen.getByLabelText('Start date').hasAttribute('disabled')).toBe(true);
-    expect(screen.getByLabelText(/End date/).hasAttribute('disabled')).toBe(true);
+    await choose(user, 'Edit league');
+    expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(true);
     expect(
-      screen.getByRole('radio', { name: /Fixed end date/ }).hasAttribute('disabled') ||
-        screen.getByRole('radio', { name: /Fixed end date/ }).getAttribute('aria-disabled') ===
-          'true'
+      screen.getByRole('radio', { name: 'On a date' }).hasAttribute('disabled') ||
+        screen.getByRole('radio', { name: 'On a date' }).getAttribute('aria-disabled') === 'true'
     ).toBe(true);
     expect(screen.getByLabelText('League name').hasAttribute('disabled')).toBe(false);
-    expect(screen.getByText(/Dates can no longer change/)).toBeTruthy();
+    const group = screen.getByRole('radiogroup', { name: 'How it ends' });
+    const described = group
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual([
+      'Locked',
+      'Dates can no longer change because this league is closed or already used by matches.'
+    ]);
+  });
+
+  it('locks only the start date of an Active League and says why', async () => {
+    const user = userEvent.setup();
+    render(
+      wrap(
+        <Detail
+          data={makeLeagueDetail({
+            status: 'active',
+            start_date: '2020-01-01',
+            end_date: '2030-12-20'
+          })}
+        />
+      )
+    );
+    await choose(user, 'Edit league');
+    expect(screen.getByLabelText('Starts').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Ends').hasAttribute('disabled')).toBe(false);
+    expect(
+      screen.getByText("The start date can't change after the league has started.")
+    ).toBeTruthy();
+  });
+
+  it('replaces the page while editing and returns focus to "Manage"', async () => {
+    const user = userEvent.setup();
+    render(wrap(<Detail data={makeLeagueDetail()} />));
+    await choose(user, 'Edit league');
+    const title = screen.getByRole('heading', { level: 1, name: 'Edit league' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(screen.queryByRole('button', { name: 'Manage' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(manage());
+    await choose(user, 'Edit league');
+    await user.click(screen.getByRole('button', { name: 'Back to the league' }));
+    expect(heading().textContent).toBe('Autumn League');
+    expect(mocks.updateLeague).not.toHaveBeenCalled();
   });
 
   it('shows who closed it and why for a closed League, translated', () => {
@@ -745,11 +1210,12 @@ describe('League detail management', () => {
         'es'
       )
     );
-    expect(screen.getByText('Cerrada', { selector: 'dt' })).toBeTruthy();
+    expect(screen.getByText('Terminó', { selector: 'dt' })).toBeTruthy();
     expect(screen.getByText(/fecha de fin alcanzada/)).toBeTruthy();
-    // No management action on a closed League: only the history reader's retry remains.
+    // No management action on a closed League: the history retry and the facts remain.
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Reintentar'
+      'Reintentar',
+      'Sobre esta liga'
     ]);
   });
 });
@@ -759,13 +1225,10 @@ describe('League detail for a former participant', () => {
 
   it('shows the read-only notice and returns to the match history', () => {
     render(wrap(<Detail data={makeFormerParticipantDetail({ status: 'active' })} />));
-    expect(screen.getByRole('heading', { name: 'Read-only league' })).toBeTruthy();
-    expect(screen.getByText(/community actions are hidden/)).toBeTruthy();
-    const notice = screen.getByTestId('former-participant-notice');
-    const icon = screen.getByTestId('former-participant-icon');
-    expect(notice.contains(icon)).toBe(true);
-    expect(icon.getAttribute('aria-hidden')).toBe('true');
-    expect(notice.contains(screen.getByRole('heading', { name: 'Read-only league' }))).toBe(true);
+    expect(screen.getByTestId('former-participant-notice').textContent).toContain(
+      'You’re no longer a member of Pádel & Amigos. You can still see the leagues you played in.'
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Autumn League');
     const back = screen.getByRole('link', { name: 'Back to match history' });
     expect(back.getAttribute('href')).toBe('/matches/past');
     expect(screen.queryByRole('link', { name: 'Back to Leagues' })).toBeNull();
@@ -785,17 +1248,16 @@ describe('League detail for a former participant', () => {
     );
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).toEqual(['/matches/past']);
-    for (const name of [/Activate League/, /End league/, /Edit League/])
+    for (const name of [/Manage/, /Activate league/, /End league/, /Edit league/])
       expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('keeps the member experience unchanged for an ordinary non-manager member', () => {
     render(wrap(<Detail data={makeLeagueDetail({ status: 'active', can_manage: false })} />));
-    expect(screen.queryByRole('heading', { name: 'Read-only league' })).toBeNull();
     expect(screen.queryByTestId('former-participant-notice')).toBeNull();
     const back = screen.getByRole('link', { name: 'Back to Leagues' });
     expect(back.getAttribute('href')).toBe(`/community/${LEAGUE_COMMUNITY_ID}/leagues`);
-    expect(screen.getByRole('link', { name: 'Community statistics' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'League statistics' })).toBeTruthy();
   });
 
   it('shows live standings in the read-only view', () => {
@@ -811,11 +1273,11 @@ describe('League detail for a former participant', () => {
   });
 
   it.each([
-    ['pt-BR', 'Liga somente leitura', 'Voltar ao histórico de partidas'],
-    ['es', 'Liga de solo lectura', 'Volver al historial de partidos']
-  ] as const)('translates the notice and back link in %s', (locale, title, back) => {
+    ['pt-BR', 'Você não é mais membro de Pádel & Amigos.', 'Voltar ao histórico de partidas'],
+    ['es', 'Ya no eres miembro de Pádel & Amigos.', 'Volver al historial de partidos']
+  ] as const)('translates the notice and back link in %s', (locale, notice, back) => {
     render(wrap(<Detail data={makeFormerParticipantDetail({ status: 'active' })} />, locale));
-    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByTestId('former-participant-notice').textContent).toContain(notice);
     expect(screen.getByRole('link', { name: back }).getAttribute('href')).toBe('/matches/past');
   });
 });

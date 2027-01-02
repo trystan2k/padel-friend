@@ -98,7 +98,9 @@ describe('control sizing and focus', () => {
 
 describe('typography', () => {
   it('uses 15px labels and links, 16px button labels and input values', () => {
-    expect(field).toMatch(/label: \{[^}]*font-size-15/s);
+    // The field shares the label style of `FieldLabel`.
+    expect(read('TextField/TextField.tsx')).toContain('fieldLabelStyles.label');
+    expect(read('FieldLabel/field-label.styles.ts')).toMatch(/label: \{[^}]*font-size-15/s);
     expect(link).toContain("fontSize: 'var(--font-size-15)'");
     expect(button).toContain("fontSize: 'var(--font-size-16)'");
     expect(field).toMatch(/input: \{[^}]*font-size-16/s);

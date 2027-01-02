@@ -157,7 +157,7 @@ describe('skill rank from committed history', () => {
     expect(skillRankOf([transition({ position: 4 })])?.movement).toEqual({ state: 'new' });
   });
 
-  it('does not present an unproven or unrated latest point as a position', () => {
+  it('shows no position for a point left incomplete by the old rule or an unranked latest point', () => {
     expect(skillRankOf([transition({ complete: false })])).toEqual({
       status: 'ranked',
       position: null,

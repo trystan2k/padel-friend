@@ -107,8 +107,7 @@ describe('AppShell', () => {
     '/notifications',
     '/notifications/preferences',
     '/players/p1',
-    '/community/c1/statistics',
-    '/community/c1/leagues'
+    '/community/c1/statistics'
   ])('suppresses the bar on wizard, result and nested screen %s', async (entry) => {
     await mount(entry);
     expect(screen.queryByRole('navigation')).toBeNull();

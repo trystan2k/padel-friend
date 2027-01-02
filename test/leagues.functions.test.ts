@@ -31,6 +31,8 @@ import {
   closeLeague,
   createLeague,
   getLeague,
+  getLeagueViewerContext,
+  getMyLeaguePositions,
   listLeagues,
   listMoreLeagues,
   listMyLeagueCommunities,
@@ -88,6 +90,8 @@ describe('League server functions', () => {
     ],
     ['activate', () => activateLeague({ data: { league_id: LEAGUE_ID, expected_version: 1 } })],
     ['close', () => closeLeague({ data: { league_id: LEAGUE_ID, expected_version: 1 } })],
+    ['places', () => getMyLeaguePositions({ data: { community_id: LEAGUE_COMMUNITY_ID } })],
+    ['viewer', () => getLeagueViewerContext({ data: { league_id: LEAGUE_ID } })],
     ['entries', () => listMyLeagueCommunities()]
   ])('%s rejects a missing or anonymous session before any database call', async (_name, call) => {
     getClaims.mockResolvedValueOnce({ data: null, error: new Error('no session') });
@@ -199,6 +203,73 @@ describe('League server functions', () => {
     await expect(listLeagues({ data: { community_id: LEAGUE_COMMUNITY_ID } })).rejects.toThrow(
       'INVALID_LEAGUE_RESPONSE'
     );
+  });
+
+  describe('viewer readers', () => {
+    const context = {
+      league_id: LEAGUE_ID,
+      next_match: {
+        event_id: request_id,
+        starts_at: '2030-10-05T18:00:00.000000Z',
+        timezone: 'Europe/Madrid',
+        venue_name: 'Centre Court',
+        own_team: 'team_a',
+        players: [{ player_id: LEAGUE_COMMUNITY_ID, display_name: null, team: 'team_b' }]
+      },
+      awaiting_results: 0,
+      own_positions: [{ standings_version: 2, position: 3 }]
+    };
+
+    it('reads the finishing places and the viewer context of the asked scope', async () => {
+      const places = [{ league_id: LEAGUE_ID, position: 2 }];
+      rpc.mockResolvedValueOnce({ data: places, error: null });
+      await expect(
+        getMyLeaguePositions({ data: { community_id: LEAGUE_COMMUNITY_ID } })
+      ).resolves.toEqual(places);
+      expect(rpc).toHaveBeenLastCalledWith('get_my_league_positions', {
+        p_community_id: LEAGUE_COMMUNITY_ID
+      });
+
+      for (const result of [
+        context,
+        { ...context, next_match: null, awaiting_results: null, own_positions: [] }
+      ]) {
+        rpc.mockResolvedValueOnce({ data: result, error: null });
+        await expect(getLeagueViewerContext({ data: { league_id: LEAGUE_ID } })).resolves.toEqual(
+          result
+        );
+      }
+      expect(rpc).toHaveBeenLastCalledWith('get_league_viewer_context', {
+        p_league_id: LEAGUE_ID
+      });
+    });
+
+    it.each([
+      { ...context, leaked: true },
+      { ...context, awaiting_results: -1 },
+      { ...context, own_positions: [{ standings_version: 1, position: 0 }] },
+      { ...context, next_match: { ...context.next_match, own_team: 'team_c' } },
+      {
+        ...context,
+        next_match: { ...context.next_match, players: [{ player_id: 'x', team: null }] }
+      }
+    ])('refuses a malformed viewer context', async (data) => {
+      rpc.mockResolvedValueOnce({ data, error: null });
+      await expect(getLeagueViewerContext({ data: { league_id: LEAGUE_ID } })).rejects.toThrow(
+        'INVALID_LEAGUE_RESPONSE'
+      );
+    });
+
+    it('maps database refusals and refuses malformed places', async () => {
+      rpc.mockResolvedValueOnce({ data: null, error: { message: 'LEAGUE_NOT_FOUND' } });
+      await expect(getLeagueViewerContext({ data: { league_id: LEAGUE_ID } })).rejects.toThrow(
+        'LEAGUE_NOT_FOUND'
+      );
+      rpc.mockResolvedValueOnce({ data: [{ league_id: LEAGUE_ID }], error: null });
+      await expect(
+        getMyLeaguePositions({ data: { community_id: LEAGUE_COMMUNITY_ID } })
+      ).rejects.toThrow('INVALID_LEAGUE_RESPONSE');
+    });
   });
 
   describe('member-reachable community entries', () => {

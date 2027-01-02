@@ -8,14 +8,15 @@ Folders are in `src/components/ui/` unless a path is given.
 
 | Pencil | ID | Code |
 | --- | --- | --- |
-| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version) |
+| App header | `v2Zqhp` | `AppHeader` (`actions` for the signed-in version; `compact` for two actions) |
 | App header, guest controls | `v2Zqhp` | `PreferenceControls` (language and theme; the root layout draws it over `AppHeader` with `publicChrome`) |
 | Top bar | `G7mZoE` | `TopBar` |
 | Tab bar | `hLFcm` | `TabBar` |
-| Button | `ideKA` | `Button` (`ButtonLink` for navigation) |
+| Button | `ideKA` | `Button` (`ButtonLink` for navigation). Red names differ, see [SKILL.md](SKILL.md#components) |
 | Icon button | `dPSXe` | `IconButton` (`IconButtonLink` for navigation; `size="sm"` is 44px) |
 | Text link | `QFH5u` | `TextLink` (`TextButton` for an action with the same look) |
 | Text input field | `fCuqO` | `TextField` (`PasswordField` for passwords) |
+| Date field (`fCuqO` with a `calendar` or `lock` trailing glyph, in `ik5JC`, `IOR5D`) | `fCuqO` | `DateField` (native date input; `locked` for a value that can't change) |
 | Text area (frame only, field in `H6VcqC`, `CWJkF`) | none | `TextAreaField` (`TextField` over a textarea; `tall`, `counter`) |
 | Native select (no frame) | none | `SelectField` |
 | Segmented | `I2ZDyV` | `SegmentedControl` |
@@ -63,7 +64,14 @@ Folders are in `src/components/ui/` unless a path is given.
 | Community card | `Ryxgx` | `CommunityCard` |
 | Community switcher | `Q5yEwz` | `CommunitySwitcher` |
 | Captcha · Turnstile | `SYKJn` | `TurnstileWidget` |
-| Page head (`title: page`) | `X6LfW5` | `TabPageHead` (`community` variant not built) |
+| Page head | `X6LfW5` | `TabPageHead` (`variant="community"` or `page`) |
+| Field label | `HbnBU` | `FieldLabel` (only over a control without its own label) |
+| Dark card shell (frames `LF907`, `cvn5j`, `DqWxH`) | none | `HeroCard` (figure, label, detail on `green-deep`) |
+| Rank row | `texFj` | `RankRow` (inside `ListCard render={<ol />}`) |
+| Rank hero | `LF907` | `RankHero` |
+| Season hero | `cvn5j` | `src/features/leagues/SeasonHero.tsx` (`season-progress.ts` gives the bar) |
+| Podium | `DqWxH` | `src/features/leagues/Podium.tsx` |
+| Standings row | `iIFHk` | `src/features/leagues/StandingsTable.tsx` |
 | Match card | `vkFDr` | `src/features/matches/MatchCard.tsx` |
 | Court seats | `vz3pj` | `CourtSeats` (the label comes from `seatSummary`) |
 | Result row | `NFoIh` | `ResultRow` (inside a `ListCard`; `reviewed` not built) |
@@ -79,7 +87,6 @@ Designed, with the code name already agreed in Linear. Check `src/` first: the r
 | --- | --- | --- |
 | Numbered step | `iEeN1` | `StepList` |
 | Avatar picker | `wI4mQ` | `OnboardingAvatar` |
-| Field label | `HbnBU` | `FieldLabel` |
 
 ## Not listed
 

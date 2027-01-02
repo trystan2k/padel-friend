@@ -270,7 +270,7 @@ test.describe('community Home', () => {
     await page.keyboard.press('Enter');
     await page.getByRole('option', { name: 'Home Beta Club' }).click();
     await expect(page).toHaveURL(new RegExp(`/community/${second}/?$`));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home Beta Club');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Home Beta Club');
     await expect(page.getByRole('link', { name: home.ranking.title, exact: true })).toHaveAttribute(
       'href',
       `/community/${second}/ranking`

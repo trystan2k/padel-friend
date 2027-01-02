@@ -8,7 +8,6 @@ import { en, fill, sql } from './matches-management-fixtures';
 // used for setup and time anchors only. Assertions use the en locale strings and structure
 // (roles, hrefs, focus, geometry), never screenshots.
 const former = en.leagues.former;
-const h = en.leagues.history;
 const history = en.statistics.history;
 
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
@@ -259,13 +258,12 @@ test('former participant: Past to result to read-only League, back returns to hi
   await expect(page).toHaveURL(new RegExp(`${detailPath()}$`));
   await waitForHydratedPage(page);
 
-  await expect(page.getByRole('heading', { level: 1, name: LEAGUE_NAME })).toBeVisible();
-  await expect(page.getByRole('heading', { name: former.title })).toBeVisible();
-  await expect(page.getByText(former.body)).toBeVisible();
+  // Their own result is the heading.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^You finished \d/);
+  await expect(page.getByText(fill(former.notice, { community: 'Former Club' }))).toBeVisible();
   // Read-only: no management actions, no community-level links.
   await expect(page.getByRole('button', { name: en.leagues.detail.close })).toHaveCount(0);
   await expect(page.getByRole('link', { name: en.statistics.community.open })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: h.previousLeagues })).toHaveCount(0);
   await expect(page.getByRole('link', { name: en.leagues.back })).toHaveCount(0);
 
   const back = page.getByRole('link', { name: former.back });

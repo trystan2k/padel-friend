@@ -198,7 +198,11 @@ export function rankMovement(
     : { state: 'down', places: current - previous };
 }
 
-/** Transitions arrive newest first for one community; only a proven ranked point has a position. */
+/**
+ * Transitions arrive newest first for one community. Only members with a level are ranked, so the
+ * database writes every ranking as complete; an incomplete point is history that was not rebuilt
+ * with that rule, and shows no position.
+ */
 export function skillRankOf(transitions: PlayerRankTransition[]): HomeSkillRank | null {
   const [latest, ...older] = transitions;
   if (!latest) return null;

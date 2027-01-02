@@ -431,6 +431,42 @@ const paths = {
       <circle cx="12" cy="10" r="3" />
     </>
   ),
+  'chart-column': (
+    <>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M18 17V9M13 17V5M8 17v-3" />
+    </>
+  ),
+  gauge: (
+    <>
+      <path d="m12 14 4-4" />
+      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    </>
+  ),
+  'arrow-up-down': <path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" />,
+  'circle-dot': (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  'calendar-days': (
+    <>
+      <path d="M8 2v4M16 2v4M3 10h18" />
+      <rect width="18" height="18" x="3" y="4" rx="2" />
+      <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
+    </>
+  ),
+  play: (
+    <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+  ),
+  medal: (
+    <>
+      <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+      <path d="M11 12 5.12 2.2M13 12l5.88-9.8M8 7h8M12 18v-2h-.5" />
+      <circle cx="12" cy="17" r="5" />
+    </>
+  ),
   'git-compare-arrows': (
     <>
       <circle cx="5" cy="6" r="3" />

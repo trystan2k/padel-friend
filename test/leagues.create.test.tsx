@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,20 +54,20 @@ describe('League creation page', () => {
   });
   afterEach(cleanup);
 
-  it('matches the Pencil composition: header, name, dates card, minimum, create action, guidance', () => {
+  it('orders the form as the frames: name, description, how it ends, dates, minimum, notice, submit', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'New league' })).toBeTruthy();
-    expect(screen.getByText('Pádel & Amigos · one active League at a time')).toBeTruthy();
     const order = [
       name(),
-      screen.getByRole('radio', { name: /Fixed end date/ }),
-      screen.getByLabelText(/Start date/),
-      screen.getByLabelText(/End date/),
-      screen.getByLabelText(/Minimum matches for final award/),
-      screen.getByRole('button', { name: 'Create league' }),
+      screen.getByLabelText('Description'),
+      screen.getByRole('radiogroup', { name: 'How it ends' }),
+      screen.getByLabelText('Starts'),
+      screen.getByLabelText('Ends'),
+      screen.getByLabelText('Matches needed for the award'),
       screen.getByText(
-        'Only ranked competitive matches between these dates count. One league at a time.'
-      )
+        'Only ranked matches played between these dates count. Levels change as usual.'
+      ),
+      screen.getByRole('button', { name: 'Create league' })
     ];
     order
       .slice(1)
@@ -76,32 +76,85 @@ describe('League creation page', () => {
           order[index]!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy()
       );
-    // Defaults: Fixed End Date selected, starts today, minimum matches 1.
-    expect(screen.getByRole('radio', { name: /Fixed end date/ }).getAttribute('aria-checked')).toBe(
+    expect(screen.getByRole('radio', { name: 'On a date' }).getAttribute('aria-checked')).toBe(
       'true'
     );
-    expect(screen.getByLabelText<HTMLInputElement>(/Start date/).value).toBe(today);
-    expect(screen.getByLabelText<HTMLInputElement>(/Minimum matches for final award/).value).toBe(
-      '1'
-    );
+    expect(screen.getByLabelText<HTMLInputElement>('Starts').value).toBe(today);
+    expect(screen.getByLabelText<HTMLInputElement>('Matches needed for the award').value).toBe('1');
+    // "Optional" describes the field; it is not part of its name.
+    const noteId = screen.getByLabelText('Description').getAttribute('aria-describedby')!;
+    expect(document.getElementById(noteId.split(' ')[0]!)?.textContent).toBe('Optional');
   });
 
-  it('shows the live date summary for both modes', async () => {
+  it('shows the season length while typing and announces it after a pause', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByLabelText(/End date/), '2030-09-15');
-    expect(screen.getByText('Starts Jun 15, 2030 · Ends Sep 15, 2030')).toBeTruthy();
-    await user.click(screen.getByRole('radio', { name: /Manual/ }));
-    expect(screen.getByText('Starts Jun 15, 2030 · No end date')).toBeTruthy();
-    expect(screen.queryByLabelText(/End date/)).toBeNull();
+    const announced = () => screen.getByRole('status').textContent;
+    expect(screen.queryByText(/season\./, { ignore: 'output' })).toBeNull();
+    await user.type(screen.getByLabelText('Ends'), '2030-09-06');
+    // 15 June to 6 September is 84 days, both counted.
+    expect(screen.getByText('A 12-week season.')).toBeTruthy();
+    expect(announced()).toBe('');
+    await waitFor(() => expect(announced()).toBe('A 12-week season.'), { timeout: 3000 });
+    await user.clear(screen.getByLabelText('Ends'));
+    await user.type(screen.getByLabelText('Ends'), '2030-09-04');
+    expect(screen.getByText('An 82-day season.', { ignore: 'output' })).toBeTruthy();
+    // A wrong date hides the length.
+    await user.clear(screen.getByLabelText('Ends'));
+    await user.type(screen.getByLabelText('Ends'), '2030-06-15');
+    expect(screen.queryByText(/season\./, { ignore: 'output' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'When I end it' }));
+    expect(screen.getByText('Starts Jun 15. You decide when it ends.')).toBeTruthy();
+    expect(screen.queryByLabelText('Ends')).toBeNull();
+  });
+
+  it.each(['0', '101', ''])('rejects a minimum of "%s" and keeps what was typed', async (value) => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(name(), 'Autumn League');
+    await user.type(screen.getByLabelText('Ends'), '2030-09-15');
+    const minimum = screen.getByLabelText('Matches needed for the award');
+    await user.clear(minimum);
+    if (value) await user.type(minimum, value);
+    await user.click(screen.getByRole('button', { name: 'Create league' }));
+    expect(await screen.findByText('Enter a whole number from 1 to 100.')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(minimum));
+    expect(screen.getByLabelText<HTMLInputElement>('Ends').value).toBe('2030-09-15');
+    expect(mocks.createLeague).not.toHaveBeenCalled();
+  });
+
+  it('creates one League from a double tap', async () => {
+    mocks.createLeague.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(name(), 'Autumn League');
+    await user.type(screen.getByLabelText('Ends'), '2030-09-15');
+    await user.dblClick(screen.getByRole('button', { name: 'Create league' }));
+    expect(mocks.createLeague).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing while offline and says so', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    try {
+      const user = userEvent.setup();
+      renderPage();
+      await user.type(name(), 'Autumn League');
+      await user.type(screen.getByLabelText('Ends'), '2030-09-15');
+      await user.click(screen.getByRole('button', { name: 'Create league' }));
+      expect((await screen.findByRole('alert')).textContent).toContain('You are offline.');
+      expect(mocks.createLeague).not.toHaveBeenCalled();
+      expect(name().getAttribute('value')).toBe('Autumn League');
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    }
   });
 
   it('creates a Fixed End Date League and opens it', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), '  Autumn League ');
-    await user.type(screen.getByLabelText(/Description/), 'Weekly ladder');
-    await user.type(screen.getByLabelText(/End date/), '2030-09-15');
+    await user.type(screen.getByLabelText('Description'), 'Weekly ladder');
+    await user.type(screen.getByLabelText(/^Ends/), '2030-09-15');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     await waitFor(() => expect(mocks.createLeague).toHaveBeenCalledTimes(1));
     expect(mocks.createLeague.mock.calls[0]![0].data).toEqual({
@@ -126,9 +179,9 @@ describe('League creation page', () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), 'Open ladder');
-    await user.click(screen.getByRole('radio', { name: /Manual/ }));
-    await user.clear(screen.getByLabelText(/Minimum matches for final award/));
-    await user.type(screen.getByLabelText(/Minimum matches for final award/), '5');
+    await user.click(screen.getByRole('radio', { name: 'When I end it' }));
+    await user.clear(screen.getByLabelText('Matches needed for the award'));
+    await user.type(screen.getByLabelText('Matches needed for the award'), '5');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     await waitFor(() => expect(mocks.createLeague).toHaveBeenCalled());
     expect(mocks.createLeague.mock.calls[0]![0].data).toMatchObject({
@@ -144,15 +197,15 @@ describe('League creation page', () => {
     renderPage();
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     expect(mocks.createLeague).not.toHaveBeenCalled();
-    expect(await screen.findByText('Enter a League name.')).toBeTruthy();
-    expect(screen.getByText('A fixed end date needs an end date.')).toBeTruthy();
+    expect(await screen.findByText('Give the league a name.')).toBeTruthy();
+    expect(screen.getByText('Choose an end date.')).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(name()));
     expect(name().getAttribute('aria-invalid')).toBe('true');
     const describedBy = name().getAttribute('aria-describedby') ?? '';
     expect(
       describedBy
         .split(' ')
-        .some((id) => document.getElementById(id)?.textContent === 'Enter a League name.')
+        .some((id) => document.getElementById(id)?.textContent === 'Give the league a name.')
     ).toBe(true);
   });
 
@@ -160,23 +213,23 @@ describe('League creation page', () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), 'Autumn League');
-    await user.type(screen.getByLabelText(/End date/), '2030-06-01');
+    await user.type(screen.getByLabelText(/^Ends/), '2030-06-01');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
-    expect(await screen.findByText('End date must be after the start date.')).toBeTruthy();
+    expect(await screen.findByText('Choose a date after Jun 15.')).toBeTruthy();
     expect(mocks.createLeague).not.toHaveBeenCalled();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/End date/)));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Ends/)));
   });
 
   it('rejects a start date in the past', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), 'Autumn League');
-    const start = screen.getByLabelText(/Start date/);
+    const start = screen.getByLabelText(/^Starts/);
     await user.clear(start);
     await user.type(start, '2030-06-01');
-    await user.type(screen.getByLabelText(/End date/), '2030-09-01');
+    await user.type(screen.getByLabelText(/^Ends/), '2030-09-01');
     await user.click(screen.getByRole('button', { name: 'Create league' }));
-    expect(await screen.findByText('The start date cannot be in the past.')).toBeTruthy();
+    expect(await screen.findByText('Choose today or a later day.')).toBeTruthy();
     expect(mocks.createLeague).not.toHaveBeenCalled();
   });
 
@@ -184,16 +237,16 @@ describe('League creation page', () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), 'Autumn League');
-    await user.type(screen.getByLabelText(/End date/), '2030-09-15');
+    await user.type(screen.getByLabelText(/^Ends/), '2030-09-15');
     mocks.createLeague.mockRejectedValueOnce(new Error('LEAGUE_END_NOT_AFTER_START'));
     await user.click(screen.getByRole('button', { name: 'Create league' }));
-    expect(await screen.findByText('End date must be after the start date.')).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/End date/)));
+    expect(await screen.findByText('Choose a date after Jun 15.')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Ends/)));
 
     mocks.createLeague.mockRejectedValueOnce(new Error('LEAGUE_CREATION_DISABLED'));
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('League creation is turned off for members. Ask an Admin.');
+    expect(alert.textContent).toContain('League creation is turned off for members. Ask an Admin.');
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
@@ -201,7 +254,7 @@ describe('League creation page', () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(name(), 'Autumn League');
-    await user.type(screen.getByLabelText(/End date/), '2030-09-15');
+    await user.type(screen.getByLabelText(/^Ends/), '2030-09-15');
     mocks.createLeague.mockRejectedValue(new Error('LEAGUE_UNAVAILABLE'));
     await user.click(screen.getByRole('button', { name: 'Create league' }));
     await screen.findByRole('alert');
@@ -215,24 +268,26 @@ describe('League creation page', () => {
     expect(mocks.createLeague.mock.calls[2]![0].data.request_id).not.toBe(first);
   });
 
-  it('shows the one-Active guidance with a link to the Active League', () => {
+  it.each([
+    [{ end_date: '2030-08-20' }, 'One league at a time, until Aug 20'],
+    [{ end_mode: 'manual' as const, end_date: null }, 'One league at a time, until someone ends it']
+  ])('links to the Active League and says until when it holds the place', (league, meta) => {
     renderPage(
       makeLeagueList([
         makeLeagueDto({
           id: 'a1111111-1111-4111-8111-111111111111',
           name: 'Summer Ladder',
-          status: 'active'
+          status: 'active',
+          ...league
         })
       ])
     );
-    const note = screen.getByRole('note');
-    expect(within(note).getByText('Another league is active')).toBeTruthy();
-    expect(
-      within(note).getByText(
-        "This community already has one active league. A league starting now can't activate until Summer Ladder ends."
-      )
-    ).toBeTruthy();
-    expect(within(note).getByRole('link', { name: /Open Summer Ladder/ })).toBeTruthy();
+    const row = screen.getByRole('link', { name: 'Summer Ladder is still active' });
+    expect(row.getAttribute('href')).toBe(
+      `/community/${LEAGUE_COMMUNITY_ID}/leagues/a1111111-1111-4111-8111-111111111111`
+    );
+    expect(screen.getByText(meta)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create league' })).toBeTruthy();
   });
 
   it('replaces the form with guidance when members may not create Leagues', () => {

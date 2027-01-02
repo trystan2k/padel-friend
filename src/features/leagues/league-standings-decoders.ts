@@ -104,6 +104,7 @@ function sameSportingKey(a: LeagueStandingEntry, b: LeagueStandingEntry): boolea
     a.sets_won === b.sets_won
   );
 }
+const isFormer = (ref: string) => ref.startsWith('former-');
 function sortsBefore(a: LeagueStandingEntry, b: LeagueStandingEntry): boolean {
   if (a.wins !== b.wins) return a.wins > b.wins;
   if (a.losses !== b.losses) return a.losses < b.losses;
@@ -138,9 +139,12 @@ export function decodeLeagueStandings(value: unknown): LeagueStandingsResult {
       return;
     }
     if (sameSportingKey(previous, entry)) {
+      // The database orders a shared place by user id, then swaps a departed player's id for a
+      // "former-" key: only two live ids can be checked against each other.
+      const live = !isFormer(previous.user_id) && !isFormer(entry.user_id);
       if (
         entry.position !== previous.position ||
-        previous.user_id.toLowerCase() >= entry.user_id.toLowerCase()
+        (live && previous.user_id.toLowerCase() >= entry.user_id.toLowerCase())
       )
         fail();
     } else if (!sortsBefore(previous, entry) || entry.position !== index + 1) fail();

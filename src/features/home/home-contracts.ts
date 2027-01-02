@@ -1,3 +1,5 @@
+import type { CommunityTimezone } from '../community/community-settings';
+import type { LeagueEndMode } from '../leagues/league-contracts';
 import type { MatchCallerBadge, MatchEventRpcListRow } from '../matches/match-contracts';
 import type { ResultSetRow } from '../matches/match-result-model';
 import type { RatingProgressPoint } from '../player/rating-contracts';
@@ -129,7 +131,31 @@ export type HomeLeagueRow = {
   isSelf: boolean;
 };
 
+export type HomeLeagueStanding = HomeLeagueRow & {
+  matches: number;
+  draws: number;
+  sets_won: number;
+  sets_lost: number;
+  set_differential: number;
+};
+
+/** What the Ranking tab shows of the same League; Home itself renders none of it. */
+export type HomeLeagueDetail = {
+  timezone: CommunityTimezone;
+  start_date: string;
+  end_date: string | null;
+  end_mode: LeagueEndMode;
+  participants: number;
+  self: HomeLeagueStanding | null;
+  /** The nearest player above and below the caller, and one sharing the caller's place. */
+  ahead: HomeLeagueStanding | null;
+  behind: HomeLeagueStanding | null;
+  tied: HomeLeagueStanding | null;
+};
+
 export type HomeLeagueRank = {
+  /** Always read by the server; optional so that Home's own views need none of it. */
+  detail?: HomeLeagueDetail;
   league_id: string;
   name: string;
   /** Number of active Leagues in the community; the shown one is the deterministic first. */

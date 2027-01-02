@@ -12,14 +12,16 @@ const mocks = vi.hoisted(() => ({
   standings: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   versions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   audit: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-  viewer: vi.fn<(...args: unknown[]) => Promise<unknown>>()
+  viewer: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  context: vi.fn<(...args: unknown[]) => Promise<unknown>>()
 }));
 vi.mock('../src/features/leagues/league.functions', () => ({
   getLeague: mocks.getLeague,
   getLeagueStandings: mocks.standings,
   listLeagueStandingsVersions: mocks.versions,
   getLeagueStandingsAudit: mocks.audit,
-  getLeagueViewer: mocks.viewer
+  getLeagueViewer: mocks.viewer,
+  getLeagueViewerContext: mocks.context
 }));
 import { Route } from '../src/routes/_protected.community.$communityId.leagues.$leagueId';
 
@@ -52,6 +54,7 @@ describe('League detail route loader', () => {
     mocks.versions.mockResolvedValue({ versions: [] });
     mocks.audit.mockResolvedValue({ events: [] });
     mocks.viewer.mockResolvedValue({ user_id: 'u' });
+    mocks.context.mockResolvedValue({ next_match: null, awaiting_results: null });
   }
 
   it('loads detail, standings and versions for a former participant without requesting the audit', async () => {
@@ -80,6 +83,46 @@ describe('League detail route loader', () => {
       data: { league_id: LEAGUE_ID, standings_version: 2 }
     });
   });
+
+  it('reads the viewer context of an Active or a closed League, never of an Upcoming one', async () => {
+    for (const status of ['active', 'closed'] as const) {
+      arrange(makeLeagueDetail({ status }));
+      await loader()(context);
+      expect(mocks.context).toHaveBeenCalledWith({ data: { league_id: LEAGUE_ID } });
+    }
+    arrange(makeLeagueDetail({ status: 'upcoming' }));
+    await loader()(context);
+    expect(mocks.context).not.toHaveBeenCalled();
+  });
+
+  it('shows the current table for a version that does not exist, and says so', async () => {
+    arrange(makeLeagueDetail(closed));
+    mocks.standings.mockRejectedValueOnce(new Error('LEAGUE_STANDINGS_VERSION_NOT_FOUND'));
+    const loaded = await loader()({ ...context, deps: { version: 9 } });
+    expect(mocks.standings).toHaveBeenLastCalledWith({
+      data: { league_id: LEAGUE_ID, standings_version: null }
+    });
+    expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
+  });
+
+  it.each([true, [2], ' ', null])('drops version %j, which is not a number', (version) => {
+    const search = Route.options.validateSearch;
+    expect(typeof search === 'function' ? search({ version }) : null).toEqual({});
+  });
+
+  it.each(['2147483648', '1e20'])(
+    'treats version %s, above what the database holds, as unknown',
+    async (version) => {
+      arrange(makeLeagueDetail(closed));
+      const search = Route.options.validateSearch;
+      const deps = typeof search === 'function' ? search({ version }) : {};
+      const loaded = await loader()({ ...context, deps });
+      expect(mocks.standings).toHaveBeenCalledExactlyOnceWith({
+        data: { league_id: LEAGUE_ID, standings_version: null }
+      });
+      expect(loaded).toMatchObject({ unknownVersion: true, standingsError: null });
+    }
+  );
 
   it('never trusts a URL search flag as access: only the server detail decides', async () => {
     arrange(makeFormerParticipantDetail({ status: 'active' }));

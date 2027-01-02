@@ -117,7 +117,7 @@ export function standingsCells(counters: ExpectedCounters): string[] {
     counters.setsLost
   ]
     .map(String)
-    .concat(difference > 0 ? `+${difference}` : String(difference));
+    .concat(difference > 0 ? `+${difference}` : String(difference).replace('-', '\u2212'));
 }
 
 export type ReleaseLayout<T> = {

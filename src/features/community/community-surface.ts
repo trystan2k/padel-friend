@@ -2,9 +2,8 @@ import { trackReads, type ReadTracker } from '../../lib/read-failures';
 import { getHome } from '../home/home.functions';
 import { parseHomeSearch } from '../home/home.validators';
 import type { HomeData } from '../home/home-contracts';
-import { listMyLeagueCommunities } from '../leagues/league.functions';
-import { getMyPlayerProfile } from '../player/player.functions';
-import { loadRatingView } from '../player/rating-view';
+import { getLeagueViewerContext, listMyLeagueCommunities } from '../leagues/league.functions';
+import { getCommunitySkillRanking } from './community-ranking.functions';
 import {
   getCommunityAdminContext,
   listMyAdminCommunities,
@@ -77,21 +76,44 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
   ]);
   const selection = resolveCommunitySurface(home, validId ?? communityId);
   reads.mark(selection.status === 'error', '*');
-  if (selection.status === 'error' || selection.status === 'denied') return reads.done(selection);
+  const unread = home.unread;
+  reads.mark(unread === null, 'unread');
+  if (selection.status === 'error' || selection.status === 'denied')
+    return reads.done({ ...selection, unread });
   reads.mark(home.matches.status === 'error', 'matches');
   reads.mark(home.activity.status === 'error', 'activity');
-  reads.mark(home.ranking.status === 'error', 'ranking');
   if (view === 'ranking') {
-    if (selection.status !== 'ready') return reads.done(selection);
-    const [profile, rating] = await Promise.all([getMyPlayerProfile(), loadRatingView()]);
-    reads.answered(rating, 'level');
+    if (selection.status !== 'ready') return reads.done({ ...selection, unread });
+    const league = home.ranking.status === 'ok' ? home.ranking.value.league : null;
+    reads.mark(home.ranking.status === 'error' || league?.status === 'error', 'ranking');
+    // The next match belongs to the League shown: a lost League read keeps both.
+    reads.tie(['ranking'], ['viewer']);
+    // Each part fails alone.
+    const [members, viewer] = await Promise.all([
+      optional(
+        reads,
+        getCommunitySkillRanking({ data: { community_id: selection.selected.id } }),
+        null,
+        'members'
+      ),
+      league?.status === 'ok'
+        ? optional(
+            reads,
+            getLeagueViewerContext({ data: { league_id: league.value.league_id } }),
+            null,
+            'viewer'
+          )
+        : null
+    ]);
     return reads.done({
       ...selection,
       view,
       adminCommunities,
-      level: (rating.status === 'ok' ? rating.summary.summary : null) ?? profile,
-      profile,
-      ranking: home.ranking
+      unread,
+      asOf: home.asOf,
+      ranking: home.ranking,
+      members,
+      viewer
     } as const);
   }
   const adminId =
@@ -148,6 +170,7 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
     ...selection,
     view,
     adminCommunities,
+    unread,
     metadata,
     adminContext,
     joinRequests,

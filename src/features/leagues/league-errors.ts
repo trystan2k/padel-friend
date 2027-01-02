@@ -47,3 +47,16 @@ export function leagueErrorCode(error: unknown): LeagueErrorCode {
   );
   return matched ?? 'LEAGUE_UNAVAILABLE';
 }
+
+/** The reader may not see this League or community: an answer of the server, not a failed load. */
+export type LeagueRefusal = { refused: 'LEAGUE_FORBIDDEN' | 'LEAGUE_NOT_FOUND' };
+
+/**
+ * For a route loader's `catch`: a refusal becomes data, so the page is served without an error
+ * status; anything else is thrown again.
+ */
+export function leagueRefusal(error: unknown): LeagueRefusal {
+  const code = leagueErrorCode(error);
+  if (code === 'LEAGUE_FORBIDDEN' || code === 'LEAGUE_NOT_FOUND') return { refused: code };
+  throw error;
+}

@@ -19,6 +19,7 @@ import type {
   HomeData,
   HomeLeagueRank,
   HomeLeagueRow,
+  HomeLeagueStanding,
   HomeLineUp,
   HomeMatches,
   HomeOpenMatches,
@@ -261,7 +262,25 @@ async function readLeagueRank(
     losses: entry.losses,
     isSelf: entry.user_id === userId
   });
+  const standing = (
+    entry: (typeof standings.entries)[number] | undefined
+  ): HomeLeagueStanding | null =>
+    entry
+      ? {
+          ...row(entry),
+          matches: entry.matches,
+          draws: entry.draws,
+          sets_won: entry.sets_won,
+          sets_lost: entry.sets_lost,
+          set_differential: entry.set_differential
+        }
+      : null;
   const self = standings.entries.find((entry) => entry.user_id === userId);
+  // Entries come in table order, so the neighbours are the closest ones on each side.
+  const ahead = self && standings.entries.findLast((entry) => entry.position < self.position);
+  const behind = self && standings.entries.find((entry) => entry.position > self.position);
+  const tied =
+    self && standings.entries.find((entry) => entry !== self && entry.position === self.position);
   let movement: HomeLeagueRank['movement'] = null;
   if (self) {
     // Movement compares the live position with the latest committed (published) position only.
@@ -277,7 +296,18 @@ async function readLeagueRank(
       activeCountExact: !list.truncated,
       top: standings.entries.slice(0, HOME_LEAGUE_TOP).map(row),
       self: self ? row(self) : null,
-      movement
+      movement,
+      detail: {
+        timezone: league.timezone,
+        start_date: league.start_date,
+        end_date: league.end_date,
+        end_mode: league.end_mode,
+        participants: standings.entries.length,
+        self: standing(self),
+        ahead: standing(ahead),
+        behind: standing(behind),
+        tied: standing(tied)
+      }
     }
   };
 }

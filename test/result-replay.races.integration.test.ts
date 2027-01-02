@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { localSupabaseEnv } from './helpers/local-supabase-env';
 import {
   asRecord,
@@ -24,6 +24,7 @@ import {
   effectiveSources,
   executeRepair,
   queueCorrection,
+  realignStatisticsProjection,
   repairAttempts,
   repairJob,
   repairNow,
@@ -41,6 +42,9 @@ describe('result repair claim fencing on separate connections', { timeout: 120_0
   const connections: DedicatedSqlConnection[] = [];
   beforeAll(async () => {
     if (environment.env) world = await ratingWorld(environment.env, 'repair-fence');
+  });
+  afterAll(async () => {
+    if (environment.env) await realignStatisticsProjection();
   });
   afterEach(async () => {
     await Promise.all(connections.splice(0).map((connection) => connection.close()));

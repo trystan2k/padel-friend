@@ -93,7 +93,7 @@ async function unreadKinds(who: Actor) {
 const standings = (page: Page) => page.getByRole('region', { name: s.tableLabel });
 async function standingsCellsFor(page: Page, name: string) {
   if (!(await standings(page).isVisible()))
-    await page.getByText(s.allStats, { exact: true }).click();
+    await page.getByText(en.leagues.page.allStats, { exact: true }).click();
   await expect(standings(page)).toBeVisible();
   const row = standings(page)
     .getByRole('row')
@@ -177,7 +177,10 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
   const standingsPage = await w.openAs(w.observer);
   await standingsPage.goto(`/community/${w.f.community}/leagues/${w.leagueId}`);
   await waitForHydratedPage(standingsPage);
-  await expect(standingsPage.getByRole('heading', { name: s.title, exact: true })).toBeVisible();
+  // Before the first confirmed result there is no table yet.
+  await expect(
+    standingsPage.getByRole('heading', { name: en.leagues.page.noResultsTitle, exact: true })
+  ).toBeVisible();
   const zero = standingsCells({
     matches: 0,
     wins: 0,
@@ -186,7 +189,6 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
     setsWon: 0,
     setsLost: 0
   });
-  expect((await standingsCellsFor(standingsPage, reserve.name)).slice(1, 8)).toEqual(zero);
 
   // 5. Group 1 through the browser: organizer enters and submits, an eligible opposing player approves.
   const organizerRecord = await w.openAs(w.organizer);
@@ -242,6 +244,7 @@ test('membership to selected Home to Ranked League event, two quartets and a Res
     .poll(() => standingsAfter1(group1Winners[0]!), { timeout: CONVERGENCE_BUDGET_MS })
     .toEqual(standingsCells(expectedLeagueCounters('winner')));
   expect(await standingsAfter1(quartet2[0]!.name)).toEqual(zero);
+  expect(await standingsAfter1(reserve.name)).toEqual(zero);
 
   // 6. Group 2: the non-playing organizer submits, so one approver per team is required; the
   // recipient (on the second team) keeps Home mounted until the final approval lands.

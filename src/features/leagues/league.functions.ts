@@ -7,13 +7,17 @@ import type {
   LeagueCountersResult,
   LeagueDetailResult,
   LeagueDto,
-  LeagueListResult
+  LeagueFinishingPosition,
+  LeagueListResult,
+  LeagueViewerContext
 } from './league-contracts';
 import {
   decodeLeagueCounters,
   decodeLeagueDetail,
   decodeLeagueDto,
-  decodeLeagueList
+  decodeLeagueFinishingPositions,
+  decodeLeagueList,
+  decodeLeagueViewerContext
 } from './league-decoders';
 import { leagueErrorFromDatabase } from './league-errors';
 import type {
@@ -219,6 +223,32 @@ export const closeLeague = createServerFn({ method: 'POST' })
     }
     emitDiagnostic('league.close', 'success');
     return decoded(decodeLeagueDto, result);
+  });
+
+/** The caller's finishing place on the closed Leagues of one community. */
+export const getMyLeaguePositions = createServerFn({ method: 'GET' })
+  .validator(validateLeagueCommunity)
+  .handler(async ({ data }): Promise<LeagueFinishingPosition[]> => {
+    const { client } = await authenticatedClient();
+    const { data: result, error } = await client.rpc('get_my_league_positions', {
+      p_community_id: data.community_id
+    });
+    // guard-allow: dynamic-error — closed LeagueErrorCode union
+    if (error) throw new Error(leagueErrorFromDatabase(error));
+    return decoded(decodeLeagueFinishingPositions, result);
+  });
+
+/** The caller's next match, waiting results and place per version in one League. */
+export const getLeagueViewerContext = createServerFn({ method: 'GET' })
+  .validator(validateLeagueId)
+  .handler(async ({ data }): Promise<LeagueViewerContext> => {
+    const { client } = await authenticatedClient();
+    const { data: result, error } = await client.rpc('get_league_viewer_context', {
+      p_league_id: data.league_id
+    });
+    // guard-allow: dynamic-error — closed LeagueErrorCode union
+    if (error) throw new Error(leagueErrorFromDatabase(error));
+    return decoded(decodeLeagueViewerContext, result);
   });
 
 /** Communities where the caller is an active member: entry points for League navigation. */

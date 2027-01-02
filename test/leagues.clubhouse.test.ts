@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 const sentenceCase = (copy: string) => copy === copy.charAt(0).toUpperCase() + copy.slice(1);
 
 describe('league Clubhouse implementation', () => {
-  it('builds the league index from its own Clubhouse styles and the shared top bar', () => {
+  it('builds the Leagues tab under the shared Community head', () => {
     const source = readFileSync(
       new URL('../src/features/leagues/LeagueListPage.tsx', import.meta.url),
       'utf8'
     );
     expect(source).toContain("from './league-index.styles'");
-    expect(source).toContain('<TopBar');
+    expect(source).toContain('<CommunityHead');
+    expect(source).not.toContain('<TopBar');
     expect(source).not.toContain('styles.itemLink');
   });
 
@@ -23,9 +24,9 @@ describe('league Clubhouse implementation', () => {
       copy.form.submit,
       copy.form.endModeLegend,
       copy.form.mode.manual,
-      copy.form.conflict.title,
-      copy.history.correctionBanner,
-      copy.former.title,
+      copy.form.active.title.replace('{{name}}', 'Autumn'),
+      copy.history.olderVersion,
+      copy.former.notice,
       copy.detail.close,
       copy.detail.closeConfirm.confirm,
       copy.detail.closeConfirm.cancel
@@ -33,7 +34,6 @@ describe('league Clubhouse implementation', () => {
       expect(sentenceCase(value)).toBe(true);
       expect(value).not.toBe(value.toUpperCase());
     }
-    expect(copy.form.conflict.body).toContain('{{name}}');
-    expect(copy.form.conflict.review).toContain('{{name}}');
+    expect(copy.form.active.title).toContain('{{name}}');
   });
 });

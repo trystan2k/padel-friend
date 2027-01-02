@@ -53,7 +53,7 @@ export type LeagueFormInput = {
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isCalendarDate = (value: string) => {
+export const isCalendarDate = (value: string) => {
   const instant = DATE.test(value) ? Date.parse(`${value}T00:00:00Z`) : Number.NaN;
   return Number.isFinite(instant) && new Date(instant).toISOString().startsWith(value);
 };
@@ -170,20 +170,4 @@ export function formatLeagueDay(date: string, locale: string): string {
     day: '2-digit',
     timeZone: 'UTC'
   }).format(new Date(`${date}T00:00:00Z`));
-}
-
-export function formatLeagueInstant(
-  iso: string,
-  locale: string,
-  timeZone: CommunityTimezone
-): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-    timeZoneName: 'short'
-  }).format(new Date(iso));
 }

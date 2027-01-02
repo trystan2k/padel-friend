@@ -129,6 +129,25 @@ describe('League standings decoder', () => {
     ).toThrow('INVALID_LEAGUE_RESPONSE');
   });
 
+  // The database orders a shared place by the real user id and only then swaps a departed player's id
+  // for the former key, so that key says nothing about its slot.
+  it.each([
+    ['live', standings],
+    ['final', (entries: unknown[]) => final({ entries })]
+  ])('accepts a former key in any slot of a shared place (%s)', (_source, payload) => {
+    const former = (n: number, key: string) =>
+      entry(n, { user_id: `former-${key}`, display_name: null });
+    for (const entries of [
+      [former(1, 'fedcba9876543210'), entry(2)],
+      [entry(1), former(2, '0123456789abcdef'), entry(3)],
+      [former(1, 'fedcba9876543210'), former(2, '0123456789abcdef')]
+    ])
+      expect(decodeLeagueStandings(payload(entries)).entries).toHaveLength(entries.length);
+    expect(() => decodeLeagueStandings(payload([entry(2), entry(1)]))).toThrow(
+      'INVALID_LEAGUE_RESPONSE'
+    );
+  });
+
   it('accepts zero rows below the threshold and Draw-only records without reordering', () => {
     const zero = (n: number, position: number) =>
       entry(n, {
