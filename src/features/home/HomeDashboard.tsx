@@ -40,6 +40,15 @@ function rankOf(
   };
 }
 
+/** Only an admin is told a count; none and a failed read both show nothing. */
+function joinRequestsOf(home: HomeData) {
+  const communityId = home.selection.selectedId;
+  const community = home.my_communities?.find(({ id }) => id === communityId);
+  if (community?.relation !== 'member' || community.role !== 'admin') return null;
+  const count = community.pending_count ?? 0;
+  return count > 0 ? { communityId: community.id, count } : null;
+}
+
 /**
  * Home (frames hKncV, UESso, tcgh1): header, greeting, next match, attention, places and level.
  * The bottom navigation is the protected shell's.
@@ -144,7 +153,11 @@ export function HomeDashboard({
         {home && (
           <SwitchingContent switching={pending !== null}>
             <NextMatchSection home={home} playerName={displayName} />
-            <ActionsSection section={home.actions} timezone={zone} />
+            <ActionsSection
+              section={home.actions}
+              joinRequests={joinRequestsOf(home)}
+              timezone={zone}
+            />
             {home.matches.status !== 'error' && (
               <PlacesSection section={home.places} timezone={zone} />
             )}

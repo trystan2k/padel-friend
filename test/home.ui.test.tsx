@@ -647,6 +647,78 @@ describe('Home dashboard', () => {
     expect(screen.getByText('2 results awaiting review at Centre Court')).toBeTruthy();
   });
 
+  const member = (id: string, role: 'admin' | 'member', pending_count: number | null) => ({
+    id,
+    name: id === A ? 'Alpha Club' : 'Beta Club',
+    relation: 'member' as const,
+    role,
+    member_count: 24,
+    pending_count
+  });
+  const joinRow = () => screen.queryByRole('link', { name: /want(s)? to join/ });
+
+  it.each([
+    ['en' as const, 1, '1 person wants to join', 'Review their requests'],
+    ['en' as const, 3, '3 people want to join', 'Review their requests'],
+    ['pt-BR' as const, 1, '1 pessoa quer entrar', 'Analisar os pedidos'],
+    ['pt-BR' as const, 3, '3 pessoas querem entrar', 'Analisar os pedidos'],
+    ['es' as const, 1, '1 persona quiere unirse', 'Revisar sus solicitudes'],
+    ['es' as const, 3, '3 personas quieren unirse', 'Revisar sus solicitudes']
+  ])(
+    'puts the join requests first in attention for an admin in %s (%s)',
+    (locale, count, title, meta) => {
+      view(home({ my_communities: [member(A, 'admin', count)] }), {}, locale);
+      const row = screen.getByRole('link', { name: title, description: meta });
+      expect(row.getAttribute('href')).toBe(`/community/${A}/admin/requests`);
+      // Above the match actions, in the same list.
+      const list = row.closest('ul')!;
+      expect(within(list).getAllByRole('link')[0]).toBe(row);
+      expect(within(list).getAllByRole('link')).toHaveLength(2);
+    }
+  );
+
+  it.each<[string, HomeData['my_communities']]>([
+    ['a member', [member(A, 'member', null)]],
+    ['no request waiting', [member(A, 'admin', 0)]],
+    ['an unknown count', [member(A, 'admin', null)]],
+    ['a failed read', null],
+    ['requests in another community only', [member(A, 'admin', 0), member(B, 'admin', 4)]]
+  ])('shows no join requests to %s', (_name, my_communities) => {
+    view(noMatch({ my_communities }));
+    expect(screen.queryByRole('region', { name: 'Needs your attention' })).toBeNull();
+    expect(joinRow()).toBeNull();
+  });
+
+  it.each<[string, HomeData['actions']]>([
+    ['there is nothing else', { status: 'empty' }],
+    ['the match actions are unavailable', { status: 'unavailable' }],
+    ['the match actions failed', { status: 'error' }],
+    ['the match actions are incomplete', { status: 'ok', value: { items: [], partial: true } }]
+  ])('still shows the join requests when %s', (_name, actions) => {
+    view(noMatch({ actions, my_communities: [member(A, 'admin', 3)] }));
+    const box = region('Needs your attention');
+    expect(within(box).getByRole('link', { name: '3 people want to join' })).toBeTruthy();
+    expect(within(box).queryByRole('alert') !== null).toBe(actions.status === 'error');
+    expect(within(box).queryByRole('status') !== null).toBe(actions.status === 'ok');
+  });
+
+  it('never carries the join requests of the community being left', async () => {
+    const my_communities = [member(A, 'admin', 3), member(B, 'admin', 5)];
+    const next = home({
+      my_communities,
+      selection: { selectedId: B, requestedUnavailable: false }
+    });
+    const { rerenderWith } = view(home({ my_communities }));
+    await switchTo('Beta Club', new Promise(() => {}));
+    // The old row is inside the hidden box while the switcher already names the new community.
+    expect(screen.getByText('3 people want to join').closest('[aria-busy="true"]')).not.toBeNull();
+    rerenderWith(next);
+    expect(screen.queryByText('3 people want to join')).toBeNull();
+    expect(screen.getByRole('link', { name: '5 people want to join' }).getAttribute('href')).toBe(
+      `/community/${B}/admin/requests`
+    );
+  });
+
   it('shows the level with its real change, chart, reliability and community rank', () => {
     view(home(), { level, levelTrend: trend(0.06) });
     const box = region('Your level');

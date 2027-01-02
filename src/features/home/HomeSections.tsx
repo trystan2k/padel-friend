@@ -251,47 +251,70 @@ function actionCopy(
   }
 }
 
-/** Hidden with nothing to do, unless a failed read may be hiding something. */
+/** People waiting for an admin of the community on screen. */
+export type HomeJoinRequests = { communityId: string; count: number };
+
+/**
+ * Hidden with nothing to do, unless a failed read may be hiding something. Join requests come from
+ * their own read, so they show whatever became of the match actions.
+ */
 export function ActionsSection({
   section,
+  joinRequests,
   timezone
 }: {
   section: HomeSection<{ items: HomeAction[]; partial: boolean }>;
+  joinRequests: HomeJoinRequests | null;
   timezone: string | null;
 }) {
   const { t, locale } = useFormat();
-  if (
+  const noActions =
     section.status === 'empty' ||
     section.status === 'unavailable' ||
-    (section.status === 'ok' && section.value.items.length === 0 && !section.value.partial)
-  )
-    return null;
+    (section.status === 'ok' && section.value.items.length === 0 && !section.value.partial);
+  if (noActions && !joinRequests) return null;
+  const items = section.status === 'ok' ? section.value.items : [];
   return (
     <HomeRegion id="home-actions" title={t('home.actions.title')}>
-      <Outcome section={section} empty="home.sectionUnavailable">
-        {({ items, partial }) => (
-          <>
-            {partial && (
-              <Notice tone="neutral" render={<output />}>
-                {t('home.actions.partial')}
-              </Notice>
-            )}
-            {items.length > 0 && (
-              <Card render={<ul />} xstyle={s.rows}>
-                {items.map((item) => (
-                  <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.rowItem)}>
-                    <ListRow
-                      {...actionCopy(t, locale, item, timezone)}
-                      {...ACTION_ICON[item.kind]}
-                      render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
-                    />
-                  </li>
-                ))}
-              </Card>
-            )}
-          </>
-        )}
-      </Outcome>
+      {section.status === 'ok' && section.value.partial && (
+        <Notice tone="neutral" render={<output />}>
+          {t('home.actions.partial')}
+        </Notice>
+      )}
+      {(joinRequests || items.length > 0) && (
+        <Card render={<ul />} xstyle={s.rows}>
+          {joinRequests && (
+            <li {...stylex.props(s.rowItem)}>
+              <ListRow
+                icon="user-plus"
+                tone="green"
+                title={t('communitySurface.joinRequests', { count: joinRequests.count })}
+                meta={t('communitySurface.reviewRequests')}
+                render={
+                  <Link
+                    to="/community/$communityId/admin/requests"
+                    params={{ communityId: joinRequests.communityId }}
+                  />
+                }
+              />
+            </li>
+          )}
+          {items.map((item) => (
+            <li key={`${item.kind}-${item.event_id}`} {...stylex.props(s.rowItem)}>
+              <ListRow
+                {...actionCopy(t, locale, item, timezone)}
+                {...ACTION_ICON[item.kind]}
+                render={<Link to="/matches/$eventId" params={{ eventId: item.event_id }} />}
+              />
+            </li>
+          ))}
+        </Card>
+      )}
+      {section.status === 'error' && (
+        <Outcome section={section} empty="home.sectionUnavailable">
+          {() => null}
+        </Outcome>
+      )}
     </HomeRegion>
   );
 }
