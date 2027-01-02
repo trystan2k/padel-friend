@@ -1,13 +1,16 @@
 import { toClientError } from '../../lib/client-error.server';
 import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
-import { readMemberships, readUnread } from '../community/memberships.server';
+import { readMemberships, readMyCommunities, readUnread } from '../community/memberships.server';
+import type { MyCommunity } from '../community/my-communities';
 import type { HomeCommunity } from '../home/home-contracts';
 import type { PlayerClient } from '../player/player.server';
 
 export type MatchesChrome = {
   /** Null when they could not be read. */
   communities: HomeCommunity[] | null;
+  /** For the switcher: also requests and invitations. Null when it could not be read. */
+  my_communities: MyCommunity[] | null;
   /** Null means all communities. */
   community_id: string | null;
   /** The requested community is not one of the caller's. */
@@ -44,8 +47,9 @@ export async function readMatchesChrome(
   userId: string,
   input: { community_id: string | null }
 ): Promise<MatchesChrome> {
-  const [communities, unread, level] = await Promise.all([
+  const [communities, myCommunities, unread, level] = await Promise.all([
     orElse<HomeCommunity[] | null>(readMemberships(client, userId, new Date().toISOString()), null),
+    orElse<MyCommunity[] | null>(readMyCommunities(client), null),
     orElse(readUnread(client), null),
     orElse(readLevel(client, userId), undefined)
   ]);
@@ -56,6 +60,7 @@ export async function readMatchesChrome(
     !communities.some(({ id }) => id === input.community_id);
   return {
     communities,
+    my_communities: myCommunities,
     community_id: unavailable ? null : input.community_id,
     unavailable,
     unread,

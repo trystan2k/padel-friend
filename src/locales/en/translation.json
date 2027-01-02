@@ -26,7 +26,6 @@
     "joinCountUnavailable": "Join request count unavailable.",
     "joinRequests_one": "{{count}} person wants to join",
     "joinRequests_other": "{{count}} people want to join",
-    "joinRequestsAtLeast_other": "{{count}}+ people want to join",
     "joinRequestsNone": "No one is waiting to join",
     "upcoming": "Upcoming matches",
     "noUpcoming": "No upcoming matches to show.",

@@ -121,6 +121,7 @@ function pageData({
   return {
     chrome: {
       communities: [{ id: clubId, name: 'Club Norte' }],
+      my_communities: [],
       community_id: applied.community_id,
       unavailable: false,
       unread: 0,

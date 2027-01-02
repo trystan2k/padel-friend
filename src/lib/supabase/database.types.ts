@@ -5209,6 +5209,7 @@ export type Database = {
       }
       classify_match_result_sets: { Args: { p_sets: Json }; Returns: string }
       close_league: { Args: { p_expected_version: number; p_league_id: string }; Returns: Json }
+      community_inviter_name: { Args: { p_issued_by: string }; Returns: string }
       complete_match_player_add_locked: {
         Args: { p_new_identity: boolean; p_operation_id: string; p_user_id: string }
         Returns: undefined
@@ -5350,6 +5351,21 @@ export type Database = {
           user_id: string
           valid_from: string
           valid_until: string
+        }[]
+      }
+      get_community_overview: {
+        Args: { p_community_id: string }
+        Returns: {
+          active_this_week: number
+          city_label: string
+          description: string
+          join_policy: Database["public"]["Enums"]["community_join_policy"]
+          member_count: number
+          name: string
+          pending_count: number
+          role: Database["public"]["Enums"]["community_member_role"]
+          upcoming_count: number
+          visibility: Database["public"]["Enums"]["community_visibility"]
         }[]
       }
       get_community_settings: {
@@ -6001,6 +6017,20 @@ export type Database = {
       list_match_league_options: {
         Args: { p_community_id: string; p_date: string; p_start_time: string }
         Returns: Json
+      }
+      list_my_communities: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          community_id: string
+          expires_at: string
+          inviter_name: string
+          member_count: number
+          name: string
+          pending_count: number
+          relation: string
+          role: Database["public"]["Enums"]["community_member_role"]
+          since: string
+        }[]
       }
       list_my_level_review_requests: {
         Args: { p_after_created_at?: string; p_after_id?: string; p_limit?: number }

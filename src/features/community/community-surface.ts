@@ -4,31 +4,12 @@ import { parseHomeSearch } from '../home/home.validators';
 import type { HomeData } from '../home/home-contracts';
 import { getLeagueViewerContext, listMyLeagueCommunities } from '../leagues/league.functions';
 import { getCommunitySkillRanking } from './community-ranking.functions';
-import {
-  getCommunityAdminContext,
-  listMyAdminCommunities,
-  searchCommunityMembers
-} from './community-admin.functions';
+import { getCommunityAdminContext, listMyAdminCommunities } from './community-admin.functions';
 import { listMyCommunityNotifications } from './community-request.functions';
-import { getPublicCommunity } from './community.functions';
+import { getCommunityOverview } from './community.functions';
 
 export type CommunityView = 'overview' | 'ranking';
 export type RankingKind = 'skill' | 'league';
-
-/** Same page size the admin lists read, so one page proves a count only when it is not full. */
-export const JOIN_REQUEST_PAGE_SIZE = 50;
-
-/**
- * Pending join requests as far as one authorized page proves: exact when the page is not full,
- * otherwise a lower bound (the search has no total). Non-admins and failed reads are unavailable.
- */
-export type JoinRequestCount =
-  | { status: 'ok'; total: number; exact: boolean }
-  | { status: 'unavailable' };
-
-export function joinRequestCount(rows: readonly unknown[]): JoinRequestCount {
-  return { status: 'ok', total: rows.length, exact: rows.length < JOIN_REQUEST_PAGE_SIZE };
-}
 
 export function parseRankingSearch(search: Record<string, unknown>): { by?: 'league' } {
   return search.by === 'league' ? { by: 'league' } : {};
@@ -65,14 +46,7 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
   const [home, adminCommunities] = await Promise.all([
     getHome({ data: { community_id: validId } }),
     // Without it the admin's own reads are skipped too.
-    optional(
-      reads,
-      listMyAdminCommunities(),
-      [],
-      'adminCommunities',
-      'adminContext',
-      'joinRequests'
-    )
+    optional(reads, listMyAdminCommunities(), [], 'adminCommunities', 'adminContext')
   ]);
   const selection = resolveCommunitySurface(home, validId ?? communityId);
   reads.mark(selection.status === 'error', '*');
@@ -82,8 +56,10 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
     return reads.done({ ...selection, unread });
   reads.mark(home.matches.status === 'error', 'matches');
   reads.mark(home.activity.status === 'error', 'activity');
+  reads.mark(home.my_communities === null, 'my_communities');
+  const { my_communities } = home;
   if (view === 'ranking') {
-    if (selection.status !== 'ready') return reads.done({ ...selection, unread });
+    if (selection.status !== 'ready') return reads.done({ ...selection, unread, my_communities });
     const league = home.ranking.status === 'ok' ? home.ranking.value.league : null;
     reads.mark(home.ranking.status === 'error' || league?.status === 'error', 'ranking');
     // The next match belongs to the League shown: a lost League read keeps both.
@@ -110,6 +86,7 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
       view,
       adminCommunities,
       unread,
+      my_communities,
       asOf: home.asOf,
       ranking: home.ranking,
       members,
@@ -120,14 +97,14 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
     selection.status === 'ready' && adminCommunities.some(({ id }) => id === selection.selected.id)
       ? selection.selected.id
       : null;
-  const unavailable: JoinRequestCount = { status: 'unavailable' };
-  const [metadata, adminContext, joinRequests, leagueCommunities, inbox] = await Promise.all([
+  const [overview, adminContext, leagueCommunities, inbox] = await Promise.all([
     selection.status === 'ready'
       ? optional(
           reads,
-          getPublicCommunity({ data: { community_id: selection.selected.id } }),
+          getCommunityOverview({ data: { community_id: selection.selected.id } }),
           undefined,
-          'metadata'
+          'overview',
+          'joinRequests'
         )
       : null,
     adminId
@@ -138,23 +115,6 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
           'adminContext'
         )
       : null,
-    // Read only for the selected community's admins; everyone else never triggers the request.
-    adminId
-      ? optional(
-          reads,
-          searchCommunityMembers({
-            data: {
-              community_id: adminId,
-              query: '',
-              status: 'pending',
-              offset: 0,
-              limit: JOIN_REQUEST_PAGE_SIZE
-            }
-          }).then(joinRequestCount),
-          unavailable,
-          'joinRequests'
-        )
-      : unavailable,
     optional(reads, listMyLeagueCommunities(), [], 'leagueCommunities'),
     optional(
       reads,
@@ -171,9 +131,13 @@ export async function loadCommunitySurface(communityId: string | null, view: Com
     view,
     adminCommunities,
     unread,
-    metadata,
+    my_communities,
+    overview,
     adminContext,
-    joinRequests,
+    joinRequests:
+      typeof overview?.pending_count === 'number'
+        ? ({ status: 'ok', total: overview.pending_count } as const)
+        : ({ status: 'unavailable' } as const),
     leagueCommunities,
     inbox,
     matches: home.matches,

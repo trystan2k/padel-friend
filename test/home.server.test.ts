@@ -62,6 +62,7 @@ function fakeClient(options: {
   };
   const rpc: Rpc = {
     count_my_unread_notifications: () => ({ data: 4, error: null }),
+    list_my_communities: () => ({ data: [], error: null }),
     list_match_events: () => ({ data: [], error: null }),
     list_match_event_registration_requests: () => ({ data: [], error: null }),
     list_leagues: () => ({ data: { leagues: [], truncated: false }, error: null }),
@@ -443,6 +444,45 @@ describe('readHome', () => {
     });
     const home = await readHome(client, USER, { community_id: null });
     expect(home.communities).toEqual({ status: 'error' });
+  });
+
+  it('keeps the names when the switcher rows cannot be read, and rejects a lost session', async () => {
+    const row = {
+      community_id: A,
+      name: 'Alpha',
+      relation: 'invited',
+      role: null,
+      member_count: null,
+      pending_count: null,
+      inviter_name: null,
+      since: '2030-01-01T00:00:00Z',
+      expires_at: '2030-01-08T00:00:00Z'
+    };
+    const read = (reply: Reply) =>
+      readHome(fakeClient({ rpc: { list_my_communities: () => reply } }).client, USER, {
+        community_id: null
+      });
+    expect((await read({ data: [row], error: null })).my_communities).toEqual([
+      {
+        id: A,
+        name: 'Alpha',
+        relation: 'invited',
+        inviter_name: null,
+        since: row.since,
+        expires_at: row.expires_at
+      }
+    ]);
+    for (const reply of [
+      { data: null, error: { message: 'boom' } },
+      { data: [{ ...row, relation: 'stranger' }], error: null }
+    ]) {
+      const home = await read(reply);
+      expect(home.my_communities).toBeNull();
+      expect(home.communities.status).toBe('ok');
+    }
+    await expect(read({ data: null, error: { code: 'PGRST301' } })).rejects.toThrow(
+      'UNAUTHENTICATED'
+    );
   });
 
   it('keeps the unread count unknown instead of zero when its read fails', async () => {

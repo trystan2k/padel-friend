@@ -3,6 +3,7 @@ import { assertSession } from '../../lib/session-loss.server';
 import type { HomeCommunity } from '../home/home-contracts';
 import { sortCommunities } from '../home/home-model';
 import type { PlayerClient } from '../player/player.server';
+import { decodeMyCommunities, type MyCommunity } from './my-communities';
 
 const MEMBERSHIP_PAGE = 50;
 const MEMBERSHIP_MAX_PAGES = 10;
@@ -49,6 +50,14 @@ export async function readMemberships(
     })
   );
   return sortCommunities(found.flat());
+}
+
+/** Memberships, pending requests and open invitations of the caller, in switcher order. */
+export async function readMyCommunities(client: PlayerClient): Promise<MyCommunity[]> {
+  const { data, error } = await client.rpc('list_my_communities');
+  assertSession(error);
+  if (error) throw new Error('MEMBERSHIPS_UNAVAILABLE');
+  return decodeMyCommunities(data);
 }
 
 /** Null when unknown. */

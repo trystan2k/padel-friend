@@ -18,6 +18,8 @@ import {
   validateGetCommunitySettings,
   validatePublicCommunity
 } from './community.validators';
+import { readMyCommunities } from './memberships.server';
+import { decodeCommunityOverview } from './my-communities';
 
 const joinErrors: Record<string, string> = {
   '28000': 'UNAUTHENTICATED',
@@ -77,6 +79,27 @@ export const getPublicCommunity = createServerFn({ method: 'GET' })
       .maybeSingle();
     if (error) throw toClientError(error);
     return community === null ? null : validatePublicCommunity(community);
+  });
+
+export const listMyCommunities = createServerFn({ method: 'GET' }).handler(async () => {
+  const { client } = await requireAuthenticatedClient();
+  try {
+    return await readMyCommunities(client);
+  } catch (error) {
+    throw toClientError(error);
+  }
+});
+
+/** Null for anybody who is not an active member. */
+export const getCommunityOverview = createServerFn({ method: 'GET' })
+  .validator(validateGetPublicCommunity)
+  .handler(async ({ data }) => {
+    const { client } = await requireAuthenticatedClient();
+    const { data: overview, error } = await client
+      .rpc('get_community_overview', { p_community_id: data.community_id })
+      .maybeSingle();
+    if (error) throw toClientError(error);
+    return overview === null ? null : decodeCommunityOverview(overview);
   });
 
 export const createCommunity = createServerFn({ method: 'POST' })

@@ -5,7 +5,7 @@ import type { HomeData } from '../src/features/home/home-contracts';
 const {
   getHome,
   listMyAdminCommunities,
-  searchCommunityMembers,
+  getCommunityOverview,
   getCommunitySkillRanking,
   getLeagueViewerContext
 } = vi.hoisted(() => ({
@@ -13,17 +13,15 @@ const {
   getLeagueViewerContext: vi.fn<(request: unknown) => Promise<unknown>>(),
   getHome: vi.fn<(request: { data: { community_id: string | null } }) => Promise<HomeData>>(),
   listMyAdminCommunities: vi.fn<() => Promise<{ id: string; name: string }[]>>(async () => []),
-  searchCommunityMembers:
-    vi.fn<(request: { data: Record<string, unknown> }) => Promise<unknown[]>>()
+  getCommunityOverview: vi.fn<(request: unknown) => Promise<unknown>>()
 }));
 vi.mock('../src/features/home/home.functions', () => ({ getHome }));
 vi.mock('../src/features/community/community-admin.functions', () => ({
   listMyAdminCommunities,
-  getCommunityAdminContext: vi.fn<() => Promise<null>>(async () => null),
-  searchCommunityMembers
+  getCommunityAdminContext: vi.fn<() => Promise<null>>(async () => null)
 }));
 vi.mock('../src/features/community/community.functions', () => ({
-  getPublicCommunity: vi.fn<() => Promise<null>>(async () => null)
+  getCommunityOverview
 }));
 vi.mock('../src/features/leagues/league.functions', () => ({
   listMyLeagueCommunities: async () => [],
@@ -40,8 +38,6 @@ vi.mock('../src/features/community/community-request.functions', () => ({
 }));
 
 import {
-  JOIN_REQUEST_PAGE_SIZE,
-  joinRequestCount,
   loadCommunitySurface,
   parseRankingSearch,
   resolveCommunitySurface
@@ -52,6 +48,7 @@ const selected = { id, name: 'Club' };
 const home: HomeData = {
   asOf: '2030-06-01T12:00:00.000Z',
   communities: { status: 'ok', value: [selected] },
+  my_communities: [],
   selection: { selectedId: id, requestedUnavailable: false },
   matches: { status: 'empty' },
   actions: { status: 'empty' },
@@ -136,62 +133,35 @@ describe('community surface loader', () => {
     });
   });
 
-  it('reads join requests once for the selected community admin and proves exact counts only from a short page', async () => {
-    listMyAdminCommunities.mockResolvedValueOnce([selected]);
-    searchCommunityMembers.mockResolvedValueOnce([{}, {}, {}]);
+  it('takes the numbers and the exact request count from the overview of the selected community', async () => {
+    const overview = { visibility: 'private', member_count: 70, pending_count: 63 };
+    getCommunityOverview.mockResolvedValueOnce(overview);
     getHome.mockResolvedValueOnce(home);
     await expect(loadCommunitySurface(id, 'overview')).resolves.toMatchObject({
-      joinRequests: { status: 'ok', total: 3, exact: true }
+      overview,
+      my_communities: [],
+      joinRequests: { status: 'ok', total: 63 }
     });
-    expect(searchCommunityMembers).toHaveBeenCalledTimes(1);
-    expect(searchCommunityMembers).toHaveBeenLastCalledWith({
-      data: {
-        community_id: id,
-        query: '',
-        status: 'pending',
-        offset: 0,
-        limit: JOIN_REQUEST_PAGE_SIZE
-      }
-    });
+    expect(getCommunityOverview).toHaveBeenLastCalledWith({ data: { community_id: id } });
   });
 
-  it('presents an exact zero and a full page as a lower bound', () => {
-    expect(joinRequestCount([])).toEqual({ status: 'ok', total: 0, exact: true });
-    expect(joinRequestCount(Array.from({ length: JOIN_REQUEST_PAGE_SIZE }))).toEqual({
-      status: 'ok',
-      total: JOIN_REQUEST_PAGE_SIZE,
-      exact: false
-    });
-  });
-
-  it('never reads join requests for a non-admin or an admin of another community', async () => {
-    searchCommunityMembers.mockClear();
-    listMyAdminCommunities.mockResolvedValueOnce([]);
+  it('has no request count for a member who is not an admin', async () => {
+    getCommunityOverview.mockResolvedValueOnce({ pending_count: null });
     getHome.mockResolvedValueOnce(home);
     await expect(loadCommunitySurface(id, 'overview')).resolves.toMatchObject({
       joinRequests: { status: 'unavailable' }
     });
-    listMyAdminCommunities.mockResolvedValueOnce([
-      { id: '00000000-0000-4000-8000-00000000000b', name: 'Other' }
-    ]);
-    getHome.mockResolvedValueOnce(home);
-    await expect(loadCommunitySurface(id, 'overview')).resolves.toMatchObject({
-      joinRequests: { status: 'unavailable' }
-    });
-    expect(searchCommunityMembers).not.toHaveBeenCalled();
   });
 
   it('localizes a failed non-authentication read as unavailable and rethrows authentication', async () => {
-    listMyAdminCommunities.mockResolvedValue([selected]);
-    getHome.mockResolvedValue(home);
-    searchCommunityMembers.mockRejectedValueOnce(new Error('boom'));
+    getHome.mockResolvedValue({ ...home, my_communities: null });
+    getCommunityOverview.mockRejectedValueOnce(new Error('boom'));
     await expect(loadCommunitySurface(id, 'overview')).resolves.toMatchObject({
-      joinRequests: { status: 'unavailable' }
+      joinRequests: { status: 'unavailable' },
+      readFailures: ['my_communities', 'overview+joinRequests']
     });
-    searchCommunityMembers.mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
+    getCommunityOverview.mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
     await expect(loadCommunitySurface(id, 'overview')).rejects.toThrow('UNAUTHENTICATED');
-    listMyAdminCommunities.mockReset();
-    listMyAdminCommunities.mockResolvedValue([]);
     getHome.mockReset();
   });
 

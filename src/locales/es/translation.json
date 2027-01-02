@@ -26,7 +26,6 @@
     "joinCountUnavailable": "Número de solicitudes de ingreso no disponible.",
     "joinRequests_one": "{{count}} persona quiere unirse",
     "joinRequests_other": "{{count}} personas quieren unirse",
-    "joinRequestsAtLeast_other": "{{count}}+ personas quieren unirse",
     "joinRequestsNone": "Nadie espera para unirse",
     "upcoming": "Próximos partidos",
     "noUpcoming": "No hay próximos partidos para mostrar.",

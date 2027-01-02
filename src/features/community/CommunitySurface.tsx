@@ -31,9 +31,9 @@ export function CommunitySurfaceError({ error }: { error: unknown }) {
 function CommunityOverview({ data }: { data: OverviewData }) {
   const { t, i18n } = useTranslation();
   const communityId = data.status === 'ready' ? data.selected.id : null;
-  const visibility = data.metadata?.visibility ?? data.adminContext?.visibility;
-  const city = data.metadata?.city_label ?? data.adminContext?.city_label;
-  const count = data.metadata?.member_count;
+  const visibility = data.overview?.visibility ?? data.adminContext?.visibility;
+  const city = data.overview?.city_label ?? data.adminContext?.city_label;
+  const count = data.overview?.member_count;
   const formatter = new Intl.NumberFormat(i18n.language);
   const events =
     data.matches.status === 'ok'
@@ -113,12 +113,7 @@ function CommunityOverview({ data }: { data: OverviewData }) {
             >
               {data.joinRequests.total === 0
                 ? t('communitySurface.joinRequestsNone')
-                : t(
-                    data.joinRequests.exact
-                      ? 'communitySurface.joinRequests'
-                      : 'communitySurface.joinRequestsAtLeast',
-                    { count: data.joinRequests.total }
-                  )}
+                : t('communitySurface.joinRequests', { count: data.joinRequests.total })}
             </Notice>
           ) : (
             <Notice tone="neutral">{t('communitySurface.joinCountUnavailable')}</Notice>

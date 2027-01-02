@@ -1,7 +1,7 @@
 import { toClientError } from '../../lib/client-error.server';
 import { noteFailure } from '../../lib/diagnostics.server';
 import { assertSession, isSessionLoss } from '../../lib/session-loss.server';
-import { readMemberships, readUnread } from '../community/memberships.server';
+import { readMemberships, readMyCommunities, readUnread } from '../community/memberships.server';
 import { decodeLeagueList } from '../leagues/league-decoders';
 import { decodeLeagueStandings } from '../leagues/league-standings-decoders';
 import { decodeMatchCreationOptions, decodeMatchRpcListRows } from '../matches/match-decoders';
@@ -329,13 +329,20 @@ export async function readHome(
     return communities.length === 0 ? { status: 'empty' } : { status: 'ok', value: communities };
   });
   const unread = readUnread(client);
+  // Without it the switcher shows the names only.
+  const switcherRows = readMyCommunities(client).catch((error: unknown) => {
+    // guard-allow: raw-throw same as the unread read: a lost session rejects the whole view
+    if (isSessionLoss(error)) throw error;
+    noteFailure(error);
+    return null;
+  });
   const ratingActivity = guard(async () => ({
     status: 'ok' as const,
     value: await readRatingActivity(client)
   }));
 
   // Observed so a rejection is never unhandled while the memberships read is still in flight.
-  for (const pending of [unread, ratingActivity]) pending.catch(() => undefined);
+  for (const pending of [unread, switcherRows, ratingActivity]) pending.catch(() => undefined);
 
   const communities = await memberships;
   const selection = resolveSelection(
@@ -347,10 +354,15 @@ export async function readHome(
   const unavailable = unscoped ?? ({ status: 'unavailable' } as const);
 
   if (communityId === null) {
-    const [unreadCount, rating] = await Promise.all([unread, ratingActivity]);
+    const [unreadCount, myCommunities, rating] = await Promise.all([
+      unread,
+      switcherRows,
+      ratingActivity
+    ]);
     return {
       asOf,
       communities,
+      my_communities: myCommunities,
       selection,
       matches: unavailable,
       actions: unavailable,
@@ -467,7 +479,8 @@ export async function readHome(
     placesSection,
     unreadCount,
     zone,
-    members
+    members,
+    myCommunities
   ] = await Promise.all([
     matches,
     actions,
@@ -476,11 +489,13 @@ export async function readHome(
     places,
     unread,
     timezone,
-    memberCount
+    memberCount,
+    switcherRows
   ]);
   return {
     asOf,
     communities,
+    my_communities: myCommunities,
     selection,
     matches: matchesSection,
     actions: actionsSection,

@@ -144,6 +144,11 @@ describe('home reads integration', () => {
       expect(
         first.communities.status === 'ok' && first.communities.value.map(({ name }) => name)
       ).toEqual([names.alpha, names.beta]);
+      // The switcher rows follow the same order, from the new function.
+      expect(first.my_communities?.map(({ id, relation }) => [id, relation])).toEqual([
+        [alpha, 'member'],
+        [beta, 'member']
+      ]);
       expect(first.selection).toEqual({ selectedId: alpha, requestedUnavailable: false });
       expect(first.matches).toMatchObject({
         status: 'ok',

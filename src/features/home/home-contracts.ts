@@ -1,4 +1,5 @@
 import type { CommunityTimezone } from '../community/community-settings';
+import type { MyCommunity } from '../community/my-communities';
 import type { LeagueEndMode } from '../leagues/league-contracts';
 import type { MatchCallerBadge, MatchEventRpcListRow } from '../matches/match-contracts';
 import type { ResultSetRow } from '../matches/match-result-model';
@@ -202,6 +203,8 @@ export type HomeData = {
   /** Server instant every time-relative section was computed against. */
   asOf: string;
   communities: HomeSection<HomeCommunity[]>;
+  /** For the switcher: also requests and invitations. Null when it could not be read. */
+  my_communities: MyCommunity[] | null;
   selection: HomeSelection;
   matches: HomeSection<HomeMatches>;
   actions: HomeSection<HomeActions>;

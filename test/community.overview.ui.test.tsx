@@ -55,9 +55,9 @@ function mount(total = 3, matches?: unknown, overrides: Record<string, unknown> 
     communities: [],
     adminCommunities: [],
     leagueCommunities: [],
-    metadata: { visibility: 'private', city_label: 'Madrid', member_count: 4 },
+    overview: { visibility: 'private', city_label: 'Madrid', member_count: 4 },
     adminContext: { visibility: 'private', city_label: 'Madrid' },
-    joinRequests: { status: 'ok', total, exact: true },
+    joinRequests: { status: 'ok', total },
     matches: matches ?? {
       status: 'ok',
       value: {

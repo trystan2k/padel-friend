@@ -26,7 +26,6 @@
     "joinCountUnavailable": "Total de pedidos de entrada indisponível.",
     "joinRequests_one": "{{count}} pessoa quer entrar",
     "joinRequests_other": "{{count}} pessoas querem entrar",
-    "joinRequestsAtLeast_other": "{{count}}+ pessoas querem entrar",
     "joinRequestsNone": "Ninguém aguardando para entrar",
     "upcoming": "Próximas partidas",
     "noUpcoming": "Nenhuma partida próxima para mostrar.",

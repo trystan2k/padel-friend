@@ -114,6 +114,7 @@ function List({
       data={{
         list: data,
         communities: null,
+        my_communities: null,
         unread: 0,
         positions: [],
         standings: null,

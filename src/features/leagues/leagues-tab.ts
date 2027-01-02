@@ -46,6 +46,7 @@ export async function loadLeaguesTab(communityId: string) {
   return reads.done({
     list,
     communities,
+    my_communities: chrome?.my_communities ?? null,
     unread,
     positions,
     standings,

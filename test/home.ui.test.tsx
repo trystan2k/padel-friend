@@ -66,6 +66,7 @@ const NEXT_MATCH: HomeNextMatch = {
 function home(overrides: Partial<HomeData> = {}): HomeData {
   return {
     asOf: '2030-06-01T12:00:00.000Z',
+    my_communities: [],
     communities: {
       status: 'ok',
       value: [
